@@ -2123,3 +2123,22 @@ export const erc4626Abi = [
     type: 'function',
   },
 ] as const
+
+/** [ERC-5267 Retrieval of EIP-712 Domain](https://eips.ethereum.org/EIPS/eip-5267) */
+export const erc5267Abi = [
+  {
+    inputs: [],
+    name: 'eip712Domain',
+    outputs: [
+      { name: 'fields', type: 'bytes1' },
+      { name: 'name', type: 'string' },
+      { name: 'version', type: 'string' },
+      { name: 'chainId', type: 'uint256' },
+      { name: 'verifyingContract', type: 'address' },
+      { name: 'salt', type: 'bytes32' },
+      { name: 'extensions', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const
