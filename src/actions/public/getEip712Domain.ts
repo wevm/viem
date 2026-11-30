@@ -1,6 +1,7 @@
 import type { Address, TypedDataDomain } from 'abitype'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { erc5267Abi } from '../../constants/abis.js'
 import {
   Eip712DomainNotFoundError,
   type Eip712DomainNotFoundErrorType,
@@ -85,7 +86,7 @@ export async function getEip712Domain(
       readContract,
       'readContract',
     )({
-      abi,
+      abi: erc5267Abi,
       address,
       functionName: 'eip712Domain',
       factory,
@@ -114,21 +115,3 @@ export async function getEip712Domain(
     throw error
   }
 }
-
-const abi = [
-  {
-    inputs: [],
-    name: 'eip712Domain',
-    outputs: [
-      { name: 'fields', type: 'bytes1' },
-      { name: 'name', type: 'string' },
-      { name: 'version', type: 'string' },
-      { name: 'chainId', type: 'uint256' },
-      { name: 'verifyingContract', type: 'address' },
-      { name: 'salt', type: 'bytes32' },
-      { name: 'extensions', type: 'uint256[]' },
-    ],
-    stateMutability: 'view',
-    type: 'function',
-  },
-] as const

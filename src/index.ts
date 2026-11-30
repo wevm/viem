@@ -691,6 +691,7 @@ export {
   erc1155Abi,
   erc2612Abi,
   erc4626Abi,
+  erc5267Abi,
   erc6492SignatureValidatorAbi,
   /** @deprecated use `erc6492SignatureValidatorAbi` instead. */
   erc6492SignatureValidatorAbi as universalSignatureValidatorAbi,
