@@ -1,5 +1,83 @@
 # viem
 
+## 3.0.0-next.17
+
+### Patch Changes
+
+- [#5653](https://github.com/wevm/viem/pull/5653) [`7a949ed`](https://github.com/wevm/viem/commit/7a949ed6a8f05b7c8a1460101fbc190f6f1993e8) Thanks [@abhijitkrm](https://github.com/abhijitkrm)! - Added Primium Testnet (Chain ID: 1234571) to the supported chains.
+
+- [#5630](https://github.com/wevm/viem/pull/5630) [`129fb77`](https://github.com/wevm/viem/commit/129fb774a6b59611b22bf5a6b99899048c1eacd0) Thanks [@jxom](https://github.com/jxom)! - Added Seven Chain (Chain ID: 70007) to the supported chains.
+
+- [#5654](https://github.com/wevm/viem/pull/5654) [`9562ba0`](https://github.com/wevm/viem/commit/9562ba0587f0e2b4b1b255ee6509004483f900f8) Thanks [@VenomekPL](https://github.com/VenomekPL)! - Added TSX Horizon (Chain ID: 455), TSX Bastion (Chain ID: 454) and TSX Testnet (Chain ID: 445) to the supported chains.
+
+- [#5670](https://github.com/wevm/viem/pull/5670) [`f375558`](https://github.com/wevm/viem/commit/f3755583bdd751bc86a956fefb89f74b11417a69) Thanks [@jxom](https://github.com/jxom)! - Added `Abis.erc165` for ERC-165 `supportsInterface` checks.
+
+- [#5519](https://github.com/wevm/viem/pull/5519) [`cf1071f`](https://github.com/wevm/viem/commit/cf1071fb3fa469c7bcc61a29f3908f54ec9fb397) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Updated unavailable default RPC URLs for Metis, TAC, TAC SPB Testnet and Areon Network, and deprecated `areonNetwork` in favor of `areum`.
+
+- [#5579](https://github.com/wevm/viem/pull/5579) [`ffdd25a`](https://github.com/wevm/viem/commit/ffdd25af4acd334b7f7f5c940d4c9195a36c69cd) Thanks [@jxom](https://github.com/jxom)! - Updated `base` and `baseSepolia` `blockTime` to 200 ms to match Base's 200 ms blocks, which lowers their default `pollingInterval` to 500 ms.
+
+- [#5601](https://github.com/wevm/viem/pull/5601) [`bc5f355`](https://github.com/wevm/viem/commit/bc5f35549f5e01fc6ea87571dd257cb7ad57a525) Thanks [@jxom](https://github.com/jxom)! - Stripped a trailing slash from a custom Arweave gateway when `Actions.ens.getAvatar` rewrites `https://arweave.net` avatar URLs.
+
+- [#5697](https://github.com/wevm/viem/pull/5697) [`50a2216`](https://github.com/wevm/viem/commit/50a2216e26cfd755d160f61cb79fda445227066f) Thanks [@jxom](https://github.com/jxom)! - Fixed `RpcClient.http` (and so the `http` transport) to reject at the timeout even when a custom `fetchFn` ignores the abort signal.
+
+- [#5595](https://github.com/wevm/viem/pull/5595) [`0f73831`](https://github.com/wevm/viem/commit/0f738319d08625218dfa52b26fc9537d375b14ed) Thanks [@jxom](https://github.com/jxom)! - Fixed `fallback` ranking so that a failing transport no longer stays first when every sampled latency is 0 ms.
+
+- [#5635](https://github.com/wevm/viem/pull/5635) [`745bfaf`](https://github.com/wevm/viem/commit/745bfaf9e28f16fa597d910a50b36c5d6f5b0d9e) Thanks [@jxom](https://github.com/jxom)! - Added the EIP-4844 `baseFeePerBlobGas` and `blobGasUsedRatio` fields of `eth_feeHistory` to `Actions.fee.getHistory` results.
+
+- [#5688](https://github.com/wevm/viem/pull/5688) [`617c98e`](https://github.com/wevm/viem/commit/617c98e3561fc58d630b94377b7bdc0045676459) Thanks [@jxom](https://github.com/jxom)! - Prevented cleared cache requests from replacing newer responses or clearing newer pending requests.
+
+- [#5581](https://github.com/wevm/viem/pull/5581) [`612cea0`](https://github.com/wevm/viem/commit/612cea0e633236149fcf64d51860f28af6fb88e2) Thanks [@jxom](https://github.com/jxom)! - Fixed Multicall3 `blockCreated` for Core Dao (`6988931`), BOB (`0`), Shape (`0`), Shape Sepolia (`0`), Soneium (`0`), Soneium Minato (`0`), Celo Sepolia (`0`), and XDC Apothem (`84333000`).
+
+- [#5639](https://github.com/wevm/viem/pull/5639) [`39c58cf`](https://github.com/wevm/viem/commit/39c58cff4cd09e059d14657e8edd38819cc774eb) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `Actions.wallet.getAssets` sending the chain ID keys of the `assets` filter as decimal strings instead of hex-encoding them as ERC-7811 `wallet_getAssets` requires.
+
+- [#5674](https://github.com/wevm/viem/pull/5674) [`09197e3`](https://github.com/wevm/viem/commit/09197e36e8788ff939ed62fd6b326933e639b372) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `blockAccessListHash` ([EIP-7928](https://eips.ethereum.org/EIPS/eip-7928)) and `slotNumber` ([EIP-7843](https://eips.ethereum.org/EIPS/eip-7843)) to the `Block.Block` type returned by `Actions.block.get`, `Actions.block.watch`, and `Actions.block.simulate`, with `slotNumber` decoded as a `bigint`.
+
+- [#5594](https://github.com/wevm/viem/pull/5594) [`9d48225`](https://github.com/wevm/viem/commit/9d4822539a2029b0e024e73f0bf2521870b75944) Thanks [@jxom](https://github.com/jxom)! - Fixed `http` transport batches to match replies to requests by id, so a reply with `id: null` or a duplicate reply no longer gives other requests the wrong results.
+
+- [#5598](https://github.com/wevm/viem/pull/5598) [`a134ac3`](https://github.com/wevm/viem/commit/a134ac3f9f8274d9a6fa09e0de446b4fc9645764) Thanks [@jxom](https://github.com/jxom)! - Fixed `http` transport batches to match a reply whose server echoed the numeric request id back as a string.
+
+- [#5578](https://github.com/wevm/viem/pull/5578) [`be73ffa`](https://github.com/wevm/viem/commit/be73ffa779e69817ef9aea1a4db03f25ab6ad654) Thanks [@tydavid5](https://github.com/tydavid5)! - Fixed `RpcClient.http` and the `http` transport to throw `RpcClient.HttpError` for an empty or non-JSON-RPC HTTP 200 reply to a single request instead of resolving it as a success.
+
+- [#5672](https://github.com/wevm/viem/pull/5672) [`64aef96`](https://github.com/wevm/viem/commit/64aef962b516c2d29d77c13f5c37df7de907871c) Thanks [@jxom](https://github.com/jxom)! - Coordinated owner-approved Tempo transactions through any transport that serves the `account_*` methods, such as `http` to a relay with `Relay.accounts`, instead of only through `withRelay`.
+
+- [#5660](https://github.com/wevm/viem/pull/5660) [`b839389`](https://github.com/wevm/viem/commit/b8393890da031e6027ea5b579b4299cad6a20691) Thanks [@jxom](https://github.com/jxom)! - Added the `multicall3` contract to `hyperliquidEvmTestnet`.
+
+- [#5586](https://github.com/wevm/viem/pull/5586) [`d8cac52`](https://github.com/wevm/viem/commit/d8cac52afda6574e276d1b99c6607448baab4d33) Thanks [@jxom](https://github.com/jxom)! - Fixed malformed JSON from the `ipc` transport escaping the socket data listener instead of closing the socket and rejecting pending requests.
+
+- [#5573](https://github.com/wevm/viem/pull/5573) [`a44ad6c`](https://github.com/wevm/viem/commit/a44ad6cf1bf555ca3f13ef8f8e4045e3c9519de2) Thanks [@yinbowen-dc](https://github.com/yinbowen-dc)! - Fixed IPC framing being permanently desynchronized by stray closing braces between messages.
+
+- [#5628](https://github.com/wevm/viem/pull/5628) [`a92d87f`](https://github.com/wevm/viem/commit/a92d87f64cdfd7a8f32787cf37e70a2e7de365ce) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Compiled to the ES2022 target so class fields are emitted natively, which lets bundlers tree-shake unused error classes.
+
+- [#5633](https://github.com/wevm/viem/pull/5633) [`01b6e4b`](https://github.com/wevm/viem/commit/01b6e4b42ff03b0738a33446cf95bb8c5ef1ba34) Thanks [@jxom](https://github.com/jxom)! - Fixed `Actions.transaction.send`, `Actions.transaction.sendSync`, `Actions.contract.write`, `Actions.contract.writeSync`, `Actions.contract.simulate`, `Actions.contract.estimateGas`, `Actions.wallet.sendCalls`, `Actions.block.simulate`, `Actions.multicall`, the ERC-7821 actions, and the `viem/erc4337` `Actions.userOperation.prepare` producing misaligned calldata when `dataSuffix` has an odd length.
+
+- [#5625](https://github.com/wevm/viem/pull/5625) [`4357826`](https://github.com/wevm/viem/commit/4357826238423ab3e18e7bc52a7952308ae224f0) Thanks [@jxom](https://github.com/jxom)! - Fixed `viem/op-stack` withdrawals on chains that move to a shared `DisputeGameFactory` in OP Stack Upgrade 22 (Lagoon) by reading the factory from the portal instead of `targetChain`, treated `ZK_DISPUTE_GAME` (game type `10`) as a super-root game in `Game.isSuper`, and decoded the `opGasRefund` field in `TransactionReceipt.fromRpc`.
+
+- [#5665](https://github.com/wevm/viem/pull/5665) [`ba1293b`](https://github.com/wevm/viem/commit/ba1293b48b8326379848ad96cb71d5ec7eca3fcd) Thanks [@jxom](https://github.com/jxom)! - Added `viem/op-stack` support for the post-exec transaction type (`0x7d`) from OP Stack Upgrade 22 (Lagoon): `Transaction.fromRpc` and the OP Stack chain codecs now return it as `type: 'postExec'`, and the new `TxEnvelopePostExec` module serializes and deserializes its envelope.
+
+- [#5520](https://github.com/wevm/viem/pull/5520) [`43f4b87`](https://github.com/wevm/viem/commit/43f4b879c2fa78bb1f00301f8bcd827707ba6051) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Updated the Orderly Sepolia default RPC and block explorer URLs, and removed the unusable HPP default WebSocket URL.
+
+- [#5675](https://github.com/wevm/viem/pull/5675) [`c667e59`](https://github.com/wevm/viem/commit/c667e59568348de4ff07e09ff788d1dcdfb72445) Thanks [@jxom](https://github.com/jxom)! - Added hash-only approvals of stored Tempo configurable account transactions, where the owner account is passed as `account` (or hoisted on the client) and the configurable account is inferred from the operation.
+
+- Updated `ox` to `1.9.1`, which throws when a static ABI parameter head is missing instead of reading an earlier word, keeps a leading U+FEFF in decoded strings, assumes the `https` scheme in `Siwe.validateMessage` when the message omits it, rejects a comma in a SIWE scheme and carriage returns or line separators in a SIWE statement, throws for odd-length hex in `PersonalMessage.encode`, rejects high-`s` signatures when verifying against an address, and adds `requestsHash`, `blockAccessListHash` and `slotNumber` to `Block` and blob gas fields to `Fee.FeeHistory`.
+
+- [#5683](https://github.com/wevm/viem/pull/5683) [`65716a5`](https://github.com/wevm/viem/commit/65716a53c332312bce31e8b2a0d68951687394bb) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `Abis.erc2612` for ERC-2612 `permit`, `nonces`, and `DOMAIN_SEPARATOR` calls.
+
+- [#5656](https://github.com/wevm/viem/pull/5656) [`68291ac`](https://github.com/wevm/viem/commit/68291acb8c951ee8e5edafdddec59338f47c4dfc) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the ERC-20 metadata functions `name`, `symbol`, and `decimals` that ERC-4626 vaults must implement to `Abis.erc4626`.
+
+- [#5694](https://github.com/wevm/viem/pull/5694) [`d4a1d0c`](https://github.com/wevm/viem/commit/d4a1d0c468f099c9496f82b080a2f5220f381c43) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `Abis.erc5267` for ERC-5267 `eip712Domain` calls.
+
+- [#5647](https://github.com/wevm/viem/pull/5647) [`e3f5dc9`](https://github.com/wevm/viem/commit/e3f5dc93aad8996ba2623b69ad8952820310da57) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `requestsHash` ([EIP-7685](https://eips.ethereum.org/EIPS/eip-7685)) to the `Block.Block` type returned by `Actions.block.get` and the other block actions.
+
+- [#5650](https://github.com/wevm/viem/pull/5650) [`4079b5d`](https://github.com/wevm/viem/commit/4079b5dc8589d3da8326395782b114be7556f9ac) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `Abis.erc721` declaring the ERC721Enumerable `tokenOfOwnerByIndex` function as a `tokenByIndex` overload and added the ERC-165 `supportsInterface` function that ERC-721 requires.
+
+- [#5689](https://github.com/wevm/viem/pull/5689) [`5475e0d`](https://github.com/wevm/viem/commit/5475e0d89ba8e0c26461043a3b7197644c2f59d6) Thanks [@jxom](https://github.com/jxom)! - Fixed `Siwe.validateMessage` and `Actions.siwe.verify` accepting a message with an invalid `uri`, resource, or `issuedAt`, and `Siwe.createMessage` accepting a missing `nonce`.
+
+- [#5584](https://github.com/wevm/viem/pull/5584) [`c8b2a59`](https://github.com/wevm/viem/commit/c8b2a59799dcb908e11691dc78c646f4311b098b) Thanks [@jxom](https://github.com/jxom)! - Fixed WebSocket and IPC subscription `unsubscribe` hanging when the socket closed or errored, and kept unawaited failures from raising unhandled rejections.
+
+- [#5583](https://github.com/wevm/viem/pull/5583) [`53184e3`](https://github.com/wevm/viem/commit/53184e3c4164b7cb89f5dd7da30f2a8ec2056a56) Thanks [@jxom](https://github.com/jxom)! - Fixed `SoladySmartAccount` `signTypedData` producing ERC-7739 signatures that the account rejected when a nested type sorted before the primary type.
+
+- [#5606](https://github.com/wevm/viem/pull/5606) [`b5df586`](https://github.com/wevm/viem/commit/b5df58607b511825e47a99faaf4f6d3318ea67e7) Thanks [@legion2002](https://github.com/legion2002)! - Added `Actions.channel.verifyVoucher` and `verifyVoucher` to `Abis.tip20ChannelReserve`, and renamed its `SignerSnapshotCached` event to `OpeningCommitmentRecorded` to match the TIP-1166 precompile.
+
 ## 3.0.0-next.16
 
 ### Patch Changes
