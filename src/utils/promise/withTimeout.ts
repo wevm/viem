@@ -30,9 +30,8 @@ export function withTimeout<data>(
           timeoutId = setTimeout(() => {
             if (signal) {
               controller.abort()
-            } else {
-              reject(errorInstance)
             }
+            reject(errorInstance)
           }, timeout) as NodeJS.Timeout // need to cast because bun globals.d.ts overrides @types/node
         }
         resolve(await fn({ signal: controller?.signal || null }))
