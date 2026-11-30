@@ -46,5 +46,5 @@ test('rejects on timeout when the operation ignores its abort signal', async () 
       },
       { errorInstance: new Error('timed out'), timeout: 10, signal: true },
     ),
-  ).rejects.toThrowError('timed out')
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: timed out]`)
 })

@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-Fixed signal-enabled timeouts to reject when the operation ignores cancellation.
+Fixed `withTimeout` to reject at the deadline when `signal` is enabled and the operation ignores cancellation.
