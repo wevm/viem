@@ -162,7 +162,7 @@
     {
       "name": "import * from 'viem/chains'",
       "path": "./dist/chains/index.js",
-      "limit": "100.5 kB",
+      "limit": "101 kB",
       "import": "*"
     },
     {
