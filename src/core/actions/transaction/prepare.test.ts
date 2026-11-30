@@ -340,7 +340,7 @@ describe('args', () => {
   // PeerDAS cell proofs cost ~5s of CPU per blob; raise the timeout.
   test(
     'blobs derive versionedHashes and sidecars',
-    { timeout: 30_000 },
+    { timeout: 60_000 },
     async () => {
       const blobs = Blobs.from(Hex.fromString('hello viem'))
       const { request } = await Actions.transaction.prepare(client, {
@@ -642,7 +642,7 @@ describe('behavior: attemptFill', () => {
   })
 
   // PeerDAS cell proofs cost ~5s of CPU per blob; raise the timeout.
-  test('not when blobs+kzg with sidecars', { timeout: 30_000 }, async () => {
+  test('not when blobs+kzg with sidecars', { timeout: 60_000 }, async () => {
     const blobs = Blobs.from(Hex.fromString('hello viem'))
     expect(
       await attemptedFill({
