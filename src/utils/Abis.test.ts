@@ -12,6 +12,7 @@ test('exports', () => {
       "erc1155",
       "erc2612",
       "erc4626",
+      "erc5267",
       "multicall3",
     ]
   `)
@@ -1174,6 +1175,49 @@ test('erc4626', () => {
           },
         ],
         "stateMutability": "nonpayable",
+        "type": "function",
+      },
+    ]
+  `)
+})
+
+test('erc5267', () => {
+  expect(Abis.erc5267).toMatchInlineSnapshot(`
+    [
+      {
+        "inputs": [],
+        "name": "eip712Domain",
+        "outputs": [
+          {
+            "name": "fields",
+            "type": "bytes1",
+          },
+          {
+            "name": "name",
+            "type": "string",
+          },
+          {
+            "name": "version",
+            "type": "string",
+          },
+          {
+            "name": "chainId",
+            "type": "uint256",
+          },
+          {
+            "name": "verifyingContract",
+            "type": "address",
+          },
+          {
+            "name": "salt",
+            "type": "bytes32",
+          },
+          {
+            "name": "extensions",
+            "type": "uint256[]",
+          },
+        ],
+        "stateMutability": "view",
         "type": "function",
       },
     ]

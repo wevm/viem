@@ -1184,6 +1184,18 @@ describe('withRetry', () => {
 })
 
 describe('withTimeout', () => {
+  test('rejects on timeout when the operation ignores its abort signal', async () => {
+    await expect(
+      withTimeout(
+        async () => {
+          await wait(100)
+          return 'late result'
+        },
+        { errorInstance: new Error('timed out'), timeout: 10, signal: true },
+      ),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: timed out]`)
+  })
+
   test('times out correctly', async () => {
     await expect(() =>
       withTimeout(

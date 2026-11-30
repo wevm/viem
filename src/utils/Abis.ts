@@ -1572,6 +1572,25 @@ export const erc4626 = [
   },
 ] as const
 
+/** [ERC-5267](https://eips.ethereum.org/EIPS/eip-5267) Retrieval of EIP-712 Domain ABI. */
+export const erc5267 = [
+  {
+    inputs: [],
+    name: 'eip712Domain',
+    outputs: [
+      { name: 'fields', type: 'bytes1' },
+      { name: 'name', type: 'string' },
+      { name: 'version', type: 'string' },
+      { name: 'chainId', type: 'uint256' },
+      { name: 'verifyingContract', type: 'address' },
+      { name: 'salt', type: 'bytes32' },
+      { name: 'extensions', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const
+
 /**
  * [Multicall3](https://github.com/mds1/multicall) ABI.
  * Use for manual reads against Multicall3 deployments (e.g. `aggregate3`).
