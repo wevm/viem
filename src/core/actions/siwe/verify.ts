@@ -70,7 +70,7 @@ export declare namespace verify {
     message: string
     /** Random string to check against. */
     nonce?: string | undefined
-    /** [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.1) URI scheme to check against. */
+    /** [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.1) URI scheme to check against. If the message omits `scheme`, `https` is assumed. */
     scheme?: string | undefined
     /** Current time to check optional `expirationTime` and `notBefore` fields against. @default new Date() */
     time?: Date | undefined

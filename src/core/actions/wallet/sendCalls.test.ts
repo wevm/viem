@@ -496,6 +496,11 @@ test('args: dataSuffix', async () => {
         to: erc721.address,
         dataSuffix: '0x12345678',
       },
+      {
+        data: '0x1234',
+        dataSuffix: '0xabc',
+        to: constants.accounts[1].address,
+      },
     ],
   })
   expect(response.id).toBeDefined()
@@ -516,6 +521,10 @@ test('args: dataSuffix', async () => {
             {
               "data": "0x1249c58b12345678",
               "to": "0x<address>",
+            },
+            {
+              "data": "0x12340abc",
+              "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
             },
           ],
           "chainId": "0x1",

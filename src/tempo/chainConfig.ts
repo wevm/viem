@@ -4,6 +4,7 @@ import {
   Block as ox_Block,
   Hash,
   Hex,
+  RpcResponse,
   Secp256k1,
   Signature,
   TransactionRequest as ox_TransactionRequest,
@@ -75,7 +76,11 @@ export type TransactionRequest = Omit<
    * an Account to co-sign locally, or an external sponsor URL allowed by the relay.
    */
   feePayer?: viem_Account.Account | boolean | string | undefined
-  /** Stored account operation to approve. */
+  /**
+   * Hash of a stored configurable account operation to approve. With an owner
+   * account as `account` and no `owner`, the operation names the configurable
+   * account.
+   */
   hash?: Hex.Hex | undefined
   /** Owner signing an approval for a configurable account. */
   owner?: RootAccount | undefined
@@ -300,6 +305,44 @@ export const chainConfig = {
         }
 
         if (request.hash) {
+          // The operation hash commits to its account, so an owner account
+          // approves alone. Every phase resolves the stored operation again,
+          // since filling sets `from` to the owner.
+          const approver =
+            account?.source === 'root' &&
+            (!request.owner ||
+              (typeof request.owner === 'object' &&
+                Address.isEqual(request.owner.address, account.address)))
+              ? account
+              : undefined
+          if (approver) {
+            const operation = await getStoredOperation(client, request.hash)
+            if (
+              !operation.config.owners.some(({ owner }) =>
+                Address.isEqual(owner, approver.address),
+              )
+            )
+              throw new Error(
+                'Owner account is not an owner of the stored account operation.',
+              )
+            const storedTransaction = TxEnvelopeTempo.deserialize(
+              operation.transaction as TxEnvelopeTempo.Serialized,
+            )
+            Object.assign(request, {
+              ...storedTransaction,
+              gas: storedTransaction.gas ?? 0n,
+              maxFeePerGas: storedTransaction.maxFeePerGas ?? 0n,
+              maxPriorityFeePerGas:
+                storedTransaction.maxPriorityFeePerGas ?? 0n,
+              nonce: Number(storedTransaction.nonce ?? 0n),
+              from: operation.account,
+              accountSimulation: getAccountSimulation({
+                config: operation.config,
+              }),
+              owner: approver,
+            })
+            return request as Record<string, unknown>
+          }
           if (
             !request.account ||
             typeof request.account === 'string' ||
@@ -316,17 +359,7 @@ export const chainConfig = {
             throw new Error(
               'A Tempo owner account is required to approve a stored configurable account transaction.',
             )
-          const transaction = await getTransaction(client, {
-            hash: request.hash,
-          })
-          const operation =
-            'operation' in transaction
-              ? (transaction.operation as
-                  | AccountOperation.TransactionOperation
-                  | undefined)
-              : undefined
-          if (!operation)
-            throw new Error('Expected an account operation transaction.')
+          const operation = await getStoredOperation(client, request.hash)
           if (!Address.isEqual(operation.account, request.account.address))
             throw new Error(
               'Account operation account does not match the requested account.',
@@ -334,16 +367,6 @@ export const chainConfig = {
           const storedTransaction = TxEnvelopeTempo.deserialize(
             operation.transaction as TxEnvelopeTempo.Serialized,
           )
-          const hash = AccountOperation.getHash({
-            account: operation.account,
-            config: operation.config,
-            transaction: operation.transaction as TxEnvelopeTempo.Serialized,
-            type: 'transaction',
-          })
-          if (hash.toLowerCase() !== request.hash.toLowerCase())
-            throw new Error(
-              'Account operation hash does not match transaction.',
-            )
           Object.assign(request, {
             ...storedTransaction,
             gas: storedTransaction.gas ?? 0n,
@@ -452,7 +475,7 @@ export const chainConfig = {
         const coordinated =
           !!configurableIdentity &&
           !!request.owner &&
-          (client.transport as { accounts?: boolean }).accounts === true
+          (await supportsAccounts(client, configurableIdentity.account))
         if (configurableIdentity) {
           const { account, local } = configurableIdentity
           if (!account)
@@ -487,7 +510,7 @@ export const chainConfig = {
         if (delegate) {
           const config =
             delegate.config ??
-            ((client.transport as { accounts?: boolean }).accounts === true
+            ((await supportsAccounts(client, delegate.address))
               ? await getConfig(client, { address: delegate.address })
               : undefined)
           if (!config)
@@ -1079,6 +1102,61 @@ async function isRegistered(
     !metadata.isRevoked &&
     metadata.expiry > BigInt(Math.floor(Date.now() / 1000))
   )
+}
+
+/**
+ * Reads a stored account operation by its hash, and checks that the hash commits
+ * to the operation's account, config, and transaction.
+ */
+async function getStoredOperation(client: Client.Client, hash: Hex.Hex) {
+  const transaction = await getTransaction(client, { hash })
+  const operation =
+    'operation' in transaction
+      ? (transaction.operation as
+          | AccountOperation.TransactionOperation
+          | undefined)
+      : undefined
+  if (!operation) throw new Error('Expected an account operation transaction.')
+  const operationHash = AccountOperation.getHash({
+    account: operation.account,
+    config: operation.config,
+    transaction: operation.transaction as TxEnvelopeTempo.Serialized,
+    type: 'transaction',
+  })
+  if (operationHash.toLowerCase() !== hash.toLowerCase())
+    throw new Error('Account operation hash does not match transaction.')
+  return operation
+}
+
+/** Whether each transport serves the `account_*` methods, by transport. */
+const accountsSupport = new WeakMap<object, Promise<boolean>>()
+
+/**
+ * Whether the client's transport serves the `account_*` methods. Relay transports advertise
+ * them; other transports, such as `http` to a relay with `Relay.accounts`, answer one
+ * `account_getConfig` probe. Only a definitive answer is cached.
+ */
+async function supportsAccounts(
+  client: Client.Client,
+  address: Address.Address,
+) {
+  const { transport } = client
+  if ((transport as { accounts?: boolean }).accounts === true) return true
+  const cached = accountsSupport.get(transport)
+  if (cached) return cached
+  const supported = getConfig(client, { address }).then(
+    () => true,
+    (error) => {
+      if (
+        !(error instanceof RpcResponse.MethodNotFoundError) &&
+        !(error instanceof RpcResponse.MethodNotSupportedError)
+      )
+        accountsSupport.delete(transport)
+      return false
+    },
+  )
+  accountsSupport.set(transport, supported)
+  return supported
 }
 
 /** Builds a bounded account spec for gas simulation. */

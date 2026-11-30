@@ -594,6 +594,55 @@ describe('message signing', () => {
     ).toMatchInlineSnapshot(`true`)
   })
 
+  test('signTypedData: nested type sorts before the primary type', async () => {
+    const account = await SoladySmartAccount.from({
+      client,
+      factoryAddress: factoryAddress07,
+      owner: constants.accounts[9].address,
+      salt: '0x773905',
+    })
+    const value = {
+      domain: {
+        name: 'Permit2',
+        chainId: 1,
+        verifyingContract: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+      },
+      types: {
+        PermitDetails: [
+          { name: 'token', type: 'address' },
+          { name: 'amount', type: 'uint160' },
+          { name: 'expiration', type: 'uint48' },
+          { name: 'nonce', type: 'uint48' },
+        ],
+        PermitSingle: [
+          { name: 'details', type: 'PermitDetails' },
+          { name: 'spender', type: 'address' },
+          { name: 'sigDeadline', type: 'uint256' },
+        ],
+      },
+      primaryType: 'PermitSingle',
+      message: {
+        details: {
+          token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          amount: 1000000n,
+          expiration: 1735689600,
+          nonce: 0,
+        },
+        spender: '0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD',
+        sigDeadline: 1735689600n,
+      },
+    } as const
+    const signature = await account.signTypedData(value)
+
+    expect(
+      await Actions.typedData.verify(client, {
+        ...value,
+        address: account.address,
+        signature,
+      }),
+    ).toMatchInlineSnapshot(`true`)
+  })
+
   test('signTypedData: counterfactual verification', async () => {
     const account = await SoladySmartAccount.from({
       client,

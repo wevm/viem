@@ -122,7 +122,9 @@ const feeHistory = await client.fee.getHistory({
 
 A collection of historical gas information:
 
+- `baseFeePerBlobGas`: Block base fees per blob gas. Includes the next block after the newest of the returned range. Only present when the node returns it.
 - `baseFeePerGas`: Block base fees per gas. Includes the next block after the newest of the returned range.
+- `blobGasUsedRatio`: Block blob gas used ratios (`blobGasUsed / maxBlobGasPerBlock`). Only present when the node returns it.
 - `gasUsedRatio`: Block gas used ratios (`gasUsed / gasLimit`).
 - `oldestBlock`: Lowest number block of the returned range.
 - `reward`: Effective priority fees per gas for each requested percentile (only present when `rewardPercentiles` is supplied).

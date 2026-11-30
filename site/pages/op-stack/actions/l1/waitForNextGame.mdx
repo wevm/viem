@@ -78,8 +78,9 @@ The L1 chain used to read recent games.
 ### disputeGameFactoryAddress
 
 - **Type:** `Address`
+- **Default:** The portal's `disputeGameFactory()`
 
-An explicit Dispute Game Factory address. Supply it with `portalAddress` when omitting `targetChain`.
+An explicit Dispute Game Factory address. Supply it with `portalAddress` when omitting `targetChain`. Defaults to the factory returned by the portal's `disputeGameFactory()`, which is the factory the portal accepts games from.
 
 ### intervalBuffer
 

@@ -110,6 +110,7 @@ export function tempoActions() {
       signVoucher: (options) => channel.signVoucher(client, options),
       topUp: (options) => channel.topUp(client, options),
       topUpSync: (options) => channel.topUpSync(client, options),
+      verifyVoucher: (options) => channel.verifyVoucher(client, options),
       withdraw: (options) => channel.withdraw(client, options),
       withdrawSync: (options) => channel.withdrawSync(client, options),
     },
@@ -1593,6 +1594,36 @@ export type Decorator<
     topUpSync: (
       options: channel.topUpSync.Options,
     ) => Promise<channel.topUpSync.ReturnType>
+    /**
+     * Verifies a TIP-20 channel reserve voucher signature.
+     *
+     * Returns whether `signature` is a valid voucher for `cumulativeAmount` from the
+     * channel's voucher signer (`authorizedSigner` if set, else the payer). It does
+     * not check `cumulativeAmount` against the channel's deposit or settled amount.
+     * Throws `ChannelNotFoundError` when the channel does not exist.
+     *
+     * @example
+     * ```ts
+     * import { Client, http } from 'viem/tempo'
+     * import { Value } from 'viem/utils'
+     *
+     * const client = Client.create({
+     *   transport: http(),
+     * })
+     *
+     * const valid = await client.channel.verifyVoucher({
+     *   channel,
+     *   cumulativeAmount: Value.from('40', 6),
+     *   signature: '0x…',
+     * })
+     * ```
+     *
+     * @param options - Options.
+     * @returns Whether the voucher signature is valid.
+     */
+    verifyVoucher: (
+      options: channel.verifyVoucher.Options,
+    ) => Promise<channel.verifyVoucher.ReturnType>
     /**
      * Withdraws payer funds after the close grace period elapses.
      *

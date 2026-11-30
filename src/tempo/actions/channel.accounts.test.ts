@@ -16,7 +16,7 @@ const token = feeToken
  * Whether the test chain accepts configurable voucher signers (T15, TIP-1166).
  * Earlier forks reject a registered configurable signer with `RootKeyRetired`.
  */
-const signerSnapshots =
+const openingCommitments =
   Number(/^T(\d+)$/.exec(process.env.VITE_TEMPO_HARDFORK ?? '')?.[1]) >= 15
 
 let signerId = 0
@@ -56,7 +56,7 @@ describe('getOpenSalt', () => {
 })
 
 describe('open', () => {
-  test.runIf(signerSnapshots)(
+  test.runIf(openingCommitments)(
     'behavior: authorized signer defaults salt to its commitment',
     async () => {
       const signer = await setupSigner()
@@ -77,7 +77,7 @@ describe('open', () => {
       )
       expect(
         AbiEvent.extractLogs(Abis.tip20ChannelReserve, receipt.logs, {
-          eventName: 'SignerSnapshotCached',
+          eventName: 'OpeningCommitmentRecorded',
           strict: true,
         }).map((log) => log.args),
       ).toEqual([
@@ -86,7 +86,7 @@ describe('open', () => {
     },
   )
 
-  test.runIf(signerSnapshots)(
+  test.runIf(openingCommitments)(
     'behavior: account defaults salt to its commitment',
     async () => {
       const signer = await setupSigner()
@@ -106,7 +106,7 @@ describe('open', () => {
     },
   )
 
-  test.runIf(signerSnapshots)(
+  test.runIf(openingCommitments)(
     "behavior: access key defaults salt to its parent's commitment",
     async () => {
       const signer = await setupSigner()
@@ -133,7 +133,7 @@ describe('open', () => {
     },
   )
 
-  test.runIf(signerSnapshots)(
+  test.runIf(openingCommitments)(
     'behavior: unregistered account defaults salt to its initial commitment',
     async () => {
       const signer = await setupSigner({ commit: false })
@@ -197,34 +197,37 @@ describe('open', () => {
     expect(opened.salt).toBe(salt)
   })
 
-  test.runIf(signerSnapshots)('error: salt not signer commitment', async () => {
-    const signer = await setupSigner()
+  test.runIf(openingCommitments)(
+    'error: salt not signer commitment',
+    async () => {
+      const signer = await setupSigner()
 
-    const error = await Actions.channel
-      .openSync(client, {
-        authorizedSigner: signer.address,
-        deposit: Value.from('1', 6),
-        payee: payee.address,
-        salt: zeroHash,
-        token,
+      const error = await Actions.channel
+        .openSync(client, {
+          authorizedSigner: signer.address,
+          deposit: Value.from('1', 6),
+          payee: payee.address,
+          salt: zeroHash,
+          token,
+        })
+        .catch((error) => error)
+
+      expect(error).toBeInstanceOf(
+        Actions.channel.ChannelSaltNotSignerCommitmentError,
+      )
+      expect({
+        commitment: error.commitment,
+        signer: error.signer,
+      }).toEqual({
+        commitment: AccountConfig.getCommitment(signer.config),
+        signer: signer.address,
       })
-      .catch((error) => error)
-
-    expect(error).toBeInstanceOf(
-      Actions.channel.ChannelSaltNotSignerCommitmentError,
-    )
-    expect({
-      commitment: error.commitment,
-      signer: error.signer,
-    }).toEqual({
-      commitment: AccountConfig.getCommitment(signer.config),
-      signer: signer.address,
-    })
-  })
+    },
+  )
 })
 
 describe('topUp', () => {
-  test.runIf(signerSnapshots)('error: signer config changed', async () => {
+  test.runIf(openingCommitments)('error: signer config changed', async () => {
     const signer = await setupSigner()
     const { receipt: _, ...opened } = await Actions.channel.openSync(client, {
       authorizedSigner: signer,

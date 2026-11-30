@@ -50,7 +50,16 @@ export async function getAssets<
     params: [
       {
         account: account.address,
-        ...(assets ? { assetFilter: assets } : {}),
+        ...(assets
+          ? {
+              assetFilter: Object.fromEntries(
+                Object.entries(assets).map(([chainId, filter]) => [
+                  Hex.fromNumber(Number(chainId)),
+                  filter,
+                ]),
+              ),
+            }
+          : {}),
         ...(assetTypes ? { assetTypeFilter: assetTypes } : {}),
         ...(chainIds
           ? { chainFilter: chainIds.map((chainId) => Hex.fromNumber(chainId)) }

@@ -433,6 +433,11 @@ test('behavior: dataSuffix', async () => {
             functionName: 'name',
             to: wagmiAddress,
           },
+          {
+            data: '0x95d89b41',
+            dataSuffix: '0x123',
+            to: wagmiAddress,
+          },
         ],
       },
     ],
@@ -448,6 +453,11 @@ test('behavior: dataSuffix', async () => {
               {
                 "data": "0x06fdde031234",
                 "input": "0x06fdde031234",
+                "to": "0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2",
+              },
+              {
+                "data": "0x95d89b410123",
+                "input": "0x95d89b410123",
                 "to": "0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2",
               },
             ],

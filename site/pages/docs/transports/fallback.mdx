@@ -334,6 +334,10 @@ const transport = fallback([http(), http()], {
 })
 ```
 
+:::note
+The fallback tries every Transport before retrying, because it passes `retryCount: 0` to each child Transport. A child Transport with its own `retryCount` retries first, before `fallback` moves on to the next Transport.
+:::
+
 #### options.retryDelay
 
 - **Type:** `number`
@@ -349,6 +353,10 @@ const transport = fallback([http(), http()], {
   retryDelay: 200, // [!code focus]
 })
 ```
+
+:::note
+If the error from the last Transport tried carries an HTTP `Retry-After` header, the Transport waits for that duration instead of using `retryDelay`. The header may be whole seconds or an HTTP-date, and the wait has no upper cap. A past or invalid date falls back to exponential backoff.
+:::
 
 #### options.shouldThrow
 

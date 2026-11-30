@@ -7,6 +7,7 @@ import type * as Capabilities from '../../Capabilities.js'
 import type * as Chain from '../../Chain.js'
 import type * as Client from '../../Client.js'
 import { BaseError } from '../../Errors.js'
+import * as dataSuffix_ from '../../internal/dataSuffix.js'
 import * as RpcError from '../../RpcError.js'
 import type { Compute } from '../../internal/types.js'
 import type { Call, Calls } from '../internal/calls.js'
@@ -96,7 +97,7 @@ export async function sendCalls<
       : call.data
 
     return {
-      data: call.dataSuffix ? Hex.concat(data ?? '0x', call.dataSuffix) : data,
+      data: dataSuffix_.append(data, call.dataSuffix),
       to: call.to,
       value: call.value ? Hex.fromNumber(call.value) : undefined,
     }

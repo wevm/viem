@@ -14,7 +14,7 @@ import { defineCall, read } from '../../internal/utils.js'
  * configurable account precompile.
  *
  * The precompile validates the config and derives the address from it. To
- * derive the address locally, use `Account.fromConfig({ address: 'infer' })`.
+ * derive the address locally, use `Account.fromConfig` with an initial config.
  *
  * @example
  * ```ts

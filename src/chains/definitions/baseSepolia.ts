@@ -8,6 +8,7 @@ export const baseSepolia = /*#__PURE__*/ Chain.from({
   ...chainConfig,
   id: 84532,
   name: 'Base Sepolia',
+  blockTime: 200,
   nativeCurrency: { name: 'Sepolia Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: {
     http: 'https://sepolia.base.org',

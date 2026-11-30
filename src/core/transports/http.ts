@@ -79,9 +79,38 @@ export function http<raw extends boolean = false>(
             id: `${batchId}.${url_}.${getSignalId(opts?.signal)}`,
             wait,
             shouldSplitBatch: (size) => size > batchSize,
-            fn: (body: RpcClient.RpcRequest[]) =>
-              client.request({ body, fetchOptions }),
-            sort: (a, b) => a.id - b.id,
+            // Give every request its id before the batch goes out. A reply
+            // that carries the id of a request goes only to that request.
+            // Replies that carry no requested id, such as `id: null` when the
+            // server could not read a request, fill the requests left without
+            // a reply in order. A request still without a reply gets an error.
+            fn: async (requests: RpcClient.RpcRequest[]) => {
+              const body = requests.map((request, id) => ({ ...request, id }))
+              const replies = await client.request({ body, fetchOptions })
+              // Ids are compared as strings, since some servers echo a
+              // numeric id back as a string.
+              const byId = new Map<string, RpcResponse.RpcResponse | undefined>(
+                body.map(({ id }) => [String(id), undefined]),
+              )
+              const unattributed: RpcResponse.RpcResponse[] = []
+              for (const reply of replies) {
+                const id = String(reply.id)
+                if (byId.has(id)) byId.set(id, reply)
+                else unattributed.push(reply)
+              }
+              return body.map(
+                ({ id }): RpcResponse.RpcResponse =>
+                  byId.get(String(id)) ??
+                  unattributed.shift() ?? {
+                    jsonrpc: '2.0',
+                    id,
+                    error: {
+                      code: -32603,
+                      message: 'Missing response for request.',
+                    },
+                  },
+              )
+            },
           })
 
           const responses = await (

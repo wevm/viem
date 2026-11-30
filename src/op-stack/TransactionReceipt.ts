@@ -34,6 +34,8 @@ export type Overrides = {
   operatorFeeConstant: bigint | null
   /** Isthmus operator fee scalar. */
   operatorFeeScalar: bigint | null
+  /** Gas refunded to the sender, introduced by OP Stack Upgrade 22 (Lagoon). */
+  opGasRefund?: bigint | null | undefined
 }
 
 /** RPC OP Stack receipt fields. */
@@ -62,6 +64,8 @@ export type RpcOverrides = {
   operatorFeeConstant?: Hex.Hex | null | undefined
   /** Isthmus operator fee scalar. */
   operatorFeeScalar?: Hex.Hex | null | undefined
+  /** Gas refunded to the sender, introduced by OP Stack Upgrade 22 (Lagoon). */
+  opGasRefund?: Hex.Hex | null | undefined
 }
 
 /**
@@ -75,7 +79,7 @@ export function fromRpc<const receipt extends Rpc | null>(
 ): fromRpc.ReturnType<receipt> {
   if (!receipt) return null as fromRpc.ReturnType<receipt>
 
-  const { depositNonce, depositReceiptVersion, ...rpc } = receipt
+  const { depositNonce, depositReceiptVersion, opGasRefund, ...rpc } = receipt
   const base = ox_TransactionReceipt.fromRpc(rpc)
 
   return {
@@ -99,6 +103,9 @@ export function fromRpc<const receipt extends Rpc | null>(
     l1GasUsed: toBigInt(receipt.l1GasUsed),
     operatorFeeConstant: toBigInt(receipt.operatorFeeConstant),
     operatorFeeScalar: toBigInt(receipt.operatorFeeScalar),
+    ...(opGasRefund !== undefined
+      ? { opGasRefund: toBigInt(opGasRefund) }
+      : {}),
   } as fromRpc.ReturnType<receipt>
 }
 

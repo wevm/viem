@@ -194,6 +194,53 @@ describe('webSocket', () => {
     ;(await transport.getRpcClient()).close()
   })
 
+  test('unsubscribe settles when the socket closes', async () => {
+    // Closes the connection instead of answering `eth_unsubscribe`.
+    const server = await Ws.createServer((connection, message) => {
+      const request = JSON.parse(message)
+      if (request.method === 'eth_subscribe')
+        connection.send(
+          JSON.stringify({ id: request.id, jsonrpc: '2.0', result: '0xsub' }),
+        )
+      if (request.method === 'eth_unsubscribe') connection.close()
+    })
+    const reasons: unknown[] = []
+    const onUnhandledRejection = (reason: unknown) => reasons.push(reason)
+    process.on('unhandledRejection', onUnhandledRejection)
+    try {
+      const transport = webSocket(server.url, {
+        keepAlive: false,
+        reconnect: false,
+      }).setup()
+      const client = await transport.getRpcClient()
+      const sub = await transport.subscribe({ params: ['newHeads'] })
+
+      // Callers such as `watchBlocks` do not await the unsubscribe.
+      const unsubscribed = sub.unsubscribe()
+      await wait(100)
+
+      expect(reasons).toMatchInlineSnapshot(`[]`)
+      expect(
+        await Promise.race([
+          unsubscribed.then(
+            ({ result }) => ({ result }),
+            (error) => ({ error: error.name }),
+          ),
+          wait(0).then(() => 'pending'),
+        ]),
+      ).toMatchInlineSnapshot(`
+        {
+          "error": "RpcClient.SocketClosedError",
+        }
+      `)
+      expect(client.requests.size).toBe(0)
+      client.close()
+    } finally {
+      process.off('unhandledRejection', onUnhandledRejection)
+      await server.close()
+    }
+  })
+
   test('subscribe rejects on a JSON-RPC error', async () => {
     const server = await Ws.createServer((connection, message) => {
       const request = JSON.parse(message)

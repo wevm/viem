@@ -136,6 +136,12 @@ export function createMessageExtractor(onMessage: (message: Buffer) => void) {
         inString = true
         continue
       }
+      // A closing brace outside a message cannot start one, so skip it.
+      if (byte === closingBrace && level === 0) {
+        chunks = []
+        cursor = i + 1
+        continue
+      }
       if (byte === openingBrace) level++
       if (byte === closingBrace) level--
       if (level === 0) {
@@ -241,9 +247,18 @@ function createConnection(
         onOpen()
       }
 
-      const onData = createMessageExtractor((message) =>
-        onResponse(JSON.parse(message.toString())),
-      )
+      const onData = createMessageExtractor((message) => {
+        const response = (() => {
+          try {
+            return JSON.parse(message.toString())
+          } catch (error) {
+            // Destroying the socket reports the error, then closes the socket,
+            // which rejects pending requests.
+            netSocket.destroy(error as Error)
+          }
+        })()
+        if (response) onResponse(response)
+      })
 
       const onSocketError = (error: Error) => onError(error)
 

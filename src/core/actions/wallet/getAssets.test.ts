@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
-import { Actions } from 'viem'
+import { Actions, Client, http } from 'viem'
 
 import * as anvil from '~test/anvil.js'
 import * as constants from '~test/constants.js'
+import * as Http from '~test/http.js'
 
 const client = anvil.getWalletClient(anvil.mainnet)
 
@@ -364,6 +365,45 @@ test('behavior: assetTypes filter', async () => {
         },
       ],
     }
+  `)
+})
+
+test('behavior: assets filter', async () => {
+  const params: unknown[] = []
+  const url = await Http.createRpcProxy(
+    anvil.mainnet.rpcUrl.http,
+    (request) => {
+      params.push(...request.params)
+      return { result: {} }
+    },
+  )
+
+  await Actions.wallet.getAssets(Client.create({ transport: http(url) }), {
+    account: constants.accounts[0].address,
+    assets: {
+      8453: [
+        {
+          address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+          type: 'erc20',
+        },
+      ],
+    },
+  })
+
+  expect(params).toMatchInlineSnapshot(`
+    [
+      {
+        "account": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "assetFilter": {
+          "0x2105": [
+            {
+              "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+              "type": "erc20",
+            },
+          ],
+        },
+      },
+    ]
   `)
 })
 

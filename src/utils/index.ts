@@ -22,7 +22,7 @@ export * as AbiParameter from './AbiParameter.js'
 /** ABI parameter encoding & decoding. Re-exports `ox/AbiParameters`. */
 export * as AbiParameters from './AbiParameters.js'
 
-/** ABIs for common token standards: ERC-20, ERC-721, ERC-1155, ERC-4626. */
+/** ABIs for common standards: ERC-20, ERC-165, ERC-721, ERC-1155, ERC-2612, ERC-4626, and Multicall3. */
 export * as Abis from './Abis.js'
 
 /** Utilities for AES-GCM encryption. Re-exports `ox/AesGcm`. */

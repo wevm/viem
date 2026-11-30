@@ -16,6 +16,7 @@ import type * as Chain from '../../Chain.js'
 import type * as Client from '../../Client.js'
 import * as ContractError from '../../ContractError.js'
 import * as RpcError from '../../RpcError.js'
+import * as dataSuffix_ from '../../internal/dataSuffix.js'
 import { isAbortError } from '../../internal/errors.js'
 import type { Prettify } from '../../internal/types.js'
 import { blockParameter } from '../internal/blockParameter.js'
@@ -100,8 +101,7 @@ export async function simulate<
                 args,
               )
             : call.data
-          if (!dataSuffix) return data
-          return Hex.concat(data ?? '0x', dataSuffix)
+          return dataSuffix_.append(data, dataSuffix)
         })()
 
         const request = {

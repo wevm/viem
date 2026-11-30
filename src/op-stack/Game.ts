@@ -16,8 +16,12 @@ export type Game = {
   timestamp: bigint
 }
 
-/** Game types that use super roots. */
-export const superTypes: ReadonlySet<number> = new Set([4, 5, 7, 9])
+/**
+ * Game types that use super roots (`GameTypes.isSuperGame` in the OP Stack
+ * contracts): `SUPER_CANNON` (4), `SUPER_PERMISSIONED` (5),
+ * `SUPER_ASTERISC_KONA` (7), `SUPER_CANNON_KONA` (9) and `ZK_DISPUTE_GAME` (10).
+ */
+export const superTypes: ReadonlySet<number> = new Set([4, 5, 7, 9, 10])
 
 /** Returns whether a dispute game type uses super roots. */
 export function isSuper(gameType: number): boolean {

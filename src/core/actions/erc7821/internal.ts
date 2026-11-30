@@ -4,6 +4,7 @@ import type { Execute } from 'ox/erc7821'
 
 import * as ContractError from '../../ContractError.js'
 import { BaseError } from '../../Errors.js'
+import * as dataSuffix_ from '../../internal/dataSuffix.js'
 import { getRevertData } from '../../internal/errors.js'
 import type { Call } from '../internal/calls.js'
 
@@ -72,7 +73,7 @@ export function normalizeCalls(calls: readonly Call[]): Execute.Call[] {
         )
       : call.data
     return {
-      data: call.dataSuffix && data ? Hex.concat(data, call.dataSuffix) : data,
+      data: data ? dataSuffix_.append(data, call.dataSuffix) : data,
       to: call.to,
       value: call.value,
     }

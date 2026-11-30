@@ -5,11 +5,13 @@ import type { Errors } from 'ox'
 export type Transaction<pending extends boolean = false> =
   | ox_Transaction.Transaction<pending>
   | Deposit<pending>
+  | PostExec<pending>
 
 /** OP Stack RPC transaction. */
 export type Rpc<pending extends boolean = false> =
   | ox_Transaction.Rpc<pending>
   | DepositRpc<pending>
+  | PostExecRpc<pending>
 
 /** OP Stack deposit transaction. */
 export type Deposit<
@@ -46,6 +48,50 @@ export type DepositRpc<pending extends boolean = false> = Deposit<
 >
 
 /**
+ * OP Stack post-exec transaction (type `0x7d`), introduced by OP Stack Upgrade
+ * 22 (Lagoon). The sequencer appends at most one to a block, as its last
+ * transaction, to carry gas refunds. Its `input` is the post-exec payload.
+ *
+ * It has no signer, so `from` is the zero address and `gas` and `value` are
+ * zero. The user transaction fields are left out, or reported as zero by some
+ * clients.
+ */
+export type PostExec<
+  pending extends boolean = false,
+  bigintType = bigint,
+  numberType = number,
+  type extends string = 'postExec',
+> = Omit<
+  ox_Transaction.Base<type, pending, bigintType, numberType>,
+  'chainId' | 'nonce' | 'r' | 's' | 'to' | 'v' | 'yParity'
+> & {
+  /** Chain ID, when returned by the node. */
+  chainId?: numberType | undefined
+  /** Gas price, when returned by the node. */
+  gasPrice?: bigintType | undefined
+  /** Nonce, when returned by the node. */
+  nonce?: bigintType | undefined
+  /** Signature `r`, when returned by the node. */
+  r?: Hex.Hex | undefined
+  /** Signature `s`, when returned by the node. */
+  s?: Hex.Hex | undefined
+  /** Post-exec transactions have no recipient. */
+  to?: null | undefined
+  /** Signature `v`, when returned by the node. */
+  v?: numberType | undefined
+  /** Signature `yParity`, when returned by the node. */
+  yParity?: numberType | undefined
+}
+
+/** OP Stack post-exec RPC transaction. */
+export type PostExecRpc<pending extends boolean = false> = PostExec<
+  pending,
+  Hex.Hex,
+  Hex.Hex,
+  '0x7d'
+>
+
+/**
  * Converts an OP Stack RPC transaction to its native representation.
  *
  * @param transaction - OP Stack RPC transaction.
@@ -65,6 +111,11 @@ export function fromRpc<
     transaction as ox_Transaction.Rpc<pending>,
     options,
   )
+  if (transaction.type === '0x7d')
+    return { ...transaction_, type: 'postExec' } as fromRpc.ReturnType<
+      transaction,
+      pending
+    >
   if (transaction.type !== '0x7e')
     return transaction_ as fromRpc.ReturnType<transaction, pending>
 

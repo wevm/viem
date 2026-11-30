@@ -485,6 +485,43 @@ describe('ipc', () => {
       }
     })
 
+    test('unsubscribe rejects and releases the request when the socket closes', async () => {
+      // Closes the connection instead of answering `eth_unsubscribe`.
+      const server = await Ipc.createServer((socket, message) => {
+        const request = JSON.parse(message)
+        if (request.method === 'eth_subscribe')
+          socket.write(
+            JSON.stringify({ id: request.id, jsonrpc: '2.0', result: '0xsub' }),
+          )
+        if (request.method === 'eth_unsubscribe') socket.destroy()
+      })
+      try {
+        const transport = ipc
+          .ipc(server.path, { keepAlive: false, reconnect: false })
+          .setup({})
+        const client = await transport.getRpcClient()
+        const sub = await transport.subscribe({ params: ['newHeads'] })
+
+        const result = await Promise.race([
+          sub.unsubscribe().then(
+            ({ result }) => ({ result }),
+            (error) => ({ error: error.name }),
+          ),
+          wait(1_000).then(() => 'pending'),
+        ])
+
+        expect(result).toMatchInlineSnapshot(`
+          {
+            "error": "RpcClient.SocketClosedError",
+          }
+        `)
+        expect(client.requests.size).toBe(0)
+        client.close()
+      } finally {
+        await server.close()
+      }
+    })
+
     test('notifies an active subscription on close', async () => {
       const server = await Ipc.createServer((socket, message) => {
         const request = JSON.parse(message)
@@ -689,6 +726,33 @@ describe('ipc', () => {
       await expect(
         client.request({ body: { method: 'eth_chainId' } }),
       ).rejects.toBeInstanceOf(RpcClient.SocketClosedError)
+      client.close()
+    } finally {
+      await server.close()
+    }
+  })
+
+  test('rejects in-flight requests when the server sends invalid JSON', async () => {
+    const server = await Ipc.createServer((socket) =>
+      socket.write('{"jsonrpc":"2.0","id":0,"result":}'),
+    )
+    try {
+      const transport = ipc
+        .ipc(server.path, { keepAlive: false, reconnect: false })
+        .setup({})
+      const client = await transport.getRpcClient()
+
+      const error = await client
+        .request({ body: { method: 'eth_chainId' } })
+        .catch((error) => error)
+
+      expect(error).toBeInstanceOf(RpcClient.SocketClosedError)
+      expect(client.requests.size).toBe(0)
+      expect(client.socket.socket).toBeUndefined()
+      // The parse error is retained for later requests.
+      await expect(
+        client.request({ body: { method: 'eth_chainId' } }),
+      ).rejects.toBeInstanceOf(SyntaxError)
       client.close()
     } finally {
       await server.close()

@@ -96,7 +96,6 @@ import { client } from './viem.config'
 const owner_1 = Account.fromSecp256k1(Secp256k1.randomPrivateKey())
 const owner_2 = Account.fromSecp256k1(Secp256k1.randomPrivateKey())
 const account = Account.fromConfig({
-  address: 'infer',
   owners: [owner_1, owner_2],
   threshold: 2,
 })

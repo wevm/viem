@@ -150,18 +150,23 @@ describe('resolveAvatarUri', () => {
     })
   })
 
-  test('arweave replace default', () => {
-    expect(
-      resolveAvatarUri({
-        gatewayUrls: { arweave: 'https://example.com' },
-        uri: 'https://arweave.net/rgW4h3ffQQzOD8ynnwdl3_YlHxtssqV3aXOregPr7yI',
-      }),
-    ).toStrictEqual({
-      uri: 'https://example.com/rgW4h3ffQQzOD8ynnwdl3_YlHxtssqV3aXOregPr7yI',
-      isOnChain: false,
-      isEncoded: false,
-    })
-  })
+  test.each(['https://example.com', 'https://example.com/'])(
+    'arweave replace default with gateway %s',
+    (arweave) => {
+      expect(
+        resolveAvatarUri({
+          gatewayUrls: { arweave },
+          uri: 'https://arweave.net/rgW4h3ffQQzOD8ynnwdl3_YlHxtssqV3aXOregPr7yI',
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "isEncoded": false,
+          "isOnChain": false,
+          "uri": "https://example.com/rgW4h3ffQQzOD8ynnwdl3_YlHxtssqV3aXOregPr7yI",
+        }
+      `)
+    },
+  )
 
   test.each([
     {

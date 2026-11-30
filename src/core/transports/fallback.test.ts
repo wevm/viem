@@ -434,6 +434,54 @@ describe('rankTransports', () => {
     await unhealthy.close()
   })
 
+  test('ranks working transports first when every latency is 0 ms', async () => {
+    const down = custom(
+      {
+        async request() {
+          throw new Error('node down')
+        },
+      },
+      { key: 'down' },
+    )
+    const up = custom(
+      {
+        async request() {
+          return true
+        },
+      },
+      { key: 'up' },
+    )
+
+    // Each in-process ping measures 0 ms.
+    const rankings: string[][] = []
+    const stop = fallback.rankTransports({
+      interval: 10,
+      sampleCount: 1,
+      transports: [down, up],
+      onTransports: (transports) =>
+        rankings.push(transports.map((transport) => transport.key)),
+    })
+    await waitFor(() => rankings.length >= 3)
+    stop()
+
+    expect(rankings.slice(0, 3)).toMatchInlineSnapshot(`
+      [
+        [
+          "up",
+          "down",
+        ],
+        [
+          "up",
+          "down",
+        ],
+        [
+          "up",
+          "down",
+        ],
+      ]
+    `)
+  })
+
   test('custom ping: invokes the provided ping function', async () => {
     const methods: string[] = []
     const server = await Http.createServer((req, res) => {

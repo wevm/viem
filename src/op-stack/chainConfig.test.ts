@@ -1,7 +1,11 @@
 import { TransactionEnvelope } from 'ox'
 import { expect, test } from 'vitest'
 
-import { chainConfig, TxEnvelopeDeposit } from 'viem/op-stack'
+import {
+  chainConfig,
+  TxEnvelopeDeposit,
+  TxEnvelopePostExec,
+} from 'viem/op-stack'
 
 const deposit = {
   from: '0x977f82a600a1414e583f7f13623f1ac5d58b1c0b',
@@ -40,6 +44,17 @@ test('configuration', () => {
 test('transaction.serialize: serializes deposit envelopes', () => {
   expect(chainConfig.transaction.serialize(deposit)).toBe(
     TxEnvelopeDeposit.serialize(deposit),
+  )
+})
+
+test('transaction.serialize: serializes post-exec envelopes', () => {
+  const postExec = {
+    data: '0xc60110c3c2012a',
+    type: 'postExec',
+  } as const satisfies TxEnvelopePostExec.TxEnvelopePostExec
+
+  expect(chainConfig.transaction.serialize(postExec)).toBe(
+    TxEnvelopePostExec.serialize(postExec),
   )
 })
 

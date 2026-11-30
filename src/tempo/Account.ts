@@ -412,7 +412,6 @@ export declare namespace fromSecp256k1 {
  * import { Account } from 'viem/tempo'
  *
  * const account = Account.fromConfig({
- *   address: 'infer',
  *   owners: [owner_1, owner_2],
  *   threshold: 2,
  * })
@@ -1394,6 +1393,17 @@ function fromBase(parameters: fromBase.Parameters): Base {
     },
     async signTransaction(envelope_, options) {
       const chain = options?.chain
+      // A hash-only approval names this account as the owner of a stored
+      // configurable account operation. Sign it through that account, which
+      // combines this owner's approval into the transaction.
+      const { from, owner } = envelope_ as unknown as Partial<Envelope>
+      if (
+        owner &&
+        from &&
+        Address.isEqual(owner.address, address) &&
+        !Address.isEqual(from, address)
+      )
+        return await fromConfig(from).signTransaction(envelope_, options)
       // The envelope originates from the tempo chain's `toEnvelope` (or is a
       // Tempo envelope directly); `feePayer` and `accountSimulation` ride it as
       // request metadata.

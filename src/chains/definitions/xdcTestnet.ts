@@ -18,7 +18,7 @@ export const xdcTestnet = /*#__PURE__*/ Chain.from({
     create2: Contracts.create2,
     multicall3: {
       address: '0xca11bde05977b3631167028862be2a173976ca11',
-      blockCreated: 59765389,
+      blockCreated: 84333000,
     },
   },
   testnet: true,

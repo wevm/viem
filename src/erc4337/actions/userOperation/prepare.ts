@@ -4,6 +4,7 @@ import type { Address, Authorization, Errors, StateOverrides } from 'ox'
 import * as Account from '../../../core/Account.js'
 import type * as Chain from '../../../core/Chain.js'
 import type * as viem_Client from '../../../core/Client.js'
+import * as dataSuffix_ from '../../../core/internal/dataSuffix.js'
 import { getId } from '../../../core/actions/chains/getId.js'
 import { estimateFeesPerGas } from '../../../core/actions/fee/estimateFeesPerGas.js'
 import type { Call } from '../../../core/actions/internal/calls.js'
@@ -195,7 +196,7 @@ export async function prepare<
   ])
 
   if (callData !== undefined)
-    request.callData = dataSuffix ? Hex.concat(callData, dataSuffix) : callData
+    request.callData = dataSuffix_.append(callData, dataSuffix)!
   if (factory !== undefined) request = { ...request, ...factory }
   if (fees !== undefined) request = { ...request, ...fees }
   if (nonce !== undefined) request.nonce = nonce

@@ -2554,6 +2554,204 @@ describe('stateful', () => {
     expect(success_2.status).toBe('success')
   })
 
+  test('behavior: an owner account approves a stored operation by hash (initial config)', async () => {
+    const owner_1 = tempo.accounts[1]
+    const owner_2 = tempo.accounts[2]
+    const account = Account.fromConfig({
+      owners: [owner_1.address, owner_2.address],
+      salt: Hex.fromNumber(0x106180, { size: 32 }),
+      threshold: 2,
+    })
+    await Actions.token.transferSync(client, {
+      account: tempo.accounts[0],
+      amount: { formatted: '10000' },
+      to: account.address,
+      token: tempo.feeToken,
+    })
+
+    const pending = await viem_Actions.transaction.sendSync(client, {
+      account,
+      calls: [{ to: tempo.accounts[20].address, value: 0n }],
+      owner: owner_1,
+    })
+    const success = await viem_Actions.transaction.sendSync(client, {
+      account: owner_2,
+      hash: pending.transactionHash,
+    })
+
+    expect(pending.operation?.config.version).toBe(0n)
+    expect(success.from).toBe(account.address.toLowerCase())
+    expect({
+      operation: {
+        status: success.operation?.status,
+        threshold: success.operation?.threshold,
+        weight: success.operation?.weight,
+      },
+      status: success.status,
+    }).toMatchInlineSnapshot(`
+      {
+        "operation": {
+          "status": "success",
+          "threshold": 2,
+          "weight": 2,
+        },
+        "status": "success",
+      }
+    `)
+  })
+
+  test('behavior: an owner account approves a stored operation by hash (current config)', async () => {
+    const owner_1 = tempo.accounts[1]
+    const owner_2 = tempo.accounts[2]
+    const owner_3 = tempo.accounts[3]
+    const transport = withRelay(tempo.http(), {
+      plugins: [Relay.accounts({ store: Store.memory() })],
+    })
+    const client = Client.create({
+      chain: tempoLocalnet,
+      tokens: tempo.tokens,
+      transport,
+    })
+    // The owner is the client's account, so a hash approval takes only `hash`.
+    const client_owner = Client.create({
+      account: owner_3,
+      chain: tempoLocalnet,
+      tokens: tempo.tokens,
+      transport,
+    })
+    const account = Account.fromConfig({
+      owners: [owner_1.address, owner_2.address],
+      salt: Hex.fromNumber(0x106181, { size: 32 }),
+      threshold: 2,
+    })
+    await Actions.token.transferSync(client, {
+      account: tempo.accounts[0],
+      amount: { formatted: '10000' },
+      to: account.address,
+      token: tempo.feeToken,
+    })
+    const { receipt: update } = await Actions.accounts.updateConfigSync(
+      client,
+      {
+        account,
+        nextConfig: {
+          owners: [
+            { owner: owner_1.address, weight: 1 },
+            { owner: owner_3.address, weight: 1 },
+          ],
+          threshold: 2,
+        },
+        owner: owner_1,
+      },
+    )
+    assertSuccess(
+      await viem_Actions.transaction.sendSync(client, {
+        account: owner_2,
+        hash: update.transactionHash,
+      }),
+    )
+
+    const pending = await viem_Actions.transaction.sendSync(client, {
+      account: Account.fromConfig(account.address),
+      calls: [{ to: tempo.accounts[20].address, value: 0n }],
+      owner: owner_1,
+    })
+    const success = await viem_Actions.transaction.sendSync(client_owner, {
+      hash: pending.transactionHash,
+    })
+
+    expect(pending.operation?.config.version).toBe(1n)
+    expect(success.from).toBe(account.address.toLowerCase())
+    expect({
+      operation: {
+        status: success.operation?.status,
+        threshold: success.operation?.threshold,
+        weight: success.operation?.weight,
+      },
+      status: success.status,
+    }).toMatchInlineSnapshot(`
+      {
+        "operation": {
+          "status": "success",
+          "threshold": 2,
+          "weight": 2,
+        },
+        "status": "success",
+      }
+    `)
+  })
+
+  test('behavior: rejects a hash approval from an account that does not own the operation', async () => {
+    const owner_1 = tempo.accounts[1]
+    const owner_2 = tempo.accounts[2]
+    const account = Account.fromConfig({
+      owners: [owner_1.address, owner_2.address],
+      salt: Hex.fromNumber(0x106182, { size: 32 }),
+      threshold: 2,
+    })
+    await Actions.token.transferSync(client, {
+      account: tempo.accounts[0],
+      amount: { formatted: '10000' },
+      to: account.address,
+      token: tempo.feeToken,
+    })
+    const pending = await viem_Actions.transaction.sendSync(client, {
+      account,
+      calls: [{ to: tempo.accounts[20].address, value: 0n }],
+      owner: owner_1,
+    })
+
+    await expect(
+      viem_Actions.transaction.sendSync(client, {
+        account: tempo.accounts[3],
+        hash: pending.transactionHash,
+      }),
+    ).rejects.toThrowError(
+      'Owner account is not an owner of the stored account operation.',
+    )
+  })
+
+  test('behavior: a prepared hash approval signs through the configurable account', async () => {
+    const owner_1 = tempo.accounts[1]
+    const owner_2 = tempo.accounts[2]
+    const account = Account.fromConfig({
+      owners: [owner_1.address, owner_2.address],
+      salt: Hex.fromNumber(0x106183, { size: 32 }),
+      threshold: 2,
+    })
+    await Actions.token.transferSync(client, {
+      account: tempo.accounts[0],
+      amount: { formatted: '10000' },
+      to: account.address,
+      token: tempo.feeToken,
+    })
+    const pending = await viem_Actions.transaction.sendSync(client, {
+      account,
+      calls: [{ to: tempo.accounts[20].address, value: 0n }],
+      owner: owner_1,
+    })
+
+    const { request } = await viem_Actions.transaction.prepare(client, {
+      account: owner_2,
+      hash: pending.transactionHash,
+    })
+    const transaction = await viem_Actions.transaction.sign(client, {
+      ...request,
+      account: owner_2,
+    })
+
+    const { from, signature } = TxEnvelopeTempo.deserialize(
+      transaction as TxEnvelopeTempo.Serialized,
+    )
+    expect({
+      from: from?.toLowerCase(),
+      signature: signature?.type,
+    }).toEqual({
+      from: account.address.toLowerCase(),
+      signature: 'configurable',
+    })
+  })
+
   test('behavior: submits a complete local configurable account envelope', async () => {
     const owner_1 = tempo.accounts[8]
     const owner_2 = tempo.accounts[9]
@@ -3952,6 +4150,82 @@ test('infers the chain for independent owners through a Fetch relay', async () =
       hash: pending.transactionHash,
     })
     expect(transaction.operation?.transactionHash).toBe(receipt.transactionHash)
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    )
+  }
+})
+
+test('coordinates pending operations through an http transport to a Fetch relay', async () => {
+  const relay = Relay.create({
+    client: CoreClient_.create({ chain: tempo.chain, transport: tempo.http() }),
+    plugins: [Relay.accounts({ store: Store.memory() })],
+  })
+  const server = createServer(createRequestListener(relay.fetch))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = server.address()
+    if (!address || typeof address === 'string')
+      throw new Error('Expected TCP listener')
+    const client = CoreClient_.create({
+      chain: tempo.chain,
+      transport: http(`http://127.0.0.1:${address.port}`),
+    })
+    const owner_1 = tempo.accounts[15]
+    const owner_2 = tempo.accounts[16]
+    const account = Account.fromConfig({
+      owners: [owner_1, owner_2],
+      threshold: 2,
+      salt: Hex.fromNumber(0x68747470, { size: 32 }),
+    })
+    await Actions.token.transferSync(tempo.getClient(), {
+      account: tempo.accounts[0],
+      amount: 10_000_000n,
+      to: account.address,
+      token: tempo.feeToken,
+    })
+
+    const pending_1 = await CoreActions_.transaction.sendSync(client, {
+      account,
+      calls: [{ data: '0x01', to: tempo.accounts[19].address }],
+      owner: owner_1,
+    })
+    // An address-only account loads its config from the relay.
+    const pending_2 = await CoreActions_.transaction.sendSync(client, {
+      account: Account.fromConfig(account.address),
+      calls: [{ data: '0x02', to: tempo.accounts[19].address }],
+      owner: owner_1,
+    })
+    const [transaction_1, transaction_2] = await Promise.all(
+      [pending_1, pending_2].map(async ({ transactionHash }) => {
+        const { operation } = await CoreActions_.transaction.get(client, {
+          hash: transactionHash,
+        })
+        if (!operation) throw new Error('Expected an account operation.')
+        return TxEnvelopeTempo.deserialize(operation.transaction as never)
+      }),
+    )
+    expect(transaction_1!.nonceKey).not.toBe(0n)
+    expect(transaction_2!.nonceKey).not.toBe(0n)
+    expect(transaction_1!.nonceKey).not.toBe(transaction_2!.nonceKey)
+
+    const success_1 = await CoreActions_.transaction.sendSync(client, {
+      account,
+      hash: pending_1.transactionHash,
+      owner: owner_2,
+    })
+    const success_2 = await CoreActions_.transaction.sendSync(client, {
+      account,
+      hash: pending_2.transactionHash,
+      owner: owner_2,
+    })
+    expect([success_1.status, success_2.status]).toMatchInlineSnapshot(`
+      [
+        "success",
+        "success",
+      ]
+    `)
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),

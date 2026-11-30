@@ -105,6 +105,71 @@ test('fromRpc: standard transaction', () => {
   `)
 })
 
+test('fromRpc: post-exec transaction', () => {
+  // The payload is `[1, 16, [[1, 42]]]`: a refund of 42 gas to the
+  // transaction at index 1 of block 16.
+  const postExec = {
+    blockHash: deposit.blockHash,
+    blockNumber: '0x10',
+    from: '0x0000000000000000000000000000000000000000',
+    gas: '0x0',
+    hash: '0xe0d89f323eb3de298a53ceea9f829342c3137486664110c32a5677b77684c704',
+    input: '0xc60110c3c2012a',
+    transactionIndex: '0x2',
+    type: '0x7d',
+    value: '0x0',
+  } as const satisfies Transaction.PostExecRpc
+
+  expect([
+    Transaction.fromRpc(postExec),
+    // op-geth also reports the user transaction fields, as zero.
+    Transaction.fromRpc({
+      ...postExec,
+      gasPrice: '0x0',
+      nonce: '0x0',
+      r: '0x0',
+      s: '0x0',
+      to: null,
+      v: '0x0',
+    }),
+  ]).toMatchInlineSnapshot(`
+    [
+      {
+        "blockHash": "0xd981071322be9757dc3b5479a84d61b4f1f5dd2d44ecb66463be6cfc8246f574",
+        "blockNumber": 16n,
+        "data": "0xc60110c3c2012a",
+        "from": "0x0000000000000000000000000000000000000000",
+        "gas": 0n,
+        "hash": "0xe0d89f323eb3de298a53ceea9f829342c3137486664110c32a5677b77684c704",
+        "input": "0xc60110c3c2012a",
+        "nonce": 0n,
+        "transactionIndex": 2,
+        "type": "postExec",
+        "value": 0n,
+      },
+      {
+        "blockHash": "0xd981071322be9757dc3b5479a84d61b4f1f5dd2d44ecb66463be6cfc8246f574",
+        "blockNumber": 16n,
+        "data": "0xc60110c3c2012a",
+        "from": "0x0000000000000000000000000000000000000000",
+        "gas": 0n,
+        "gasPrice": 0n,
+        "hash": "0xe0d89f323eb3de298a53ceea9f829342c3137486664110c32a5677b77684c704",
+        "input": "0xc60110c3c2012a",
+        "nonce": 0n,
+        "r": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "s": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "to": null,
+        "transactionIndex": 2,
+        "type": "postExec",
+        "v": 27,
+        "value": 0n,
+        "yParity": 0,
+      },
+    ]
+  `)
+})
+
 test('fromRpc: null', () => {
   expect(Transaction.fromRpc(null)).toBeNull()
 })

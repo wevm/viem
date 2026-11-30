@@ -124,7 +124,10 @@ describe('http', () => {
     })
     try {
       const responses = await RpcClient.http(server.url).request({
-        body: [{ method: 'eth_chainId' }, { method: 'eth_blockNumber' }],
+        body: [
+          { id: 1, method: 'eth_chainId' },
+          { id: 2, method: 'eth_blockNumber' },
+        ],
       })
       expect(responses).toMatchInlineSnapshot(`
         [
@@ -133,7 +136,7 @@ describe('http', () => {
               "code": -32005,
               "message": "rate limited",
             },
-            "id": null,
+            "id": 1,
             "jsonrpc": "2.0",
           },
           {
@@ -141,7 +144,7 @@ describe('http', () => {
               "code": -32005,
               "message": "rate limited",
             },
-            "id": null,
+            "id": 2,
             "jsonrpc": "2.0",
           },
         ]
@@ -454,16 +457,60 @@ describe('http', () => {
     }
   })
 
-  test('handles an ok response with an empty body', async () => {
+  test('throws on an ok response that is not a JSON-RPC response', async () => {
+    const bodies = ['', '{}', '123']
     const server = await Http.createServer((_req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain' })
-      res.end('')
+      res.end(bodies.shift())
+    })
+    try {
+      const client = RpcClient.http(server.url)
+      const errors: unknown[] = []
+      for (let i = 0; i < 3; i++)
+        errors.push(
+          await client
+            .request({ body: { method: 'eth_chainId' } })
+            .catch((error: RpcClient.HttpError) => [error.name, error.cause]),
+        )
+
+      expect(errors).toMatchInlineSnapshot(`
+        [
+          [
+            "RpcClient.HttpError",
+            [Error: Invalid JSON-RPC response: expected an object with a result or error.],
+          ],
+          [
+            "RpcClient.HttpError",
+            [Error: Invalid JSON-RPC response: expected an object with a result or error.],
+          ],
+          [
+            "RpcClient.HttpError",
+            [Error: Invalid JSON-RPC response: expected an object with a result or error.],
+          ],
+        ]
+      `)
+    } finally {
+      await server.close()
+    }
+  })
+
+  test('resolves an ok response with a null result', async () => {
+    const server = await Http.createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(ok(null))
     })
     try {
       const response = await RpcClient.http(server.url).request({
-        body: { method: 'eth_chainId' },
+        body: { method: 'eth_getTransactionReceipt' },
       })
-      expect(response).toEqual({})
+
+      expect(response).toMatchInlineSnapshot(`
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": null,
+        }
+      `)
     } finally {
       await server.close()
     }

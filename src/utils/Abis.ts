@@ -196,6 +196,26 @@ export const erc20_bytes32 = [
   },
 ] as const
 
+/** [ERC-165](https://eips.ethereum.org/EIPS/eip-165) Standard Interface Detection ABI. */
+export const erc165 = [
+  {
+    type: 'function',
+    name: 'supportsInterface',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'interfaceId',
+        type: 'bytes4',
+      },
+    ],
+    outputs: [
+      {
+        type: 'bool',
+      },
+    ],
+  },
+] as const
+
 /** [ERC-721](https://eips.ethereum.org/EIPS/eip-721) Non-Fungible Token Standard ABI. */
 export const erc721 = [
   {
@@ -419,6 +439,22 @@ export const erc721 = [
   },
   {
     type: 'function',
+    name: 'supportsInterface',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'interfaceId',
+        type: 'bytes4',
+      },
+    ],
+    outputs: [
+      {
+        type: 'bool',
+      },
+    ],
+  },
+  {
+    type: 'function',
     name: 'symbol',
     stateMutability: 'view',
     inputs: [],
@@ -446,7 +482,7 @@ export const erc721 = [
   },
   {
     type: 'function',
-    name: 'tokenByIndex',
+    name: 'tokenOfOwnerByIndex',
     stateMutability: 'view',
     inputs: [
       {
@@ -932,6 +968,73 @@ export const erc1155 = [
   },
 ] as const
 
+/** [ERC-2612](https://eips.ethereum.org/EIPS/eip-2612) Permit Extension for ERC-20 Signed Approvals ABI. */
+export const erc2612 = [
+  {
+    type: 'function',
+    name: 'DOMAIN_SEPARATOR',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [
+      {
+        type: 'bytes32',
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'nonces',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'owner',
+        type: 'address',
+      },
+    ],
+    outputs: [
+      {
+        type: 'uint256',
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'permit',
+    stateMutability: 'nonpayable',
+    inputs: [
+      {
+        name: 'owner',
+        type: 'address',
+      },
+      {
+        name: 'spender',
+        type: 'address',
+      },
+      {
+        name: 'value',
+        type: 'uint256',
+      },
+      {
+        name: 'deadline',
+        type: 'uint256',
+      },
+      {
+        name: 'v',
+        type: 'uint8',
+      },
+      {
+        name: 'r',
+        type: 'bytes32',
+      },
+      {
+        name: 's',
+        type: 'bytes32',
+      },
+    ],
+    outputs: [],
+  },
+] as const
+
 /** [ERC-4626](https://eips.ethereum.org/EIPS/eip-4626) Tokenized Vaults Standard ABI. */
 export const erc4626 = [
   {
@@ -1140,6 +1243,17 @@ export const erc4626 = [
     type: 'function',
   },
   {
+    inputs: [],
+    name: 'decimals',
+    outputs: [
+      {
+        type: 'uint8',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
     inputs: [
       {
         name: 'assets',
@@ -1250,6 +1364,17 @@ export const erc4626 = [
     type: 'function',
   },
   {
+    inputs: [],
+    name: 'name',
+    outputs: [
+      {
+        type: 'string',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
     inputs: [
       {
         name: 'assets',
@@ -1340,6 +1465,17 @@ export const erc4626 = [
       },
     ],
     stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'symbol',
+    outputs: [
+      {
+        type: 'string',
+      },
+    ],
+    stateMutability: 'view',
     type: 'function',
   },
   {

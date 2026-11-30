@@ -6,7 +6,7 @@ export const tac = /*#__PURE__*/ Chain.from({
   name: 'TAC',
   nativeCurrency: { name: 'TAC', symbol: 'TAC', decimals: 18 },
   rpcUrls: {
-    http: 'https://rpc.ankr.com/tac',
+    http: 'https://rpc-public.tac.build',
   },
   blockExplorers: {
     name: 'Blockscout',

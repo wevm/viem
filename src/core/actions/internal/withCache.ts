@@ -32,12 +32,15 @@ export async function withCache<data>(
   const promise = promiseCache.get(cacheKey) ?? fn()
   promiseCache.set(cacheKey, promise)
 
+  // A request whose cache entry was cleared or replaced while pending must not
+  // overwrite or clear the newer entry.
   try {
     const data = await promise
-    responseCache.set(cacheKey, { created: Date.now(), data })
+    if (promiseCache.get(cacheKey) === promise)
+      responseCache.set(cacheKey, { created: Date.now(), data })
     return data
   } finally {
-    promiseCache.delete(cacheKey)
+    if (promiseCache.get(cacheKey) === promise) promiseCache.delete(cacheKey)
   }
 }
 

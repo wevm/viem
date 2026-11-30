@@ -15,6 +15,7 @@ import type * as Client from '../Client.js'
 import * as ContractError from '../ContractError.js'
 import { BaseError } from '../Errors.js'
 import * as RpcError from '../RpcError.js'
+import * as dataSuffix_ from '../internal/dataSuffix.js'
 import { isAbortError } from '../internal/errors.js'
 import { createBatchScheduler } from '../internal/promise.js'
 import type { Prettify } from '../internal/types.js'
@@ -629,9 +630,7 @@ async function executeMulticall(
               call.args,
             )
           : (call.data ?? '0x')
-        const callData = call.dataSuffix
-          ? Hex.concat(data, call.dataSuffix)
-          : data
+        const callData = dataSuffix_.append(data, call.dataSuffix)!
         return { callData, error: undefined }
       } catch (err) {
         const error = ContractError.fromError(err as Error, {

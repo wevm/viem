@@ -1,7 +1,7 @@
 import { Address } from 'ox'
 import type { Errors } from 'ox'
 
-import * as Chain from '../../../core/Chain.js'
+import type * as Chain from '../../../core/Chain.js'
 import type * as Client from '../../../core/Client.js'
 import { read } from '../../../core/actions/contract/read.js'
 import { multicall } from '../../../core/actions/multicall.js'
@@ -24,12 +24,11 @@ export async function getGames<chain extends Chain.Chain | undefined>(
   const chain = options.chain ?? client.chain
   const portalAddress = getContractAddress({ ...options, chain }, 'portal')
   const disputeGameFactoryAddress = await (async () => {
-    try {
-      return getContractAddress({ ...options, chain }, 'disputeGameFactory')
-    } catch (error) {
-      if (!(error instanceof Chain.DoesNotSupportContract)) throw error
-    }
-    // The target chain has no factory for this L1, so read it from the portal.
+    if (options.disputeGameFactoryAddress)
+      return options.disputeGameFactoryAddress
+    // Read the factory from the portal rather than the chain definition: the
+    // portal only accepts games from its current factory, and a chain's factory
+    // can change (for example when chains move to a shared factory for interop).
     return withCache(
       () =>
         read(client, {

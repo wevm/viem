@@ -1,12 +1,13 @@
 import * as Chain from '../../core/Chain.js'
 
+/** @deprecated Use `areum` instead. */
 export const areonNetwork = /*#__PURE__*/ Chain.from({
   id: 463,
   name: 'Areon Network',
   nativeCurrency: { decimals: 18, name: 'AREA', symbol: 'AREA' },
   rpcUrls: {
-    http: 'https://mainnet-rpc.areon.network',
-    ws: 'wss://mainnet-ws.areon.network',
+    http: 'https://mainnet-rpc.areum.network',
+    ws: 'wss://mainnet-ws.areum.network',
   },
   blockExplorers: {
     name: 'Areonscan',

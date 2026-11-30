@@ -6,11 +6,11 @@ export const orderlySepolia = /*#__PURE__*/ Chain.from({
   name: 'Orderly Sepolia',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: {
-    http: 'https://l2-orderly-l2-4460-sepolia-8tc3sd7dvy.t.conduit.xyz',
+    http: 'https://testnet-rpc.orderly.org',
   },
   blockExplorers: {
     name: 'Orderly Explorer',
-    url: 'https://explorerl2new-orderly-l2-4460-sepolia-8tc3sd7dvy.t.conduit.xyz',
+    url: 'https://testnet-explorer.orderly.org',
   },
   contracts: {
     create2: Contracts.create2,

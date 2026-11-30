@@ -27,6 +27,8 @@ const l1BaseFee = await client.fee.getL1BaseFee()
 // @log: 35229945916n
 ```
 
+The codecs return deposit transactions (type `0x7e`) as `type: 'deposit'` and post-exec transactions (type `0x7d`) as `type: 'postExec'`. The sequencer appends a post-exec transaction to the end of a block to carry gas refunds, starting with OP Stack Upgrade 22 (Lagoon). `TxEnvelopePostExec` serializes and deserializes its raw envelope.
+
 The extension keeps L1 and L2 behavior explicit. [`Actions.l1`](/op-stack/actions/l1) operates through an L1 Client and accepts a target OP Stack chain when contract metadata is needed. [`Actions.l2`](/op-stack/actions/l2) operates directly through an OP Stack L2 Client.
 
 <Cards>

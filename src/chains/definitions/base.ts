@@ -8,6 +8,7 @@ export const base = /*#__PURE__*/ Chain.from({
   ...chainConfig,
   id: 8453,
   name: 'Base',
+  blockTime: 200,
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: {
     http: 'https://mainnet.base.org',

@@ -4,6 +4,7 @@ import * as Block from './Block.js'
 import * as Transaction from './Transaction.js'
 import * as TransactionReceipt from './TransactionReceipt.js'
 import * as TxEnvelopeDeposit from './TxEnvelopeDeposit.js'
+import * as TxEnvelopePostExec from './TxEnvelopePostExec.js'
 import { contracts } from './contracts.js'
 
 /** OP Stack chain configuration. */
@@ -28,7 +29,10 @@ export type ChainConfig = {
   /** OP Stack transaction hooks. */
   transaction: {
     serialize: (
-      envelope: TxEnvelopeDeposit.TxEnvelopeDeposit | TxEnvelope,
+      envelope:
+        | TxEnvelopeDeposit.TxEnvelopeDeposit
+        | TxEnvelopePostExec.TxEnvelopePostExec
+        | TxEnvelope,
       options?: SerializeOptions | undefined,
     ) => Hex.Hex | undefined
   }
@@ -50,11 +54,17 @@ export const chainConfig = {
   contracts,
   transaction: {
     serialize(
-      envelope: TxEnvelopeDeposit.TxEnvelopeDeposit | TxEnvelope,
+      envelope:
+        | TxEnvelopeDeposit.TxEnvelopeDeposit
+        | TxEnvelopePostExec.TxEnvelopePostExec
+        | TxEnvelope,
       _options?: SerializeOptions,
     ): Hex.Hex | undefined {
-      if (!TxEnvelopeDeposit.is(envelope)) return undefined
-      return TxEnvelopeDeposit.serialize(envelope)
+      if (TxEnvelopeDeposit.is(envelope))
+        return TxEnvelopeDeposit.serialize(envelope)
+      if (TxEnvelopePostExec.is(envelope))
+        return TxEnvelopePostExec.serialize(envelope)
+      return undefined
     },
   },
 } as const satisfies ChainConfig

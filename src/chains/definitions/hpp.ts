@@ -7,7 +7,6 @@ export const hpp = /*#__PURE__*/ Chain.from({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: {
     http: 'https://mainnet.hpp.io',
-    ws: 'wss://mainnet.hpp.io',
   },
   blockExplorers: {
     name: 'HPP Mainnet Explorer',

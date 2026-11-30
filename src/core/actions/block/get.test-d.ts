@@ -8,6 +8,9 @@ test('default: returns transaction hashes', async () => {
   const block = await Actions.block.get(client)
   expectTypeOf(block.number).toEqualTypeOf<bigint>()
   expectTypeOf(block.transactions).toEqualTypeOf<readonly Hex.Hex[]>()
+  expectTypeOf(block.blockAccessListHash).toEqualTypeOf<Hex.Hex | undefined>()
+  expectTypeOf(block.requestsHash).toEqualTypeOf<Hex.Hex | undefined>()
+  expectTypeOf(block.slotNumber).toEqualTypeOf<bigint | undefined>()
 })
 
 test('includeTransactions: returns transaction objects', async () => {

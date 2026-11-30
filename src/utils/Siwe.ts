@@ -9,6 +9,17 @@ export const prefixRegex =
 
 /** Creates an EIP-4361 message with an RFC 3986 scheme. */
 export function createMessage(value: Siwe.Message): string {
+  // `RegExp.test` coerces `undefined` to the valid nonce `"undefined"`.
+  if (typeof value.nonce !== 'string')
+    throw new Siwe.InvalidMessageFieldError({
+      field: 'nonce',
+      metaMessages: [
+        '- Nonce must be at least 8 characters.',
+        '- Nonce must be alphanumeric.',
+        '',
+        `Provided value: ${value.nonce}`,
+      ],
+    })
   if (value.scheme && !schemeRegex.test(value.scheme))
     throw new Siwe.InvalidMessageFieldError({
       field: 'scheme',
@@ -34,4 +45,17 @@ export function parseMessage(
     delete parsed.statement
   }
   return parsed
+}
+
+/** Validates an EIP-4361 message, including its `uri`, `resources`, and `issuedAt`. */
+export function validateMessage(value: Siwe.validateMessage.Value): boolean {
+  const { message } = value
+  if (message.uri !== undefined && !Siwe.isUri(message.uri)) return false
+  if (message.resources?.some((resource) => !Siwe.isUri(resource))) return false
+  if (message.issuedAt && Number.isNaN(message.issuedAt.getTime())) return false
+  return Siwe.validateMessage(value)
+}
+
+export declare namespace validateMessage {
+  type Value = Siwe.validateMessage.Value
 }

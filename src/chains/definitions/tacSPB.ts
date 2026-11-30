@@ -10,7 +10,7 @@ export const tacSPB = /*#__PURE__*/ Chain.from({
     decimals: 18,
   },
   rpcUrls: {
-    http: 'https://spb.rpc.tac.build',
+    http: 'https://rpc-public-spb.tac.build',
   },
   blockExplorers: {
     name: 'TAC',

@@ -315,6 +315,133 @@ describe('http', () => {
     }
   })
 
+  test('throws HttpError on an empty response body', async () => {
+    const server = await Http.createServer((_req, res) => {
+      res.writeHead(200)
+      res.end()
+    })
+    try {
+      const transport = http(server.url, { retryCount: 0 }).setup()
+
+      const error = await transport
+        .request({ method: 'eth_sendRawTransaction', params: ['0x02c0'] })
+        .catch((error) => error)
+
+      expect(error).toBeInstanceOf(RpcClient.HttpError)
+      expect(error.cause).toMatchInlineSnapshot(
+        `[Error: Invalid JSON-RPC response: expected an object with a result or error.]`,
+      )
+    } finally {
+      await server.close()
+    }
+  })
+
+  test('matches batch replies to requests by id', async () => {
+    const server = await Http.createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const [a, , c, , e] = JSON.parse(body) as { id: number }[]
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify([
+          {
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: -32600, message: 'Invalid Request' },
+          },
+          { jsonrpc: '2.0', id: c?.id, result: 'eth_c' },
+          { jsonrpc: '2.0', id: a?.id, result: 'eth_a' },
+          { jsonrpc: '2.0', id: a?.id, result: 'eth_a' },
+          { jsonrpc: '2.0', id: String(e?.id), result: 'eth_e' },
+        ]),
+      )
+    })
+    try {
+      const transport = http(server.url, { batch: true, retryCount: 0 }).setup()
+
+      const results = await Promise.allSettled(
+        ['eth_a', 'eth_b', 'eth_c', 'eth_d', 'eth_e'].map((method) =>
+          transport.request({ method }),
+        ),
+      )
+
+      expect(
+        results.map((result) =>
+          result.status === 'fulfilled'
+            ? result.value
+            : [result.reason.name, result.reason.message],
+        ),
+      ).toMatchInlineSnapshot(`
+        [
+          "eth_a",
+          [
+            "RpcResponse.InvalidRequestError",
+            "Invalid Request",
+          ],
+          "eth_c",
+          [
+            "RpcResponse.InternalError",
+            "Missing response for request.",
+          ],
+          "eth_e",
+        ]
+      `)
+    } finally {
+      await server.close()
+    }
+  })
+
+  test('maps a whole-batch JSON-RPC error carrying one request id to each request', async () => {
+    const server = await Http.createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const [a] = JSON.parse(body) as { id: number }[]
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify([
+          {
+            jsonrpc: '2.0',
+            id: a?.id,
+            error: { code: -32005, message: 'rate limited' },
+          },
+        ]),
+      )
+    })
+    try {
+      const transport = http(server.url, {
+        batch: true,
+        raw: true,
+        retryCount: 0,
+      }).setup()
+
+      const results = await Promise.all([
+        transport.request({ method: 'eth_chainId' }),
+        transport.request({ method: 'eth_blockNumber' }),
+      ])
+
+      expect(results).toMatchInlineSnapshot(`
+        [
+          {
+            "error": {
+              "code": -32005,
+              "message": "rate limited",
+            },
+            "result": undefined,
+          },
+          {
+            "error": {
+              "code": -32005,
+              "message": "rate limited",
+            },
+            "result": undefined,
+          },
+        ]
+      `)
+    } finally {
+      await server.close()
+    }
+  })
+
   test('maps a whole-batch JSON-RPC error to each request', async () => {
     const server = await Http.createServer((_req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' })

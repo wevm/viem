@@ -229,11 +229,18 @@ export function http<schema extends RpcSchema.Schema = RpcSchema.Default>(
             url,
           })
 
-        if (!Array.isArray(body) || !body.length) return data
+        if (!Array.isArray(body) || !body.length) {
+          if (!isRpcResponse(data))
+            throw new Error(
+              'Invalid JSON-RPC response: expected an object with a result or error.',
+            )
+          return data
+        }
         if (Array.isArray(data) && data.length >= body.length) return data
         if (!isRpcError(error))
           throw new Error(`Expected ${body.length} responses to batch request.`)
-        return body.map(() => error)
+        // The error answers every request, so each copy carries its request's id.
+        return body.map(({ id }) => ({ ...error, id }))
       } catch (err) {
         if (signal_?.aborted) throw errors.getAbortError(signal_)
         if (err === timedOut) throw new TimeoutError({ body: errorBody, url })
@@ -250,6 +257,14 @@ export function http<schema extends RpcSchema.Schema = RpcSchema.Default>(
 function isRpcError(data: unknown): data is { error: RpcResponse.ErrorObject } {
   const { error } = (data ?? {}) as { error?: Partial<RpcResponse.ErrorObject> }
   return typeof error?.code === 'number' && typeof error?.message === 'string'
+}
+
+function isRpcResponse(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    ('result' in data || 'error' in data)
+  )
 }
 
 async function readResponseBody(
@@ -601,12 +616,14 @@ export async function fromSocket<
         let unsubscribed = false
         function unsubscribe() {
           unsubscribed = true
-          return new Promise<Socket.Response>((resolve) =>
-            requestInternal({
-              body: { method: 'eth_unsubscribe', params: [subscriptionId] },
-              onResponse: resolve,
-            }),
+          const promise = requestOne(
+            { method: 'eth_unsubscribe', params: [subscriptionId] },
+            10_000,
           ) as Promise<RpcResponse.RpcResponse<boolean>>
+          // The listener is already removed, and callers such as `watchBlocks`
+          // do not await, so a failure must not become an unhandled rejection.
+          promise.catch(() => {})
+          return promise
         }
 
         return new Promise<Socket.subscribe.ReturnType>((resolve, reject) => {

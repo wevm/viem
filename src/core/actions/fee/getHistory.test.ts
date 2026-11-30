@@ -38,12 +38,25 @@ test('default', async () => {
   })
   expect(feeHistory).toMatchInlineSnapshot(`
     {
+      "baseFeePerBlobGas": [
+        1n,
+        1n,
+        1n,
+        1n,
+        1n,
+      ],
       "baseFeePerGas": [
         1000000000n,
         875175000n,
         765931281n,
         670323909n,
         586650728n,
+      ],
+      "blobGasUsedRatio": [
+        0,
+        0,
+        0,
+        0,
       ],
       "gasUsedRatio": [
         0.0007,
@@ -82,10 +95,19 @@ test('args: blockTag', async () => {
   })
   expect(feeHistory).toMatchInlineSnapshot(`
     {
+      "baseFeePerBlobGas": [
+        1n,
+        1n,
+        1n,
+      ],
       "baseFeePerGas": [
         765931281n,
         670323909n,
         586650728n,
+      ],
+      "blobGasUsedRatio": [
+        0,
+        0,
       ],
       "gasUsedRatio": [
         0.0007,

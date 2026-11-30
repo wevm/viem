@@ -117,6 +117,24 @@ test('fromRpc: normalizes unavailable fee fields to null', () => {
   `)
 })
 
+test('fromRpc: opGasRefund', () => {
+  expect(
+    [
+      TransactionReceipt.fromRpc({ ...receipt, opGasRefund: '0x5208' }),
+      TransactionReceipt.fromRpc({ ...receipt, opGasRefund: null }),
+      TransactionReceipt.fromRpc(receipt),
+    ].map((receipt) =>
+      'opGasRefund' in receipt ? receipt.opGasRefund : 'omitted',
+    ),
+  ).toMatchInlineSnapshot(`
+    [
+      21000n,
+      null,
+      "omitted",
+    ]
+  `)
+})
+
 test('fromRpc: null', () => {
   expect(TransactionReceipt.fromRpc(null)).toBeNull()
 })

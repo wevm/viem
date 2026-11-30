@@ -101,3 +101,28 @@ test('reads the dispute game factory from the portal', async () => {
     await Actions.l1.getGames(client, { limit: 3, targetChain: optimism }),
   )
 })
+
+test('prefers the portal factory over a stale chain definition', async () => {
+  // A chain definition can hold a factory the portal no longer uses, such as
+  // after a chain moves to a shared factory. Unichain's factory stands in here.
+  const targetChain = {
+    ...optimism,
+    contracts: {
+      ...optimism.contracts,
+      disputeGameFactory: {
+        1: { address: '0x2F12d621a16e2d3285929C9996f478508951dFe4' },
+      },
+    },
+  } as const
+
+  const games = await Actions.l1.getGames(client, { limit: 3, targetChain })
+
+  expect(games).toEqual(
+    await Actions.l1.getGames(client, {
+      disputeGameFactoryAddress:
+        optimism.contracts.disputeGameFactory[1].address,
+      limit: 3,
+      portalAddress: optimism.contracts.portal[1].address,
+    }),
+  )
+})

@@ -20,11 +20,7 @@ test('rejects a comma in the scheme', () => {
     'ht,tps://example.com wants',
   )
   const parsed = Siwe.parseMessage(text)
-  expect(parsed).not.toHaveProperty('scheme')
-  expect(parsed).not.toHaveProperty('domain')
-  expect(parsed).not.toHaveProperty('address')
-  expect(parsed).not.toHaveProperty('statement')
-  expect(parsed.uri).toBe('https://example.com')
+  expect(parsed).toMatchInlineSnapshot(`{}`)
   expect(Siwe.schemeRegex.test('ht,tps')).toBe(false)
   expect(Siwe.prefixRegex.test(text)).toBe(false)
 })
@@ -65,5 +61,42 @@ test('rejects a top-level domain label longer than 63 characters', () => {
     - See https://www.rfc-editor.org/rfc/rfc3986
 
     Provided value: example.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+  `)
+})
+
+test('rejects a missing nonce', () => {
+  expect(() => Siwe.createMessage({ ...message, nonce: undefined as never }))
+    .toThrowErrorMatchingInlineSnapshot(`
+    [Siwe.InvalidMessageFieldError: Invalid Sign-In with Ethereum message field "nonce".
+
+    - Nonce must be at least 8 characters.
+    - Nonce must be alphanumeric.
+
+    Provided value: undefined]
+  `)
+})
+
+test('validateMessage rejects an invalid uri, resource, or issuedAt', () => {
+  const messages = [
+    { ...message, uri: ':not_a_rfc3986_valid_uri_' },
+    {
+      ...message,
+      resources: [
+        'https://example.com/login',
+        'https://example.com/login - https://example.com/login/2',
+      ],
+    },
+    { ...message, issuedAt: new Date('never') },
+    message,
+  ]
+
+  expect(messages.map((message) => Siwe.validateMessage({ message })))
+    .toMatchInlineSnapshot(`
+    [
+      false,
+      false,
+      false,
+      true,
+    ]
   `)
 })

@@ -87,8 +87,23 @@ function wrapTypedDataSignature(value: Value, signature: Hex.Hex) {
     primaryType,
     types,
   })
+  // The verifier appends the contents type to the `TypedDataSign` type, so it
+  // lists the contents type and its dependencies in the order EIP-712 sorts
+  // them in the `TypedDataSign` type encoding.
+  const header = `TypedDataSign(${primaryType} contents)`
+  const contentsType = TypedData.encodeType({
+    primaryType: 'TypedDataSign',
+    types: {
+      ...types,
+      TypedDataSign: [{ name: 'contents', type: primaryType }],
+    },
+  }).slice(header.length)
+  // Use explicit mode (`contentsType ‖ contentsName`) when a dependency sorts
+  // before the contents type.
   const description = Hex.fromString(
-    TypedData.encodeType({ primaryType, types }),
+    contentsType.startsWith(`${primaryType}(`)
+      ? contentsType
+      : `${contentsType}${primaryType}`,
   )
 
   return AbiParameters.encodePacked(

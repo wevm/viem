@@ -32,5 +32,8 @@ export * as TransactionReceipt from './TransactionReceipt.js'
 /** Utilities & types for OP Stack deposit transaction envelopes. */
 export * as TxEnvelopeDeposit from './TxEnvelopeDeposit.js'
 
+/** Utilities & types for OP Stack post-exec transaction envelopes. */
+export * as TxEnvelopePostExec from './TxEnvelopePostExec.js'
+
 /** Utilities & types for withdrawing from L2 to L1. */
 export * as Withdrawal from './Withdrawal.js'
