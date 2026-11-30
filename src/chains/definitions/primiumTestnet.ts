@@ -1,20 +1,16 @@
-import { defineChain } from '../../utils/chain/defineChain.js'
+import * as Chain from '../../core/Chain.js'
 
-export const primiumTestnet = /*#__PURE__*/ defineChain({
+export const primiumTestnet = /*#__PURE__*/ Chain.from({
   id: 1_234_571,
   name: 'Primium Testnet',
   nativeCurrency: { name: 'DEX', symbol: 'DEX', decimals: 18 },
   rpcUrls: {
-    default: {
-      http: ['https://node1-testnet.codexnetwork.org'],
-    },
+    http: 'https://node1-testnet.codexnetwork.org',
   },
   blockExplorers: {
-    default: {
-      name: 'Primium Explorer',
-      url: 'https://explorer-testnet.codexnetwork.org',
-      apiUrl: 'https://explorer-testnet.codexnetwork.org/api',
-    },
+    name: 'Primium Explorer',
+    url: 'https://explorer-testnet.codexnetwork.org',
+    apiUrl: 'https://explorer-testnet.codexnetwork.org/api',
   },
   contracts: {
     multicall3: {

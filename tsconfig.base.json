@@ -1,5 +1,5 @@
 {
-  // This tsconfig file contains the shared config for the build (tsconfig.build.json) and type checking (tsconfig.json) config.
+  // Shared compiler options extended by the root and project tsconfigs.
   "include": [],
   "exclude": ["site/pages.gen.ts"],
   "compilerOptions": {
@@ -12,13 +12,12 @@
     "useDefineForClassFields": true, // Default for the ES2022 `target`; kept explicit because class field semantics affect emitted code.
     "noFallthroughCasesInSwitch": true, // Not enabled by default in `strict` mode.
     "noImplicitReturns": true, // Not enabled by default in `strict` mode.
-    "useUnknownInCatchVariables": true, // TODO: This would normally be enabled in `strict` mode but would require some adjustments to the codebase.
+    "useUnknownInCatchVariables": true, // Enabled by default in `strict` mode.
     "noImplicitOverride": true, // Not enabled by default in `strict` mode.
     "noUnusedLocals": true, // Not enabled by default in `strict` mode.
     "noUnusedParameters": true, // Not enabled by default in `strict` mode.
     "exactOptionalPropertyTypes": true,
-    // TODO: Uncomment and fix types.
-    // "noUncheckedIndexedAccess": true,
+    "noUncheckedIndexedAccess": true,
 
     // JavaScript support
     "allowJs": false,

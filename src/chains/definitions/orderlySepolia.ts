@@ -1,19 +1,19 @@
-import { defineChain } from '../../utils/chain/defineChain.js'
+import * as Chain from '../../core/Chain.js'
+import * as Contracts from '../../core/internal/contracts.js'
 
-export const orderlySepolia = /*#__PURE__*/ defineChain({
+export const orderlySepolia = /*#__PURE__*/ Chain.from({
   id: 4460,
   name: 'Orderly Sepolia',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: {
-    default: {
-      http: ['https://testnet-rpc.orderly.org'],
-    },
+    http: 'https://testnet-rpc.orderly.org',
   },
   blockExplorers: {
-    default: {
-      name: 'Orderly Explorer',
-      url: 'https://testnet-explorer.orderly.org',
-    },
+    name: 'Orderly Explorer',
+    url: 'https://testnet-explorer.orderly.org',
+  },
+  contracts: {
+    create2: Contracts.create2,
   },
   testnet: true,
 })

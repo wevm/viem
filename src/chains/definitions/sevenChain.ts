@@ -1,6 +1,6 @@
-import { defineChain } from '../../utils/chain/defineChain.js'
+import * as Chain from '../../core/Chain.js'
 
-export const sevenChain = /*#__PURE__*/ defineChain({
+export const sevenChain = /*#__PURE__*/ Chain.from({
   id: 70007,
   name: 'Seven Chain',
   blockTime: 20_000,
@@ -10,14 +10,10 @@ export const sevenChain = /*#__PURE__*/ defineChain({
     symbol: 'SEVEN',
   },
   rpcUrls: {
-    default: {
-      http: ['https://theseven.meme/api/seven-chain/jsonrpc'],
-    },
+    http: 'https://theseven.meme/api/seven-chain/jsonrpc',
   },
   blockExplorers: {
-    default: {
-      name: 'Seven Chain Explorer',
-      url: 'https://theseven.meme/blockchain/explorer',
-    },
+    name: 'Seven Chain Explorer',
+    url: 'https://theseven.meme/blockchain/explorer',
   },
 })

@@ -1,6 +1,6 @@
-import { defineChain } from '../../utils/chain/defineChain.js'
+import * as Chain from '../../core/Chain.js'
 
-export const tsxTestnet = /*#__PURE__*/ defineChain({
+export const tsxTestnet = /*#__PURE__*/ Chain.from({
   id: 445,
   name: 'TSX Testnet',
   blockTime: 1_000,
@@ -10,16 +10,12 @@ export const tsxTestnet = /*#__PURE__*/ defineChain({
     symbol: 'TSX',
   },
   rpcUrls: {
-    default: {
-      http: ['https://testnet.tsx.network/rpc'],
-    },
+    http: 'https://testnet.tsx.network/rpc',
   },
   blockExplorers: {
-    default: {
-      name: 'TSX Explorer',
-      url: 'https://scan.tsx.network/testnet',
-      apiUrl: 'https://scan.tsx.network/testnet/api',
-    },
+    name: 'TSX Explorer',
+    url: 'https://scan.tsx.network/testnet',
+    apiUrl: 'https://scan.tsx.network/testnet/api',
   },
   contracts: {
     multicall3: {

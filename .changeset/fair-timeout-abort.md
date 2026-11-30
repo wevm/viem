@@ -2,4 +2,6 @@
 "viem": patch
 ---
 
-Fixed `withTimeout` to reject at the deadline when `signal` is enabled and the operation ignores cancellation.
+pr: #5697
+
+Fixed `RpcClient.http` (and so the `http` transport) to reject at the timeout even when a custom `fetchFn` ignores the abort signal.

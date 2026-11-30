@@ -1,6 +1,6 @@
-import { defineChain } from '../../utils/chain/defineChain.js'
+import * as Chain from '../../core/Chain.js'
 
-export const tsxHorizon = /*#__PURE__*/ defineChain({
+export const tsxHorizon = /*#__PURE__*/ Chain.from({
   id: 455,
   name: 'TSX Horizon',
   blockTime: 1_000,
@@ -10,16 +10,12 @@ export const tsxHorizon = /*#__PURE__*/ defineChain({
     symbol: 'TSX',
   },
   rpcUrls: {
-    default: {
-      http: ['https://horizon.tsx.network/rpc'],
-    },
+    http: 'https://horizon.tsx.network/rpc',
   },
   blockExplorers: {
-    default: {
-      name: 'TSX Explorer',
-      url: 'https://scan.tsx.network/horizon',
-      apiUrl: 'https://scan.tsx.network/horizon/api',
-    },
+    name: 'TSX Explorer',
+    url: 'https://scan.tsx.network/horizon',
+    apiUrl: 'https://scan.tsx.network/horizon/api',
   },
   contracts: {
     multicall3: {

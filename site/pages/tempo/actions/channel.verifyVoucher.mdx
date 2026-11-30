@@ -1,6 +1,6 @@
 import ReadParameters from '../../../snippets/tempo/read-parameters.mdx'
 
-# `channel.verifyVoucher`
+# Verify Channel Voucher [channel.verifyVoucher]
 
 Verifies a TIP-20 channel reserve voucher signature.
 
@@ -11,12 +11,12 @@ Returns whether `signature` is a valid voucher for `cumulativeAmount` from the c
 :::code-group
 
 ```ts twoslash [example.ts]
-import { parseUnits } from 'viem'
+import { Value } from 'viem/utils'
 import { client, channel } from './viem.config'
 
 const valid = await client.channel.verifyVoucher({
   channel,
-  cumulativeAmount: parseUnits('40', 6),
+  cumulativeAmount: Value.from('40', 6),
   signature: '0x...',
 })
 // @log: true
@@ -32,13 +32,13 @@ const valid = await client.channel.verifyVoucher({
 ### Standalone Action
 
 ```ts twoslash
-import { parseUnits } from 'viem'
 import { Actions } from 'viem/tempo'
+import { Value } from 'viem/utils'
 import { client, channel } from './viem.config'
 
 const valid = await Actions.channel.verifyVoucher(client, {
   channel,
-  cumulativeAmount: parseUnits('40', 6),
+  cumulativeAmount: Value.from('40', 6),
   signature: '0x...',
 })
 // @log: true
@@ -59,10 +59,10 @@ Whether the signature is a valid voucher for the channel and amount.
 Channel descriptor. The precompile computes the channel ID from it, so a channel ID alone is not enough.
 
 ```ts twoslash
-import { parseUnits } from 'viem'
-import { Account, Channel, createClient } from 'viem/tempo'
+import { Account, Channel, Client } from 'viem/tempo'
+import { Value } from 'viem/utils'
 
-const client = createClient({ account: Account.fromSecp256k1('0x...') })
+const client = Client.create({ account: Account.fromSecp256k1('0x...') })
 // ---cut---
 const channel = Channel.from({ // [!code focus]
   expiringNonceHash: '0x...', // [!code focus]
@@ -74,7 +74,7 @@ const channel = Channel.from({ // [!code focus]
 
 await client.channel.verifyVoucher({
   channel, // [!code focus]
-  cumulativeAmount: parseUnits('40', 6),
+  cumulativeAmount: Value.from('40', 6),
   signature: '0x...',
 })
 ```
@@ -86,10 +86,10 @@ await client.channel.verifyVoucher({
 Total voucher amount signed for the channel.
 
 ```ts twoslash
-import { parseUnits } from 'viem'
-import { Account, Channel, createClient } from 'viem/tempo'
+import { Account, Channel, Client } from 'viem/tempo'
+import { Value } from 'viem/utils'
 
-const client = createClient({ account: Account.fromSecp256k1('0x...') })
+const client = Client.create({ account: Account.fromSecp256k1('0x...') })
 const channel = Channel.from({
   expiringNonceHash: '0x...',
   payee: '0x...',
@@ -100,7 +100,7 @@ const channel = Channel.from({
 // ---cut---
 await client.channel.verifyVoucher({
   channel,
-  cumulativeAmount: parseUnits('40', 6), // [!code focus]
+  cumulativeAmount: Value.from('40', 6), // [!code focus]
   signature: '0x...',
 })
 ```
@@ -112,10 +112,10 @@ await client.channel.verifyVoucher({
 Voucher signature, from [`channel.signVoucher`](/tempo/actions/channel.signVoucher).
 
 ```ts twoslash
-import { parseUnits } from 'viem'
-import { Account, Channel, createClient } from 'viem/tempo'
+import { Account, Channel, Client } from 'viem/tempo'
+import { Value } from 'viem/utils'
 
-const client = createClient({ account: Account.fromSecp256k1('0x...') })
+const client = Client.create({ account: Account.fromSecp256k1('0x...') })
 const channel = Channel.from({
   expiringNonceHash: '0x...',
   payee: '0x...',
@@ -126,7 +126,7 @@ const channel = Channel.from({
 // ---cut---
 await client.channel.verifyVoucher({
   channel,
-  cumulativeAmount: parseUnits('40', 6),
+  cumulativeAmount: Value.from('40', 6),
   signature: '0x...', // [!code focus]
 })
 ```

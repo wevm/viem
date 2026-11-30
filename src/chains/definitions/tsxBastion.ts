@@ -1,6 +1,6 @@
-import { defineChain } from '../../utils/chain/defineChain.js'
+import * as Chain from '../../core/Chain.js'
 
-export const tsxBastion = /*#__PURE__*/ defineChain({
+export const tsxBastion = /*#__PURE__*/ Chain.from({
   id: 454,
   name: 'TSX Bastion',
   blockTime: 1_000,
@@ -10,16 +10,12 @@ export const tsxBastion = /*#__PURE__*/ defineChain({
     symbol: 'TSX',
   },
   rpcUrls: {
-    default: {
-      http: ['https://bastion.tsx.network/rpc'],
-    },
+    http: 'https://bastion.tsx.network/rpc',
   },
   blockExplorers: {
-    default: {
-      name: 'TSX Explorer',
-      url: 'https://scan.tsx.network/bastion',
-      apiUrl: 'https://scan.tsx.network/bastion/api',
-    },
+    name: 'TSX Explorer',
+    url: 'https://scan.tsx.network/bastion',
+    apiUrl: 'https://scan.tsx.network/bastion/api',
   },
   contracts: {
     multicall3: {
