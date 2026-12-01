@@ -165,7 +165,7 @@ export async function signTransaction<
         account,
         chainId,
       } as TransactionSerializable,
-      { serializer: client.chain?.serializers?.transaction },
+      { serializer: (chain ?? client.chain)?.serializers?.transaction },
     ) as Promise<SignTransactionReturnType<request>>
 
   return await client.request(

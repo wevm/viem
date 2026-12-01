@@ -461,6 +461,22 @@ describe('custom (cip64)', () => {
     ).toMatchInlineSnapshot(
       '"0x7bf86e0182031184773594008504a817c800825208808080c094765de816845861e75a25fca122bb6898b8b1282a01a0ea3e86b0fd53ada619406822e96cf0dcec1e73b7a8bba60ad355fc8a8f4780e0a0399581f2dbfacab4d301a42e8773f6db217630e861b7d56ccbd333d553a6bb9c"',
     )
+
+    expect(
+      await signTransaction(
+        createWalletClient({ transport: http(anvilMainnet.rpcUrl.http) }),
+        {
+          account: privateKeyToAccount(sourceAccount.privateKey),
+          chain: { ...celo, id: mainnet.id },
+          ...base,
+          feeCurrency: '0x765de816845861e75a25fca122bb6898b8b1282a',
+          maxFeePerGas: parseGwei('20'),
+          maxPriorityFeePerGas: parseGwei('2'),
+        },
+      ),
+    ).toMatchInlineSnapshot(
+      '"0x7bf86e0182031184773594008504a817c800825208808080c094765de816845861e75a25fca122bb6898b8b1282a01a0ea3e86b0fd53ada619406822e96cf0dcec1e73b7a8bba60ad355fc8a8f4780e0a0399581f2dbfacab4d301a42e8773f6db217630e861b7d56ccbd333d553a6bb9c"',
+    )
   })
 })
 
