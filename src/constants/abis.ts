@@ -301,9 +301,7 @@ export const addressResolverAbi = [
   },
 ] as const
 
-// ERC-1271
-// isValidSignature(bytes32 hash, bytes signature) → bytes4 magicValue
-/** @internal */
+/** [ERC-1271 Standard Signature Validation Method for Contracts](https://eips.ethereum.org/EIPS/eip-1271) */
 export const erc1271Abi = [
   {
     name: 'isValidSignature',
