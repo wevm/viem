@@ -690,6 +690,7 @@ export {
   erc721Abi,
   erc1155Abi,
   erc2612Abi,
+  erc2981Abi,
   erc4626Abi,
   erc5267Abi,
   erc6492SignatureValidatorAbi,

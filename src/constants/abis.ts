@@ -1587,6 +1587,35 @@ export const erc721Abi = [
   },
 ] as const
 
+/** [ERC-2981 NFT Royalty Standard](https://eips.ethereum.org/EIPS/eip-2981) */
+export const erc2981Abi = [
+  {
+    type: 'function',
+    name: 'royaltyInfo',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'tokenId',
+        type: 'uint256',
+      },
+      {
+        name: 'salePrice',
+        type: 'uint256',
+      },
+    ],
+    outputs: [
+      {
+        name: 'receiver',
+        type: 'address',
+      },
+      {
+        name: 'royaltyAmount',
+        type: 'uint256',
+      },
+    ],
+  },
+] as const
+
 /** [ERC-4626 Tokenized Vaults Standard](https://ethereum.org/en/developers/docs/standards/tokens/erc-4626) */
 export const erc4626Abi = [
   {
