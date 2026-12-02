@@ -91,7 +91,7 @@ overrides:
   browserslist@<=4.28.6: 4.28.7
   cookie@<0.7.0: ^0.7.0
   cross-spawn@<6.0.6: '>=6.0.6'
-  cross-spawn@>=7.0.0 <7.0.5: '>=7.0.5'
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   esbuild: '>=0.28.1'
   estree-util-value-to-estree@<3.3.3: 3.3.3
   express-rate-limit@>=8.2.0 <8.2.2: '>=8.2.2'
