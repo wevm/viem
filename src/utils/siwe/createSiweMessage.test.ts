@@ -328,6 +328,13 @@ test('behavior: invalid chainId', () => {
   `)
 })
 
+test('behavior: chainId the message cannot hold', () => {
+  for (const chainId of [-1, Number.POSITIVE_INFINITY, Number.NaN, 1e21])
+    expect(() => createSiweMessage({ ...message, chainId })).toThrowError(
+      'Invalid Sign-In with Ethereum message field "chainId".',
+    )
+})
+
 test('behavior: invalid domain', () => {
   expect(() =>
     createSiweMessage({ ...message, domain: '#foo' }),
