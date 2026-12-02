@@ -51,7 +51,9 @@ export function createSiweMessage(
   // Validate fields
   {
     // Required fields
-    if (chainId !== Math.floor(chainId))
+    // `Chain ID` is a run of digits (EIP-4361), so a negative, infinite or
+    // unsafe integer would give a message that cannot be parsed back.
+    if (!Number.isSafeInteger(chainId) || chainId < 0)
       throw new SiweInvalidMessageFieldError({
         field: 'chainId',
         metaMessages: [
