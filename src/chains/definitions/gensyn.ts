@@ -9,12 +9,12 @@ export const gensyn = /*#__PURE__*/ defineChain({
     symbol: 'ETH',
   },
   rpcUrls: {
-    default: { http: ['https://gensyn-mainnet.g.alchemy.com/public'] },
+    default: { http: ['https://rpc-gensyn-mainnet.t.conduit.xyz'] },
   },
   blockExplorers: {
     default: {
-      name: 'Blockscout',
-      url: 'https://gensyn-mainnet.explorer.alchemy.com',
+      name: 'Gensyn Mainnet Explorer',
+      url: 'https://explorer-gensyn-mainnet.t.conduit.xyz',
     },
   },
   contracts: {
