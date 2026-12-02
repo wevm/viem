@@ -698,6 +698,7 @@ export {
   /** @deprecated use `erc6492SignatureValidatorAbi` instead. */
   erc6492SignatureValidatorAbi as universalSignatureValidatorAbi,
   multicall3Abi,
+  weth9Abi,
 } from './constants/abis.js'
 export { ethAddress, zeroAddress } from './constants/address.js'
 export { zeroHash } from './constants/bytes.js'

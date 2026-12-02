@@ -2169,3 +2169,39 @@ export const erc5267Abi = [
     type: 'function',
   },
 ] as const
+
+/** [WETH9](https://etherscan.io/address/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2#code) Wrapped Ether */
+export const weth9Abi = [
+  ...erc20Abi,
+  {
+    type: 'event',
+    name: 'Deposit',
+    inputs: [
+      { indexed: true, name: 'dst', type: 'address' },
+      { indexed: false, name: 'wad', type: 'uint256' },
+    ],
+  },
+  {
+    type: 'event',
+    name: 'Withdrawal',
+    inputs: [
+      { indexed: true, name: 'src', type: 'address' },
+      { indexed: false, name: 'wad', type: 'uint256' },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'deposit',
+    stateMutability: 'payable',
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'withdraw',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'wad', type: 'uint256' }],
+    outputs: [],
+  },
+  { type: 'fallback', stateMutability: 'payable' },
+] as const
