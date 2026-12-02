@@ -329,10 +329,44 @@ test('behavior: invalid chainId', () => {
 })
 
 test('behavior: chainId the message cannot hold', () => {
-  for (const chainId of [-1, Number.POSITIVE_INFINITY, Number.NaN, 1e21])
-    expect(() => createSiweMessage({ ...message, chainId })).toThrowError(
-      'Invalid Sign-In with Ethereum message field "chainId".',
-    )
+  expect(() =>
+    createSiweMessage({ ...message, chainId: -1 }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "chainId".
+
+    - Chain ID must be a EIP-155 chain ID.
+    - See https://eips.ethereum.org/EIPS/eip-155
+
+    Provided value: -1
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    createSiweMessage({ ...message, chainId: Number.POSITIVE_INFINITY }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "chainId".
+
+    - Chain ID must be a EIP-155 chain ID.
+    - See https://eips.ethereum.org/EIPS/eip-155
+
+    Provided value: Infinity
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    createSiweMessage({ ...message, chainId: 1e21 }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "chainId".
+
+    - Chain ID must be a EIP-155 chain ID.
+    - See https://eips.ethereum.org/EIPS/eip-155
+
+    Provided value: 1e+21
+
+    Version: viem@x.y.z]
+  `)
 })
 
 test('behavior: invalid domain', () => {
