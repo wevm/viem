@@ -53,6 +53,7 @@ test('exports', () => {
       "erc6492SignatureValidatorAbi",
       "universalSignatureValidatorAbi",
       "multicall3Abi",
+      "weth9Abi",
       "ethAddress",
       "zeroAddress",
       "zeroHash",
