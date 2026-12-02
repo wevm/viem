@@ -49,6 +49,7 @@ test('exports', () => {
       "erc1155Abi",
       "erc1271Abi",
       "erc2612Abi",
+      "erc2981Abi",
       "erc4626Abi",
       "erc5267Abi",
       "erc6492SignatureValidatorAbi",

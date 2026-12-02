@@ -994,6 +994,33 @@ test('exports abis', () => {
           "type": "function",
         },
       ],
+      "erc2981Abi": [
+        {
+          "inputs": [
+            {
+              "name": "tokenId",
+              "type": "uint256",
+            },
+            {
+              "name": "salePrice",
+              "type": "uint256",
+            },
+          ],
+          "name": "royaltyInfo",
+          "outputs": [
+            {
+              "name": "receiver",
+              "type": "address",
+            },
+            {
+              "name": "royaltyAmount",
+              "type": "uint256",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+      ],
       "erc4626Abi": [
         {
           "anonymous": false,
