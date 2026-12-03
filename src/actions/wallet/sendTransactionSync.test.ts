@@ -772,7 +772,17 @@ describe('args: chain', async () => {
         to: targetAccount.address,
         value: parseEther('1'),
       }),
-    ).rejects.toThrowError('client transaction serializer')
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [TransactionExecutionError: An error occurred.
+
+      Request Arguments:
+        from:   0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+        to:     0x70997970c51812dc3a010c7d01b50e0d17dc79c8
+        value:  1 ETH
+
+      Details: client transaction serializer
+      Version: viem@x.y.z]
+    `)
   })
 
   test('chain mismatch', async () => {
