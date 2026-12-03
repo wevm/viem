@@ -1453,16 +1453,81 @@ describe('poll', () => {
       // The re-created filter emits the new log, but not the logs from `fromBlock` again.
       expect(
         logs.map((logs) =>
-          logs.map(({ blockNumber }) => blockNumber! - fromBlock),
+          logs.map(
+            ({
+              blockHash,
+              blockNumber,
+              blockTimestamp,
+              transactionHash,
+              ...log
+            }) => ({
+              ...log,
+              blockOffset: blockNumber! - fromBlock,
+            }),
+          ),
         ),
       ).toMatchInlineSnapshot(`
         [
           [
-            0n,
-            0n,
+            {
+              "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "args": {
+                "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+                "value": 1n,
+              },
+              "blockOffset": 0n,
+              "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "eventName": "Transfer",
+              "logIndex": 0,
+              "removed": false,
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045",
+                "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+              ],
+              "transactionIndex": 0,
+            },
+            {
+              "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "args": {
+                "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+                "value": 1n,
+              },
+              "blockOffset": 0n,
+              "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "eventName": "Transfer",
+              "logIndex": 1,
+              "removed": false,
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045",
+                "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
+              ],
+              "transactionIndex": 1,
+            },
           ],
           [
-            1n,
+            {
+              "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "args": {
+                "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "to": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+                "value": 1n,
+              },
+              "blockOffset": 1n,
+              "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "eventName": "Transfer",
+              "logIndex": 0,
+              "removed": false,
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045",
+                "0x0000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+              ],
+              "transactionIndex": 0,
+            },
           ],
         ]
       `)

@@ -266,9 +266,10 @@ export function watchEvent<
                 getFilterChanges,
                 'getFilterChanges',
               )({ filter })
-              emitLogs(logs)
+              // Read the last block before `onLogs` can mutate the batch.
               previousBlockNumber =
                 logs.at(-1)?.blockNumber ?? previousBlockNumber
+              emitLogs(logs)
               return
             }
 
