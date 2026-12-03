@@ -16,8 +16,6 @@ import {
   createClient,
   fallback,
   http,
-  InvalidInputRpcError,
-  RpcRequestError,
   webSocket,
 } from '../../index.js'
 import { getAddress } from '../../utils/address/getAddress.js'
@@ -1398,35 +1396,60 @@ describe('poll', () => {
     })
 
     test('re-initializes the filter if the active filter uninstalls', async () => {
-      const filterCreator = vi.spyOn(createEventFilter, 'createEventFilter')
-
-      const unwatch = watchEvent(client, {
+      await writeContract(client, {
         ...usdcContractConfig,
-        onLogs: () => null,
-        onError: () => null,
-        poll: true,
-        pollingInterval: 200,
+        functionName: 'transfer',
+        args: [accounts[0].address, 1n],
+        account: address.vitalik,
+      })
+      await mine(client, { blocks: 1 })
+      const fromBlock = await getBlockNumber.getBlockNumber(client, {
+        cacheTime: 0,
       })
 
-      await wait(250)
-      expect(filterCreator).toBeCalledTimes(1)
-
-      vi.spyOn(getFilterChanges, 'getFilterChanges').mockRejectedValueOnce(
-        new InvalidInputRpcError(
-          new RpcRequestError({
-            body: { foo: 'bar' },
-            url: 'url',
-            error: {
-              code: -32000,
-              message: 'message',
-            },
-          }),
-        ),
+      // The node uninstalls the filter (e.g. it expired) before the second poll.
+      let polls = 0
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        async ({ method, params }) => {
+          if (method === 'eth_getFilterChanges' && ++polls === 2)
+            await client.request({
+              method: 'eth_uninstallFilter',
+              params: [params[0] as Hex.Hex],
+            })
+          return undefined
+        },
       )
+      const client_ = createClient({
+        ...anvilMainnet.clientConfig,
+        transport: http(url),
+      })
 
+      const logs: WatchEventOnLogsParameter<typeof event.transfer>[] = []
+      const unwatch = watchEvent(client_, {
+        address: usdcContractConfig.address,
+        event: event.transfer,
+        fromBlock,
+        onLogs: (logs_) => logs.push(logs_),
+        poll: true,
+        pollingInterval: 100,
+      })
       await wait(500)
-      expect(filterCreator).toBeCalledTimes(2)
+      await writeContract(client, {
+        ...usdcContractConfig,
+        functionName: 'transfer',
+        args: [accounts[1].address, 1n],
+        account: address.vitalik,
+      })
+      await mine(client, { blocks: 1 })
+      await wait(500)
       unwatch()
+
+      // The re-created filter emits new logs, but not the ones from `fromBlock` again.
+      expect(logs.flat().map(({ blockNumber }) => blockNumber)).toEqual([
+        fromBlock,
+        fromBlock + 1n,
+      ])
     })
   })
 })

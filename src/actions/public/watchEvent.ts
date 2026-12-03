@@ -243,7 +243,12 @@ export function watchEvent<
                 event: event!,
                 events,
                 strict,
-                fromBlock,
+                // A re-created filter starts after the last emitted log, so the
+                // logs from `fromBlock` are not emitted again.
+                fromBlock:
+                  previousBlockNumber === undefined
+                    ? undefined
+                    : previousBlockNumber + 1n,
               } as unknown as CreateEventFilterParameters)) as unknown as Filter<
                 'event',
                 abiEvents,
@@ -262,6 +267,9 @@ export function watchEvent<
                 'getFilterChanges',
               )({ filter })
               emitLogs(logs)
+              const blockNumber = logs.at(-1)?.blockNumber
+              if (typeof blockNumber === 'bigint')
+                previousBlockNumber = blockNumber
               return
             }
 

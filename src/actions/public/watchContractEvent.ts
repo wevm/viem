@@ -226,7 +226,12 @@ export function watchContractEvent<
                 args: args as any,
                 eventName: eventName as any,
                 strict: strict as any,
-                fromBlock,
+                // A re-created filter starts after the last emitted log, so the
+                // logs from `fromBlock` are not emitted again.
+                fromBlock:
+                  previousBlockNumber === undefined
+                    ? undefined
+                    : previousBlockNumber + 1n,
               })) as Filter<'event', abi, eventName>
             } catch {}
             initialized = true
@@ -241,6 +246,9 @@ export function watchContractEvent<
                 'getFilterChanges',
               )({ filter })
               emitLogs(logs)
+              const blockNumber = logs.at(-1)?.blockNumber
+              if (typeof blockNumber === 'bigint')
+                previousBlockNumber = blockNumber
               return
             }
 
