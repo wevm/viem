@@ -687,6 +687,7 @@ export {
   erc20Abi,
   erc20Abi_bytes32,
   erc165Abi,
+  erc173Abi,
   erc721Abi,
   erc1155Abi,
   erc1271Abi,
