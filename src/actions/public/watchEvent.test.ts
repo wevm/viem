@@ -12,12 +12,7 @@ import {
 } from '~test/utils.js'
 import type { Client } from '../../index.js'
 
-import {
-  createClient,
-  fallback,
-  http,
-  webSocket,
-} from '../../index.js'
+import { createClient, fallback, http, webSocket } from '../../index.js'
 import { getAddress } from '../../utils/address/getAddress.js'
 import { wait } from '../../utils/wait.js'
 import { impersonateAccount } from '../test/impersonateAccount.js'
@@ -1396,19 +1391,23 @@ describe('poll', () => {
     })
 
     test('re-initializes the filter if the active filter uninstalls', async () => {
-      await writeContract(client, {
-        ...usdcContractConfig,
-        functionName: 'transfer',
-        args: [accounts[0].address, 1n],
-        account: address.vitalik,
-      })
+      // `fromBlock` holds two logs.
+      for (const account of [accounts[0], accounts[1]])
+        await writeContract(client, {
+          ...usdcContractConfig,
+          functionName: 'transfer',
+          args: [account.address, 1n],
+          account: address.vitalik,
+        })
       await mine(client, { blocks: 1 })
       const fromBlock = await getBlockNumber.getBlockNumber(client, {
         cacheTime: 0,
       })
 
       // The node uninstalls the filter (e.g. it expired) before the second poll.
+      const recreated = Promise.withResolvers<void>()
       let polls = 0
+      let filters = 0
       const url = await createRpcProxy(
         anvilMainnet.rpcUrl.http,
         async ({ method, params }) => {
@@ -1417,6 +1416,7 @@ describe('poll', () => {
               method: 'eth_uninstallFilter',
               params: [params[0] as Hex.Hex],
             })
+          if (method === 'eth_newFilter' && ++filters === 2) recreated.resolve()
           return undefined
         },
       )
@@ -1426,30 +1426,46 @@ describe('poll', () => {
       })
 
       const logs: WatchEventOnLogsParameter<typeof event.transfer>[] = []
+      const done = Promise.withResolvers<void>()
       const unwatch = watchEvent(client_, {
         address: usdcContractConfig.address,
         event: event.transfer,
         fromBlock,
-        onLogs: (logs_) => logs.push(logs_),
+        onLogs: (logs_) => {
+          logs.push(logs_)
+          if (logs_.some(({ blockNumber }) => blockNumber === fromBlock + 1n))
+            done.resolve()
+        },
         poll: true,
         pollingInterval: 100,
       })
-      await wait(500)
+      await recreated.promise
       await writeContract(client, {
         ...usdcContractConfig,
         functionName: 'transfer',
-        args: [accounts[1].address, 1n],
+        args: [accounts[2].address, 1n],
         account: address.vitalik,
       })
       await mine(client, { blocks: 1 })
-      await wait(500)
+      await done.promise
       unwatch()
 
-      // The re-created filter emits new logs, but not the ones from `fromBlock` again.
-      expect(logs.flat().map(({ blockNumber }) => blockNumber)).toEqual([
-        fromBlock,
-        fromBlock + 1n,
-      ])
+      // The re-created filter emits the new log, but not the logs from `fromBlock` again.
+      expect(
+        logs.map((logs) =>
+          logs.map(({ blockNumber }) => blockNumber! - fromBlock),
+        ),
+      ).toMatchInlineSnapshot(`
+        [
+          [
+            0n,
+            0n,
+          ],
+          [
+            1n,
+          ],
+        ]
+      `)
     })
   })
 })

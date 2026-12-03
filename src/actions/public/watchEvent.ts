@@ -267,9 +267,8 @@ export function watchEvent<
                 'getFilterChanges',
               )({ filter })
               emitLogs(logs)
-              const blockNumber = logs.at(-1)?.blockNumber
-              if (typeof blockNumber === 'bigint')
-                previousBlockNumber = blockNumber
+              previousBlockNumber =
+                logs.at(-1)?.blockNumber ?? previousBlockNumber
               return
             }
 
