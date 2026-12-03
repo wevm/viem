@@ -751,6 +751,30 @@ describe('args: chain', async () => {
     ).rejects.toThrowError('client transaction envelope serializer')
   })
 
+  test('behavior: null uses the client transaction serializer', async () => {
+    const chain = defineChain({
+      ...anvilMainnet.chain,
+      serializers: {
+        transaction() {
+          throw new Error('client transaction serializer')
+        },
+      },
+    })
+    const client = createWalletClient({
+      chain,
+      transport: anvilMainnet.clientConfig.transport,
+    })
+
+    await expect(
+      sendTransactionSync(client, {
+        account: privateKeyToAccount(sourceAccount.privateKey),
+        chain: null,
+        to: targetAccount.address,
+        value: parseEther('1'),
+      }),
+    ).rejects.toThrowError('client transaction serializer')
+  })
+
   test('chain mismatch', async () => {
     await expect(() =>
       sendTransactionSync(client, {
