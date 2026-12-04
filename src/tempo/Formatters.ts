@@ -111,6 +111,7 @@ export function formatTransactionRequest(
     keyId?: Address | undefined
     keyType?:
       | 'configurable'
+      | 'mlDsa87'
       | 'p256'
       | 'secp256k1'
       | 'slhDsa128'
@@ -213,7 +214,7 @@ export function formatTransactionRequest(
       // be 1, 2, or 4 bytes encoding the desired WebAuthn signature size;
       // anything else falls back to the 800-byte default.
       return ['webAuthn', '0x0578']
-    if (['p256', 'secp256k1', 'slhDsa128'].includes(type))
+    if (['mlDsa87', 'p256', 'secp256k1', 'slhDsa128'].includes(type))
       return [type, undefined]
     return [keyType_request, shimKeyData(request.keyData)]
   })()

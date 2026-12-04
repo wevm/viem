@@ -492,6 +492,23 @@ type DecoratorBase<
       parameters: accountsActions.getConfigCommitment.Parameters,
     ) => Promise<accountsActions.getConfigCommitment.ReturnValue>
     /**
+     * Returns whether an account's original key is retired, so that signatures
+     * recovering to the account's address no longer authorize it.
+     *
+     * @example
+     * ```ts
+     * const retired = await client.accounts.isRootKeyRetired({
+     *   account: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns Whether the account's original key is retired.
+     */
+    isRootKeyRetired: (
+      parameters: accountsActions.isRootKeyRetired.Parameters,
+    ) => Promise<accountsActions.isRootKeyRetired.ReturnValue>
+    /**
      * Gets a coordinated account operation by its hash.
      *
      * @param parameters - Parameters.
@@ -6340,6 +6357,7 @@ export function decorator() {
         'getConfig',
         'getConfigCommitment',
         'getOperation',
+        'isRootKeyRetired',
         'updateConfig',
         'updateConfigSync',
         'upgrade',

@@ -43,6 +43,7 @@ import {
 import {
   getConfig,
   getConfigCommitment,
+  isRootKeyRetired,
   verifyHash as verifyConfigurableAccount,
 } from './actions/accounts.js'
 import * as Formatters from './Formatters.js'
@@ -50,6 +51,7 @@ import type { Hardfork } from './Hardfork.js'
 import * as Concurrent from './internal/concurrent.js'
 import * as PreAuthorized from './internal/preAuthorized.js'
 import { transactionReplacement } from './internal/replacement.js'
+import { isRetiredCode } from './internal/retirement.js'
 import type * as KeyAuthorizationManager from './KeyAuthorizationManager.js'
 import * as Transaction from './Transaction.js'
 
@@ -507,7 +509,9 @@ export const chainConfig = {
         // so the grant and the delegate's current quorum are checked separately.
         if (inner.type === 'configurable') {
           if (version !== 'v2') return false
-          const hasSlhDsa = inner.signatures.some((s) => s.type === 'slhDsa128')
+          const hasSlhDsa = inner.signatures.some(
+            (s) => s.type === 'slhDsa128' || s.type === 'mlDsa87',
+          )
           const [keyInfo, commitmentOrValid] = await Promise.all([
             getMetadata(client, {
               ...block,
@@ -656,12 +660,13 @@ export const chainConfig = {
           } as never) as Promise<boolean>
         ).catch(catchRevert)
 
-      // Stateless, non-keychain signature envelopes (P256, WebAuthn, SLH-DSA-128s)
-      // can be verified directly without a network request.
+      // Stateless, non-keychain signature envelopes (P256, WebAuthn, SLH-DSA-128s,
+      // ML-DSA-87) can be verified directly without a network request.
       if (
         envelope.type === 'p256' ||
         envelope.type === 'webAuthn' ||
-        envelope.type === 'slhDsa128'
+        envelope.type === 'slhDsa128' ||
+        envelope.type === 'mlDsa87'
       ) {
         const code = await getCode(client, {
           address,
@@ -670,13 +675,10 @@ export const chainConfig = {
           blockTag: parameters.blockTag,
           requireCanonical: parameters.requireCanonical,
         } as never)
-        // Check if EOA, if not, we want to go down the ERC-1271 flow.
-        if (
-          // not a contract (EOA)
-          !code ||
-          // default delegation (tempo EOA)
-          code === '0xef01007702c00000000000000000000000000000000000'
-        )
+        // The key verifies directly unless the account's code retires it (no code or an
+        // EIP-7702 delegation keeps it). A retired key (the 0xef configurable account
+        // marker, or other code) never verifies directly; only ERC-1271 can accept it.
+        if (!isRetiredCode(code))
           return SignatureEnvelope.verify(envelope, {
             address,
             payload: hash,
@@ -703,10 +705,15 @@ export const chainConfig = {
     })()
     if (!root) return await verify()
 
-    // A config commitment retires the root key (TIP-1113), whose signature still recovers
-    // to the account. Only the chain knows the commitment, so this reads it in every mode.
-    const [commitment, valid] = await Promise.all([
-      getConfigCommitment(client, {
+    // A config commitment (TIP-1113, the 0xef code marker) or other non-delegation code
+    // retires the root key, whose signature still recovers to the account. Only the chain
+    // knows, so this reads it in every mode and never accepts a retired recovered key.
+    const [retired, valid] = await Promise.all([
+      getAction(
+        client,
+        isRootKeyRetired,
+        'isRootKeyRetired',
+      )({
         account: address,
         blockHash: parameters.blockHash,
         blockNumber: parameters.blockNumber,
@@ -715,7 +722,7 @@ export const chainConfig = {
       } as never),
       verify(),
     ])
-    return valid && BigInt(commitment) === 0n
+    return valid && !retired
   },
 } as const satisfies viem_ChainConfig & { blockTime: number }
 
@@ -921,7 +928,7 @@ function getSimulationKey(
   account: unknown,
 ):
   | { keyData: Hex.Hex; keyType: 'webAuthn' }
-  | { keyType: 'p256' | 'secp256k1' | 'slhDsa128' } {
+  | { keyType: 'mlDsa87' | 'p256' | 'secp256k1' | 'slhDsa128' } {
   const keyType = (() => {
     if (
       account &&
@@ -934,7 +941,12 @@ function getSimulationKey(
   })()
   if (!keyType || keyType === 'webAuthn')
     return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
-  if (keyType === 'p256' || keyType === 'secp256k1' || keyType === 'slhDsa128')
+  if (
+    keyType === 'mlDsa87' ||
+    keyType === 'p256' ||
+    keyType === 'secp256k1' ||
+    keyType === 'slhDsa128'
+  )
     return { keyType }
   return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
 }

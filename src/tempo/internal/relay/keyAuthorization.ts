@@ -218,10 +218,11 @@ async function verify(
 
   const signer = (() => {
     try {
-      if (signature.type === 'slhDsa128') {
-        const signer = SignatureEnvelope.deriveSlhDsa128Address(
-          signature.publicKey,
-        )
+      if (signature.type === 'slhDsa128' || signature.type === 'mlDsa87') {
+        const signer =
+          signature.type === 'mlDsa87'
+            ? SignatureEnvelope.deriveMlDsa87Address(signature.publicKey)
+            : SignatureEnvelope.deriveSlhDsa128Address(signature.publicKey)
         const { context, payload: slhDsaPayload } =
           SignatureEnvelope.getSlhDsaSignPayload({
             keyAuthorization: KeyAuthorization.getSignBytes(unsigned),
