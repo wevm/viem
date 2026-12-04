@@ -36,6 +36,7 @@ test('exports utils', () => {
       "isAddress",
       "isAddressEqual",
       "hashAuthorization",
+      "InvalidSValueError",
       "recoverAuthorizationAddress",
       "serializeAuthorizationList",
       "verifyAuthorization",
