@@ -882,11 +882,14 @@ function getAccountSimulation(options: {
     | undefined
 }): AccountSimulation.Spec {
   const { config, local, owners } = options
+  const getKnownOwner = (owner: Hex.Hex) =>
+    local?.owners.find((account) => isOwnerEqual(owner, account)) ??
+    owners?.find((account) => account && isOwnerEqual(owner, account))
   return {
-    approvals: selectOwners(config).map((owner) => {
-      const knownOwner =
-        local?.owners.find((account) => isOwnerEqual(owner.owner, account)) ??
-        owners?.find((account) => account && isOwnerEqual(owner.owner, account))
+    approvals: selectOwners(config, (owner) =>
+      Boolean(getKnownOwner(owner)),
+    ).map((owner) => {
+      const knownOwner = getKnownOwner(owner.owner)
       return {
         ...getSimulationKey(knownOwner, { config, owner: owner.owner }),
         owner: owner.owner,
@@ -984,10 +987,17 @@ function getSimulationKey(
   return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
 }
 
-/** Selects a deterministic minimum-cardinality owner quorum. */
-function selectOwners(config: AccountConfig.Config) {
+/**
+ * Selects a deterministic owner quorum. Owners that `isKnown` accepts come first, in the
+ * order local signing approves with them, and the fewest other owners fill the remaining weight.
+ */
+function selectOwners(
+  config: AccountConfig.Config,
+  isKnown: (owner: Hex.Hex) => boolean,
+) {
   const owners = [...config.owners].sort(
     (a, b) =>
+      Number(isKnown(b.owner)) - Number(isKnown(a.owner)) ||
       Number(b.weight) - Number(a.weight) ||
       a.owner.toLowerCase().localeCompare(b.owner.toLowerCase()),
   )

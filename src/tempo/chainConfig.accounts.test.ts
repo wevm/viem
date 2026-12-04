@@ -96,6 +96,26 @@ describe('prepareTransactionRequest', () => {
     `)
   })
 
+  test('behavior: models the owners the account signs with', async () => {
+    const request = await prepareTransactionRequest(client, {
+      account: Account.fromConfig({
+        address: 'infer',
+        owners: [accounts[1].address, accounts[3]],
+        threshold: 1,
+      }),
+      parameters: ['chainId'],
+    })
+
+    expect(request.accountSimulation?.approvals).toMatchInlineSnapshot(`
+      [
+        {
+          "keyType": "secp256k1",
+          "owner": "0xCB9fA1eA9b8A3bf422a8639f23Df77ea66020eC2",
+        },
+      ]
+    `)
+  })
+
   test('behavior: preserves a current config', async () => {
     const initial = AccountConfig.from({
       owners: [{ owner: accounts[1].address, weight: 1 }],

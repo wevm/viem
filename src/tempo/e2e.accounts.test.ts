@@ -1273,6 +1273,47 @@ describe('stateless', () => {
     120_000,
   )
 
+  test.skipIf(!tempo.slhDsa)(
+    'behavior: local slhDsa256 owner approves for an external owner',
+    async () => {
+      const account = Account.fromConfig({
+        address: 'infer',
+        owners: [
+          Account.fromSecp256k1(generatePrivateKey()).address,
+          Account.fromSlhDsa256(SlhDsaShake256s.randomPrivateKey()),
+        ],
+        threshold: 1,
+      })
+
+      await Actions.token.transferSync(client, {
+        account: accounts[0],
+        amount: { formatted: '10000' },
+        to: account.address,
+        token: feeToken,
+      })
+
+      const success = await sendTransactionSync(client, {
+        account,
+        calls: [{ to, value: 0n }],
+        feeToken,
+      })
+      assertSuccess(success)
+      const result = await getTransaction(client, {
+        hash: success.transactionHash,
+      })
+      if (result.signature?.type !== 'configurable')
+        throw new Error('expected a configurable signature')
+      expect(
+        result.signature.signatures.map((signature) => signature.type),
+      ).toMatchInlineSnapshot(`
+        [
+          "slhDsa256",
+        ]
+      `)
+    },
+    120_000,
+  )
+
   test('behavior: mixed local and external owners', async () => {
     const localOwner = Account.fromSecp256k1(generatePrivateKey())
     const externalOwner = Account.fromSecp256k1(generatePrivateKey())
