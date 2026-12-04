@@ -602,6 +602,25 @@ type DecoratorBase<
     verifyHash: (
       parameters: accountsActions.verifyHash.Parameters,
     ) => Promise<accountsActions.verifyHash.ReturnValue>
+    /**
+     * Recovers the 32-byte signer owner ID for a TIP-1190 signature via
+     * `ISignatureVerifier.recover32`.
+     *
+     * @param parameters - Hash and signature.
+     * @returns The 32-byte signer owner ID.
+     */
+    recover32: (
+      parameters: accountsActions.recover32.Parameters,
+    ) => Promise<accountsActions.recover32.ReturnValue>
+    /**
+     * Verifies a 32-byte owner ID signature via `ISignatureVerifier.verify32`.
+     *
+     * @param parameters - Signer owner ID, hash, and signature.
+     * @returns Whether the signature is valid for the signer.
+     */
+    verify32: (
+      parameters: accountsActions.verify32.Parameters,
+    ) => Promise<accountsActions.verify32.ReturnValue>
   }
   amm: {
     /**
@@ -6340,10 +6359,12 @@ export function decorator() {
         'getConfig',
         'getConfigCommitment',
         'getOperation',
+        'recover32',
         'updateConfig',
         'updateConfigSync',
         'upgrade',
         'upgradeSync',
+        'verify32',
         'verifyHash',
       ]),
       amm: bindActions(client, ammActions, [

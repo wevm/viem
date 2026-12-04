@@ -109,7 +109,14 @@ export function formatTransactionRequest(
       | undefined
     keyData?: Hex.Hex | undefined
     keyId?: Address | undefined
-    keyType?: 'configurable' | 'p256' | 'secp256k1' | 'webAuthn' | undefined
+    keyType?:
+      | 'configurable'
+      | 'p256'
+      | 'secp256k1'
+      | 'slhDsa128'
+      | 'slhDsa256'
+      | 'webAuthn'
+      | undefined
     owner?: viem_Account | ConfigurableAccount | Address | undefined
     signatures?: unknown
   }
@@ -207,7 +214,8 @@ export function formatTransactionRequest(
       // be 1, 2, or 4 bytes encoding the desired WebAuthn signature size;
       // anything else falls back to the 800-byte default.
       return ['webAuthn', '0x0578']
-    if (['p256', 'secp256k1'].includes(type)) return [type, undefined]
+    if (['p256', 'secp256k1', 'slhDsa128', 'slhDsa256'].includes(type))
+      return [type, undefined]
     return [keyType_request, shimKeyData(request.keyData)]
   })()
 

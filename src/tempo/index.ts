@@ -1,5 +1,11 @@
 // biome-ignore lint/performance/noBarrelFile: entrypoint module
-export { Bytes, PublicKey, Secp256k1 } from 'ox'
+export {
+  Bytes,
+  PublicKey,
+  Secp256k1,
+  SlhDsaSha2_128s,
+  SlhDsaShake256s,
+} from 'ox'
 // Export types required for inference.
 export type {
   /** @deprecated */

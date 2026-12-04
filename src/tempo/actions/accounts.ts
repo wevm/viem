@@ -1,5 +1,6 @@
 import type { Address } from 'abitype'
 import type * as Hex from 'ox/Hex'
+import * as Rlp from 'ox/Rlp'
 import type * as RpcSchema from 'ox/RpcSchema'
 import { AccountConfig, AccountOperation, type RpcSchemaTempo } from 'ox/tempo'
 import type { Account } from '../../accounts/types.js'
@@ -64,17 +65,24 @@ export async function deriveAccount<
   client: Client<Transport, chain, account>,
   parameters: deriveAccount.Parameters,
 ): Promise<deriveAccount.ReturnValue> {
-  const { owners, salt, threshold, ...rest } = parameters
+  const { format, owners, salt, threshold, ...rest } = parameters
   return withExecutionError(readContract)(client, {
     ...rest,
-    ...deriveAccount.call({ owners, salt, threshold }),
-  })
+    ...deriveAccount.call({
+      ...(format !== undefined ? { format } : {}),
+      owners,
+      salt,
+      threshold,
+    }),
+  } as never) as Promise<deriveAccount.ReturnValue>
 }
 
 export namespace deriveAccount {
   export type Parameters = ReadParameters & Args
 
   export type Args = {
+    /** Configuration format tag (1 for TIP-1190 configV1). */
+    format?: AccountConfig.Format | undefined
     /** Weighted owners. Normalized into canonical address order. */
     owners: AccountConfig.Config['owners']
     /** Caller-chosen 32-byte salt. Defaults to the zero salt. */
@@ -98,7 +106,19 @@ export namespace deriveAccount {
    * @returns The call.
    */
   export function call(args: Args) {
-    const { owners, salt, threshold } = AccountConfig.from(args)
+    const config = AccountConfig.from(args)
+    const { owners, salt, threshold } = config
+    if (AccountConfig.isV1(config))
+      return defineCall({
+        address: Addresses.configurableAccount,
+        abi: Abis.configurableAccount,
+        args: [
+          salt,
+          threshold,
+          owners.map(({ owner, weight }) => ({ ownerId: owner, weight })),
+        ],
+        functionName: 'deriveAccountV1',
+      })
     return defineCall({
       address: Addresses.configurableAccount,
       abi: Abis.configurableAccount,
@@ -340,14 +360,14 @@ export namespace updateConfig {
     /** Complete current config. Inferred from the account or coordinator when omitted. */
     currentConfig?: AccountConfig.Config | undefined
     /** Replacement owners and threshold. */
-    nextConfig: Pick<AccountConfig.Config, 'owners' | 'threshold'>
+    nextConfig: Pick<AccountConfig.Config, 'format' | 'owners' | 'threshold'>
   }
 
   export type Args = {
     /** Complete current config. */
     currentConfig: AccountConfig.Config
     /** Replacement owners and threshold. */
-    nextConfig: Pick<AccountConfig.Config, 'owners' | 'threshold'>
+    nextConfig: Pick<AccountConfig.Config, 'format' | 'owners' | 'threshold'>
   }
 
   export type ReturnValue = WriteContractReturnType
@@ -446,6 +466,20 @@ export namespace updateConfig {
   export function call(args: Args) {
     const currentConfig = AccountConfig.from(args.currentConfig)
     const nextConfig = AccountConfig.update(currentConfig, args.nextConfig)
+    if (AccountConfig.isV1(currentConfig) || AccountConfig.isV1(nextConfig))
+      return defineCall({
+        address: Addresses.configurableAccount,
+        abi: Abis.configurableAccount,
+        args: [
+          Rlp.fromHex(AccountConfig.toTuple(currentConfig) as never),
+          nextConfig.threshold,
+          nextConfig.owners.map(({ owner, weight }) => ({
+            ownerId: owner,
+            weight,
+          })),
+        ],
+        functionName: 'updateConfigV1',
+      })
     return defineCall({
       address: Addresses.configurableAccount,
       abi: Abis.configurableAccount,
@@ -464,12 +498,21 @@ export namespace updateConfig {
    * @returns The configuration update event.
    */
   export function extractEvent(logs: Log[]) {
-    const log = parseEventLogs({
+    const v1Logs = parseEventLogs({
+      abi: Abis.configurableAccount,
+      logs,
+      eventName: 'ConfigurableAccountConfigV1Updated',
+      strict: true,
+    })
+    const v0Logs = parseEventLogs({
       abi: Abis.configurableAccount,
       logs,
       eventName: 'ConfigurableAccountConfigUpdated',
       strict: true,
-    }).at(-1)
+    })
+    const log = [...v0Logs, ...v1Logs]
+      .sort((a, b) => Number((a.logIndex ?? 0) - (b.logIndex ?? 0)))
+      .at(-1)
     if (!log)
       throw new Error('`ConfigurableAccountConfigUpdated` event not found.')
     return log
@@ -521,7 +564,25 @@ export async function updateConfigSync<
   } as never)
   if ((receipt as Transaction.TransactionReceipt).status === 'pending')
     return { receipt } as never
-  const { args } = updateConfig.extractEvent(receipt.logs)
+  const event = updateConfig.extractEvent(receipt.logs)
+  if (event.eventName === 'ConfigurableAccountConfigV1Updated') {
+    const { args } = event
+    return {
+      account: args.account,
+      config: AccountConfig.from({
+        format: 1,
+        owners: args.owners.map(({ ownerId, weight }) => ({
+          owner: ownerId,
+          weight,
+        })),
+        salt: args.salt,
+        threshold: args.threshold,
+        version: args.version,
+      }),
+      receipt,
+    } as never
+  }
+  const { args } = event
   return {
     account: args.account,
     config: AccountConfig.from({
@@ -600,7 +661,10 @@ export namespace upgrade {
     account extends Account | undefined = Account | undefined,
   > = UnionOmit<WriteParameters<chain, account>, 'owner'> & Args
 
-  export type Args = Pick<AccountConfig.Config, 'owners' | 'threshold'>
+  export type Args = Pick<
+    AccountConfig.Config,
+    'format' | 'owners' | 'threshold'
+  >
 
   export type ReturnValue = WriteContractReturnType
 
@@ -617,7 +681,7 @@ export namespace upgrade {
     client: Client<Transport, chain, account>,
     parameters: Parameters<chain, account>,
   ): Promise<ReturnType<action>> {
-    const { owners, threshold, ...rest } = parameters
+    const { format, owners, threshold, ...rest } = parameters
     if ((rest as Record<string, unknown>).authorizationList !== undefined)
       throw new Error(
         '`authorizationList` is not supported: an upgrade transaction cannot carry an authorization list.',
@@ -639,7 +703,11 @@ export namespace upgrade {
     // Always send a Tempo envelope, so relays recognize and cache the upgrade.
     return (await withExecutionError(action)(client, {
       ...rest,
-      ...upgrade.call({ owners, threshold }),
+      ...upgrade.call({
+        ...(format !== undefined ? { format } : {}),
+        owners,
+        threshold,
+      }),
       type: 'tempo',
     } as never)) as never
   }
@@ -665,7 +733,18 @@ export namespace upgrade {
    * @returns The call.
    */
   export function call(args: Args) {
-    const { owners, threshold } = AccountConfig.from(args)
+    const config = AccountConfig.from(args)
+    const { owners, threshold } = config
+    if (AccountConfig.isV1(config))
+      return defineCall({
+        address: Addresses.configurableAccount,
+        abi: Abis.configurableAccount,
+        args: [
+          threshold,
+          owners.map(({ owner, weight }) => ({ ownerId: owner, weight })),
+        ],
+        functionName: 'upgradeAccountV1',
+      })
     return defineCall({
       address: Addresses.configurableAccount,
       abi: Abis.configurableAccount,
@@ -681,6 +760,13 @@ export namespace upgrade {
    * @returns The account upgrade event.
    */
   export function extractEvent(logs: Log[]) {
+    const [v1Log] = parseEventLogs({
+      abi: Abis.configurableAccount,
+      logs,
+      eventName: 'AccountV1Upgraded',
+      strict: true,
+    })
+    if (v1Log) return v1Log
     const [log] = parseEventLogs({
       abi: Abis.configurableAccount,
       logs,
@@ -734,7 +820,26 @@ export async function upgradeSync<
   // Pending and (with `throwOnReceiptRevert: false`) reverted receipts carry no upgrade event.
   if ((receipt as Transaction.TransactionReceipt).status !== 'success')
     return { receipt } as never
-  const { args } = upgrade.extractEvent(receipt.logs)
+  const event = upgrade.extractEvent(receipt.logs)
+  if (event.eventName === 'AccountV1Upgraded') {
+    const { args } = event
+    return {
+      account: args.account,
+      commitment: args.commitment,
+      config: AccountConfig.from({
+        format: 1,
+        owners: args.owners.map(({ ownerId, weight }) => ({
+          owner: ownerId,
+          weight,
+        })),
+        salt: args.salt,
+        threshold: args.threshold,
+        version: 1n,
+      }),
+      receipt,
+    } as never
+  }
+  const { args } = event
   return {
     account: args.account,
     commitment: args.commitment,
@@ -846,6 +951,99 @@ export namespace verifyHash {
       abi: Abis.signatureVerifier,
       args: [account, hash, signature],
       functionName: 'verifyConfigurableAccount',
+    })
+  }
+
+  export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
+}
+
+/**
+ * Recovers the 32-byte signer owner ID for a TIP-1190 signature via
+ * ISignatureVerifier.recover32.
+ */
+export async function recover32<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: recover32.Parameters,
+): Promise<recover32.ReturnValue> {
+  const { hash, signature, ...rest } = parameters
+  return withExecutionError(readContract)(client, {
+    ...rest,
+    ...recover32.call({ hash, signature }),
+  })
+}
+
+export namespace recover32 {
+  export type Parameters = ReadParameters & Args
+
+  export type Args = {
+    /** Message hash that was signed. */
+    hash: Hex.Hex
+    /** Serialized signature envelope (classical, 0x06, or 0x07). */
+    signature: Hex.Hex
+  }
+
+  export type ReturnValue = ReadContractReturnType<
+    typeof Abis.signatureVerifier,
+    'recover32',
+    never
+  >
+
+  export function call(args: Args) {
+    return defineCall({
+      address: Addresses.signatureVerifier,
+      abi: Abis.signatureVerifier,
+      args: [args.hash, args.signature],
+      functionName: 'recover32',
+    })
+  }
+
+  export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
+}
+
+/**
+ * Verifies a 32-byte owner ID signature via ISignatureVerifier.verify32.
+ */
+export async function verify32<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: verify32.Parameters,
+): Promise<verify32.ReturnValue> {
+  const { hash, signature, signer, ...rest } = parameters
+  return withExecutionError(readContract)(client, {
+    ...rest,
+    ...verify32.call({ hash, signature, signer }),
+  })
+}
+
+export namespace verify32 {
+  export type Parameters = ReadParameters & Args
+
+  export type Args = {
+    /** Message hash that was signed. */
+    hash: Hex.Hex
+    /** Serialized signature envelope (classical, 0x06, or 0x07). */
+    signature: Hex.Hex
+    /** Expected 32-byte signer owner ID. */
+    signer: Hex.Hex
+  }
+
+  export type ReturnValue = ReadContractReturnType<
+    typeof Abis.signatureVerifier,
+    'verify32',
+    never
+  >
+
+  export function call(args: Args) {
+    return defineCall({
+      address: Addresses.signatureVerifier,
+      abi: Abis.signatureVerifier,
+      args: [args.signer, args.hash, args.signature],
+      functionName: 'verify32',
     })
   }
 

@@ -8,6 +8,8 @@ test('exports tempo', () => {
       "Bytes",
       "PublicKey",
       "Secp256k1",
+      "SlhDsaSha2_128s",
+      "SlhDsaShake256s",
       "AccountConfig",
       "AccountOperation",
       "Channel",
