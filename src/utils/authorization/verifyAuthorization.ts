@@ -1,6 +1,9 @@
 import type { Address } from 'abitype'
 
-import { InvalidYParityError } from '../../errors/transaction.js'
+import {
+  InvalidSValueError,
+  InvalidYParityError,
+} from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
 import { type GetAddressErrorType, getAddress } from '../address/getAddress.js'
 import {
@@ -8,7 +11,6 @@ import {
   isAddressEqual,
 } from '../address/isAddressEqual.js'
 import {
-  InvalidSValueError,
   type RecoverAuthorizationAddressErrorType,
   type RecoverAuthorizationAddressParameters,
   recoverAuthorizationAddress,

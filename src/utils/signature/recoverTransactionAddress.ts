@@ -50,19 +50,6 @@ export async function recoverTransactionAddress(
     yParity: transaction.yParity!,
   }
 
-  // EIP-2: since Homestead, a transaction signature with `s > secp256k1n / 2` is
-  // invalid. Typed and EIP-155 transactions all postdate Homestead. A legacy
-  // transaction without a chain id may predate it, so it is not checked.
-  if (transaction.type !== 'legacy' || transaction.chainId !== undefined) {
-    const s = (() => {
-      if (typeof signature === 'object' && 's' in signature)
-        return signature.s ? hexToBigInt(signature.s) : 0n
-      const signatureHex = isHex(signature) ? signature : toHex(signature)
-      return hexToBigInt(`0x${signatureHex.slice(66, 130)}`)
-    })()
-    if (s > secp256k1HalfN) throw new InvalidSValueError({ s })
-  }
-
   const serialized = serializeTransaction({
     ...transaction,
     r: undefined,
@@ -72,10 +59,26 @@ export async function recoverTransactionAddress(
     sidecars: undefined,
   })
 
-  return await recoverAddress({
+  // Recover first so a malformed signature fails with its own error.
+  const address = await recoverAddress({
     hash: keccak256(serialized),
     signature,
   })
+
+  // EIP-2: since Homestead, a transaction signature with `s > secp256k1n / 2` is
+  // invalid. Typed and EIP-155 transactions all postdate Homestead. A legacy
+  // transaction without a chain id may predate it, so it is not checked.
+  if (transaction.type !== 'legacy' || transaction.chainId !== undefined) {
+    const s = (() => {
+      if (typeof signature === 'object' && 's' in signature)
+        return hexToBigInt(signature.s)
+      const signatureHex = isHex(signature) ? signature : toHex(signature)
+      return hexToBigInt(`0x${signatureHex.slice(66, 130)}`)
+    })()
+    if (s > secp256k1HalfN) throw new InvalidSValueError({ s })
+  }
+
+  return address
 }
 
 /** `secp256k1n / 2`, the largest `s` that EIP-2 allows. */

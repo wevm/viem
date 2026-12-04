@@ -88,7 +88,7 @@ export class InvalidYParityError extends BaseError {
 export type InvalidSValueErrorType = InvalidSValueError & {
   name: 'InvalidSValueError'
 }
-/** Thrown when a signature `s` is above `secp256k1n / 2`, which EIP-2 forbids for transactions. */
+/** Thrown when a signature `s` is above `secp256k1n / 2`, which EIP-2 forbids for transactions and EIP-7702 for authorizations. */
 export class InvalidSValueError extends BaseError {
   constructor({ s }: { s: bigint }) {
     super(

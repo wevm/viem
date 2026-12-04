@@ -148,7 +148,7 @@ test('legacy', async () => {
   ).toMatchInlineSnapshot(`"0xb03B8ffAB1f3Ac3CabE4A0B2ED441fDFd3C96C8E"`)
 })
 
-describe('behavior: `s` above secp256k1n / 2', async () => {
+describe('behavior: `s` above secp256k1n / 2', () => {
   const n = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n
   const highS = async (transaction: TransactionSerializable) => {
     const signature = await sign({
@@ -222,6 +222,20 @@ describe('behavior: `s` above secp256k1n / 2', async () => {
         v: BigInt(yParity) + 27n,
       }),
     })
-    expect(address.toLowerCase()).toBe(accounts[0].address)
+    expect(address).toMatchInlineSnapshot(
+      `"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"`,
+    )
+  })
+
+  test('malformed signature keeps its error', async () => {
+    const { r, s } = await highS(transaction)
+    await expect(() =>
+      recoverTransactionAddress({
+        serializedTransaction: serializeTransaction(transaction),
+        signature: `${r}${s.slice(2)}0101`,
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: invalid signature length]`,
+    )
   })
 })
