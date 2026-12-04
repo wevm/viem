@@ -865,7 +865,7 @@ describe('eip1559', () => {
       expect(() =>
         parseTransaction(serialized),
       ).toThrowErrorMatchingInlineSnapshot(`
-        [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`maxPriorityFeePerGas\` (\`0x00\`) has a leading zero byte.
+        [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x00\` has a leading zero byte.
 
         Version: viem@x.y.z]
       `)
@@ -1525,7 +1525,7 @@ describe('errors', () => {
         ]).slice(2)}`,
       ),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`nonce\` (\`0x0001\`) has a leading zero byte.
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x0001\` has a leading zero byte.
 
       Version: viem@x.y.z]
     `)
@@ -1546,7 +1546,7 @@ describe('errors', () => {
         `0x02${toRlp([...fields, yParity, r, `0x00${s.slice(2)}`]).slice(2)}`,
       ),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`s\` (\`0x0073ecffa7089be9b450cc5a42aa75291f5ea4d2f5902876cc4c679e684f75bb4e\`) has a leading zero byte.
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x0073ecffa7089be9b450cc5a42aa75291f5ea4d2f5902876cc4c679e684f75bb4e\` has a leading zero byte.
 
       Version: viem@x.y.z]
     `)
@@ -1578,7 +1578,7 @@ describe('errors', () => {
         ]).slice(2)}`,
       ),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`nonce\` (\`0x0001\`) has a leading zero byte.
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x0001\` has a leading zero byte.
 
       Version: viem@x.y.z]
     `)
@@ -1600,7 +1600,7 @@ describe('errors', () => {
         ]),
       ),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`v\` (\`0x001b\`) has a leading zero byte.
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x001b\` has a leading zero byte.
 
       Version: viem@x.y.z]
     `)
