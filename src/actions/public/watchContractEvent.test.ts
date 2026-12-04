@@ -11,8 +11,6 @@ import {
   createClient,
   fallback,
   http,
-  InvalidInputRpcError,
-  RpcRequestError,
   webSocket,
 } from '../../index.js'
 import { getAddress } from '../../utils/address/getAddress.js'
@@ -1406,38 +1404,148 @@ describe('poll', () => {
     })
 
     test('re-initializes the filter if the active filter uninstalls', async () => {
-      const filterCreator = vi.spyOn(
-        createContractEventFilter,
-        'createContractEventFilter',
-      )
-
-      const unwatch = watchContractEvent(client, {
-        ...usdcContractConfig,
-        onLogs: () => null,
-        onError: () => null,
-        pollingInterval: 200,
-        poll: true,
+      // `fromBlock` holds two logs.
+      for (const account of [accounts[0], accounts[1]])
+        await writeContract(client, {
+          ...usdcContractConfig,
+          functionName: 'transfer',
+          args: [account.address, 1n],
+          account: address.vitalik,
+        })
+      await mine(client, { blocks: 1 })
+      const fromBlock = await getBlockNumber.getBlockNumber(client, {
+        cacheTime: 0,
       })
 
-      await wait(250)
-      expect(filterCreator).toBeCalledTimes(1)
-
-      vi.spyOn(getFilterChanges, 'getFilterChanges').mockRejectedValueOnce(
-        new InvalidInputRpcError(
-          new RpcRequestError({
-            body: { foo: 'bar' },
-            url: 'url',
-            error: {
-              code: -32000,
-              message: 'message',
-            },
-          }),
-        ),
+      // The node uninstalls the filter (e.g. it expired) before the second poll.
+      const recreated = Promise.withResolvers<void>()
+      let polls = 0
+      let filters = 0
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        async ({ method, params }) => {
+          if (method === 'eth_getFilterChanges' && ++polls === 2)
+            await client.request({
+              method: 'eth_uninstallFilter',
+              params: [params[0] as Hex.Hex],
+            })
+          if (method === 'eth_newFilter' && ++filters === 2) recreated.resolve()
+          return undefined
+        },
       )
+      const client_ = createClient({
+        ...anvilMainnet.clientConfig,
+        transport: http(url),
+      })
 
-      await wait(500)
-      expect(filterCreator).toBeCalledTimes(2)
+      const logs: WatchContractEventOnLogsParameter<
+        typeof usdcContractConfig.abi
+      >[] = []
+      const done = Promise.withResolvers<void>()
+      const unwatch = watchContractEvent(client_, {
+        ...usdcContractConfig,
+        eventName: 'Transfer',
+        fromBlock,
+        onLogs: (logs_) => {
+          logs.push(logs_)
+          if (logs_.some(({ blockNumber }) => blockNumber === fromBlock + 1n))
+            done.resolve()
+        },
+        poll: true,
+        pollingInterval: 100,
+      })
+      await recreated.promise
+      await writeContract(client, {
+        ...usdcContractConfig,
+        functionName: 'transfer',
+        args: [accounts[2].address, 1n],
+        account: address.vitalik,
+      })
+      await mine(client, { blocks: 1 })
+      await done.promise
       unwatch()
+
+      // The re-created filter emits the new log, but not the logs from `fromBlock` again.
+      expect(
+        logs.map((logs) =>
+          logs.map(
+            ({
+              blockHash,
+              blockNumber,
+              blockTimestamp,
+              transactionHash,
+              ...log
+            }) => ({
+              ...log,
+              blockOffset: blockNumber! - fromBlock,
+            }),
+          ),
+        ),
+      ).toMatchInlineSnapshot(`
+        [
+          [
+            {
+              "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "args": {
+                "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+                "value": 1n,
+              },
+              "blockOffset": 0n,
+              "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "eventName": "Transfer",
+              "logIndex": 0,
+              "removed": false,
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045",
+                "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+              ],
+              "transactionIndex": 0,
+            },
+            {
+              "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "args": {
+                "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+                "value": 1n,
+              },
+              "blockOffset": 0n,
+              "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "eventName": "Transfer",
+              "logIndex": 1,
+              "removed": false,
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045",
+                "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
+              ],
+              "transactionIndex": 1,
+            },
+          ],
+          [
+            {
+              "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "args": {
+                "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "to": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+                "value": 1n,
+              },
+              "blockOffset": 1n,
+              "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "eventName": "Transfer",
+              "logIndex": 0,
+              "removed": false,
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045",
+                "0x0000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+              ],
+              "transactionIndex": 0,
+            },
+          ],
+        ]
+      `)
     })
   })
 })

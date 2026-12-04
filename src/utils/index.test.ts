@@ -12,6 +12,7 @@ test('exports utils', () => {
       "parseAccount",
       "InvalidPublicKeyError",
       "publicKeyToAddress",
+      "InvalidSValueError",
       "decodeAbiParameters",
       "decodeErrorResult",
       "decodeEventLog",

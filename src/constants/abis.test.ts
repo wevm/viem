@@ -553,6 +553,47 @@ test('exports abis', () => {
           "type": "function",
         },
       ],
+      "erc173Abi": [
+        {
+          "inputs": [
+            {
+              "indexed": true,
+              "name": "previousOwner",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "newOwner",
+              "type": "address",
+            },
+          ],
+          "name": "OwnershipTransferred",
+          "type": "event",
+        },
+        {
+          "inputs": [],
+          "name": "owner",
+          "outputs": [
+            {
+              "type": "address",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "newOwner",
+              "type": "address",
+            },
+          ],
+          "name": "transferOwnership",
+          "outputs": [],
+          "stateMutability": "nonpayable",
+          "type": "function",
+        },
+      ],
       "erc20Abi": [
         {
           "inputs": [

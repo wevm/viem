@@ -1,5 +1,71 @@
 # viem
 
+## 2.58.10
+
+### Patch Changes
+
+- [#5727](https://github.com/wevm/viem/pull/5727) [`3c0353e1f0668b4f323fe6436915ef4fa1521a80`](https://github.com/wevm/viem/commit/3c0353e1f0668b4f323fe6436915ef4fa1521a80) Thanks [@tcoratger](https://github.com/tcoratger)! - Fixed `parseTransaction` and `parseAccessList` accepting an access list entry that is not exactly `[address, storageKeys]` (EIP-2930), such as an entry with a third item.
+
+- [#5723](https://github.com/wevm/viem/pull/5723) [`cfa474d2208a88a0c96f258947214e7fe7cd7082`](https://github.com/wevm/viem/commit/cfa474d2208a88a0c96f258947214e7fe7cd7082) Thanks [@jxom](https://github.com/jxom)! - Fixed `recoverAuthorizationAddress` to throw `InvalidSValueError`, and `verifyAuthorization` to return `false`, for an EIP-7702 authorization whose `s` is above `secp256k1n / 2`.
+
+- [#5726](https://github.com/wevm/viem/pull/5726) [`c93fc31f7d7c616080a3710e74507ba4d7b48c46`](https://github.com/wevm/viem/commit/c93fc31f7d7c616080a3710e74507ba4d7b48c46) Thanks [@tcoratger](https://github.com/tcoratger)! - Fixed `parseTransaction` accepting transaction integers with leading zero bytes (such as a nonce encoded as `0x0001` or zero encoded as `0x00`), which now throw `RlpNonCanonicalError`.
+
+- [#5725](https://github.com/wevm/viem/pull/5725) [`a04f4def2b71490ad6ac0bc24e1f79f78df56959`](https://github.com/wevm/viem/commit/a04f4def2b71490ad6ac0bc24e1f79f78df56959) Thanks [@tcoratger](https://github.com/tcoratger)! - Fixed `parseTransaction` accepting an EIP-7702 transaction with an empty `to`. EIP-7702 does not allow a null destination, so it now throws `InvalidAddressError`, like an EIP-4844 transaction.
+
+- [#5732](https://github.com/wevm/viem/pull/5732) [`7e421a3aa916fc4f752276b3b2f0d7069ae94287`](https://github.com/wevm/viem/commit/7e421a3aa916fc4f752276b3b2f0d7069ae94287) Thanks [@jxom](https://github.com/jxom)! - Fixed `recoverTransactionAddress` to throw `InvalidSValueError`, now also exported from `viem`, for a typed or EIP-155 transaction signature whose `s` is above `secp256k1n / 2`, which EIP-2 makes invalid.
+
+- [`b02201b4cffa04273e829b13ecc1793d376b59cb`](https://github.com/wevm/viem/commit/b02201b4cffa04273e829b13ecc1793d376b59cb) Thanks [@ampagent](https://github.com/ampagent)! - Updated `ws` to `8.23.1`.
+
+## 2.58.9
+
+### Patch Changes
+
+- [#5670](https://github.com/wevm/viem/pull/5670) [`f3755583bdd751bc86a956fefb89f74b11417a69`](https://github.com/wevm/viem/commit/f3755583bdd751bc86a956fefb89f74b11417a69) Thanks [@jxom](https://github.com/jxom)! - Added `erc165Abi` for ERC-165 `supportsInterface` checks.
+
+- [#5700](https://github.com/wevm/viem/pull/5700) [`ecd13623080a15876632858ca1b321b38a2d3aaf`](https://github.com/wevm/viem/commit/ecd13623080a15876632858ca1b321b38a2d3aaf) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Exported `erc1271Abi` for ERC-1271 `isValidSignature` calls.
+
+- [#5718](https://github.com/wevm/viem/pull/5718) [`e965fa53121977ebe8c79fd3928583da390c03c8`](https://github.com/wevm/viem/commit/e965fa53121977ebe8c79fd3928583da390c03c8) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc173Abi` for ERC-173 contract ownership.
+
+- [#5704](https://github.com/wevm/viem/pull/5704) [`fb4247e2149b39630341eb7924d2e61a257d6852`](https://github.com/wevm/viem/commit/fb4247e2149b39630341eb7924d2e61a257d6852) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc2981Abi` for ERC-2981 `royaltyInfo` calls.
+
+- [#5711](https://github.com/wevm/viem/pull/5711) [`f79638a28fd8ac3c6270b879c68644f6d1e76770`](https://github.com/wevm/viem/commit/f79638a28fd8ac3c6270b879c68644f6d1e76770) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `weth9Abi` for WETH9 `deposit` and `withdraw` calls.
+
+- [#5692](https://github.com/wevm/viem/pull/5692) [`3ae3aa16863715534ee5483398b07292c8c72f0a`](https://github.com/wevm/viem/commit/3ae3aa16863715534ee5483398b07292c8c72f0a) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `call` and `createAccessList` dropping `blobVersionedHashes`, and `createAccessList` dropping `authorizationList`, from the JSON-RPC request.
+
+- [#5697](https://github.com/wevm/viem/pull/5697) [`50a2216e26cfd755d160f61cb79fda445227066f`](https://github.com/wevm/viem/commit/50a2216e26cfd755d160f61cb79fda445227066f) Thanks [@jxom](https://github.com/jxom)! - Fixed `withTimeout` to reject at the deadline when `signal` is enabled and the operation ignores cancellation.
+
+- [#5688](https://github.com/wevm/viem/pull/5688) [`617c98e3561fc58d630b94377b7bdc0045676459`](https://github.com/wevm/viem/commit/617c98e3561fc58d630b94377b7bdc0045676459) Thanks [@jxom](https://github.com/jxom)! - Prevented cleared cache requests from replacing newer responses or clearing newer pending requests.
+
+- [#5701](https://github.com/wevm/viem/pull/5701) [`10b797f49e7434113e79112c5a470e90670b5c40`](https://github.com/wevm/viem/commit/10b797f49e7434113e79112c5a470e90670b5c40) Thanks [@klbrvik](https://github.com/klbrvik)! - Updated the RPC URL and block explorer of `gensyn`.
+
+- [#5674](https://github.com/wevm/viem/pull/5674) [`09197e36e8788ff939ed62fd6b326933e639b372`](https://github.com/wevm/viem/commit/09197e36e8788ff939ed62fd6b326933e639b372) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `blockAccessListHash` ([EIP-7928](https://eips.ethereum.org/EIPS/eip-7928)) and `slotNumber` ([EIP-7843](https://eips.ethereum.org/EIPS/eip-7843)) to the `Block` and `RpcBlock` types, and formatted `slotNumber` as a `bigint` in `formatBlock`, `getBlock`, `watchBlocks`, and `simulateBlocks`.
+
+- [#5660](https://github.com/wevm/viem/pull/5660) [`b8393890da031e6027ea5b579b4299cad6a20691`](https://github.com/wevm/viem/commit/b8393890da031e6027ea5b579b4299cad6a20691) Thanks [@jxom](https://github.com/jxom)! - Added the `multicall3` contract to `hyperliquidEvmTestnet`.
+
+- [#5671](https://github.com/wevm/viem/pull/5671) [`dae76d43b233a3326efe5177a84d05c528b229ce`](https://github.com/wevm/viem/commit/dae76d43b233a3326efe5177a84d05c528b229ce) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `serializeTransaction` dropping the `r`, `s`, and `v` set on a legacy transaction, so a parsed signed legacy transaction serialized as unsigned, and `signTransaction` hashing a signature set on the transaction, so re-signing a parsed signed transaction produced an invalid signature.
+
+- [#5685](https://github.com/wevm/viem/pull/5685) [`e4bf3f84543467779c098e38c9ebf5c9243fb6f7`](https://github.com/wevm/viem/commit/e4bf3f84543467779c098e38c9ebf5c9243fb6f7) Thanks [@jxom](https://github.com/jxom)! - Fixed `estimateGas` in `viem/linea` failing with an internal RPC error when `blockNumber` or `blockTag` was set; they are now ignored, since `linea_estimateGas` takes no block parameter and always estimates against the pending block.
+
+- [#5665](https://github.com/wevm/viem/pull/5665) [`ba1293b48b8326379848ad96cb71d5ec7eca3fcd`](https://github.com/wevm/viem/commit/ba1293b48b8326379848ad96cb71d5ec7eca3fcd) Thanks [@jxom](https://github.com/jxom)! - Added `viem/op-stack` support for the post-exec transaction type (`0x7d`) from OP Stack Upgrade 22 (Lagoon), which the formatters now return as `type: 'postExec'` and `parseTransaction` and `serializeTransaction` now handle.
+
+- [#5683](https://github.com/wevm/viem/pull/5683) [`65716a53c332312bce31e8b2a0d68951687394bb`](https://github.com/wevm/viem/commit/65716a53c332312bce31e8b2a0d68951687394bb) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc2612Abi` for ERC-2612 `permit`, `nonces`, and `DOMAIN_SEPARATOR` calls.
+
+- [#5694](https://github.com/wevm/viem/pull/5694) [`d4a1d0c468f099c9496f82b080a2f5220f381c43`](https://github.com/wevm/viem/commit/d4a1d0c468f099c9496f82b080a2f5220f381c43) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc5267Abi` for ERC-5267 `eip712Domain` calls.
+
+- [#5705](https://github.com/wevm/viem/pull/5705) [`5bce26eb66cd9272d3402f787b8c7548d5e4f6f0`](https://github.com/wevm/viem/commit/5bce26eb66cd9272d3402f787b8c7548d5e4f6f0) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `signTransaction` ignoring the `chain` parameter's transaction serializer when signing with a local account.
+
+- [#5709](https://github.com/wevm/viem/pull/5709) [`e10ea5c28fe93cb0ff8c64f24c7b3d8586acf326`](https://github.com/wevm/viem/commit/e10ea5c28fe93cb0ff8c64f24c7b3d8586acf326) Thanks [@jxom](https://github.com/jxom)! - Fixed `createSiweMessage` to throw `SiweInvalidMessageFieldError` for a negative, infinite or unsafe integer `chainId` instead of writing a `Chain ID` that EIP-4361 does not allow.
+
+- [#5689](https://github.com/wevm/viem/pull/5689) [`5475e0d89ba8e0c26461043a3b7197644c2f59d6`](https://github.com/wevm/viem/commit/5475e0d89ba8e0c26461043a3b7197644c2f59d6) Thanks [@jxom](https://github.com/jxom)! - Aligned SIWE utilities with EIP-4361 and its test vectors: `parseSiweMessage` and `createSiweMessage` accepted userinfo and IP-literal domains, `parseSiweMessage` rejected text after the last field and invalid calendar dates and kept an empty statement or Request ID, `isUri` rejected malformed IP-literal hosts, `validateSiweMessage` rejected an invalid `uri`, resource, or `issuedAt`, and `createSiweMessage` rejected a missing `nonce`.
+
+- [#5663](https://github.com/wevm/viem/pull/5663) [`c0b2d277dd2cac7a1e0375994dffbcb18615453a`](https://github.com/wevm/viem/commit/c0b2d277dd2cac7a1e0375994dffbcb18615453a) Thanks [@wavebyrd](https://github.com/wavebyrd)! - Fixed `validateTypedData` accepting out-of-range integers, invalid addresses and wrong-size `bytes<M>` values inside primitive array fields such as `uint8[]` or `address[]`.
+
+- [#5691](https://github.com/wevm/viem/pull/5691) [`fc31b6ed81a0dc30e5085278a00c17ebbfe2fc9e`](https://github.com/wevm/viem/commit/fc31b6ed81a0dc30e5085278a00c17ebbfe2fc9e) Thanks [@jxom](https://github.com/jxom)! - Fixed `toFunctionSelector`, `toEventSelector`, `toFunctionSignature`, `toEventSignature`, `toFunctionHash`, and `toEventHash` keeping the `uint` and `int` aliases instead of expanding them to `uint256` and `int256`, so `toFunctionSelector('function transfer(address to, uint amount)')` returned `0x6cb927d8` instead of `0xa9059cbb`.
+
+- [#5715](https://github.com/wevm/viem/pull/5715) [`f1b33e39caffcc43214a305341332e60f3cda1a4`](https://github.com/wevm/viem/commit/f1b33e39caffcc43214a305341332e60f3cda1a4) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchEvent` and `watchContractEvent` emitting the logs from `fromBlock` again after re-creating an uninstalled filter.
+
+- [#5658](https://github.com/wevm/viem/pull/5658) [`bc6e9507f5c1d14862528fd201d9d92e9ec74a7e`](https://github.com/wevm/viem/commit/bc6e9507f5c1d14862528fd201d9d92e9ec74a7e) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed the `zksync` chain `transactionReceipt` formatter parsing `l2ToL1Logs[].blockNumber` from the block hash instead of the block number.
+
 ## 2.58.8
 
 ### Patch Changes
