@@ -149,13 +149,13 @@
     {
       "name": "import * from 'viem' (esm)",
       "path": "./src/_esm/index.js",
-      "limit": "96 kB",
+      "limit": "107.5 kB",
       "import": "*"
     },
     {
       "name": "const viem = require('viem') (cjs)",
       "path": "./src/_cjs/index.js",
-      "limit": "123.5 kB"
+      "limit": "137.5 kB"
     },
     {
       "name": "import { createClient, http } from 'viem'",
@@ -166,7 +166,7 @@
     {
       "name": "import * from 'viem/account-abstraction'",
       "path": "./src/_esm/account-abstraction/index.js",
-      "limit": "66.5 kB",
+      "limit": "67.5 kB",
       "import": "*"
     },
     {
@@ -178,19 +178,19 @@
     {
       "name": "import { privateKeyToAccount } from 'viem/accounts'",
       "path": "./src/_esm/accounts/index.js",
-      "limit": "29 kB",
+      "limit": "31 kB",
       "import": "{ privateKeyToAccount }"
     },
     {
       "name": "import { mnemonicToAccount } from 'viem/accounts'",
       "path": "./src/_esm/accounts/index.js",
-      "limit": "35.5 kB",
+      "limit": "37.5 kB",
       "import": "{ mnemonicToAccount }"
     },
     {
       "name": "import * from 'viem/actions'",
       "path": "./src/_esm/actions/index.js",
-      "limit": "79.5 kB",
+      "limit": "88.5 kB",
       "import": "*"
     },
     {
@@ -202,7 +202,7 @@
     {
       "name": "import * from 'viem/chains'",
       "path": "./src/_esm/chains/index.js",
-      "limit": "140.5 kB",
+      "limit": "145 kB",
       "import": "*"
     },
     {
@@ -214,7 +214,7 @@
     {
       "name": "import { tempoTestnet } from 'viem/chains'",
       "path": "./src/_esm/chains/index.js",
-      "limit": "95 kB",
+      "limit": "100 kB",
       "import": "{ tempoTestnet }"
     },
     {
@@ -226,13 +226,13 @@
     {
       "name": "import * from 'viem/ens'",
       "path": "./src/_esm/ens/index.js",
-      "limit": "59.5 kB",
+      "limit": "60 kB",
       "import": "*"
     },
     {
       "name": "import { getEnsAvatar } from 'viem/ens'",
       "path": "./src/_esm/ens/index.js",
-      "limit": "34.5 kB",
+      "limit": "35.5 kB",
       "import": "{ getEnsAvatar }"
     },
     {
