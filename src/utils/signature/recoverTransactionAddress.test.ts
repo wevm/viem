@@ -1,5 +1,5 @@
 import { recoverTransactionAddress } from 'viem'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
 import { kzg } from '~test/kzg.js'
@@ -20,8 +20,10 @@ import { sidecarsToVersionedHashes } from '../blob/sidecarsToVersionedHashes.js'
 import { toBlobSidecars } from '../blob/toBlobSidecars.js'
 import {
   getAddress,
+  hexToBigInt,
   hexToBytes,
   keccak256,
+  numberToHex,
   serializeTransaction,
   stringToHex,
 } from '../index.js'
@@ -165,4 +167,96 @@ test('eip8141 has no single recoverable signer', async () => {
       name: 'RecoverTransactionAddress.UnsupportedTransactionTypeError',
     }),
   )
+})
+
+describe('behavior: `s` above secp256k1n / 2', () => {
+  const n = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n
+  const highS = async (transaction: TransactionSerializable) => {
+    const signature = await sign({
+      hash: keccak256(serializeTransaction(transaction)),
+      privateKey: accounts[0].privateKey,
+    })
+    return {
+      r: signature.r,
+      s: numberToHex(n - hexToBigInt(signature.s), { size: 32 }),
+      yParity: 1 - signature.yParity!,
+    }
+  }
+
+  test('eip1559', async () => {
+    const signature = await highS(transaction)
+    await expect(() =>
+      recoverTransactionAddress({
+        serializedTransaction: serializeTransaction(transaction, signature),
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [InvalidSValueError: Invalid \`s\` value "58167631178791457333974715048484567096423832038832846451450579532215333775500". Expected a value of at most secp256k1n / 2.
+
+      Version: viem@x.y.z]
+    `)
+    await expect(() =>
+      recoverTransactionAddress({
+        serializedTransaction: serializeTransaction(transaction),
+        signature: serializeSignature(signature),
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [InvalidSValueError: Invalid \`s\` value "58167631178791457333974715048484567096423832038832846451450579532215333775500". Expected a value of at most secp256k1n / 2.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('legacy (EIP-155)', async () => {
+    const legacy = {
+      chainId: 1,
+      gasPrice: 1n,
+      to: '0x0000000000000000000000000000000000000000',
+      type: 'legacy',
+    } as const satisfies TransactionSerializable
+    const { r, s, yParity } = await highS(legacy)
+    await expect(() =>
+      recoverTransactionAddress({
+        serializedTransaction: serializeTransaction(legacy, {
+          r,
+          s,
+          v: BigInt(yParity) + 37n,
+        }),
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [InvalidSValueError: Invalid \`s\` value "83702180852773577235805994484847973694942864556896725062167531083178205967776". Expected a value of at most secp256k1n / 2.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('legacy without chain id is not checked', async () => {
+    const legacy = {
+      gasPrice: 1n,
+      to: '0x0000000000000000000000000000000000000000',
+      type: 'legacy',
+    } as const satisfies TransactionSerializable
+    const { r, s, yParity } = await highS(legacy)
+    const address = await recoverTransactionAddress({
+      serializedTransaction: serializeTransaction(legacy, {
+        r,
+        s,
+        v: BigInt(yParity) + 27n,
+      }),
+    })
+    expect(address).toMatchInlineSnapshot(
+      `"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"`,
+    )
+  })
+
+  test('malformed signature keeps its error', async () => {
+    const { r, s } = await highS(transaction)
+    await expect(() =>
+      recoverTransactionAddress({
+        serializedTransaction: serializeTransaction(transaction),
+        signature: `${r}${s.slice(2)}0101`,
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: invalid signature length]`,
+    )
+  })
 })

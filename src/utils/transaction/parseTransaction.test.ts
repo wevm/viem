@@ -281,6 +281,32 @@ describe('eip7702', () => {
   })
 
   describe('errors', () => {
+    test('empty destination', () => {
+      expect(() =>
+        parseTransaction(
+          `0x04${toRlp([
+            toHex(1), // chainId
+            toHex(0), // nonce
+            toHex(1), // maxPriorityFeePerGas
+            toHex(1), // maxFeePerGas
+            toHex(1), // gas
+            '0x', // to
+            '0x', // value
+            '0x', // data
+            [], // accessList
+            [], // authorizationList
+          ]).slice(2)}`,
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [InvalidAddressError: Address "0x" is invalid.
+
+        - Address must be a hex value of 20 bytes (40 hex characters).
+        - Address must match its checksum counterpart.
+
+        Version: viem@x.y.z]
+      `)
+    })
+
     test('tip above zero fee cap', () => {
       expect(() =>
         parseTransaction(
@@ -1597,6 +1623,52 @@ test('parseAccessList', () => {
         ],
       },
     ]
+  `)
+})
+
+test('parseAccessList: entry with three items', () => {
+  expect(() =>
+    parseAccessList([['0x1234512345123451234512345123451234512345', [], '0x']]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Access list entry at index 0 is invalid. Expected a list of an address and a list of storage keys.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('parseTransaction: access list entry with three items', () => {
+  expect(() =>
+    parseTransaction(
+      `0x01${toRlp([
+        toHex(1), // chainId
+        '0x', // nonce
+        toHex(1), // gasPrice
+        toHex(21000), // gas
+        '0x0000000000000000000000000000000000000000', // to
+        '0x', // value
+        '0x', // data
+        [['0x0000000000000000000000000000000000000000', [], '0x01']], // accessList
+      ]).slice(2)}`,
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Access list entry at index 0 is invalid. Expected a list of an address and a list of storage keys.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('parseAccessList: storage keys not a list', () => {
+  expect(() =>
+    parseAccessList([
+      [
+        '0x1234512345123451234512345123451234512345',
+        '0x0000000000000000000000000000000000000000000000000000000000000001',
+      ],
+    ]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Access list entry at index 0 is invalid. Expected a list of an address and a list of storage keys.
+
+    Version: viem@x.y.z]
   `)
 })
 

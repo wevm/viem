@@ -12,6 +12,7 @@ import {
   InvalidSerializableTransactionError,
   InvalidSerializedTransactionError,
   InvalidSerializedTransactionTypeError,
+  InvalidSValueError,
   InvalidYParityError,
   TransactionExecutionError,
   TransactionNotFoundError,
@@ -30,6 +31,18 @@ test('InvalidLegacyVError', () => {
 test('InvalidYParityError', () => {
   expect(new InvalidYParityError({ yParity: 2n })).toMatchInlineSnapshot(`
     [InvalidYParityError: Invalid \`yParity\` value "2". Expected 0 or 1.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('InvalidSValueError', () => {
+  expect(
+    new InvalidSValueError({
+      s: 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1n,
+    }),
+  ).toMatchInlineSnapshot(`
+    [InvalidSValueError: Invalid \`s\` value "57896044618658097711785492504343953926418782139537452191302581570759080747169". Expected a value of at most secp256k1n / 2.
 
     Version: viem@x.y.z]
   `)

@@ -425,7 +425,7 @@ export async function sendTransaction<
         to,
       } as any)
 
-      const serializer = (chain ?? client.chain)?.serializers?.transaction
+      const serializer = chain?.serializers?.transaction
       const signedTransaction = (
         hasSigning
           ? await signFrameTransaction(
