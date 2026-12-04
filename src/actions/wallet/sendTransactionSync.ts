@@ -418,7 +418,7 @@ export async function sendTransactionSync<
         to,
       } as any)
 
-      const serializer = (chain ?? client.chain)?.serializers?.transaction
+      const serializer = chain?.serializers?.transaction
       const signedTransaction = (await account.signTransaction(
         request as never,
         {
