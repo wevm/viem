@@ -228,7 +228,7 @@ describe('eip7702', () => {
         parseTransaction(
           `0x04${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
