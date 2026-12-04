@@ -115,3 +115,22 @@ test('error: s above secp256k1n / 2', async () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('error: invalid signature length', async () => {
+  const authorization = await signAuthorization({
+    contractAddress: wagmiContractConfig.address,
+    chainId: 1,
+    nonce: 0,
+    privateKey: accounts[0].privateKey,
+  })
+
+  // A 64-byte signature whose last 32 bytes would read as an `s` above secp256k1n / 2.
+  await expect(() =>
+    recoverAuthorizationAddress({
+      authorization,
+      signature: `0x${authorization.r.slice(2)}${'ff'.repeat(32)}`,
+    }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(
+    `[Error: invalid signature length]`,
+  )
+})

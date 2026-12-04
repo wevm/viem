@@ -80,6 +80,12 @@ export async function recoverAuthorizationAddress<
   )
     throw new InvalidYParityError({ yParity: BigInt(signature.yParity) })
 
+  // Recover first so a malformed signature fails with its own error.
+  const address = await recoverAddress({
+    hash: hashAuthorization(authorization as AuthorizationRequest),
+    signature,
+  })
+
   // EIP-7702 also requires `s <= secp256k1n / 2`, so a tuple with a larger `s` has
   // no authority, although `secp256k1n - s` with the other `yParity` recovers one.
   const s = (() => {
@@ -90,10 +96,7 @@ export async function recoverAuthorizationAddress<
   })()
   if (s > secp256k1HalfN) throw new InvalidSValueError({ s })
 
-  return recoverAddress({
-    hash: hashAuthorization(authorization as AuthorizationRequest),
-    signature,
-  })
+  return address
 }
 
 /** `secp256k1n / 2`, the largest `s` that EIP-2 allows. */
