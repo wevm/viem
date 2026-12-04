@@ -33,6 +33,9 @@ export function createServer() {
             '--http.api',
             'eth,net,web3',
             '--ipcdisable',
+            // The leanSPHINCS test verifier spends ~1.4M gas, above the public mempool's 100,000.
+            '--txpool.max-verify-gas',
+            '2000000',
           ])
           .withLogConsumer((stream) => {
             if (import.meta.env.VITE_FRAMES_LOG)

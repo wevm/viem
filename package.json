@@ -78,6 +78,7 @@
     "micro-eth-signer": "^0.14.0",
     "mppx": "^0.17.0",
     "ox": "0.16.0",
+    "ox-lean-sphincs": "npm:ox@0.0.0-pr-759-05942e0",
     "permissionless": "^0.2.57",
     "prool": "~0.2.16",
     "publint": "^0.2.12",
