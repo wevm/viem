@@ -1,7 +1,8 @@
 import type { Address } from 'abitype'
 
-import { BaseError } from '../../errors/base.js'
 import {
+  InvalidSValueError,
+  type InvalidSValueErrorType,
   InvalidYParityError,
   type InvalidYParityErrorType,
 } from '../../errors/transaction.js'
@@ -102,15 +103,3 @@ export async function recoverAuthorizationAddress<
 /** `secp256k1n / 2`, the largest `s` that EIP-2 allows. */
 const secp256k1HalfN =
   0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n
-
-export type InvalidSValueErrorType = InvalidSValueError & {
-  name: 'InvalidSValueError'
-}
-export class InvalidSValueError extends BaseError {
-  constructor({ s }: { s: bigint }) {
-    super(
-      `Invalid \`s\` value "${s}". Expected a value of at most secp256k1n / 2.`,
-      { name: 'InvalidSValueError' },
-    )
-  }
-}

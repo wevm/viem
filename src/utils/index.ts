@@ -20,6 +20,10 @@ export {
   publicKeyToAddress,
 } from '../accounts/utils/publicKeyToAddress.js'
 export {
+  InvalidSValueError,
+  type InvalidSValueErrorType,
+} from '../errors/transaction.js'
+export {
   type DecodeAbiParametersErrorType,
   type DecodeAbiParametersReturnType,
   decodeAbiParameters,
@@ -128,8 +132,6 @@ export {
   hashAuthorization,
 } from './authorization/hashAuthorization.js'
 export {
-  InvalidSValueError,
-  type InvalidSValueErrorType,
   type RecoverAuthorizationAddressErrorType,
   type RecoverAuthorizationAddressParameters,
   type RecoverAuthorizationAddressReturnType,
