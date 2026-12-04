@@ -1194,15 +1194,13 @@ describe('stateless', () => {
     {
       config: 'configV0',
       format: 0,
-      owner: () =>
-        Account.fromSlhDsaSha2_128s(SlhDsaSha2_128s.randomPrivateKey()),
+      owner: () => Account.fromSlhDsa128(SlhDsaSha2_128s.randomPrivateKey()),
       type: 'slhDsa128',
     },
     {
       config: 'configV1',
       format: 1,
-      owner: () =>
-        Account.fromSlhDsaShake256s(SlhDsaShake256s.randomPrivateKey()),
+      owner: () => Account.fromSlhDsa256(SlhDsaShake256s.randomPrivateKey()),
       type: 'slhDsa256',
     },
   ] as const)(

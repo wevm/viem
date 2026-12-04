@@ -1260,6 +1260,7 @@ export async function signAuthorization<
           approvals: operation_.approvals,
           config: operation_.config,
           hash: operation_.hash,
+          keyAuthorization: operation_.keyAuthorization,
         })
         return AccountOperation.serializeKeyAuthorization(
           operation_.keyAuthorization,

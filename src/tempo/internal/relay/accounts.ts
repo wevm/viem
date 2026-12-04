@@ -2,6 +2,7 @@ import type { Address } from 'abitype'
 import * as Address_ from 'ox/Address'
 import * as Hash from 'ox/Hash'
 import * as Hex from 'ox/Hex'
+import * as Rlp from 'ox/Rlp'
 import * as RpcResponse from 'ox/RpcResponse'
 import {
   AccountConfig,
@@ -324,6 +325,8 @@ async function submit(options: submit.Options) {
             config,
             hash: operationHash,
             approvals: existing.approvals,
+            transaction: serializedUnsigned,
+            userAddress,
           })
         : undefined
       const approvals = await selectApprovals({
@@ -331,6 +334,8 @@ async function submit(options: submit.Options) {
         config,
         hash: operationHash,
         approvals: [...(existingApprovals?.approvals ?? []), ...incoming],
+        transaction: serializedUnsigned,
+        userAddress,
       })
       return AccountOperation.from({
         account: signature.account,
@@ -442,6 +447,8 @@ async function submit(options: submit.Options) {
           config: claim.config,
           hash: claim.hash,
           approvals: claim.approvals,
+          transaction: claim.transaction,
+          userAddress: claim.userAddress,
         })
         const final = AccountOperation.serializeTransaction(claim, {
           approvals: finalApprovals.selectedApprovals,
@@ -720,6 +727,7 @@ async function approveKeyAuthorization(
             approvals: existing.approvals,
             config: approval.config,
             hash: approval.hash,
+            keyAuthorization: approval.keyAuthorization,
           })
         : undefined
       const approvals = await selectApprovals({
@@ -730,6 +738,7 @@ async function approveKeyAuthorization(
         ],
         config: approval.config,
         hash: approval.hash,
+        keyAuthorization: approval.keyAuthorization,
       })
       if (
         existing &&
@@ -868,11 +877,18 @@ async function cacheNextConfigs(options: cacheNextConfigs.Options) {
         return undefined
       }
     })()
-    if (decoded?.functionName !== 'updateConfig') continue
-    const [current, threshold, owners] = decoded.args
+    if (
+      decoded?.functionName !== 'updateConfig' &&
+      decoded?.functionName !== 'updateConfigV1'
+    )
+      continue
     const suppliedConfig = (() => {
       try {
-        return AccountConfig.from(current)
+        if (decoded.functionName === 'updateConfigV1')
+          return AccountConfig.fromTuple(
+            Rlp.toHex(decoded.args[0]) as AccountConfig.Tuple,
+          )
+        return AccountConfig.from(decoded.args[0])
       } catch {
         return undefined
       }
@@ -885,6 +901,18 @@ async function cacheNextConfigs(options: cacheNextConfigs.Options) {
       continue
     const config = (() => {
       try {
+        if (decoded.functionName === 'updateConfigV1') {
+          const [, threshold, owners] = decoded.args
+          return AccountConfig.update(suppliedConfig, {
+            format: 1,
+            owners: owners.map(({ ownerId, weight }) => ({
+              owner: ownerId as Address,
+              weight,
+            })),
+            threshold,
+          })
+        }
+        const [, threshold, owners] = decoded.args
         return AccountConfig.update(suppliedConfig, { owners, threshold })
       } catch {
         return undefined
@@ -937,9 +965,22 @@ async function cacheUpgradeConfig(options: cacheUpgradeConfig.Options) {
           abi: Abis.configurableAccount,
           data: call.data,
         })
-        if (decoded.functionName !== 'upgradeAccount') return undefined
-        const [threshold, owners] = decoded.args
-        return AccountConfig.fromUpgrade(from, { owners, threshold })
+        if (decoded.functionName === 'upgradeAccount') {
+          const [threshold, owners] = decoded.args
+          return AccountConfig.fromUpgrade(from, { owners, threshold })
+        }
+        if (decoded.functionName === 'upgradeAccountV1') {
+          const [threshold, owners] = decoded.args
+          return AccountConfig.fromUpgrade(from, {
+            format: 1,
+            owners: owners.map(({ ownerId, weight }) => ({
+              owner: ownerId as Address,
+              weight,
+            })),
+            threshold,
+          })
+        }
+        return undefined
       } catch {
         return undefined
       }
@@ -1172,6 +1213,8 @@ async function toTransaction(
         approvals: operation.approvals,
         config: operation.config,
         hash: operation.hash,
+        transaction: operation.transaction,
+        userAddress: operation.userAddress,
       })
     const blockNumber = await getBlockNumber(client, { cacheTime: 0 })
     await validateConfig({
@@ -1185,6 +1228,8 @@ async function toTransaction(
       approvals: operation.approvals,
       config: operation.config,
       hash: operation.hash,
+      transaction: operation.transaction,
+      userAddress: operation.userAddress,
     })
   })()
   const current =

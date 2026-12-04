@@ -672,11 +672,33 @@ async function recoverSender(
         'Transaction must be signed by the sender before fee payer signing.',
     })
   const payload = TxEnvelopeTempo.getSignPayload(envelope)
+  const signBytes = TxEnvelopeTempo.getSignBytes(envelope)
 
   const sender = await (async () => {
     if (signature.type === 'configurable')
-      return (await verifyConfigurable(client, { payload, signature })).account
-    if (signature.type !== 'keychain') return recoverSigner(payload, signature)
+      return (
+        await verifyConfigurable(client, {
+          payload,
+          signature,
+          slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
+            account: signature.account,
+            role: 'configurableTx',
+            transaction: signBytes,
+            version: signature.config.version,
+          }),
+        })
+      ).account
+    if (signature.type !== 'keychain')
+      return recoverSigner(
+        payload,
+        signature,
+        signature.type === 'slhDsa128'
+          ? SignatureEnvelope.getSlhDsaSignPayload({
+              role: 'tx',
+              transaction: signBytes,
+            })
+          : undefined,
+      )
     // Tempo rejects legacy access-key signatures, which do not bind the key to its account.
     if (signature.version !== 'v2')
       throw new RpcResponse.InvalidParamsError({
@@ -693,6 +715,13 @@ async function recoverSender(
         ? await verifyConfigurable(client, {
             payload: payload_keychain,
             signature: inner,
+            slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
+              delegateAccount: inner.account,
+              role: 'configurableKeychainTx',
+              transaction: signBytes,
+              userAddress,
+              version: inner.config.version,
+            }),
           })
         : undefined
     if (delegate && core_Address.isEqual(delegate.account, userAddress))
@@ -701,7 +730,17 @@ async function recoverSender(
       })
     const keyId = delegate
       ? delegate.account
-      : recoverSigner(payload_keychain, inner)
+      : recoverSigner(
+          payload_keychain,
+          inner,
+          inner.type === 'slhDsa128'
+            ? SignatureEnvelope.getSlhDsaSignPayload({
+                role: 'keychainTx',
+                transaction: signBytes,
+                userAddress,
+              })
+            : undefined,
+        )
     if (!keyId) return undefined
     const keyType = keyTypes[inner.type as keyof typeof keyTypes]
 
@@ -726,9 +765,26 @@ async function recoverSender(
               await verifyConfigurable(client, {
                 payload: payload_authorization,
                 signature: signature_authorization,
+                slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
+                  account: signature_authorization.account,
+                  keyAuthorization:
+                    KeyAuthorization.getSignBytes(keyAuthorization),
+                  role: 'configurableKeyAuthorization',
+                  version: signature_authorization.config.version,
+                }),
               })
             ).account
-          : recoverSigner(payload_authorization, signature_authorization)
+          : recoverSigner(
+              payload_authorization,
+              signature_authorization,
+              signature_authorization.type === 'slhDsa128'
+                ? SignatureEnvelope.getSlhDsaSignPayload({
+                    keyAuthorization:
+                      KeyAuthorization.getSignBytes(keyAuthorization),
+                    role: 'keyAuthorization',
+                  })
+                : undefined,
+            )
       if (authorizer && core_Address.isEqual(authorizer, userAddress))
         return keyAuthorization
       return undefined
@@ -798,7 +854,7 @@ async function verifyConfigurable(
   client: Client,
   options: verifyConfigurable.Options,
 ) {
-  const { payload, signature } = options
+  const { payload, signature, slhDsa } = options
   const { account } = signature
   const config = AccountConfig.from(signature.config)
   const blockNumber = await getBlockNumber(client, { cacheTime: 0 })
@@ -815,6 +871,7 @@ async function verifyConfigurable(
     ),
     config,
     hash: AccountConfig.getSignPayload({ account, config, payload }),
+    ...(slhDsa ? { slhDsa } : {}),
   })
   if (weight < threshold)
     throw new RpcResponse.InvalidParamsError({
@@ -832,6 +889,8 @@ declare namespace verifyConfigurable {
       SignatureEnvelope.SignatureEnvelope,
       { type: 'configurable' }
     >
+    /** Domain-separated SLH-DSA signing payload and context, when SLH-DSA owners may approve. */
+    slhDsa?: SignatureEnvelope.getSlhDsaSignPayload.ReturnType | undefined
   }
 }
 
@@ -839,10 +898,26 @@ declare namespace verifyConfigurable {
 function recoverSigner(
   payload: Hex.Hex,
   signature: SignatureEnvelope.SignatureEnvelope,
+  slhDsa?: SignatureEnvelope.getSlhDsaSignPayload.ReturnType | undefined,
 ) {
   try {
     if (signature.type === 'secp256k1')
       return SignatureEnvelope.extractAddress({ payload, signature })
+    if (signature.type === 'slhDsa128') {
+      if (!slhDsa) return undefined
+      const address = SignatureEnvelope.deriveSlhDsa128Address(
+        signature.publicKey,
+      )
+      if (
+        !SignatureEnvelope.verify(signature, {
+          address,
+          context: slhDsa.context,
+          payload: slhDsa.payload,
+        })
+      )
+        return undefined
+      return address
+    }
     if (signature.type !== 'p256' && signature.type !== 'webAuthn')
       return undefined
     const { publicKey } = signature
@@ -859,6 +934,7 @@ const keyTypes = {
   configurable: 3,
   p256: 1,
   secp256k1: 0,
+  slhDsa128: 4,
   webAuthn: 2,
 } as const
 

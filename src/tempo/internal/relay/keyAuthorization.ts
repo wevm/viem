@@ -204,6 +204,9 @@ async function verify(
         config,
         payload,
       }),
+      keyAuthorization: KeyAuthorization.serialize(
+        KeyAuthorization.from(unsigned),
+      ),
     })
     if (approvals.weight < approvals.threshold)
       throw new RpcResponse.InvalidParamsError({
@@ -215,9 +218,28 @@ async function verify(
 
   const signer = (() => {
     try {
-      const signer = SignatureEnvelope.extractAddress({ payload, signature })
-      if (SignatureEnvelope.verify(signature, { address: signer, payload }))
-        return signer
+      if (signature.type === 'slhDsa128') {
+        const signer = SignatureEnvelope.deriveSlhDsa128Address(
+          signature.publicKey,
+        )
+        const { context, payload: slhDsaPayload } =
+          SignatureEnvelope.getSlhDsaSignPayload({
+            keyAuthorization: KeyAuthorization.getSignBytes(unsigned),
+            role: 'keyAuthorization',
+          })
+        if (
+          SignatureEnvelope.verify(signature, {
+            address: signer,
+            context,
+            payload: slhDsaPayload,
+          })
+        )
+          return signer
+      } else {
+        const signer = SignatureEnvelope.extractAddress({ payload, signature })
+        if (SignatureEnvelope.verify(signature, { address: signer, payload }))
+          return signer
+      }
     } catch {}
     throw new RpcResponse.InvalidParamsError({
       message: 'Invalid key authorization signature.',

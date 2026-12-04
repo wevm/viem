@@ -1273,12 +1273,10 @@ export type SlhDsa256Account = Omit<Account_base<'root'>, 'keyType'> & {
  * authorizations, and `verify` / `verify32` message signing using
  * HashSLH-DSA-SHA2-128s with the TIP-1190 domain-separated contexts.
  */
-export function fromSlhDsaSha2_128s<
-  const options extends fromSlhDsaSha2_128s.Options = {},
->(
+export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
   privateKey: Hex.Hex,
-  options: options | fromSlhDsaSha2_128s.Options = {},
-): fromSlhDsaSha2_128s.ReturnValue<options> {
+  options: options | fromSlhDsa128.Options = {},
+): fromSlhDsa128.ReturnValue<options> {
   const {
     access,
     keyAuthorization,
@@ -1529,7 +1527,7 @@ export function fromSlhDsaSha2_128s<
   return rootAccount as never
 }
 
-export declare namespace fromSlhDsaSha2_128s {
+export declare namespace fromSlhDsa128 {
   export type Options = Pick<
     from.Parameters,
     | 'access'
@@ -1551,7 +1549,7 @@ export declare namespace fromSlhDsaSha2_128s {
  * `configV1` configurable account owner approvals plus `verify32` / `recover32`
  * message signing.
  */
-export function fromSlhDsaShake256s(privateKey: Hex.Hex): SlhDsa256Account {
+export function fromSlhDsa256(privateKey: Hex.Hex): SlhDsa256Account {
   const publicKey = SlhDsaShake256s.getPublicKey({ privateKey })
   const ownerId = SignatureEnvelope.deriveSlhDsa256OwnerId(publicKey)
 

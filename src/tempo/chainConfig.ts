@@ -152,7 +152,7 @@ export const chainConfig = {
           const operation = await getStoredOperation(client, request.hash)
           if (
             !operation.config.owners.some(({ owner }) =>
-              isAddressEqual(owner, approver.address),
+              isOwnerEqual(owner, approver),
             )
           )
             throw new Error(
@@ -585,9 +585,13 @@ export const chainConfig = {
           } as never) as Promise<boolean>
         ).catch(catchRevert)
 
-      // Stateless, non-keychain signature envelopes (P256, WebAuthn) can be
-      // verified directly without a network request.
-      if (envelope.type === 'p256' || envelope.type === 'webAuthn') {
+      // Stateless, non-keychain signature envelopes (P256, WebAuthn, SLH-DSA-128s)
+      // can be verified directly without a network request.
+      if (
+        envelope.type === 'p256' ||
+        envelope.type === 'webAuthn' ||
+        envelope.type === 'slhDsa128'
+      ) {
         const code = await getCode(client, {
           address,
           blockHash: parameters.blockHash,
@@ -769,6 +773,33 @@ async function useExpiringNonce(
   return await Concurrent.detect(address.toLowerCase())
 }
 
+/** Normalizes a 20-byte address or 32-byte owner ID (or local owner account) to a 32-byte owner ID. */
+function getAccountOwnerId(
+  account:
+    | Address
+    | Hex.Hex
+    | { address: Address; ownerId?: Hex.Hex | undefined },
+): Hex.Hex {
+  if (typeof account === 'string') return AccountConfig.toOwnerId(account)
+  return account.ownerId
+    ? AccountConfig.toOwnerId(account.ownerId)
+    : AccountConfig.toOwnerId(account.address)
+}
+
+/** Compares a configured owner (20-byte address or 32-byte owner ID) with an owner or account. */
+function isOwnerEqual(
+  owner: Hex.Hex,
+  account:
+    | Address
+    | Hex.Hex
+    | { address: Address; ownerId?: Hex.Hex | undefined },
+): boolean {
+  return (
+    AccountConfig.toOwnerId(owner).toLowerCase() ===
+    getAccountOwnerId(account).toLowerCase()
+  )
+}
+
 /** Builds a bounded account spec for gas simulation. */
 function getAccountSimulation(options: {
   config: AccountConfig.Config
@@ -778,7 +809,7 @@ function getAccountSimulation(options: {
   return {
     approvals: selectOwners(config).map((owner) => {
       const localOwner = local?.owners.find((account) =>
-        isAddressEqual(account.address, owner.owner),
+        isOwnerEqual(owner.owner, account),
       )
       return {
         ...getSimulationKey(localOwner),
@@ -809,13 +840,13 @@ function getKeyAuthorizationSimulation(
   for (const signature of signatures) {
     const owner = (() => {
       try {
-        return SignatureEnvelope.extractAddress({ payload, signature })
+        return SignatureEnvelope.extractOwnerId({ payload, signature })
       } catch {
         return undefined
       }
     })()
     const entry = owner
-      ? config.owners.find((entry) => isAddressEqual(entry.owner, owner))
+      ? config.owners.find((entry) => isOwnerEqual(entry.owner, owner))
       : undefined
     if (!entry || signed.has(entry.owner.toLowerCase())) continue
     signed.add(entry.owner.toLowerCase())
@@ -840,7 +871,7 @@ function getSimulationKey(
   account: unknown,
 ):
   | { keyData: Hex.Hex; keyType: 'webAuthn' }
-  | { keyType: 'p256' | 'secp256k1' } {
+  | { keyType: 'p256' | 'secp256k1' | 'slhDsa128' | 'slhDsa256' } {
   const keyType = (() => {
     if (
       account &&
@@ -853,7 +884,13 @@ function getSimulationKey(
   })()
   if (!keyType || keyType === 'webAuthn')
     return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
-  if (keyType === 'p256' || keyType === 'secp256k1') return { keyType }
+  if (
+    keyType === 'p256' ||
+    keyType === 'secp256k1' ||
+    keyType === 'slhDsa128' ||
+    keyType === 'slhDsa256'
+  )
+    return { keyType }
   return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
 }
 
