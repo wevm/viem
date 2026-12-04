@@ -3,6 +3,10 @@ import {
   type InvalidAddressErrorType,
 } from '../../errors/address.js'
 import {
+  RlpNonCanonicalError,
+  type RlpNonCanonicalErrorType,
+} from '../../errors/encoding.js'
+import {
   InvalidLegacyVError,
   type InvalidLegacyVErrorType,
   InvalidSerializedTransactionError,
@@ -121,6 +125,7 @@ export function parseTransaction<
 }
 
 type ParseTransactionEIP7702ErrorType =
+  | AssertCanonicalIntegersErrorType
   | ToTransactionArrayErrorType
   | AssertTransactionEIP7702ErrorType
   | ToTransactionArrayErrorType
@@ -179,6 +184,18 @@ function parseTransactionEIP7702(
       type: 'eip7702',
     })
 
+  assertCanonicalIntegers({
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    yParity: v,
+    r,
+    s,
+  })
+
   const transaction = {
     chainId: hexToNumber(chainId as Hex),
     type: 'eip7702',
@@ -214,6 +231,7 @@ function parseTransactionEIP7702(
 }
 
 type ParseTransactionEIP4844ErrorType =
+  | AssertCanonicalIntegersErrorType
   | ToTransactionArrayErrorType
   | AssertTransactionEIP4844ErrorType
   | ToTransactionArrayErrorType
@@ -281,6 +299,19 @@ function parseTransactionEIP4844(
       type: 'eip4844',
     })
 
+  assertCanonicalIntegers({
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    maxFeePerBlobGas,
+    yParity: v,
+    r,
+    s,
+  })
+
   const transaction = {
     blobVersionedHashes: blobVersionedHashes as Hex[],
     chainId: hexToNumber(chainId as Hex),
@@ -321,6 +352,7 @@ function parseTransactionEIP4844(
 }
 
 type ParseTransactionEIP1559ErrorType =
+  | AssertCanonicalIntegersErrorType
   | ToTransactionArrayErrorType
   | AssertTransactionEIP1559ErrorType
   | ToTransactionArrayErrorType
@@ -377,6 +409,18 @@ function parseTransactionEIP1559(
       type: 'eip1559',
     })
 
+  assertCanonicalIntegers({
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    yParity: v,
+    r,
+    s,
+  })
+
   const transaction: TransactionSerializableEIP1559 = {
     chainId: hexToNumber(chainId as Hex),
     type: 'eip1559',
@@ -408,6 +452,7 @@ function parseTransactionEIP1559(
 }
 
 type ParseTransactionEIP2930ErrorType =
+  | AssertCanonicalIntegersErrorType
   | ToTransactionArrayErrorType
   | AssertTransactionEIP2930ErrorType
   | ToTransactionArrayErrorType
@@ -452,6 +497,17 @@ function parseTransactionEIP2930(
       type: 'eip2930',
     })
 
+  assertCanonicalIntegers({
+    chainId,
+    nonce,
+    gasPrice,
+    gas,
+    value,
+    yParity: v,
+    r,
+    s,
+  })
+
   const transaction: TransactionSerializableEIP2930 = {
     chainId: hexToNumber(chainId as Hex),
     type: 'eip2930',
@@ -477,6 +533,7 @@ function parseTransactionEIP2930(
 }
 
 type ParseTransactionLegacyErrorType =
+  | AssertCanonicalIntegersErrorType
   | AssertTransactionLegacyErrorType
   | FromRlpErrorType
   | HexToBigIntErrorType
@@ -515,6 +572,16 @@ function parseTransactionLegacy(
       serializedTransaction,
       type: 'legacy',
     })
+
+  assertCanonicalIntegers({
+    nonce,
+    gasPrice,
+    gas,
+    value,
+    v: chainIdOrV_,
+    r,
+    s,
+  })
 
   const transaction: TransactionSerializableLegacy = {
     type: 'legacy',
@@ -555,6 +622,22 @@ function parseTransactionLegacy(
   return transaction
 }
 
+type AssertCanonicalIntegersErrorType = RlpNonCanonicalErrorType | ErrorType
+
+/**
+ * Asserts that each RLP-decoded integer has no leading zero bytes.
+ *
+ * RLP encodes an integer as its shortest big-endian byte string, and zero as the
+ * empty string (Yellow Paper, Appendix B).
+ */
+function assertCanonicalIntegers(integers: Record<string, unknown>) {
+  for (const [name, value] of Object.entries(integers))
+    if (typeof value === 'string' && value.startsWith('0x00'))
+      throw new RlpNonCanonicalError({
+        reason: `integer \`${name}\` (\`${value}\`) has a leading zero byte`,
+      })
+}
+
 type ToTransactionArrayErrorType = FromRlpErrorType | ErrorType
 
 export function toTransactionArray(serializedTransaction: string) {
@@ -583,6 +666,7 @@ export function parseAccessList(accessList_: RecursiveArray<Hex>): AccessList {
 }
 
 type ParseAuthorizationListErrorType =
+  | AssertCanonicalIntegersErrorType
   | HexToNumberErrorType
   | ParseEIP155SignatureErrorType
   | ErrorType
@@ -594,6 +678,8 @@ function parseAuthorizationList(
   for (let i = 0; i < serializedAuthorizationList.length; i++) {
     const [chainId, address, nonce, yParity, r, s] =
       serializedAuthorizationList[i]
+
+    assertCanonicalIntegers({ chainId, nonce, yParity, r, s })
 
     // EIP-7702 permits any `y_parity` below 2**8 in an authorization tuple, and a
     // tuple that fails recovery does not invalidate the transaction. Keep such a

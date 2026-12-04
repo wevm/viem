@@ -142,7 +142,7 @@ describe('eip7702', () => {
   test('zero fees', () => {
     const serialized = `0x04${toRlp([
       toHex(1), // chainId
-      toHex(0), // nonce
+      '0x', // nonce
       '0x', // maxPriorityFeePerGas
       '0x', // maxFeePerGas
       toHex(1), // gas
@@ -228,7 +228,7 @@ describe('eip7702', () => {
         parseTransaction(
           `0x04${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             '0x', // maxFeePerGas
             toHex(1), // gas
@@ -251,12 +251,12 @@ describe('eip7702', () => {
         parseTransaction(
           `0x04${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [
               [
@@ -282,12 +282,12 @@ describe('eip7702', () => {
         parseTransaction(
           `0x04${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [['0x123456', ['0x0']]], // accessList
             [], // authorizationList
@@ -308,19 +308,19 @@ describe('eip7702', () => {
         parseTransaction(
           `0x04${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [], // accessList
             [
               [
                 toHex(1), // chainId
                 '0x0000000000000000000000000000000000000000', // address
-                toHex(0), // nonce
+                '0x', // nonce
                 toHex(256), // yParity
                 toHex(69), // r
                 toHex(420), // s
@@ -353,12 +353,12 @@ describe('eip7702', () => {
         parseTransaction(
           `0x02${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             '0x', // accessList
             toHex(2), // yParity
@@ -536,7 +536,7 @@ describe('eip4844', () => {
   test('zero fees', () => {
     const serialized = `0x03${toRlp([
       toHex(1), // chainId
-      toHex(0), // nonce
+      '0x', // nonce
       '0x', // maxPriorityFeePerGas
       '0x', // maxFeePerGas
       toHex(1), // gas
@@ -567,7 +567,7 @@ describe('eip4844', () => {
         parseTransaction(
           `0x03${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             '0x', // maxFeePerGas
             toHex(1), // gas
@@ -591,12 +591,12 @@ describe('eip4844', () => {
         parseTransaction(
           `0x03${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [
               [
@@ -623,12 +623,12 @@ describe('eip4844', () => {
         parseTransaction(
           `0x03${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [['0x123456', ['0x0']]], // accessList
             '0x', // maxFeePerBlobGas,
@@ -779,12 +779,12 @@ describe('eip1559', () => {
     test('default', () => {
       const serialized = `0x02${toRlp([
         toHex(1), // chainId
-        toHex(0), // nonce
+        '0x', // nonce
         toHex(1), // maxPriorityFeePerGas
         toHex(1), // maxFeePerGas
         toHex(1), // gas
         '0x0000000000000000000000000000000000000000', // to
-        toHex(0), // value
+        '0x', // value
         '0x', // data
         '0x', // accessList
       ]).slice(2)}` as const
@@ -797,7 +797,6 @@ describe('eip1559', () => {
           "nonce": 0,
           "to": "0x0000000000000000000000000000000000000000",
           "type": "eip1559",
-          "value": 0n,
         }
       `)
     })
@@ -805,7 +804,7 @@ describe('eip1559', () => {
     test('zero fees', () => {
       const serialized = `0x02${toRlp([
         toHex(1), // chainId
-        toHex(0), // nonce
+        '0x', // nonce
         '0x', // maxPriorityFeePerGas
         '0x', // maxFeePerGas
         toHex(1), // gas
@@ -825,10 +824,10 @@ describe('eip1559', () => {
       `)
     })
 
-    test('zero fee cap with zero tip', () => {
+    test('zero tip encoded as `0x00`', () => {
       const serialized = `0x02${toRlp([
         toHex(1), // chainId
-        toHex(0), // nonce
+        '0x', // nonce
         '0x00', // maxPriorityFeePerGas
         '0x', // maxFeePerGas
         toHex(1), // gas
@@ -837,27 +836,24 @@ describe('eip1559', () => {
         '0x', // data
         [], // accessList
       ]).slice(2)}` as const
-      expect(parseTransaction(serialized)).toMatchInlineSnapshot(`
-        {
-          "chainId": 1,
-          "gas": 1n,
-          "maxPriorityFeePerGas": 0n,
-          "nonce": 0,
-          "to": "0x0000000000000000000000000000000000000000",
-          "type": "eip1559",
-        }
+      expect(() =>
+        parseTransaction(serialized),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`maxPriorityFeePerGas\` (\`0x00\`) has a leading zero byte.
+
+        Version: viem@x.y.z]
       `)
     })
 
     test('empty sig', () => {
       const serialized = `0x02${toRlp([
         toHex(1), // chainId
-        toHex(0), // nonce
+        '0x', // nonce
         toHex(1), // maxPriorityFeePerGas
         toHex(1), // maxFeePerGas
         toHex(1), // gas
         '0x0000000000000000000000000000000000000000', // to
-        toHex(0), // value
+        '0x', // value
         '0x', // data
         '0x', // accessList
         '0x', // r
@@ -876,7 +872,6 @@ describe('eip1559', () => {
           "to": "0x0000000000000000000000000000000000000000",
           "type": "eip1559",
           "v": 27n,
-          "value": 0n,
           "yParity": 0,
         }
       `)
@@ -885,12 +880,12 @@ describe('eip1559', () => {
     test('low sig coords', () => {
       const serialized = `0x02${toRlp([
         toHex(1), // chainId
-        toHex(0), // nonce
+        '0x', // nonce
         toHex(1), // maxPriorityFeePerGas
         toHex(1), // maxFeePerGas
         toHex(1), // gas
         '0x0000000000000000000000000000000000000000', // to
-        toHex(0), // value
+        '0x', // value
         '0x', // data
         '0x', // accessList
         '0x', // r
@@ -909,7 +904,6 @@ describe('eip1559', () => {
           "to": "0x0000000000000000000000000000000000000000",
           "type": "eip1559",
           "v": 27n,
-          "value": 0n,
           "yParity": 0,
         }
       `)
@@ -922,7 +916,7 @@ describe('eip1559', () => {
         parseTransaction(
           `0x02${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             '0x', // maxFeePerGas
             toHex(1), // gas
@@ -944,12 +938,12 @@ describe('eip1559', () => {
         parseTransaction(
           `0x02${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [
               [
@@ -974,12 +968,12 @@ describe('eip1559', () => {
         parseTransaction(
           `0x02${toRlp([
             toHex(1), // chainId
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // maxPriorityFeePerGas
             toHex(1), // maxFeePerGas
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             [['0x123456', ['0x0']]], // accessList
           ]).slice(2)}`,
@@ -1277,11 +1271,11 @@ describe('legacy', () => {
   describe('raw', () => {
     test('default', () => {
       const serialized = toRlp([
-        toHex(0), // nonce
+        '0x', // nonce
         toHex(1), // gasPrice
         toHex(1), // gas
         '0x0000000000000000000000000000000000000000', // to
-        toHex(0), // value
+        '0x', // value
         '0x', // data
       ])
       expect(parseTransaction(serialized)).toMatchInlineSnapshot(`
@@ -1291,18 +1285,17 @@ describe('legacy', () => {
           "nonce": 0,
           "to": "0x0000000000000000000000000000000000000000",
           "type": "legacy",
-          "value": 0n,
         }
       `)
     })
 
     test('empty sig', () => {
       const serialized = toRlp([
-        toHex(0), // nonce
+        '0x', // nonce
         toHex(1), // gasPrice
         toHex(1), // gas
         '0x0000000000000000000000000000000000000000', // to
-        toHex(0), // value
+        '0x', // value
         '0x', // data
         '0x', // v
         '0x', // r
@@ -1315,18 +1308,17 @@ describe('legacy', () => {
           "nonce": 0,
           "to": "0x0000000000000000000000000000000000000000",
           "type": "legacy",
-          "value": 0n,
         }
       `)
     })
 
     test('low sig coords', () => {
       const serialized = toRlp([
-        toHex(0), // nonce
+        '0x', // nonce
         toHex(1), // gasPrice
         toHex(1), // gas
         '0x0000000000000000000000000000000000000000', // to
-        toHex(0), // value
+        '0x', // value
         '0x', // data
         '0x1b', // v
         toHex(69), // r
@@ -1342,7 +1334,6 @@ describe('legacy', () => {
           "to": "0x0000000000000000000000000000000000000000",
           "type": "legacy",
           "v": 27n,
-          "value": 0n,
           "yParity": 0,
         }
       `)
@@ -1407,11 +1398,11 @@ describe('legacy', () => {
       expect(() =>
         parseTransaction(
           toRlp([
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // gasPrice
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             '0x', // v
             toHex(69), // r
@@ -1427,11 +1418,11 @@ describe('legacy', () => {
       expect(() =>
         parseTransaction(
           toRlp([
-            toHex(0), // nonce
+            '0x', // nonce
             toHex(1), // gasPrice
             toHex(1), // gas
             '0x0000000000000000000000000000000000000000', // to
-            toHex(0), // value
+            '0x', // value
             '0x', // data
             toHex(35), // v
             toHex(69), // r
@@ -1487,6 +1478,103 @@ describe('errors', () => {
       parseTransaction(malleated),
     ).toThrowErrorMatchingInlineSnapshot(`
       [RlpNonCanonicalError: RLP payload is not canonically encoded: length \`106\` does not use the shortest length prefix.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('integer with a leading zero byte', () => {
+    expect(() =>
+      parseTransaction(
+        `0x02${toRlp([
+          toHex(1), // chainId
+          '0x0001', // nonce
+          '0x', // maxPriorityFeePerGas
+          toHex(1), // maxFeePerGas
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`nonce\` (\`0x0001\`) has a leading zero byte.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('signature `s` with a leading zero byte', async () => {
+    const transaction = { ...base, chainId: 1, maxFeePerGas: 2n } as const
+    const signature = await sign({
+      hash: keccak256(serializeTransaction(transaction)),
+      privateKey: accounts[0].privateKey,
+    })
+    const [yParity, r, s] = toTransactionArray(
+      serializeTransaction(transaction, signature),
+    ).slice(-3) as [`0x${string}`, `0x${string}`, `0x${string}`]
+    const fields = toTransactionArray(serializeTransaction(transaction))
+    expect(() =>
+      parseTransaction(
+        `0x02${toRlp([...fields, yParity, r, `0x00${s.slice(2)}`]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`s\` (\`0x0073ecffa7089be9b450cc5a42aa75291f5ea4d2f5902876cc4c679e684f75bb4e\`) has a leading zero byte.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('authorization nonce with a leading zero byte', () => {
+    expect(() =>
+      parseTransaction(
+        `0x04${toRlp([
+          toHex(1), // chainId
+          '0x', // nonce
+          '0x', // maxPriorityFeePerGas
+          toHex(1), // maxFeePerGas
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+          [
+            [
+              toHex(1), // chainId
+              '0x0000000000000000000000000000000000000000', // address
+              '0x0001', // nonce
+              '0x', // yParity
+              toHex(69), // r
+              toHex(420), // s
+            ],
+          ], // authorizationList
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`nonce\` (\`0x0001\`) has a leading zero byte.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('legacy `v` with a leading zero byte', () => {
+    expect(() =>
+      parseTransaction(
+        toRlp([
+          '0x', // nonce
+          toHex(1), // gasPrice
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          '0x', // value
+          '0x', // data
+          '0x001b', // v
+          toHex(69), // r
+          toHex(420), // s
+        ]),
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`v\` (\`0x001b\`) has a leading zero byte.
 
       Version: viem@x.y.z]
     `)
