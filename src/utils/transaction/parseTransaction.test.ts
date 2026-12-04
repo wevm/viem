@@ -1540,7 +1540,9 @@ describe('errors', () => {
     const [yParity, r, s] = toTransactionArray(
       serializeTransaction(transaction, signature),
     ).slice(-3) as [`0x${string}`, `0x${string}`, `0x${string}`]
-    const fields = toTransactionArray(serializeTransaction(transaction))
+    const fields = toTransactionArray(
+      serializeTransaction(transaction),
+    ) as `0x${string}`[]
     expect(() =>
       parseTransaction(
         `0x02${toRlp([...fields, yParity, r, `0x00${s.slice(2)}`]).slice(2)}`,
