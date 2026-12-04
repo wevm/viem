@@ -16,6 +16,7 @@ import type {
   DeriveChain,
   GetChainParameter,
 } from '../../types/chain.js'
+import { withCache } from '../../utils/promise/withCache.js'
 import { disputeGameAbi, disputeGameFactoryAbi, portal2Abi } from '../abis.js'
 import { isSuperGameType } from '../gameTypes.js'
 import type { GetContractAddressParameter } from '../types/contract.js'
@@ -99,12 +100,24 @@ export async function getGames<
     return Object.values(targetChain!.contracts.portal)[0].address
   })()
 
-  const disputeGameFactoryAddress = (() => {
+  const disputeGameFactoryAddress = await (async () => {
     if (parameters.disputeGameFactoryAddress)
       return parameters.disputeGameFactoryAddress
-    if (chain)
-      return targetChain!.contracts.disputeGameFactory[chain.id].address
-    return Object.values(targetChain!.contracts.disputeGameFactory)[0].address
+    // Read the factory from the portal rather than the chain definition: the
+    // portal only accepts games from its current factory, and a chain's factory
+    // can change (for example when chains move to a shared factory for interop).
+    return withCache(
+      () =>
+        readContract(client, {
+          abi: portal2Abi,
+          address: portalAddress,
+          functionName: 'disputeGameFactory',
+        }),
+      {
+        cacheKey: ['disputeGameFactory', client.uid, portalAddress].join('.'),
+        cacheTime: 300,
+      },
+    )
   })()
 
   const [gameCount, gameType] = await Promise.all([

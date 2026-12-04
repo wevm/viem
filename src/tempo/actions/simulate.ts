@@ -172,7 +172,12 @@ export async function simulateBlocks<
                 ...call,
                 account,
                 data: call.dataSuffix
-                  ? concat([data || '0x', call.dataSuffix])
+                  ? concat([
+                      data || '0x',
+                      call.dataSuffix.length % 2
+                        ? `0x0${call.dataSuffix.slice(2)}`
+                        : call.dataSuffix,
+                    ])
                   : data,
                 from: call.from ?? account?.address,
               } as const)
@@ -231,6 +236,7 @@ export async function simulateBlocks<
             abi && status === 'success' && data !== '0x'
               ? decodeFunctionResult({
                   abi,
+                  args,
                   data,
                   functionName,
                 })

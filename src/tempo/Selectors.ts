@@ -49,11 +49,17 @@ export const addressRegistry = {
   resolveVirtualAddress: '0xe2fc56ef',
 } as const satisfies FunctionSelectors<typeof Abis.addressRegistry>
 
-export const nativeMultisig = {
+export const configurableAccount = {
   deriveAccount: '0xce8e071c',
   getConfigCommitment: '0x5bd93359',
   updateConfig: '0x64203645',
-} as const satisfies FunctionSelectors<typeof Abis.nativeMultisig>
+  upgradeAccount: '0x5f5fdc31',
+} as const satisfies FunctionSelectors<typeof Abis.configurableAccount>
+
+export const configurableAccountShim = {
+  isValidSignature: '0x1626ba7e',
+  onERC721Received: '0x150b7a02',
+} as const satisfies FunctionSelectors<typeof Abis.configurableAccountShim>
 
 export const currentCommittee = {
   getCommitteeMembers: '0xb2a275f9',
@@ -73,6 +79,7 @@ export const receivePolicyGuard = {
 export const signatureVerifier = {
   recover: '0x19045a25',
   verify: '0x1a86b550',
+  verifyConfigurableAccount: '0x8a4c1645',
   verifyKeychain: '0x6c0c731e',
   verifyKeychainAdmin: '0x5f6fc5b7',
 } as const satisfies FunctionSelectors<typeof Abis.signatureVerifier>
@@ -156,6 +163,7 @@ export const tip20ChannelReserve = {
   settle: '0x97fb5104',
   storageCredits: '0x4d65338b',
   topUp: '0xdc48471e',
+  verifyVoucher: '0xcabd6d5a',
   withdraw: '0x41e2c664',
 } as const satisfies FunctionSelectors<typeof Abis.tip20ChannelReserve>
 
@@ -439,3 +447,16 @@ export const zoneOutbox = {
 export const zoneMessenger = {
   relayMessage: '0x11da5261',
 } as const satisfies FunctionSelectors<typeof Abis.zoneMessenger>
+
+export const zoneInbox = {
+  advanceTempo: '0x86516ec0',
+  advanceTempoHeaders: '0xae58328d',
+  claimRefund: '0xbffa55d5',
+  processedDepositNumber: '0x2d488482',
+  processedDepositQueueHash: '0x82648c3b',
+  processedEnabledTokenCount: '0x1b366d74',
+  processedTokenEnablementHash: '0x8f2e461a',
+  refunds: '0x857e85f8',
+  tempoPortal: '0xa21de6d9',
+  tempoState: '0x1fbb25ad',
+} as const satisfies FunctionSelectors<typeof Abis.zoneInbox>

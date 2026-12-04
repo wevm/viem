@@ -228,7 +228,16 @@ export async function sendTransaction<
   const hasSignedFrames = (
     parameters as FrameTransaction.Prepared<typeof parameters>
   ).frameContext?.entries.some((entry) => entry.hash)
-  let nonceManagerParameters: { address: Address; chainId: number } | undefined
+  const calldata =
+    dataSuffix && !frames
+      ? concat([
+          data ?? '0x',
+          dataSuffix.length % 2 ? `0x0${dataSuffix.slice(2)}` : dataSuffix,
+        ])
+      : data
+  let nonceManagerParameters:
+    | { address: Address; chainId: number; nonce?: number | undefined }
+    | undefined
 
   try {
     assertRequest(parameters as AssertRequestParameters)
@@ -279,8 +288,7 @@ export async function sendTransaction<
           blobVersionedHashes,
           blobs,
           chainId,
-          data:
-            dataSuffix && !frames ? concat([data ?? '0x', dataSuffix]) : data,
+          data: calldata,
           frames,
           gas,
           gasPrice,
@@ -361,12 +369,16 @@ export async function sendTransaction<
           return account.nonceManager
         const nonceManager = account.nonceManager
         return {
-          consume(parameters) {
+          async consume(parameters) {
             nonceManagerParameters = {
               address: parameters.address,
               chainId: parameters.chainId,
             }
-            return nonceManager.consume(parameters)
+            const nonce = await nonceManager.consume(parameters)
+            // Pass the consumed nonce to `reset` so the manager can tell
+            // which `consume` a failed send follows.
+            nonceManagerParameters = { ...nonceManagerParameters, nonce }
+            return nonce
           },
           get(parameters) {
             return nonceManager.get(parameters)
@@ -392,7 +404,7 @@ export async function sendTransaction<
         blobVersionedHashes,
         blobs,
         chain,
-        data: dataSuffix && !frames ? concat([data ?? '0x', dataSuffix]) : data,
+        data: calldata,
         frames,
         gas,
         gasPrice,
@@ -410,7 +422,7 @@ export async function sendTransaction<
         to,
       } as any)
 
-      const serializer = chain?.serializers?.transaction
+      const serializer = (chain ?? client.chain)?.serializers?.transaction
       const signedTransaction = (
         hasSigning
           ? await signFrameTransaction(

@@ -15,13 +15,13 @@ describe('request', () => {
     const client = getHttpRpcClient(anvilMainnet.rpcUrl.http)
     expect(
       await client.request({
-        body: { method: 'web3_clientVersion' },
+        body: { method: 'eth_chainId' },
       }),
     ).toMatchInlineSnapshot(`
       {
         "id": 1,
         "jsonrpc": "2.0",
-        "result": "anvil/v1.7.1",
+        "result": "0x1",
       }
     `)
   })
@@ -30,13 +30,13 @@ describe('request', () => {
     const client = getHttpRpcClient(anvilMainnet.rpcUrl.http)
     expect(
       await client.request({
-        body: { method: 'web3_clientVersion' },
+        body: { method: 'eth_chainId' },
       }),
     ).toMatchInlineSnapshot(`
       {
         "id": 1,
         "jsonrpc": "2.0",
-        "result": "anvil/v1.7.1",
+        "result": "0x1",
       }
     `)
   })
@@ -210,6 +210,86 @@ describe('request', () => {
         fetchOptions: { signal: controller.signal },
       }),
     ).rejects.toThrowError('This operation was aborted')
+
+    await server.close()
+  })
+
+  test('fetchOptions: signal does not disable timeout', async () => {
+    const server = await createHttpServer(async (_req, res) => {
+      await wait(1_000)
+      res.end(JSON.stringify({ result: '0x1' }))
+    })
+    const client = getHttpRpcClient(server.url)
+    const controller = new AbortController()
+
+    await expect(
+      client.request({
+        body: { method: 'web3_clientVersion' },
+        fetchOptions: { signal: controller.signal },
+        timeout: 100,
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [TimeoutError: The request took too long to respond.
+
+      URL: http://localhost
+      Request body: {"method":"web3_clientVersion"}
+
+      Details: The request timed out.
+      Version: viem@x.y.z]
+    `)
+    expect(controller.signal.aborted).toBe(false)
+
+    await server.close()
+  })
+
+  test('fetchOptions: signal listener is removed after request', async () => {
+    const server = await createHttpServer((_req, res) => {
+      res.end(JSON.stringify({ result: '0x1' }))
+    })
+    const client = getHttpRpcClient(server.url)
+    const controller = new AbortController()
+    const addEventListener = vi.spyOn(controller.signal, 'addEventListener')
+    const removeEventListener = vi.spyOn(
+      controller.signal,
+      'removeEventListener',
+    )
+
+    await client.request({
+      body: { method: 'web3_clientVersion' },
+      fetchOptions: { signal: controller.signal },
+    })
+
+    expect(addEventListener).toHaveBeenCalledTimes(1)
+    expect(removeEventListener).toHaveBeenCalledWith(
+      'abort',
+      addEventListener.mock.calls[0]![1],
+    )
+
+    await server.close()
+  })
+
+  test('timeout: response body stalls', async () => {
+    const server = await createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      // Send the headers and part of the body, then never finish it.
+      res.write('{"jsonrpc":"2.0","id":0,')
+    })
+    const client = getHttpRpcClient(server.url)
+
+    await expect(
+      client.request({
+        body: { method: 'web3_clientVersion' },
+        timeout: 100,
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [TimeoutError: The request took too long to respond.
+
+      URL: http://localhost
+      Request body: {"method":"web3_clientVersion"}
+
+      Details: The request timed out.
+      Version: viem@x.y.z]
+    `)
 
     await server.close()
   })
@@ -545,22 +625,19 @@ describe('http (batch)', () => {
 
     expect(
       await client.request({
-        body: [
-          { method: 'web3_clientVersion' },
-          { method: 'web3_clientVersion' },
-        ],
+        body: [{ method: 'eth_chainId' }, { method: 'eth_chainId' }],
       }),
     ).toMatchInlineSnapshot(`
       [
         {
           "id": 1,
           "jsonrpc": "2.0",
-          "result": "anvil/v1.7.1",
+          "result": "0x1",
         },
         {
           "id": 2,
           "jsonrpc": "2.0",
-          "result": "anvil/v1.7.1",
+          "result": "0x1",
         },
       ]
     `)
@@ -572,7 +649,7 @@ describe('http (batch)', () => {
     expect(
       await client.request({
         body: [
-          { method: 'web3_clientVersion' },
+          { method: 'eth_chainId' },
           { method: 'eth_getBlockByHash', params: ['0x0', false] },
         ],
       }),
@@ -581,7 +658,7 @@ describe('http (batch)', () => {
         {
           "id": 1,
           "jsonrpc": "2.0",
-          "result": "anvil/v1.7.1",
+          "result": "0x1",
         },
         {
           "error": {
@@ -600,14 +677,14 @@ describe('http (batch)', () => {
 
     expect(
       await client.request({
-        body: [{ method: 'web3_clientVersion' }, { method: 'eth_wagmi' }],
+        body: [{ method: 'eth_chainId' }, { method: 'eth_wagmi' }],
       }),
     ).toMatchInlineSnapshot(`
       [
         {
           "id": 1,
           "jsonrpc": "2.0",
-          "result": "anvil/v1.7.1",
+          "result": "0x1",
         },
         {
           "error": {
@@ -683,6 +760,32 @@ describe('http (batch)', () => {
       Version: viem@x.y.z]
     `,
     )
+  })
+
+  test('empty batch', async () => {
+    const server = await createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32600, message: 'empty batch' },
+        }),
+      )
+    })
+
+    const client = getHttpRpcClient(server.url)
+
+    expect(await client.request({ body: [] })).toMatchInlineSnapshot(`
+      {
+        "error": {
+          "code": -32600,
+          "message": "empty batch",
+        },
+        "id": null,
+        "jsonrpc": "2.0",
+      }
+    `)
   })
 
   test('unknown', async () => {

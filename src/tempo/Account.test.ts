@@ -1,17 +1,25 @@
 import { Value, WebCryptoP256 } from 'ox'
 import * as Address from 'ox/Address'
+import * as Hex from 'ox/Hex'
 import * as P256 from 'ox/P256'
 import * as PublicKey from 'ox/PublicKey'
 import * as Secp256k1 from 'ox/Secp256k1'
-import { Channel, MultisigConfig, Period, SignatureEnvelope } from 'ox/tempo'
+import {
+  AccountConfig,
+  Channel,
+  KeyAuthorization,
+  Period,
+  SignatureEnvelope,
+  SignaturePreAuthorized,
+} from 'ox/tempo'
 import { privateKeyToAccount, toAccount } from 'viem/accounts'
+import { KeyAuthorizationManager } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import * as tempo from '~test/tempo/config.js'
 import { verifyHash, verifyMessage, verifyTypedData } from '../actions/index.js'
 import { keccak256 } from '../utils/hash/keccak256.js'
 import { parseGwei } from '../utils/index.js'
 import * as Account from './Account.js'
-import { nativeMultisigFactory } from './Addresses.js'
 import * as Scopes from './Scopes.js'
 import * as Transaction from './Transaction.js'
 
@@ -22,11 +30,11 @@ const privateKey_secp256k1 =
 const privateKey_p256 =
   '0x5c878151adef73f88b1c360d33e9bf9dd1b6e2e0e07bc555fc33cb8cf6bc9b28'
 
-describe('fromMultisig', () => {
+describe('fromConfig', () => {
   test('behavior: custom local owner', async () => {
     const owner = privateKeyToAccount(privateKey_secp256k1)
     const customOwner = toAccount(owner)
-    const account = Account.fromMultisig({
+    const account = Account.fromConfig({
       owners: [{ owner: customOwner, weight: 2 }],
       threshold: 2,
     })
@@ -36,13 +44,13 @@ describe('fromMultisig', () => {
     )
 
     expect(customOwner.source).toBe('custom')
-    expect(signature.type).toBe('multisig')
-    if (signature.type !== 'multisig')
-      throw new Error('Expected multisig signature.')
+    expect(signature.type).toBe('configurable')
+    if (signature.type !== 'configurable')
+      throw new Error('Expected configurable account signature.')
     expect(signature.signatures).toHaveLength(1)
     expect(
       SignatureEnvelope.verify(signature.signatures[0]!, {
-        payload: MultisigConfig.getSignPayload({
+        payload: AccountConfig.getSignPayload({
           account: account.address,
           config: account.config,
           payload,
@@ -54,7 +62,7 @@ describe('fromMultisig', () => {
 
   test('behavior: initial config', () => {
     const owner = Account.fromSecp256k1(privateKey_secp256k1)
-    const account = Account.fromMultisig({
+    const account = Account.fromConfig({
       owners: [owner],
     })
 
@@ -62,7 +70,7 @@ describe('fromMultisig', () => {
       { owners: expect.any(Array) },
       `
       {
-        "address": "0x31bb655CbBD684ac14F7279bE3b5cC7786060D3F",
+        "address": "0x00a786b5deE39362fEAB935C9B9BCAc7D6b36850",
         "config": {
           "owners": [
             {
@@ -80,25 +88,61 @@ describe('fromMultisig', () => {
         "signMessage": [Function],
         "signTransaction": [Function],
         "signTypedData": [Function],
-        "source": "multisig",
+        "source": "configurable",
         "type": "local",
       }
     `,
     )
   })
 
-  test('behavior: Tempo CREATE2 vector', () => {
-    const account = Account.fromMultisig({
+  test('behavior: Tempo account vector', () => {
+    const account = Account.fromConfig({
       address: 'infer',
       owners: ['0x1111111111111111111111111111111111111111'],
     })
 
-    expect(account.address).toBe('0x90bA71Cb7534Da990a1182cf28C9Bf415055E03d')
+    expect(account.address).toBe('0xCbB727E2489C904A905420E794e8275B6150bfE1')
+  })
+
+  test('behavior: upgrade config', () => {
+    const owner = Account.fromSecp256k1(privateKey_secp256k1)
+    const account = Account.fromConfig({
+      address: '0x3333333333333333333333333333333333333333',
+      upgrade: { owners: [owner], threshold: 1 },
+    })
+
+    expect(account).toMatchInlineSnapshot(
+      { owners: expect.any(Array) },
+      `
+      {
+        "address": "0x3333333333333333333333333333333333333333",
+        "config": {
+          "owners": [
+            {
+              "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+              "weight": 1,
+            },
+          ],
+          "salt": "0x42b3dad8fa6c40b50e6dbbbdaaace72d6c04250c16c1e263a52355983a30eb56",
+          "threshold": 1,
+          "version": 1n,
+        },
+        "owners": Any<Array>,
+        "publicKey": "0x",
+        "sign": [Function],
+        "signMessage": [Function],
+        "signTransaction": [Function],
+        "signTypedData": [Function],
+        "source": "configurable",
+        "type": "local",
+      }
+    `,
+    )
   })
 
   test('behavior: current config', () => {
     const owner = Account.fromSecp256k1(privateKey_secp256k1)
-    const account = Account.fromMultisig({
+    const account = Account.fromConfig({
       address: '0x0000000000000000000000000000000000000001',
       owners: [owner],
       salt: '0x0000000000000000000000000000000000000000000000000000000000000000',
@@ -128,7 +172,7 @@ describe('fromMultisig', () => {
         "signMessage": [Function],
         "signTransaction": [Function],
         "signTypedData": [Function],
-        "source": "multisig",
+        "source": "configurable",
         "type": "local",
       }
     `,
@@ -136,7 +180,7 @@ describe('fromMultisig', () => {
   })
 
   test('behavior: address-only account', () => {
-    const account = Account.fromMultisig(
+    const account = Account.fromConfig(
       '0x0000000000000000000000000000000000000001',
     )
 
@@ -150,7 +194,7 @@ describe('fromMultisig', () => {
         "signMessage": [Function],
         "signTransaction": [Function],
         "signTypedData": [Function],
-        "source": "multisig",
+        "source": "configurable",
         "type": "local",
       }
     `)
@@ -158,7 +202,7 @@ describe('fromMultisig', () => {
 
   test('error: zero current config version', () => {
     expect(() =>
-      Account.fromMultisig({
+      Account.fromConfig({
         address: '0x0000000000000000000000000000000000000001',
         owners: [tempo.accounts[0]],
         salt: '0x0000000000000000000000000000000000000000000000000000000000000000',
@@ -166,19 +210,264 @@ describe('fromMultisig', () => {
         version: 0,
       }),
     ).toThrowErrorMatchingInlineSnapshot(
-      `[Error: A current multisig config must have a version.]`,
+      `[Error: A current account config must have a version.]`,
     )
   })
 
   test('error: nonzero initial config version', () => {
     expect(() =>
-      Account.fromMultisig({
+      Account.fromConfig({
         address: 'infer',
         owners: [tempo.accounts[0]],
         version: 1,
       } as never),
     ).toThrowErrorMatchingInlineSnapshot(
-      `[Error: An initial multisig config must have version zero.]`,
+      `[Error: An initial account config must have version zero.]`,
+    )
+  })
+})
+
+describe('deserialize', () => {
+  const owner = Account.fromSecp256k1(privateKey_secp256k1)
+
+  test('behavior: initial config', () => {
+    const account = Account.fromConfig({ owners: [owner] })
+
+    const deserialized = Account.deserialize(
+      JSON.parse(JSON.stringify(Account.serialize(account))),
+    )
+
+    expect(deserialized.address).toBe(account.address)
+    expect(deserialized.config).toEqual(account.config)
+    expect(deserialized.owners).toEqual([])
+  })
+
+  test('behavior: current config', () => {
+    const account = Account.fromConfig({
+      address: '0x0000000000000000000000000000000000000001',
+      owners: [owner],
+      salt: AccountConfig.zeroSalt,
+      threshold: 1,
+      version: 2,
+    })
+
+    const deserialized = Account.deserialize(Account.serialize(account))
+
+    expect(deserialized.address).toBe(account.address)
+    expect(deserialized.config?.version).toBe(2n)
+  })
+
+  test('behavior: address-only account', () => {
+    const deserialized = Account.deserialize({
+      address: '0x0000000000000000000000000000000000000001',
+    })
+
+    expect(deserialized.config).toBeUndefined()
+  })
+
+  test('behavior: passkey owner signs', async () => {
+    const privateKey = P256.randomPrivateKey()
+    const publicKey = PublicKey.toHex(P256.getPublicKey({ privateKey }))
+    const passkey = Address.fromPublicKey(PublicKey.fromHex(publicKey))
+    const other = P256.randomPrivateKey()
+    const account = Account.fromConfig({ owners: [passkey] })
+
+    const deserialized = Account.deserialize(Account.serialize(account), {
+      credentials: [
+        {
+          id: 'other',
+          publicKey: PublicKey.toHex(P256.getPublicKey({ privateKey: other })),
+        },
+        { id: 'passkey', publicKey, rpId: 'example.com' },
+      ],
+    })
+
+    expect(deserialized.owners.map((owner) => owner.address)).toEqual([
+      Address.checksum(passkey),
+    ])
+  })
+
+  test('error: address mismatch', () => {
+    const account = Account.fromConfig({ owners: [owner] })
+
+    expect(() =>
+      Account.deserialize({
+        ...Account.serialize(account),
+        address: '0x0000000000000000000000000000000000000001',
+      }),
+    ).toThrowError(Account.AddressMismatchError)
+  })
+})
+
+describe('keyAuthorization', () => {
+  test('behavior: holds the authorization until removed', async () => {
+    const root = Account.fromSecp256k1(privateKey_secp256k1)
+    const key = Account.fromP256(privateKey_p256, { access: root })
+    const chainId = client.chain!.id
+    const keyAuthorization = await root.signKeyAuthorization(key, {
+      chainId: BigInt(chainId),
+    })
+
+    const account = Account.fromP256(privateKey_p256, {
+      access: root,
+      keyAuthorization,
+    })
+    const entry = {
+      accessKey: account.accessKeyAddress,
+      address: root.address,
+      chainId,
+    }
+
+    expect(await account.keyAuthorizationManager!.get(entry)).toBe(
+      keyAuthorization,
+    )
+    expect(
+      await account.keyAuthorizationManager!.get({ ...entry, chainId: 1 }),
+    ).toBeUndefined()
+    await account.keyAuthorizationManager!.remove(entry)
+    expect(await account.keyAuthorizationManager!.get(entry)).toBeUndefined()
+  })
+
+  test('error: authorization of another key', async () => {
+    const root = Account.fromSecp256k1(privateKey_secp256k1)
+    const key = Account.fromP256(privateKey_p256, { access: root })
+    const keyAuthorization = await root.signKeyAuthorization(key, {
+      chainId: BigInt(client.chain!.id),
+    })
+
+    expect(() =>
+      Account.fromSecp256k1(privateKey_secp256k1, {
+        access: root,
+        keyAuthorization,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Key authorization does not authorize this access key.]`,
+    )
+  })
+
+  test('behavior: signs pre-authorized signatures while the authorization is pending', async () => {
+    const root = Account.fromSecp256k1(privateKey_secp256k1)
+    const key = Account.fromP256(privateKey_p256, { access: root })
+    const chainId = client.chain!.id
+    const keyAuthorization = await root.signKeyAuthorization(key, {
+      chainId: BigInt(chainId),
+    })
+    const account = Account.fromP256(privateKey_p256, {
+      access: root,
+      keyAuthorization,
+    })
+    const typedData = {
+      domain: { name: 'Test' },
+      message: { value: 'hello' },
+      primaryType: 'Mail',
+      types: { Mail: [{ name: 'value', type: 'string' }] },
+    } as const
+
+    const signatures = [
+      await account.sign({ hash: '0xdeadbeef' }),
+      await account.signMessage({ message: 'hello' }),
+      await account.signTypedData(typedData),
+    ]
+    const raw = await account.sign({ hash: '0xdeadbeef', raw: true })
+
+    expect(
+      signatures.map((signature) => {
+        const { keyAuthorization: authorization, signature: keychain } =
+          SignaturePreAuthorized.unwrap(signature)
+        return [
+          KeyAuthorization.serialize(authorization) ===
+            KeyAuthorization.serialize(keyAuthorization),
+          keychain.type,
+          keychain.userAddress,
+          keychain.inner.type,
+        ]
+      }),
+    ).toMatchInlineSnapshot(`
+      [
+        [
+          true,
+          "keychain",
+          "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "p256",
+        ],
+        [
+          true,
+          "keychain",
+          "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "p256",
+        ],
+        [
+          true,
+          "keychain",
+          "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "p256",
+        ],
+      ]
+    `)
+    expect(SignatureEnvelope.deserialize(raw).type).toMatchInlineSnapshot(
+      `"p256"`,
+    )
+
+    await account.keyAuthorizationManager!.remove({
+      accessKey: account.accessKeyAddress,
+      address: root.address,
+      chainId,
+    })
+    const signature = await account.signMessage({ message: 'hello' })
+
+    expect(SignaturePreAuthorized.validate(signature)).toBe(false)
+    expect(SignatureEnvelope.deserialize(signature).type).toMatchInlineSnapshot(
+      `"keychain"`,
+    )
+  })
+
+  test('behavior: signs plain keychain signatures without an initial authorization', async () => {
+    const root = Account.fromSecp256k1(privateKey_secp256k1)
+    const keyAuthorizationManager = KeyAuthorizationManager.memory()
+    const account = Account.fromP256(privateKey_p256, {
+      access: root,
+      keyAuthorizationManager,
+    })
+    await keyAuthorizationManager.set(
+      {
+        accessKey: account.accessKeyAddress,
+        address: root.address,
+        chainId: client.chain!.id,
+      },
+      await root.signKeyAuthorization(account, {
+        chainId: BigInt(client.chain!.id),
+      }),
+    )
+
+    const signature = await account.signMessage({ message: 'hello' })
+
+    expect(SignaturePreAuthorized.validate(signature)).toBe(false)
+  })
+
+  test('behavior: wraps the pending authorization', async () => {
+    const root = Account.fromSecp256k1(privateKey_secp256k1)
+    const privateKey =
+      '0x59c6995e998f97a5a0044966f0945389dc9d86dae88c7a8412f4603b6b78690d'
+    const key = Account.fromSecp256k1(privateKey, { access: root })
+    const keyAuthorization = await root.signKeyAuthorization(key, {
+      chainId: 4217n,
+      expiry: 1_900_000_000,
+    })
+    const account = Account.fromSecp256k1(privateKey, {
+      access: root,
+      keyAuthorization,
+    })
+
+    const signature = await account.sign({
+      hash: keccak256(Hex.fromString('hello')),
+    })
+
+    const unwrapped = SignaturePreAuthorized.unwrap(signature)
+    expect(KeyAuthorization.serialize(unwrapped.keyAuthorization)).toBe(
+      KeyAuthorization.serialize(keyAuthorization),
+    )
+    expect(unwrapped.signature.userAddress.toLowerCase()).toBe(
+      root.address.toLowerCase(),
     )
   })
 })
@@ -573,21 +862,19 @@ describe('signTransaction', () => {
     )
   })
 
-  test('behavior: current multisig simulation', async () => {
+  test('behavior: current account simulation', async () => {
     const owner = Account.fromSecp256k1(privateKey_secp256k1)
-    const initialConfig = MultisigConfig.from({
+    const initialConfig = AccountConfig.from({
       owners: [{ owner: owner.address, weight: 1 }],
       threshold: 1,
     })
-    const config = MultisigConfig.from({ ...initialConfig, version: 1 })
+    const config = AccountConfig.from({ ...initialConfig, version: 1 })
     const request = {
       calls: [],
       chainId: 1,
       maxFeePerGas: parseGwei('10'),
-      from: MultisigConfig.getAddress(initialConfig, {
-        factory: nativeMultisigFactory,
-      }),
-      multisigSimulation: {
+      from: AccountConfig.getAddress(initialConfig),
+      accountSimulation: {
         approvals: [{ owner: owner.address }],
         config,
       },
@@ -595,9 +882,9 @@ describe('signTransaction', () => {
     const signature = SignatureEnvelope.from(
       await owner.signTransaction(request),
     )
-    const { multisigSimulation: _, ...unsigned } = request
+    const { accountSimulation: _, ...unsigned } = request
     const payload = keccak256(await Transaction.serialize(unsigned))
-    const digest = MultisigConfig.getSignPayload({
+    const digest = AccountConfig.getSignPayload({
       account: request.from,
       config,
       payload,

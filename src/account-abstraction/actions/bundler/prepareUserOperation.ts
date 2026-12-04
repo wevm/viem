@@ -403,9 +403,10 @@ export async function prepareUserOperation<
       getPaymasterData: undefined,
     }
   })()
-  const paymasterContext = parameters.paymasterContext
-    ? parameters.paymasterContext
-    : bundlerClient?.paymasterContext
+  const paymasterContext =
+    parameters.paymasterContext !== undefined
+      ? parameters.paymasterContext
+      : bundlerClient?.paymasterContext
 
   ////////////////////////////////////////////////////////////////////////////////
   // Set up the User Operation request.
@@ -544,7 +545,12 @@ export async function prepareUserOperation<
   ////////////////////////////////////////////////////////////////////////////////
 
   if (typeof callData !== 'undefined')
-    request.callData = dataSuffix ? concat([callData, dataSuffix]) : callData
+    request.callData = dataSuffix
+      ? concat([
+          callData,
+          dataSuffix.length % 2 ? `0x0${dataSuffix.slice(2)}` : dataSuffix,
+        ])
+      : callData
   if (typeof factory !== 'undefined')
     request = { ...request, ...(factory as any) }
   if (typeof fees !== 'undefined') request = { ...request, ...(fees as any) }

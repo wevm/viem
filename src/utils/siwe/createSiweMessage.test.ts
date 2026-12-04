@@ -70,6 +70,61 @@ test('parameters: domain', () => {
     Issued At: 2023-02-01T00:00:00.000Z"
   `)
 
+  expect(
+    createSiweMessage({
+      ...message,
+      domain: 'example.xn--p1ai',
+    }),
+  ).toMatchInlineSnapshot(`
+    "example.xn--p1ai wants you to sign in with your Ethereum account:
+    0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+    URI: https://example.com/path
+    Version: 1
+    Chain ID: 1
+    Nonce: foobarbaz
+    Issued At: 2023-02-01T00:00:00.000Z"
+  `)
+
+  expect(
+    createSiweMessage({
+      ...message,
+      domain: 'example.XN--P1AI',
+    }),
+  ).toMatchInlineSnapshot(`
+    "example.XN--P1AI wants you to sign in with your Ethereum account:
+    0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+    URI: https://example.com/path
+    Version: 1
+    Chain ID: 1
+    Nonce: foobarbaz
+    Issued At: 2023-02-01T00:00:00.000Z"
+  `)
+
+  // RFC 3986 authorities with userinfo or an IP-literal host.
+  expect(
+    [
+      'test@127.0.0.1',
+      'test@127.0.0.1:8080',
+      'user:p%40ss@example.com',
+      '[::cafe]',
+      '[2001:db8::192.168.0.1]:8080',
+      '[v1.fe]',
+    ].map((domain) => createSiweMessage({ ...message, domain }).split('\n')[0]),
+  ).toMatchInlineSnapshot(`
+    [
+      "test@127.0.0.1 wants you to sign in with your Ethereum account:",
+      "test@127.0.0.1:8080 wants you to sign in with your Ethereum account:",
+      "user:p%40ss@example.com wants you to sign in with your Ethereum account:",
+      "[::cafe] wants you to sign in with your Ethereum account:",
+      "[2001:db8::192.168.0.1]:8080 wants you to sign in with your Ethereum account:",
+      "[v1.fe] wants you to sign in with your Ethereum account:",
+    ]
+  `)
+
   vi.useRealTimers()
 })
 
@@ -273,6 +328,47 @@ test('behavior: invalid chainId', () => {
   `)
 })
 
+test('behavior: chainId the message cannot hold', () => {
+  expect(() =>
+    createSiweMessage({ ...message, chainId: -1 }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "chainId".
+
+    - Chain ID must be a EIP-155 chain ID.
+    - See https://eips.ethereum.org/EIPS/eip-155
+
+    Provided value: -1
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    createSiweMessage({ ...message, chainId: Number.POSITIVE_INFINITY }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "chainId".
+
+    - Chain ID must be a EIP-155 chain ID.
+    - See https://eips.ethereum.org/EIPS/eip-155
+
+    Provided value: Infinity
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    createSiweMessage({ ...message, chainId: 1e21 }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "chainId".
+
+    - Chain ID must be a EIP-155 chain ID.
+    - See https://eips.ethereum.org/EIPS/eip-155
+
+    Provided value: 1e+21
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('behavior: invalid domain', () => {
   expect(() =>
     createSiweMessage({ ...message, domain: '#foo' }),
@@ -286,6 +382,17 @@ test('behavior: invalid domain', () => {
 
     Version: viem@x.y.z]
   `)
+
+  for (const domain of [
+    'test@',
+    'te st@example.com',
+    '[::cafe',
+    '[::1:2:3:4:5:6:7:8]',
+    '[::0.0.0.256]',
+  ])
+    expect(() => createSiweMessage({ ...message, domain })).toThrow(
+      'Invalid Sign-In with Ethereum message field "domain".',
+    )
 })
 
 test('behavior: invalid nonce', () => {
@@ -298,6 +405,19 @@ test('behavior: invalid nonce', () => {
     - Nonce must be alphanumeric.
 
     Provided value: #foo
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    createSiweMessage({ ...message, nonce: undefined as never }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "nonce".
+
+    - Nonce must be at least 8 characters.
+    - Nonce must be alphanumeric.
+
+    Provided value: undefined
 
     Version: viem@x.y.z]
   `)
@@ -378,7 +498,44 @@ test('behavior: invalid statement', () => {
   ).toThrowErrorMatchingInlineSnapshot(`
     [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "statement".
 
-    - Statement must not include '\\n'.
+    - Statement must not include a line break.
+
+    Provided value: foo
+    bar
+
+    Version: viem@x.y.z]
+  `)
+
+  for (const statement of ['foo\rbar', 'foo\u2028bar', 'foo\u2029bar'])
+    expect(() => createSiweMessage({ ...message, statement })).toThrow(
+      'Statement must not include a line break.',
+    )
+})
+
+test('behavior: invalid requestId', () => {
+  // A line break would start a new field: this one appends a `Resources`
+  // section that `parseSiweMessage` reads back as part of the signed message.
+  const requestId = 'foo\nResources:\n- https://example.com/admin'
+  expect(() =>
+    createSiweMessage({ ...message, requestId }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "requestId".
+
+    - Request ID must not include a line break.
+
+    Provided value: foo
+    Resources:
+    - https://example.com/admin
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    createSiweMessage({ ...message, requestId: 'foo\rbar' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "requestId".
+
+    - Request ID must not include a line break.
 
     Provided value: foo
     bar
@@ -412,6 +569,12 @@ test.each([
   'example.com:3000',
   'localhost:3000',
   '127.0.0.1:3000',
+  'example.xN--p1ai',
+  'example.xn--p1ai:443',
+  'example.xn--vermgensberater-ctb',
+  // 63 octets: "xn--" plus 59 LDH characters.
+  `example.xn--${'a'.repeat(59)}`,
+  `example.${'a'.repeat(63)}`,
 ])('valid domain `%s`', (domain) => {
   expect(
     createSiweMessage({
@@ -430,6 +593,13 @@ test.each([
   'http://127.0.0.1:3000',
   'foobarbaz',
   '-example.com',
+  'example.xn--',
+  'example.xn--p1ai-',
+  'example.xx--p1ai',
+  'xn--p1ai',
+  // 64 octets: one past the maximum label length.
+  `example.xn--${'a'.repeat(60)}`,
+  `example.${'a'.repeat(64)}`,
 ])('invalid domain `%s`', (domain) => {
   expect(() =>
     createSiweMessage({

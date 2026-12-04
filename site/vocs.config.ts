@@ -104,7 +104,34 @@ export default defineConfig({
     },
     {
       source: '/tempo/guides/multisig-transactions',
-      destination: '/tempo/guides/multisig',
+      destination: '/tempo/guides/configurable-accounts',
+      status: 308,
+    },
+
+    // Tempo multisig pages moved to configurable accounts.
+    {
+      source: '/tempo/guides/multisig',
+      destination: '/tempo/guides/configurable-accounts',
+      status: 308,
+    },
+    {
+      source: '/tempo/guides/multisig/:path*',
+      destination: '/tempo/guides/configurable-accounts/:path*',
+      status: 308,
+    },
+    {
+      source: '/tempo/accounts/account.fromMultisig',
+      destination: '/tempo/accounts/account.fromConfig',
+      status: 308,
+    },
+    {
+      source: '/tempo/actions/multisig.:action',
+      destination: '/tempo/actions/accounts.:action',
+      status: 308,
+    },
+    {
+      source: '/tempo/relay/plugins/multisig',
+      destination: '/tempo/relay/plugins/accounts',
       status: 308,
     },
 
@@ -473,6 +500,10 @@ export default defineConfig({
                 link: '/docs/actions/public/getLogs',
               },
               {
+                text: 'iterateLogs',
+                link: '/docs/actions/public/iterateLogs',
+              },
+              {
                 text: 'watchEvent',
                 link: '/docs/actions/public/watchEvent',
               },
@@ -498,6 +529,10 @@ export default defineConfig({
           {
             text: 'Signature',
             items: [
+              {
+                text: 'verifyHash',
+                link: '/docs/actions/public/verifyHash',
+              },
               {
                 text: 'verifyMessage',
                 link: '/docs/actions/public/verifyMessage',
@@ -2282,6 +2317,48 @@ export default defineConfig({
               ],
             },
             {
+              text: 'Configurable Accounts',
+              collapsed: true,
+              items: [
+                {
+                  text: 'Overview',
+                  link: '/tempo/guides/configurable-accounts',
+                },
+                {
+                  text: 'Send Transactions',
+                  link: '/tempo/guides/configurable-accounts/send',
+                },
+                {
+                  text: 'Weighted Owners',
+                  link: '/tempo/guides/configurable-accounts/weighted-owners',
+                },
+                {
+                  text: 'Passkeys & Other Keys',
+                  link: '/tempo/guides/configurable-accounts/key-types',
+                },
+                {
+                  text: 'Authorize Access Keys',
+                  link: '/tempo/guides/configurable-accounts/access-keys',
+                },
+                {
+                  text: 'Sponsor Fees',
+                  link: '/tempo/guides/configurable-accounts/sponsor-fees',
+                },
+                {
+                  text: 'Rotate Owners',
+                  link: '/tempo/guides/configurable-accounts/rotate-owners',
+                },
+                {
+                  text: 'Upgrade an Account',
+                  link: '/tempo/guides/configurable-accounts/upgrade',
+                },
+                {
+                  text: 'Migrate an Account',
+                  link: '/tempo/guides/configurable-accounts/migrate',
+                },
+              ],
+            },
+            {
               text: 'Tempo Transactions',
               collapsed: true,
               items: [
@@ -2360,10 +2437,6 @@ export default defineConfig({
                 {
                   text: 'Manage Access Keys',
                   link: '/tempo/guides/access-keys/manage',
-                },
-                {
-                  text: 'Admin Access Keys',
-                  link: '/tempo/guides/access-keys/admin',
                 },
                 {
                   text: 'Witnesses',
@@ -2533,6 +2606,31 @@ export default defineConfig({
               ],
             },
             {
+              text: 'Gateway',
+              badge: { text: 'EXP', variant: 'warning' },
+              collapsed: true,
+              items: [
+                { text: 'Overview', link: '/tempo/guides/gateway' },
+                {
+                  text: 'Connect & Pay',
+                  link: '/tempo/guides/gateway/connect',
+                },
+                {
+                  text: 'Use with Tempo Wallet',
+                  link: '/tempo/guides/gateway/tempo-wallet',
+                },
+                { text: 'Run Inference', link: '/tempo/guides/gateway/ai' },
+                {
+                  text: 'Store Objects & State',
+                  link: '/tempo/guides/gateway/storage',
+                },
+                {
+                  text: 'Run Sandboxes',
+                  link: '/tempo/guides/gateway/compute',
+                },
+              ],
+            },
+            {
               badge: { text: 'EXP', variant: 'warning' },
               text: 'PropAMM',
               collapsed: true,
@@ -2544,41 +2642,6 @@ export default defineConfig({
                 {
                   text: 'Swap with a PropAMM Pool',
                   link: '/tempo/guides/propamm/swap',
-                },
-              ],
-            },
-            {
-              badge: { text: 'EXP', variant: 'warning' },
-              text: 'Multisig',
-              collapsed: true,
-              items: [
-                {
-                  text: 'Overview',
-                  link: '/tempo/guides/multisig',
-                },
-                {
-                  text: 'Send Transactions',
-                  link: '/tempo/guides/multisig/send',
-                },
-                {
-                  text: 'Weighted Owners',
-                  link: '/tempo/guides/multisig/weighted-owners',
-                },
-                {
-                  text: 'Passkeys & Other Keys',
-                  link: '/tempo/guides/multisig/key-types',
-                },
-                {
-                  text: 'Authorize Access Keys',
-                  link: '/tempo/guides/multisig/access-keys',
-                },
-                {
-                  text: 'Sponsor Fees',
-                  link: '/tempo/guides/multisig/sponsor-fees',
-                },
-                {
-                  text: 'Rotate Owners',
-                  link: '/tempo/guides/multisig/rotate-owners',
                 },
               ],
             },
@@ -2608,9 +2671,8 @@ export default defineConfig({
               link: '/tempo/accounts/account.fromWebCryptoP256',
             },
             {
-              badge: { text: 'EXP', variant: 'warning' },
-              text: 'Multisig',
-              link: '/tempo/accounts/account.fromMultisig',
+              text: 'Configurable',
+              link: '/tempo/accounts/account.fromConfig',
             },
           ],
         },
@@ -2642,16 +2704,16 @@ export default defineConfig({
                   link: '/tempo/actions/accessKey.getRemainingLimit',
                 },
                 {
-                  text: 'isAdmin',
-                  link: '/tempo/actions/accessKey.isAdmin',
-                },
-                {
                   text: 'isWitnessBurned',
                   link: '/tempo/actions/accessKey.isWitnessBurned',
                 },
                 {
                   text: 'revoke',
                   link: '/tempo/actions/accessKey.revoke',
+                },
+                {
+                  text: 'saveAuthorization',
+                  link: '/tempo/actions/accessKey.saveAuthorization',
                 },
                 {
                   text: 'signAuthorization',
@@ -2666,16 +2728,63 @@ export default defineConfig({
                   link: '/tempo/actions/accessKey.verifyHash',
                 },
                 {
-                  text: 'watchAdminAuthorized',
-                  link: '/tempo/actions/accessKey.watchAdminAuthorized',
-                },
-                {
                   text: 'watchWitness',
                   link: '/tempo/actions/accessKey.watchWitness',
                 },
                 {
                   text: 'watchWitnessBurned',
                   link: '/tempo/actions/accessKey.watchWitnessBurned',
+                },
+              ],
+            },
+            {
+              text: 'Accounts',
+              collapsed: true,
+              items: [
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'deriveAccount',
+                  link: '/tempo/actions/accounts.deriveAccount',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'getConfig',
+                  link: '/tempo/actions/accounts.getConfig',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'getConfigCommitment',
+                  link: '/tempo/actions/accounts.getConfigCommitment',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'getOperation',
+                  link: '/tempo/actions/accounts.getOperation',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'updateConfig',
+                  link: '/tempo/actions/accounts.updateConfig',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'updateConfigSync',
+                  link: '/tempo/actions/accounts.updateConfigSync',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'upgrade',
+                  link: '/tempo/actions/accounts.upgrade',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'upgradeSync',
+                  link: '/tempo/actions/accounts.upgradeSync',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'verifyHash',
+                  link: '/tempo/actions/accounts.verifyHash',
                 },
               ],
             },
@@ -2726,6 +2835,10 @@ export default defineConfig({
                   link: '/tempo/actions/channel.close',
                 },
                 {
+                  text: 'getOpenSalt',
+                  link: '/tempo/actions/channel.getOpenSalt',
+                },
+                {
                   text: 'getStates',
                   link: '/tempo/actions/channel.getStates',
                 },
@@ -2748,6 +2861,10 @@ export default defineConfig({
                 {
                   text: 'topUp',
                   link: '/tempo/actions/channel.topUp',
+                },
+                {
+                  text: 'verifyVoucher',
+                  link: '/tempo/actions/channel.verifyVoucher',
                 },
                 {
                   text: 'withdraw',
@@ -2905,32 +3022,6 @@ export default defineConfig({
                 {
                   text: 'takerAllowed',
                   link: '/tempo/actions/propAmm.takerAllowed',
-                },
-              ],
-            },
-            {
-              text: 'Multisig',
-              collapsed: true,
-              items: [
-                {
-                  badge: { text: 'EXP', variant: 'warning' },
-                  text: 'getConfig',
-                  link: '/tempo/actions/multisig.getConfig',
-                },
-                {
-                  badge: { text: 'EXP', variant: 'warning' },
-                  text: 'getOperation',
-                  link: '/tempo/actions/multisig.getOperation',
-                },
-                {
-                  badge: { text: 'EXP', variant: 'warning' },
-                  text: 'updateConfig',
-                  link: '/tempo/actions/multisig.updateConfig',
-                },
-                {
-                  badge: { text: 'EXP', variant: 'warning' },
-                  text: 'updateConfigSync',
-                  link: '/tempo/actions/multisig.updateConfigSync',
                 },
               ],
             },
@@ -3441,25 +3532,28 @@ export default defineConfig({
               text: 'Plugins',
               items: [
                 {
+                  text: 'Auto Swap',
+                  link: '/tempo/relay/plugins/auto-swap',
+                },
+                {
                   text: 'Fee Payer',
                   link: '/tempo/relay/plugins/fee-payer',
                 },
                 { text: 'Fee Token', link: '/tempo/relay/plugins/fee-token' },
+                {
+                  text: 'Key Authorization',
+                  link: '/tempo/relay/plugins/key-authorization',
+                },
                 { text: 'Simulate', link: '/tempo/relay/plugins/simulate' },
                 {
                   badge: { text: 'EXP', variant: 'warning' },
-                  text: 'Multisig',
-                  link: '/tempo/relay/plugins/multisig',
+                  text: 'Accounts',
+                  link: '/tempo/relay/plugins/accounts',
                 },
                 {
                   badge: { text: '🚧', variant: 'warning' },
                   disabled: true,
                   text: 'Funding',
-                },
-                {
-                  badge: { text: '🚧', variant: 'warning' },
-                  disabled: true,
-                  text: 'Access Key State',
                 },
               ],
             },
@@ -3526,6 +3620,11 @@ export default defineConfig({
                   link: '/tempo/utilities/TempoAddress.validate',
                 },
               ],
+            },
+            {
+              badge: { text: 'EXP', variant: 'warning' },
+              text: 'Gateway',
+              link: '/tempo/utilities/Gateway',
             },
             {
               badge: { text: 'EXP', variant: 'warning' },

@@ -3,16 +3,19 @@
 import type { Address } from 'abitype'
 import * as Hex from 'ox/Hex'
 import {
-  MultisigOperation,
+  AccountOperation,
   Transaction as ox_Transaction,
   TransactionRequest as ox_TransactionRequest,
 } from 'ox/tempo'
 import type { Account as viem_Account } from '../accounts/types.js'
 import { parseAccount } from '../accounts/utils/parseAccount.js'
+import type { Block } from '../types/block.js'
+import type { RpcBlock } from '../types/rpc.js'
+import { formatBlock as viem_formatBlock } from '../utils/formatters/block.js'
 import { formatTransaction as viem_formatTransaction } from '../utils/formatters/transaction.js'
 import { formatTransactionReceipt as viem_formatTransactionReceipt } from '../utils/formatters/transactionReceipt.js'
 import { formatTransactionRequest as viem_formatTransactionRequest } from '../utils/formatters/transactionRequest.js'
-import type { Account, MultisigAccount } from './Account.js'
+import type { Account, ConfigurableAccount } from './Account.js'
 import {
   isTempo,
   type Transaction,
@@ -22,6 +25,18 @@ import {
   type TransactionRequestRpc,
   type TransactionRpc,
 } from './Transaction.js'
+
+export function formatBlock(block: RpcBlock): Block {
+  const { transactions = [], ...rest } = block
+  return {
+    ...viem_formatBlock({ ...rest, transactions: [] }),
+    transactions: transactions.map((transaction) =>
+      typeof transaction === 'string'
+        ? transaction
+        : formatTransaction(transaction as never),
+    ),
+  } as never
+}
 
 export function formatTransaction(
   transaction: TransactionRpc,
@@ -33,13 +48,10 @@ export function formatTransaction(
     transaction.blockTimestamp == null
       ? undefined
       : BigInt(transaction.blockTimestamp)
-  const multisig = transaction.multisig
-  const {
-    feePayerSignature,
-    gasPrice: _,
-    nonce,
-    ...tx
-  } = ox_Transaction.fromRpc(transaction as never) as ox_Transaction.Tempo
+  const operation = transaction.operation
+  const { feePayerSignature, nonce, ...tx } = ox_Transaction.fromRpc(
+    transaction as never,
+  ) as ox_Transaction.Tempo
 
   return {
     ...tx,
@@ -53,8 +65,8 @@ export function formatTransaction(
           yParity: feePayerSignature.yParity,
         }
       : undefined,
-    multisig: formatMultisig(multisig),
-    nonce: Number(nonce),
+    nonce: nonce ?? 0n,
+    operation: formatOperation(operation),
     typeHex:
       ox_Transaction.toRpcType[
         tx.type as keyof typeof ox_Transaction.toRpcType
@@ -69,7 +81,7 @@ export function formatTransactionReceipt(
   const transactionReceipt = viem_formatTransactionReceipt(receipt as never)
   return {
     ...transactionReceipt,
-    multisig: formatMultisig(receipt.multisig),
+    operation: formatOperation(receipt.operation),
     ...(receipt.status === 'pending'
       ? { status: 'pending', type: 'tempo' }
       : {}),
@@ -77,11 +89,11 @@ export function formatTransactionReceipt(
 }
 
 /** Formats a transaction operation attached to an RPC result. */
-function formatMultisig(value: MultisigOperation.TransactionRpc | undefined) {
+function formatOperation(value: AccountOperation.TransactionRpc | undefined) {
   if (!value) return undefined
-  const operation = MultisigOperation.fromRpc(value)
+  const operation = AccountOperation.fromRpc(value)
   if (operation.type !== 'transaction')
-    throw new Error('Expected a multisig transaction operation.')
+    throw new Error('Expected an account transaction operation.')
   return operation
 }
 
@@ -97,30 +109,30 @@ export function formatTransactionRequest(
       | undefined
     keyData?: Hex.Hex | undefined
     keyId?: Address | undefined
-    keyType?: 'p256' | 'secp256k1' | 'webAuthn' | undefined
-    owner?: viem_Account | MultisigAccount | Address | undefined
+    keyType?: 'configurable' | 'p256' | 'secp256k1' | 'webAuthn' | undefined
+    owner?: viem_Account | ConfigurableAccount | Address | undefined
     signatures?: unknown
   }
   const account = request.account
     ? parseAccount<Account | viem_Account | Address>(request.account)
     : undefined
   const owner = request.owner
-    ? parseAccount<Account | MultisigAccount | viem_Account | Address>(
+    ? parseAccount<Account | ConfigurableAccount | viem_Account | Address>(
         request.owner,
       )
     : undefined
 
   if (owner?.type === 'json-rpc')
     throw new Error(
-      'A local owner account is required to approve a multisig transaction.',
+      'A local owner account is required to approve a configurable account transaction.',
     )
 
-  // If the request is not a Tempo transaction, route to Viem formatter.
+  // If the request is not a Tempo transaction, route to Viem formatter, keeping relay capabilities.
   if (!isTempo(request))
-    return viem_formatTransactionRequest(
-      r as never,
-      action,
-    ) as TransactionRequestRpc
+    return {
+      ...viem_formatTransactionRequest(r as never, action),
+      ...(request.capabilities ? { capabilities: request.capabilities } : {}),
+    } as TransactionRequestRpc
 
   if (action)
     request.calls = request.calls ?? [
@@ -147,7 +159,7 @@ export function formatTransactionRequest(
   if (request.feePayer === true && !request.feePayerSignature)
     delete request.feeToken
 
-  // Client-only TIP-1061 fields drive local signing and envelope assembly.
+  // Client-only TIP-1107 fields drive local signing and envelope assembly.
   const { owner: _owner, signatures: _signatures, ...rpcRequest } = request
 
   const rpc = ox_TransactionRequest.toRpc({
@@ -160,14 +172,35 @@ export function formatTransactionRequest(
     rpc.maxPriorityFeePerGas = undefined
   }
 
+  // The node refuses to sign a request that models configurable account approvals.
+  if (action === 'sendTransaction' || action === 'signTransaction') {
+    rpc.configurableAccountSimulation = undefined
+    rpc.keyAuthorizationSimulation = undefined
+  }
+
   rpc.to = undefined
   rpc.data = undefined
   rpc.value = undefined
 
-  const signer = owner ?? account
+  // A call carries no key authorization, so the account's access key would fail
+  // node validation until registered. Calls run as the account unless a key is given.
+  const call = action === 'call'
+  // A configurable access key (TIP-1111) signs as its `keyId` delegate, whichever owner approves.
+  const delegate =
+    !call &&
+    account &&
+    'accessKeyAddress' in account &&
+    account.keyType === 'configurable'
+      ? account
+      : undefined
+  const signer = call ? undefined : (delegate ?? owner ?? account)
+  // The node names the configurable account key type `configurableAccount`.
+  const keyType_request =
+    request.keyType === 'configurable' ? 'configurableAccount' : request.keyType
   const [keyType, keyData] = (() => {
+    if (delegate) return ['configurableAccount', undefined]
     const type = signer && 'keyType' in signer ? signer.keyType : signer?.source
-    if (!type) return [request.keyType, shimKeyData(request.keyData)]
+    if (!type) return [keyType_request, shimKeyData(request.keyData)]
     if (type === 'webAuthn')
       // Send a 2-byte big-endian length hint (1400 = 0x0578) instead of a
       // 1400-byte dummy blob.  The node's gas estimator expects key_data to
@@ -175,7 +208,7 @@ export function formatTransactionRequest(
       // anything else falls back to the 800-byte default.
       return ['webAuthn', '0x0578']
     if (['p256', 'secp256k1'].includes(type)) return [type, undefined]
-    return [request.keyType, shimKeyData(request.keyData)]
+    return [keyType_request, shimKeyData(request.keyData)]
   })()
 
   const keyId =
@@ -191,7 +224,8 @@ export function formatTransactionRequest(
     ...(keyData ? { keyData } : {}),
     ...(keyId ? { keyId } : {}),
     ...(keyType ? { keyType } : {}),
-    // Keep the key visible to `extract`; the undefined value never reaches JSON-RPC.
+    // Keep client-only keys visible to `extract`; undefined values never reach JSON-RPC.
+    ...(request.accountSimulation ? { accountSimulation: undefined } : {}),
     ...(request.owner ? { owner: undefined } : {}),
     ...(typeof request.feePayer !== 'undefined'
       ? {

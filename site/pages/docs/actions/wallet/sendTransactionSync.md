@@ -44,7 +44,7 @@ export const [account] = await walletClient.getAddresses()
 
 If you do not wish to pass an `account` to every `sendTransaction`, you can also hoist the Account on the Wallet Client (see `config.ts`).
 
-[Learn more](/docs/clients/wallet#account).
+[Learn more](/docs/clients/wallet#account-optional).
 
 :::code-group
 
@@ -87,7 +87,7 @@ export const walletClient = createWalletClient({
 
 ## Returns
 
-[`TransactionReceipt`](/docs/glossary/types#transaction-receipt)
+[`TransactionReceipt`](/docs/glossary/types#transactionreceipt)
 
 The [Transaction receipt](/docs/glossary/terms#transaction-receipt).
 
@@ -472,6 +472,7 @@ const receipt = await walletClient.sendTransactionSync({
 ## Tips
 
 - For dapps: When using this action, it is assumed that the user has connected to their wallet (e.g. given permission for the dapp to access their accounts via [`requestAddresses`](/docs/actions/wallet/requestAddresses)). You can also check if the user has granted access to their accounts via [`getAddresses`](/docs/actions/wallet/getAddresses)
+- For Local Accounts: the node may stop waiting before the receipt arrives, after it has accepted the transaction (`eth_sendRawTransactionSync` error code 4). Viem then keeps checking for the receipt until `timeout` runs out, and the [Nonce Manager](/docs/accounts/local/createNonceManager) keeps the nonce in use. Viem reads the transaction hash from that error, as [EIP-7966](https://eips.ethereum.org/EIPS/eip-7966) requires, or derives it from the signed transaction if the error has none.
 
 ## JSON-RPC Methods
 

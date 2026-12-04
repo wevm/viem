@@ -1,4 +1,4 @@
-import { KeyAuthorization, MultisigConfig, SignatureEnvelope } from 'ox/tempo'
+import { AccountConfig, KeyAuthorization, SignatureEnvelope } from 'ox/tempo'
 import { describe, expect, test } from 'vitest'
 import { accounts, feeToken, getClient } from '~test/tempo/config.js'
 import {
@@ -7,7 +7,6 @@ import {
   sendTransactionSync,
 } from '../actions/index.js'
 import * as Account from './Account.js'
-import { nativeMultisigFactory } from './Addresses.js'
 import * as Formatters from './Formatters.js'
 
 const client = getClient({
@@ -15,7 +14,7 @@ const client = getClient({
 })
 
 describe('formatTransaction', () => {
-  test('behavior: multisig RPC signatures', () => {
+  test('behavior: configurable account RPC signatures', () => {
     const transaction = Formatters.formatTransaction({
       accessList: [],
       blockHash:
@@ -68,7 +67,7 @@ describe('formatTransaction', () => {
             "type": "secp256k1",
           },
         ],
-        "type": "multisig",
+        "type": "configurable",
       }
     `)
     expect(transaction.keyAuthorization?.signature).toMatchInlineSnapshot(`
@@ -95,7 +94,7 @@ describe('formatTransaction', () => {
             "type": "secp256k1",
           },
         ],
-        "type": "multisig",
+        "type": "configurable",
       }
     `)
   })
@@ -126,9 +125,9 @@ describe('formatTransaction', () => {
 })
 
 describe('formatTransactionRequest', () => {
-  test('behavior: multisig simulation', () => {
+  test('behavior: account simulation', () => {
     const rpc = Formatters.formatTransactionRequest({
-      multisigSimulation: {
+      accountSimulation: {
         approvals: [
           {
             keyType: 'secp256k1',
@@ -140,7 +139,7 @@ describe('formatTransactionRequest', () => {
             owner: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
           },
         ],
-        config: MultisigConfig.from({
+        config: AccountConfig.from({
           owners: [
             {
               owner: '0x1111111111111111111111111111111111111111',
@@ -157,7 +156,7 @@ describe('formatTransactionRequest', () => {
       },
     } as never)
 
-    expect(rpc.multisigSimulation).toMatchInlineSnapshot(`
+    expect(rpc.configurableAccountSimulation).toMatchInlineSnapshot(`
       {
         "approvals": [
           {
@@ -219,31 +218,89 @@ describe('formatTransactionRequest', () => {
     expect(rpc.maxPriorityFeePerGas).toBeUndefined()
   })
 
-  test('error: JSON-RPC multisig owner', () => {
-    const config = MultisigConfig.from({
+  test('behavior: call action omits the access key', () => {
+    const account = Account.fromP256(
+      '0x5c878151adef73f88b1c360d33e9bf9dd1b6e2e0e07bc555fc33cb8cf6bc9b28',
+      { access: accounts[0] },
+    )
+    const results = (['call', 'estimateGas', 'fillTransaction'] as const).map(
+      (action) => {
+        const { from, keyId, keyType } = Formatters.formatTransactionRequest(
+          {
+            account,
+            calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+          } as never,
+          action,
+        ) as { from?: string; keyId?: string; keyType?: string }
+        return { action, from, keyId, keyType }
+      },
+    )
+    expect(results).toMatchInlineSnapshot(`
+      [
+        {
+          "action": "call",
+          "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "keyId": undefined,
+          "keyType": undefined,
+        },
+        {
+          "action": "estimateGas",
+          "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "keyId": "0xc3cf8b814b729a1ad648b49fbbded3767bcd35fd",
+          "keyType": "p256",
+        },
+        {
+          "action": "fillTransaction",
+          "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "keyId": "0xc3cf8b814b729a1ad648b49fbbded3767bcd35fd",
+          "keyType": "p256",
+        },
+      ]
+    `)
+  })
+
+  test('behavior: non-tempo fill requests keep relay capabilities', () => {
+    const rpc = Formatters.formatTransactionRequest(
+      {
+        capabilities: { balanceDiffs: true, errors: true },
+        data: '0x',
+        to: '0x0000000000000000000000000000000000000001',
+      } as never,
+      'fillTransaction',
+    )
+    expect(
+      (rpc as { capabilities?: unknown | undefined }).capabilities,
+    ).toMatchInlineSnapshot(`
+      {
+        "balanceDiffs": true,
+        "errors": true,
+      }
+    `)
+  })
+
+  test('error: JSON-RPC owner', () => {
+    const config = AccountConfig.from({
       owners: [{ owner: accounts[1].address, weight: 1 }],
       threshold: 1,
     })
     expect(() =>
       Formatters.formatTransactionRequest({
-        account: Account.fromMultisig({ address: 'infer', ...config }),
+        account: Account.fromConfig({ address: 'infer', ...config }),
         calls: [{ data: '0xdeadbeef', to: accounts[2].address }],
         chainId: 1,
         owner: accounts[1].address,
       } as never),
     ).toThrowErrorMatchingInlineSnapshot(
-      `[Error: A local owner account is required to approve a multisig transaction.]`,
+      `[Error: A local owner account is required to approve a configurable account transaction.]`,
     )
   })
 
-  test('behavior: multisig key authorization', () => {
-    const initialConfig = MultisigConfig.from({
+  test('behavior: configurable account key authorization', () => {
+    const initialConfig = AccountConfig.from({
       threshold: 1,
       owners: [{ owner: accounts[1].address, weight: 1 }],
     })
-    const account = MultisigConfig.getAddress(initialConfig, {
-      factory: nativeMultisigFactory,
-    })
+    const account = AccountConfig.getAddress(initialConfig)
     const signature = SignatureEnvelope.from({
       account,
       config: initialConfig,
@@ -274,8 +331,93 @@ describe('formatTransactionRequest', () => {
 
     expect(rpc.keyAuthorization?.account).toBe(account)
     expect(rpc.keyAuthorization?.signature).toMatchInlineSnapshot(
-      `"0xf89794005c3446a4e52b28b50c4185becd44725c470122f83ba000000000000000000000000000000000000000000000000000000000000000008001d7d6948c8d35429f74ec245f8ef2f4fd1e551cff97d65001f843b841000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000011b"`,
+      `"0xf8979430f5940110c13d8bf22dcf15e9a6b0999ea741e9f83ba000000000000000000000000000000000000000000000000000000000000000008001d7d6948c8d35429f74ec245f8ef2f4fd1e551cff97d65001f843b841000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000011b"`,
     )
+  })
+
+  test('behavior: configurable access key populates keyType and keyId', () => {
+    const accessKey = Account.fromConfig(
+      { owners: [accounts[1]] },
+      { access: accounts[0] },
+    )
+
+    const rpc = Formatters.formatTransactionRequest({
+      account: accessKey,
+      calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+      chainId: 1,
+      owner: accounts[1],
+    } as never) as Record<string, unknown>
+
+    expect({
+      from: rpc.from,
+      keyData: rpc.keyData,
+      keyId: rpc.keyId,
+      keyType: rpc.keyType,
+    }).toMatchInlineSnapshot(`
+      {
+        "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "keyData": undefined,
+        "keyId": "0x30f5940110c13d8bf22dcf15e9A6b0999Ea741e9",
+        "keyType": "configurableAccount",
+      }
+    `)
+  })
+
+  test('behavior: configurable keyType', () => {
+    const rpc = Formatters.formatTransactionRequest({
+      calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+      chainId: 1,
+      keyId: accounts[1].address,
+      keyType: 'configurable',
+    } as never) as Record<string, unknown>
+
+    expect(rpc.keyType).toMatchInlineSnapshot(`"configurableAccount"`)
+  })
+
+  test('behavior: signing actions omit simulations', () => {
+    const config = AccountConfig.from({
+      owners: [{ owner: accounts[1].address, weight: 1 }],
+      threshold: 1,
+    })
+    const simulation = {
+      approvals: [{ keyType: 'secp256k1', owner: accounts[1].address }],
+      config,
+    } as const
+    const request = {
+      accountSimulation: simulation,
+      calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+      chainId: 1,
+      keyAuthorizationSimulation: simulation,
+    } as never
+
+    const simulations = (action?: string | undefined) => {
+      const rpc = Formatters.formatTransactionRequest(request, action)
+      return [
+        typeof rpc.configurableAccountSimulation,
+        typeof rpc.keyAuthorizationSimulation,
+      ]
+    }
+
+    expect({
+      estimateGas: simulations('estimateGas'),
+      sendTransaction: simulations('sendTransaction'),
+      signTransaction: simulations('signTransaction'),
+    }).toMatchInlineSnapshot(`
+      {
+        "estimateGas": [
+          "object",
+          "object",
+        ],
+        "sendTransaction": [
+          "undefined",
+          "undefined",
+        ],
+        "signTransaction": [
+          "undefined",
+          "undefined",
+        ],
+      }
+    `)
   })
 
   test('behavior: unknown account source returns no keyType', () => {

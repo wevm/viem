@@ -21,6 +21,35 @@ test('creates function signature', () => {
   )
   expect(toFunctionSelector('claimed()')).toEqual('0xe834a834')
   expect(toFunctionSelector('function claimed()')).toEqual('0xe834a834')
+  expect(toFunctionSelector('function ownerOf( uint256 tokenId )')).toEqual(
+    '0x6352211e',
+  )
+})
+
+test('creates error selector', () => {
+  expect(toFunctionSelector('error Unauthorized(address)')).toEqual(
+    '0x8e4a23d6',
+  )
+  expect(toFunctionSelector('error Error(string)')).toEqual('0x08c379a0')
+  expect(toFunctionSelector('error Panic(uint256 code)')).toEqual('0x4e487b71')
+})
+
+test('expands `uint` and `int` aliases', () => {
+  expect(
+    toFunctionSelector('function transfer(address to, uint amount)'),
+  ).toMatchInlineSnapshot(`"0xa9059cbb"`)
+  expect(
+    toFunctionSelector({
+      type: 'function',
+      name: 'transfer',
+      inputs: [
+        { name: 'to', type: 'address' },
+        { name: 'amount', type: 'uint' },
+      ],
+      outputs: [],
+      stateMutability: 'nonpayable',
+    }),
+  ).toMatchInlineSnapshot(`"0xa9059cbb"`)
 })
 
 test('creates function signature from `AbiFunction`', () => {

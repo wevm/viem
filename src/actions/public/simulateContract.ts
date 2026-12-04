@@ -34,6 +34,7 @@ import {
   type EncodeFunctionDataErrorType,
   encodeFunctionData,
 } from '../../utils/abi/encodeFunctionData.js'
+import { concat } from '../../utils/data/concat.js'
 import {
   type GetContractErrorReturnType,
   getContractError,
@@ -265,9 +266,10 @@ export async function simulateContract<
     ...callRequest
   } = parameters as SimulateContractParameters
 
-  const account = callRequest.account
-    ? parseAccount(callRequest.account)
-    : client.account
+  const account =
+    callRequest.account === undefined
+      ? client.account
+      : callRequest.account && parseAccount(callRequest.account)
   const calldata = encodeFunctionData({ abi, args, functionName })
 
   try {
@@ -277,10 +279,16 @@ export async function simulateContract<
       'call',
     )({
       batch: false,
-      data: `${calldata}${dataSuffix ? dataSuffix.replace('0x', '') : ''}`,
+      data: dataSuffix
+        ? concat([
+            calldata,
+            dataSuffix.length % 2 ? `0x0${dataSuffix.slice(2)}` : dataSuffix,
+          ])
+        : calldata,
       to: address,
       ...callRequest,
-      account,
+      // `call` omits the sender for `null` at runtime, but its parameter type excludes `null`.
+      account: account as Account | undefined,
     })
     const result = decodeFunctionResult({
       abi,

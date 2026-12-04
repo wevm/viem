@@ -4,11 +4,11 @@ import type { Address } from 'abitype'
 import * as Hex from 'ox/Hex'
 import * as Signature from 'ox/Signature'
 import {
+  AccountConfig,
+  type AccountOperation,
+  type AccountSimulation,
   type AuthorizationTempo,
   type KeyAuthorization,
-  MultisigConfig,
-  type MultisigOperation,
-  type MultisigSimulation,
   type TransactionReceipt as ox_TransactionReceipt,
   SignatureEnvelope,
   type TempoAddress,
@@ -43,7 +43,7 @@ import {
 } from '../utils/transaction/parseTransaction.js'
 import { serializeTransaction as viem_serializeTransaction } from '../utils/transaction/serializeTransaction.js'
 import type { RootAccount } from './Account.js'
-import { parseApproval } from './multisig/Signature.js'
+import { parseApproval } from './accounts/Signature.js'
 
 export type Transaction<
   bigintType = bigint,
@@ -61,7 +61,7 @@ export type TransactionRpc<pending extends boolean = false> = OneOf<
     > & {
       authorizationList?: AuthorizationTempo.ListRpc | undefined
       keyAuthorization?: KeyAuthorization.Rpc | null | undefined
-      multisig?: MultisigOperation.TransactionRpc | undefined
+      operation?: AccountOperation.TransactionRpc | undefined
       signature: SignatureEnvelope.SignatureEnvelopeRpc
     })
 >
@@ -72,7 +72,10 @@ export type TransactionTempo<
   isPending extends boolean = boolean,
   type = 'tempo',
 > = PartialBy<
-  Omit<TransactionBase<quantity, index, isPending>, 'input' | 'value' | 'to'>,
+  Omit<
+    TransactionBase<quantity, index, isPending>,
+    'input' | 'nonce' | 'value' | 'to'
+  >,
   'r' | 's' | 'v' | 'yParity'
 > & {
   accessList: AccessList
@@ -82,13 +85,18 @@ export type TransactionTempo<
   feeToken?: Address | undefined
   feePayerSignature?: viem_Signature | undefined
   keyAuthorization?: KeyAuthorization.Signed<quantity, index> | null | undefined
-  multisig?: MultisigOperation.TransactionOperation | undefined
+  operation?: AccountOperation.TransactionOperation | undefined
+  /** Sequence number, or for expiring nonce transactions (TIP-1106) an opaque `uint64` discriminator, often above `Number.MAX_SAFE_INTEGER`. */
+  nonce: quantity
   nonceKey?: quantity | undefined
   signature: SignatureEnvelope.SignatureEnvelope
   type: type
   validBefore?: index | undefined
   validAfter?: index | undefined
-} & FeeValuesEIP1559<quantity>
+} & Omit<FeeValuesEIP1559<quantity>, 'gasPrice'> & {
+    /** Effective gas price the transaction paid, once included. */
+    gasPrice?: quantity | undefined
+  }
 
 export type TransactionRequest<
   bigintType = bigint,
@@ -98,7 +106,16 @@ export type TransactionRequest<
   | TransactionRequestTempo<bigintType, numberType>
 >
 export type TransactionRequestRpc = OneOf<
-  viem_RpcTransactionRequest | TransactionRequestTempo<Hex.Hex, Hex.Hex, '0x76'>
+  | viem_RpcTransactionRequest
+  | (Omit<
+      TransactionRequestTempo<Hex.Hex, Hex.Hex, '0x76'>,
+      'accountSimulation' | 'keyAuthorizationSimulation'
+    > & {
+      /** Account simulation spec, named `configurableAccountSimulation` by the node. */
+      configurableAccountSimulation?: AccountSimulation.Rpc | undefined
+      /** Owner quorum simulation spec of the account signing `keyAuthorization`. */
+      keyAuthorizationSimulation?: AccountSimulation.Rpc | undefined
+    })
 >
 
 export type TransactionReceipt<
@@ -106,11 +123,11 @@ export type TransactionReceipt<
   index = number,
   status = 'success' | 'reverted' | 'pending',
   type = TransactionType,
-  multisig = MultisigOperation.TransactionOperation,
+  operation = AccountOperation.TransactionOperation,
 > = viem_TransactionReceipt<quantity, index, status, type> & {
   feePayer?: Address | undefined
   feeToken?: Address | undefined
-  multisig?: multisig | undefined
+  operation?: operation | undefined
 }
 
 export type TransactionReceiptRpc = TransactionReceipt<
@@ -118,7 +135,7 @@ export type TransactionReceiptRpc = TransactionReceipt<
   Hex.Hex,
   ox_TransactionReceipt.RpcStatus | 'pending',
   ox_TransactionReceipt.RpcType,
-  MultisigOperation.TransactionRpc
+  AccountOperation.TransactionRpc
 >
 
 export type TransactionRequestTempo<
@@ -128,14 +145,24 @@ export type TransactionRequestTempo<
 > = TransactionRequestBase<quantity, index, type> &
   ExactPartial<FeeValuesEIP1559<quantity>> & {
     accessList?: AccessList | undefined
+    accountSimulation?: AccountSimulation.Spec | undefined
     calls?: readonly TxTempo.Call<quantity, TempoAddress.Address>[] | undefined
     capabilities?: ExtractCapabilities<'fillTransaction', 'Request'> | undefined
     /** Fee-payer account, external relay URL, or sponsorship preference. */
     feePayer?: Account | boolean | string | undefined
     feeToken?: TempoAddress.Address | bigint | undefined
+    /**
+     * Hash of a stored configurable account operation to approve. With an owner account as
+     * `account` and no `owner`, the operation names the configurable account.
+     */
     hash?: Hex.Hex | undefined
     keyAuthorization?: KeyAuthorization.Signed<quantity, index> | undefined
-    multisigSimulation?: MultisigSimulation.Spec | undefined
+    /**
+     * Owner quorum to model, for gas estimation, in place of the signature of
+     * `keyAuthorization` while its configurable account signer (TIP-1111) has
+     * not reached its threshold. `signer` is the account that signs it.
+     */
+    keyAuthorizationSimulation?: AccountSimulation.Spec | undefined
     /** Nonce lane, or `'expiring'` for time-bounded transactions. `nonce` can distinguish otherwise identical expiring transactions. */
     nonceKey?: 'expiring' | quantity | undefined
     owner?: RootAccount | undefined
@@ -159,6 +186,7 @@ export type TransactionSerializableTempo<
     feeToken?: Address | bigint | undefined
     feePayerSignature?: viem_Signature | null | undefined
     keyAuthorization?: KeyAuthorization.Signed<quantity, index> | undefined
+    keyAuthorizationSimulation?: AccountSimulation.Spec | undefined
     nonceKey?: quantity | undefined
     owner?: RootAccount | undefined
     signature?: SignatureEnvelope.SignatureEnvelope<quantity, index> | undefined
@@ -168,17 +196,17 @@ export type TransactionSerializableTempo<
   } & (
     | {
         from: Address
-        multisigSimulation?: MultisigSimulation.Spec | undefined
+        accountSimulation?: AccountSimulation.Spec | undefined
         signatures?: readonly SignatureEnvelope.Serialized[] | undefined
       }
     | {
         from?: Address | undefined
-        multisigSimulation?: undefined
+        accountSimulation?: undefined
         signatures?: readonly SignatureEnvelope.Serialized[] | undefined
       }
     | {
         from?: Address | undefined
-        multisigSimulation?: MultisigSimulation.Spec | undefined
+        accountSimulation?: AccountSimulation.Spec | undefined
         signatures?: undefined
       }
   )
@@ -192,6 +220,9 @@ export type TransactionSerializedFeePayer = `0x78${string}`
 
 export type TransactionType = viem_TransactionType | 'tempo'
 
+/** Longest distance, in seconds, between now and an expiring nonce transaction's `validBefore`. */
+export const expiringNonceMaxExpiry = 300
+
 export function getType(
   transaction: Record<string, unknown>,
 ): Transaction['type'] {
@@ -204,13 +235,14 @@ export function getType(
   if (
     (account?.keyType && account.keyType !== 'secp256k1') ||
     account?.source === 'accessKey' ||
-    account?.source === 'multisig' ||
+    account?.source === 'configurable' ||
     typeof transaction.calls !== 'undefined' ||
     typeof transaction.feePayer !== 'undefined' ||
     typeof transaction.feePayerSignature !== 'undefined' ||
     typeof transaction.feeToken !== 'undefined' ||
     typeof transaction.keyAuthorization !== 'undefined' ||
-    typeof transaction.multisigSimulation !== 'undefined' ||
+    typeof transaction.accountSimulation !== 'undefined' ||
+    typeof transaction.keyAuthorizationSimulation !== 'undefined' ||
     typeof transaction.nonceKey !== 'undefined' ||
     typeof transaction.owner !== 'undefined' ||
     typeof transaction.signature !== 'undefined' ||
@@ -317,7 +349,7 @@ async function serializeTempo(
   },
   sig?: OneOf<SignatureEnvelope.SignatureEnvelope | viem_Signature> | undefined,
 ) {
-  // Track caller signatures separately from synthesized multisig approvals.
+  // Track caller signatures separately from synthesized owner approvals.
   const signature_provided = (() => {
     if (transaction.signature) return transaction.signature
     if (sig && 'type' in sig) return sig as SignatureEnvelope.SignatureEnvelope
@@ -333,7 +365,8 @@ async function serializeTempo(
   const {
     chainId,
     feePayer,
-    multisigSimulation,
+    accountSimulation,
+    keyAuthorizationSimulation: _keyAuthorizationSimulation,
     nonce,
     owner: _owner,
     ...rest
@@ -355,7 +388,7 @@ async function serializeTempo(
     transaction.feePayerSignature !== null
   const hasSenderSignature =
     typeof signature_provided !== 'undefined' ||
-    Boolean(multisigSimulation && transaction.signatures)
+    Boolean(accountSimulation && transaction.signatures)
   // Sponsorship sender signatures omit `feeToken`.
   const shouldStripFeeTokenForSponsorship =
     // Relay fills a partial sender envelope first.
@@ -396,25 +429,39 @@ async function serializeTempo(
   // Combine owner approvals before fee-payer handling.
   const signature = (() => {
     if (signature_provided) return signature_provided
-    if (!multisigSimulation || !transaction.signatures) return undefined
+    if (!accountSimulation || !transaction.signatures) return undefined
 
-    const payload = TxTempo.getSignPayload(TxTempo.from(transaction_sender_ox))
     const signatures = transaction.signatures.map((approval) =>
       parseApproval(approval),
     )
-    const config = MultisigConfig.from(multisigSimulation.config)
+    const config = AccountConfig.from(accountSimulation.config)
     const account = transaction.from
-    if (!account) throw new Error('A multisig sender is required for signing.')
-    const sorted = SignatureEnvelope.sortMultisigApprovals({
-      account,
+    if (!account)
+      throw new Error('A configurable account sender is required for signing.')
+    const { signer = account } = accountSimulation
+    // A configurable access key (TIP-1111) approves the keychain digest bound to the sender.
+    const delegated = signer.toLowerCase() !== account.toLowerCase()
+    const payload = TxTempo.getSignPayload(
+      TxTempo.from(transaction_sender_ox),
+      delegated ? { from: account } : {},
+    )
+    const sorted = SignatureEnvelope.sortApprovals({
+      account: signer,
       config,
       payload,
       signatures,
     })
-    return SignatureEnvelope.from({
-      account,
+    const inner = SignatureEnvelope.from({
+      account: signer,
       config,
       signatures: sorted,
+    })
+    if (!delegated) return inner
+    return SignatureEnvelope.from({
+      inner,
+      type: 'keychain',
+      userAddress: account,
+      version: 'v2',
     })
   })()
 

@@ -8,10 +8,10 @@ test('exports tempo', () => {
       "Bytes",
       "PublicKey",
       "Secp256k1",
+      "AccountConfig",
+      "AccountOperation",
       "Channel",
       "EarnShares",
-      "MultisigConfig",
-      "MultisigOperation",
       "Period",
       "ReceivePolicyReceipt",
       "TempoAddress",
@@ -33,6 +33,8 @@ test('exports tempo', () => {
       "ExecutionError",
       "Expiry",
       "Formatters",
+      "Gateway",
+      "gatewayActions",
       "Hardfork",
       "KeyAuthorizationManager",
       "P256",
@@ -58,6 +60,7 @@ test('exports tempo', () => {
       "FeeTokenNotTip20Error",
       "FeeTokenNotUsdError",
       "FeeTokenPausedError",
+      "TempoExecutionError",
     ]
   `)
 })

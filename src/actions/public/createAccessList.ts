@@ -109,6 +109,7 @@ export async function createAccessList<chain extends Chain | undefined>(
 
   const {
     account: account_ = client.account,
+    authorizationList,
     blockNumber,
     blockTag = 'latest',
     blobVersionedHashes,
@@ -145,8 +146,9 @@ export async function createAccessList<chain extends Chain | undefined>(
         // Pick out extra data that might exist on the chain's transaction request type.
         ...extract(rest, { format: chainFormat }),
         account,
-        blobs,
+        authorizationList,
         blobVersionedHashes,
+        blobs,
         chainId,
         data,
         frames,

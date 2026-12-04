@@ -99,6 +99,7 @@ This document contains general guidelines for AI agents working on the Viem code
 - **Core transaction formats use existing modules**; add EIP variants to `src/types/transaction.ts` and `src/utils/transaction/`, without separate protocol entrypoints or conversion facades.
 - **Shared request fields belong on the base type**; variant-only copies can make `OneOf` exclude ordinary transactions when intersected with shared preparation fields.
 - **Wire formats stay explicit**; serialization, RPC, RLP, ABI, and transaction-envelope code should keep wire-order and field-shape decisions visible at the call site.
+- **Nullable RPC omissions**; skip both `null` and `undefined` when copying optional fields from filled transactions.
 - **Bound CCIP batch fan-out**; cap total queries, nesting, and concurrent requests. Share one budget across recursive local batches.
 - **Relay plugins are objects**; use `(context, next)` middleware and explicit post-fill hooks; keep request state off handler functions.
 - **Relay forwarding transports do not retry**; keep retry policy at downstream I/O, including explicit per-request overrides.
@@ -158,6 +159,7 @@ This document contains general guidelines for AI agents working on the Viem code
 - **Colocate relay plugin integration tests**; add HTTP coverage to each plugin's existing test file under `src/tempo/internal/relay/`, not a shared relay suite.
 
 - **Use `pnpm test` for tests**; run tests through package scripts, not `vitest` directly.
+- **Pass `--update all` before paths, not `-u`**; `-u` takes an optional value, so `-u <path>` swallows the path and updates snapshots across the whole suite.
 - **No mocks, ever**; tests must not use mocks, stubs, or `vi`.
   - Forbidden examples: `vi.fn`, `vi.mock`, `vi.spyOn`, fake `fetch`, fake clients.
   - Exercise real behavior against the configured test chain or real ephemeral servers.
@@ -167,6 +169,8 @@ This document contains general guidelines for AI agents working on the Viem code
   - Use `pnpm test --project core --bail=1` for core failures.
   - Use `--project tempo` for tempo work.
 - **Synchronize polling tests with observations**; await the initial callback before mining and await each expected emission. Fork startup can exceed the polling interval.
+- **Gate RPC reads during bulk mining in gap tests**; `anvil_mine` can span multiple polls and expose intermediate heads. Disable retries on mining requests because a timed-out request may already have mined its blocks.
+- **Mine pending transactions before balance baselines**; shared Anvil tests may leave pending transfers. Mine before measuring a balance delta so earlier tests cannot affect it.
 - **Verify type-test discovery**; if `pnpm test:typecheck` reports no files, temporarily
   enable `typecheck` on the selected Vitest project with an explicit `.test-d.ts` include
   and a targeted tsconfig extending `test/tsconfig.json` (`composite: false`). Restore
@@ -217,6 +221,7 @@ This document contains general guidelines for AI agents working on the Viem code
   - Make hooks produce distinguishable, verifiable results.
   - Example: a chain `serialize` hook can return a known value.
   - Example: recover the signer from a `getSignPayload` payload.
+- **Aggregate varying parameterized results for inline snapshots**; Vitest cannot write different inline snapshots at the same assertion location.
 - **Snapshot whole objects, omit nondeterministic properties**; destructure out nondeterministic fields and snapshot the rest, rather than cherry-picking individual fields to assert.
 - **Prefer whole-response snapshots over dynamic fixtures**; snapshot whole decoded responses.
   - Use deterministic data, like a pinned fork block anvil caches.
@@ -252,6 +257,7 @@ This document contains general guidelines for AI agents working on the Viem code
 
 - **Changesets only for public behavior**; add or update a changeset when a change affects public API or existing behavior.
 - **Update existing changesets first**; if the branch already has a changeset for the same area, update it instead of adding a duplicate.
+- **Performance improvements are `patch`**; one shared `minor` changeset announces them for the release instead of bumping each one.
 - **One sentence, past tense**; changeset entries are a single sentence written in past tense.
 - **Breaking changes include migration shape**; major changes include a `diff` fence showing the before/after migration shape.
 

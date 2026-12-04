@@ -1,5 +1,5 @@
 // Generated with `pnpm gen:tempo-abis`. Do not modify manually.
-// Source: tempoxyz/tempo@6ef1f812c9ddcbe90a88ada73944012520942d26
+// Source: tempoxyz/tempo@e539a1dac2921670585a08215e516d8b98aa527a
 
 export const accountKeychain = [
   {
@@ -444,7 +444,7 @@ export const addressRegistry = [
   { name: 'VirtualAddressUnregistered', type: 'error', inputs: [] },
 ] as const
 
-export const nativeMultisig = [
+export const configurableAccount = [
   {
     name: 'deriveAccount',
     type: 'function',
@@ -505,7 +505,24 @@ export const nativeMultisig = [
     outputs: [],
   },
   {
-    name: 'MultisigConfigUpdated',
+    name: 'upgradeAccount',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint8', name: 'threshold' },
+      {
+        type: 'tuple[]',
+        name: 'owners',
+        components: [
+          { type: 'address', name: 'owner' },
+          { type: 'uint8', name: 'weight' },
+        ],
+      },
+    ],
+    outputs: [{ type: 'bytes32', name: 'commitment' }],
+  },
+  {
+    name: 'ConfigurableAccountConfigUpdated',
     type: 'event',
     inputs: [
       { type: 'address', name: 'account', indexed: true },
@@ -522,15 +539,62 @@ export const nativeMultisig = [
       },
     ],
   },
+  {
+    name: 'AccountUpgraded',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'account', indexed: true },
+      { type: 'bytes32', name: 'commitment', indexed: true },
+      { type: 'bytes32', name: 'salt' },
+      { type: 'uint8', name: 'threshold' },
+      {
+        type: 'tuple[]',
+        name: 'owners',
+        components: [
+          { type: 'address', name: 'owner' },
+          { type: 'uint8', name: 'weight' },
+        ],
+      },
+    ],
+  },
   { name: 'InvalidAccount', type: 'error', inputs: [] },
   { name: 'InvalidConfig', type: 'error', inputs: [] },
   { name: 'InvalidThreshold', type: 'error', inputs: [] },
-  { name: 'InvalidMultisigOwner', type: 'error', inputs: [] },
+  { name: 'InvalidConfigurableAccountOwner', type: 'error', inputs: [] },
   { name: 'InvalidWeight', type: 'error', inputs: [] },
   { name: 'TooManyOwners', type: 'error', inputs: [] },
   { name: 'DuplicateOwner', type: 'error', inputs: [] },
   { name: 'InvalidOwnerOrder', type: 'error', inputs: [] },
-  { name: 'UnauthorizedMultisigCaller', type: 'error', inputs: [] },
+  { name: 'UnauthorizedConfigurableAccountCaller', type: 'error', inputs: [] },
+  { name: 'PrimitiveRootRequired', type: 'error', inputs: [] },
+  { name: 'UpgradeMustBeDirectCall', type: 'error', inputs: [] },
+  { name: 'AccountAlreadyConfigurable', type: 'error', inputs: [] },
+  { name: 'AccountHasCode', type: 'error', inputs: [] },
+] as const
+
+export const configurableAccountShim = [
+  {
+    name: 'isValidSignature',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'bytes32', name: 'hash' },
+      { type: 'bytes', name: 'signature' },
+    ],
+    outputs: [{ type: 'bytes4' }],
+  },
+  {
+    name: 'onERC721Received',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'address', name: 'operator' },
+      { type: 'address', name: 'from' },
+      { type: 'uint256', name: 'tokenId' },
+      { type: 'bytes', name: 'data' },
+    ],
+    outputs: [{ type: 'bytes4' }],
+  },
 ] as const
 
 export const currentCommittee = [
@@ -696,6 +760,17 @@ export const signatureVerifier = [
   },
   {
     name: 'verifyKeychainAdmin',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'address', name: 'account' },
+      { type: 'bytes32', name: 'hash' },
+      { type: 'bytes', name: 'signature' },
+    ],
+    outputs: [{ type: 'bool' }],
+  },
+  {
+    name: 'verifyConfigurableAccount',
     type: 'function',
     stateMutability: 'view',
     inputs: [
@@ -1616,6 +1691,29 @@ export const tip20ChannelReserve = [
     outputs: [{ type: 'bytes32' }],
   },
   {
+    name: 'verifyVoucher',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      {
+        type: 'tuple',
+        name: 'descriptor',
+        components: [
+          { type: 'address', name: 'payer' },
+          { type: 'address', name: 'payee' },
+          { type: 'address', name: 'operator' },
+          { type: 'address', name: 'token' },
+          { type: 'bytes32', name: 'salt' },
+          { type: 'address', name: 'authorizedSigner' },
+          { type: 'bytes32', name: 'expiringNonceHash' },
+        ],
+      },
+      { type: 'uint96', name: 'cumulativeAmount' },
+      { type: 'bytes', name: 'signature' },
+    ],
+    outputs: [{ type: 'bool', name: 'valid' }],
+  },
+  {
     name: 'domainSeparator',
     type: 'function',
     stateMutability: 'view',
@@ -1689,6 +1787,15 @@ export const tip20ChannelReserve = [
     ],
   },
   {
+    name: 'OpeningCommitmentRecorded',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'channelId', indexed: true },
+      { type: 'address', name: 'signer', indexed: true },
+      { type: 'bytes32', name: 'commitment' },
+    ],
+  },
+  {
     name: 'CloseRequestCancelled',
     type: 'event',
     inputs: [
@@ -1710,6 +1817,24 @@ export const tip20ChannelReserve = [
   { name: 'CaptureAmountInvalid', type: 'error', inputs: [] },
   { name: 'CloseNotReady', type: 'error', inputs: [] },
   { name: 'DepositOverflow', type: 'error', inputs: [] },
+  {
+    name: 'RootKeyRetired',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
+  {
+    name: 'SignerConfigChanged',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'signer' }],
+  },
+  {
+    name: 'SaltNotSignerCommitment',
+    type: 'error',
+    inputs: [
+      { type: 'address', name: 'signer' },
+      { type: 'bytes32', name: 'commitment' },
+    ],
+  },
 ] as const
 
 export const tip20Factory = [
@@ -2314,6 +2439,11 @@ export const tip20 = [
   { name: 'InvalidSignature', type: 'error', inputs: [] },
   { name: 'LogoURITooLong', type: 'error', inputs: [] },
   { name: 'InvalidLogoURI', type: 'error', inputs: [] },
+  {
+    name: 'RootKeyRetired',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
   {
     name: 'hasRole',
     type: 'function',
@@ -8735,6 +8865,222 @@ export const zoneMessenger = [
   },
 ] as const
 
+// ZoneInbox ABI from tempoxyz/zones.
+export const zoneInbox = [
+  {
+    name: 'processedDepositQueueHash',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'bytes32' }],
+  },
+  {
+    name: 'processedDepositNumber',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'processedTokenEnablementHash',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'bytes32' }],
+  },
+  {
+    name: 'processedEnabledTokenCount',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'tempoPortal',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'address' }],
+  },
+  {
+    name: 'tempoState',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'address' }],
+  },
+  {
+    name: 'refunds',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'address', name: 'owner' },
+    ],
+    outputs: [{ type: 'uint128' }],
+  },
+  {
+    name: 'claimRefund',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'address', name: 'token' }],
+    outputs: [{ type: 'uint128', name: 'amount' }],
+  },
+  {
+    name: 'advanceTempo',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'bytes', name: 'header' },
+      {
+        type: 'tuple[]',
+        name: 'deposits',
+        components: [
+          { type: 'uint8', name: 'depositType' },
+          { type: 'bytes', name: 'depositData' },
+          { type: 'bool', name: 'rejected' },
+        ],
+      },
+      {
+        type: 'tuple[]',
+        name: 'decryptions',
+        components: [
+          { type: 'bytes32', name: 'sharedSecret' },
+          { type: 'uint8', name: 'sharedSecretYParity' },
+          {
+            type: 'tuple',
+            name: 'cpProof',
+            components: [
+              { type: 'bytes32', name: 's' },
+              { type: 'bytes32', name: 'c' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'tuple[]',
+        name: 'enabledTokens',
+        components: [
+          { type: 'address', name: 'token' },
+          { type: 'string', name: 'name' },
+          { type: 'string', name: 'symbol' },
+          { type: 'string', name: 'currency' },
+        ],
+      },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'advanceTempoHeaders',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'bytes[]', name: 'headers' }],
+    outputs: [],
+  },
+  {
+    name: 'TempoAdvanced',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'tempoBlockHash', indexed: true },
+      { type: 'uint64', name: 'tempoBlockNumber', indexed: true },
+      { type: 'uint256', name: 'depositsProcessed' },
+      { type: 'bytes32', name: 'newProcessedDepositQueueHash' },
+      { type: 'uint64', name: 'lastProcessedDepositNumber' },
+    ],
+  },
+  {
+    name: 'TempoAdvanced',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'tempoBlockHash', indexed: true },
+      { type: 'uint64', name: 'tempoBlockNumber', indexed: true },
+      { type: 'uint256', name: 'depositsProcessed' },
+      { type: 'bytes32', name: 'newProcessedDepositQueueHash' },
+      { type: 'uint64', name: 'lastProcessedDepositNumber' },
+      { type: 'uint64', name: 'lastProcessedEnabledTokenCount' },
+    ],
+  },
+  {
+    name: 'DepositProcessed',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'depositHash', indexed: true },
+      { type: 'address', name: 'sender', indexed: true },
+      { type: 'address', name: 'to', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'bytes32', name: 'memo' },
+    ],
+  },
+  {
+    name: 'DepositFailed',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'depositHash', indexed: true },
+      { type: 'address', name: 'sender', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+    ],
+  },
+  {
+    name: 'DepositRejected',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'depositHash', indexed: true },
+      { type: 'address', name: 'sender', indexed: true },
+      { type: 'uint8', name: 'depositType' },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'address', name: 'tempoRefundRecipient' },
+    ],
+  },
+  {
+    name: 'WithdrawalBounceBackProcessed',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'zoneFallbackRecipient', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+    ],
+  },
+  {
+    name: 'WithdrawalBounceBackPending',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'zoneFallbackRecipient', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+    ],
+  },
+  {
+    name: 'RefundClaimed',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'recipient', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'uint128', name: 'amount' },
+    ],
+  },
+  {
+    name: 'TokenEnabled',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'string', name: 'name' },
+      { type: 'string', name: 'symbol' },
+      { type: 'string', name: 'currency' },
+    ],
+  },
+  { name: 'OnlySequencer', type: 'error', inputs: [] },
+  { name: 'InvalidDepositQueueHash', type: 'error', inputs: [] },
+  { name: 'InvalidWithdrawalBounceBack', type: 'error', inputs: [] },
+  { name: 'InvalidTokenEnablementHash', type: 'error', inputs: [] },
+  { name: 'MissingDecryptionData', type: 'error', inputs: [] },
+  { name: 'ExtraDecryptionData', type: 'error', inputs: [] },
+  { name: 'InvalidSharedSecretProof', type: 'error', inputs: [] },
+  { name: 'Unauthorized', type: 'error', inputs: [] },
+] as const
+
 // Source: tempoxyz/propAMM@bff7c1fa50cf72e2896a078abae4e164c36caa93
 
 export const directPropAmm = [
@@ -9642,51 +9988,377 @@ export const directPropAmm = [
   },
 ] as const
 
-export const core = [
-  ...accountKeychain,
-  ...addressRegistry,
-  ...currentCommittee,
-  ...feeAmm,
-  ...feeManager,
-  ...nativeMultisig,
-  ...nonce,
-  ...receivePolicyGuard,
-  ...signatureVerifier,
-  ...stablecoinDex,
-  ...storageCredits,
-  ...tip20,
-  ...tip20ChannelReserve,
-  ...tip20Factory,
-  ...tip403Registry,
-  ...validatorConfig,
-  ...validatorConfigV2,
-  ...zoneFactory,
-  ...zonePortal,
-  ...zoneVerifier,
+export const core = /* @__PURE__ */ (() =>
+  [
+    ...accountKeychain,
+    ...addressRegistry,
+    ...configurableAccount,
+    ...configurableAccountShim,
+    ...currentCommittee,
+    ...feeAmm,
+    ...feeManager,
+    ...nonce,
+    ...receivePolicyGuard,
+    ...signatureVerifier,
+    ...stablecoinDex,
+    ...storageCredits,
+    ...tip20,
+    ...tip20ChannelReserve,
+    ...tip20Factory,
+    ...tip403Registry,
+    ...validatorConfig,
+    ...validatorConfigV2,
+    ...zoneFactory,
+    ...zonePortal,
+    ...zoneVerifier,
+  ] as const)()
+
+export const earn = /* @__PURE__ */ (() =>
+  [
+    ...earnContributionController,
+    ...earnEngine,
+    ...earnEngineAsyncRedeem,
+    ...earnEngineInKindDeposit,
+    ...earnFactory,
+    ...earnFees,
+    ...earnMerkleRewardDistributor,
+    ...earnRewardsFactory,
+    ...earnRouter,
+    ...earnVault,
+    ...erc4626Engine,
+    ...erc4626EngineFactory,
+    ...vedaEngine,
+  ] as const)()
+
+export const zone = /* @__PURE__ */ (() =>
+  [
+    ...zoneInbox,
+    ...zoneMessenger,
+    ...zoneOutbox,
+    ...zonePortalPreT13Retired,
+  ] as const)()
+
+export const propAmm = /* @__PURE__ */ (() => [...directPropAmm] as const)()
+
+export const all = /* @__PURE__ */ (() =>
+  [...core, ...earn, ...zone, ...propAmm] as const)()
+
+/** Deduplicated errors of `core`, for decoding reverts that bubble up across precompiles. */
+export const coreErrors = [
+  { name: 'UnauthorizedCaller', type: 'error', inputs: [] },
+  { name: 'KeyAlreadyExists', type: 'error', inputs: [] },
+  { name: 'KeyNotFound', type: 'error', inputs: [] },
+  { name: 'KeyExpired', type: 'error', inputs: [] },
+  { name: 'SpendingLimitExceeded', type: 'error', inputs: [] },
+  { name: 'InvalidSpendingLimit', type: 'error', inputs: [] },
+  { name: 'InvalidSignatureType', type: 'error', inputs: [] },
+  { name: 'ZeroPublicKey', type: 'error', inputs: [] },
+  { name: 'ExpiryInPast', type: 'error', inputs: [] },
+  { name: 'KeyAlreadyRevoked', type: 'error', inputs: [] },
+  {
+    name: 'SignatureTypeMismatch',
+    type: 'error',
+    inputs: [
+      { type: 'uint8', name: 'expected' },
+      { type: 'uint8', name: 'actual' },
+    ],
+  },
+  { name: 'CallNotAllowed', type: 'error', inputs: [] },
+  { name: 'InvalidCallScope', type: 'error', inputs: [] },
+  { name: 'InvalidKeyId', type: 'error', inputs: [] },
+  { name: 'InvalidKeyAuthorizationWitness', type: 'error', inputs: [] },
+  { name: 'KeyAuthorizationWitnessAlreadyBurned', type: 'error', inputs: [] },
+  {
+    name: 'LegacyAuthorizeKeySelectorChanged',
+    type: 'error',
+    inputs: [{ type: 'bytes4', name: 'newSelector' }],
+  },
+  {
+    name: 'MasterIdCollision',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'master' }],
+  },
+  { name: 'InvalidMasterAddress', type: 'error', inputs: [] },
+  { name: 'ProofOfWorkFailed', type: 'error', inputs: [] },
+  { name: 'VirtualAddressUnregistered', type: 'error', inputs: [] },
+  { name: 'InvalidAccount', type: 'error', inputs: [] },
+  { name: 'InvalidConfig', type: 'error', inputs: [] },
+  { name: 'InvalidThreshold', type: 'error', inputs: [] },
+  { name: 'InvalidConfigurableAccountOwner', type: 'error', inputs: [] },
+  { name: 'InvalidWeight', type: 'error', inputs: [] },
+  { name: 'TooManyOwners', type: 'error', inputs: [] },
+  { name: 'DuplicateOwner', type: 'error', inputs: [] },
+  { name: 'InvalidOwnerOrder', type: 'error', inputs: [] },
+  { name: 'UnauthorizedConfigurableAccountCaller', type: 'error', inputs: [] },
+  { name: 'PrimitiveRootRequired', type: 'error', inputs: [] },
+  { name: 'UpgradeMustBeDirectCall', type: 'error', inputs: [] },
+  { name: 'AccountAlreadyConfigurable', type: 'error', inputs: [] },
+  { name: 'AccountHasCode', type: 'error', inputs: [] },
+  { name: 'Unauthorized', type: 'error', inputs: [] },
+  { name: 'IdenticalAddresses', type: 'error', inputs: [] },
+  { name: 'InvalidToken', type: 'error', inputs: [] },
+  { name: 'InsufficientLiquidity', type: 'error', inputs: [] },
+  { name: 'InsufficientReserves', type: 'error', inputs: [] },
+  { name: 'InvalidAmount', type: 'error', inputs: [] },
+  { name: 'DivisionByZero', type: 'error', inputs: [] },
+  { name: 'InvalidSwapCalculation', type: 'error', inputs: [] },
+  { name: 'InsufficientFeeTokenBalance', type: 'error', inputs: [] },
+  { name: 'CannotChangeWithinBlock', type: 'error', inputs: [] },
+  { name: 'ProtocolNonceNotSupported', type: 'error', inputs: [] },
+  { name: 'InvalidNonceKey', type: 'error', inputs: [] },
+  { name: 'NonceOverflow', type: 'error', inputs: [] },
+  { name: 'ExpiringNonceReplay', type: 'error', inputs: [] },
+  { name: 'ExpiringNonceSetFull', type: 'error', inputs: [] },
+  { name: 'InvalidExpiringNonceExpiry', type: 'error', inputs: [] },
+  { name: 'InvalidReceipt', type: 'error', inputs: [] },
+  { name: 'InvalidClaimAddress', type: 'error', inputs: [] },
+  { name: 'UnauthorizedClaimer', type: 'error', inputs: [] },
+  { name: 'AddressReserved', type: 'error', inputs: [] },
+  { name: 'InvalidFormat', type: 'error', inputs: [] },
+  { name: 'InvalidSignature', type: 'error', inputs: [] },
+  { name: 'PairDoesNotExist', type: 'error', inputs: [] },
+  { name: 'PairAlreadyExists', type: 'error', inputs: [] },
+  { name: 'OrderDoesNotExist', type: 'error', inputs: [] },
+  { name: 'IdenticalTokens', type: 'error', inputs: [] },
+  {
+    name: 'TickOutOfBounds',
+    type: 'error',
+    inputs: [{ type: 'int16', name: 'tick' }],
+  },
+  { name: 'InvalidTick', type: 'error', inputs: [] },
+  { name: 'InvalidFlipTick', type: 'error', inputs: [] },
+  { name: 'InsufficientBalance', type: 'error', inputs: [] },
+  { name: 'InsufficientOutput', type: 'error', inputs: [] },
+  { name: 'MaxInputExceeded', type: 'error', inputs: [] },
+  {
+    name: 'BelowMinimumOrderSize',
+    type: 'error',
+    inputs: [{ type: 'uint128', name: 'amount' }],
+  },
+  { name: 'InvalidBaseToken', type: 'error', inputs: [] },
+  { name: 'OrderNotStale', type: 'error', inputs: [] },
+  { name: 'IndexAlreadySet', type: 'error', inputs: [] },
+  { name: 'InvalidMode', type: 'error', inputs: [] },
+  { name: 'OnlyDirectCall', type: 'error', inputs: [] },
+  {
+    name: 'InsufficientBalance',
+    type: 'error',
+    inputs: [
+      { type: 'uint256', name: 'available' },
+      { type: 'uint256', name: 'required' },
+      { type: 'address', name: 'token' },
+    ],
+  },
+  { name: 'InsufficientAllowance', type: 'error', inputs: [] },
+  { name: 'SupplyCapExceeded', type: 'error', inputs: [] },
+  { name: 'InvalidSupplyCap', type: 'error', inputs: [] },
+  { name: 'InvalidPayload', type: 'error', inputs: [] },
+  { name: 'PolicyForbids', type: 'error', inputs: [] },
+  { name: 'InvalidRecipient', type: 'error', inputs: [] },
+  { name: 'ContractPaused', type: 'error', inputs: [] },
+  { name: 'InvalidCurrency', type: 'error', inputs: [] },
+  { name: 'InvalidQuoteToken', type: 'error', inputs: [] },
+  { name: 'NoOptedInSupply', type: 'error', inputs: [] },
+  { name: 'ProtectedAddress', type: 'error', inputs: [] },
+  { name: 'Uninitialized', type: 'error', inputs: [] },
+  { name: 'InvalidTransferPolicyId', type: 'error', inputs: [] },
+  { name: 'PermitExpired', type: 'error', inputs: [] },
+  { name: 'LogoURITooLong', type: 'error', inputs: [] },
+  { name: 'InvalidLogoURI', type: 'error', inputs: [] },
+  {
+    name: 'RootKeyRetired',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
+  { name: 'ChannelAlreadyExists', type: 'error', inputs: [] },
+  { name: 'ChannelNotFound', type: 'error', inputs: [] },
+  { name: 'NotPayer', type: 'error', inputs: [] },
+  { name: 'NotPayeeOrOperator', type: 'error', inputs: [] },
+  { name: 'InvalidPayee', type: 'error', inputs: [] },
+  { name: 'ZeroDeposit', type: 'error', inputs: [] },
+  { name: 'ExpiringNonceHashNotSet', type: 'error', inputs: [] },
+  { name: 'AmountExceedsDeposit', type: 'error', inputs: [] },
+  { name: 'AmountNotIncreasing', type: 'error', inputs: [] },
+  { name: 'CaptureAmountInvalid', type: 'error', inputs: [] },
+  { name: 'CloseNotReady', type: 'error', inputs: [] },
+  { name: 'DepositOverflow', type: 'error', inputs: [] },
+  {
+    name: 'SignerConfigChanged',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'signer' }],
+  },
+  {
+    name: 'SaltNotSignerCommitment',
+    type: 'error',
+    inputs: [
+      { type: 'address', name: 'signer' },
+      { type: 'bytes32', name: 'commitment' },
+    ],
+  },
+  { name: 'AddressNotReserved', type: 'error', inputs: [] },
+  {
+    name: 'TokenAlreadyExists',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'token' }],
+  },
+  { name: 'PolicyNotFound', type: 'error', inputs: [] },
+  { name: 'PolicyNotSimple', type: 'error', inputs: [] },
+  { name: 'InvalidPolicyType', type: 'error', inputs: [] },
+  { name: 'IncompatiblePolicyType', type: 'error', inputs: [] },
+  { name: 'VirtualAddressNotAllowed', type: 'error', inputs: [] },
+  { name: 'InvalidReceivePolicyType', type: 'error', inputs: [] },
+  { name: 'InvalidRecoveryAuthority', type: 'error', inputs: [] },
+  { name: 'ValidatorAlreadyExists', type: 'error', inputs: [] },
+  { name: 'ValidatorNotFound', type: 'error', inputs: [] },
+  { name: 'InvalidPublicKey', type: 'error', inputs: [] },
+  {
+    name: 'NotHostPort',
+    type: 'error',
+    inputs: [
+      { type: 'string', name: 'field' },
+      { type: 'string', name: 'input' },
+      { type: 'string', name: 'backtrace' },
+    ],
+  },
+  {
+    name: 'NotIpPort',
+    type: 'error',
+    inputs: [
+      { type: 'string', name: 'field' },
+      { type: 'string', name: 'input' },
+      { type: 'string', name: 'backtrace' },
+    ],
+  },
+  { name: 'AlreadyInitialized', type: 'error', inputs: [] },
+  {
+    name: 'IngressAlreadyExists',
+    type: 'error',
+    inputs: [{ type: 'string', name: 'ingress' }],
+  },
+  { name: 'EmptyV1ValidatorSet', type: 'error', inputs: [] },
+  { name: 'InvalidMigrationIndex', type: 'error', inputs: [] },
+  { name: 'InvalidOwner', type: 'error', inputs: [] },
+  { name: 'InvalidSignatureFormat', type: 'error', inputs: [] },
+  { name: 'InvalidValidatorAddress', type: 'error', inputs: [] },
+  { name: 'MigrationNotComplete', type: 'error', inputs: [] },
+  { name: 'NotInitialized', type: 'error', inputs: [] },
+  {
+    name: 'NotIp',
+    type: 'error',
+    inputs: [
+      { type: 'string', name: 'input' },
+      { type: 'string', name: 'backtrace' },
+    ],
+  },
+  {
+    name: 'NotIpPort',
+    type: 'error',
+    inputs: [
+      { type: 'string', name: 'input' },
+      { type: 'string', name: 'backtrace' },
+    ],
+  },
+  { name: 'PublicKeyAlreadyExists', type: 'error', inputs: [] },
+  { name: 'AddressAlreadyHasValidator', type: 'error', inputs: [] },
+  { name: 'ValidatorAlreadyDeactivated', type: 'error', inputs: [] },
+  { name: 'TokenTransferPolicyNotSet', type: 'error', inputs: [] },
+  { name: 'InvalidClosedLoopConfig', type: 'error', inputs: [] },
+  { name: 'NotOwner', type: 'error', inputs: [] },
+  { name: 'InvalidAdmin', type: 'error', inputs: [] },
+  { name: 'InvalidSequencerSet', type: 'error', inputs: [] },
+  { name: 'TokenMetadataTooLong', type: 'error', inputs: [] },
+  { name: 'DuplicateAllowedAccount', type: 'error', inputs: [] },
+  { name: 'DuplicateZoneGateway', type: 'error', inputs: [] },
+  { name: 'NotSequencer', type: 'error', inputs: [] },
+  { name: 'NotAdmin', type: 'error', inputs: [] },
+  { name: 'NotPauseAuthority', type: 'error', inputs: [] },
+  {
+    name: 'CapabilityAbdicated',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'capability' }],
+  },
+  {
+    name: 'AbdicationAlreadyScheduled',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'capability' }],
+  },
+  { name: 'PortalIsPaused', type: 'error', inputs: [] },
+  { name: 'NotPendingAdmin', type: 'error', inputs: [] },
+  { name: 'InvalidProof', type: 'error', inputs: [] },
+  { name: 'InvalidTempoBlockNumber', type: 'error', inputs: [] },
+  { name: 'NotFactory', type: 'error', inputs: [] },
+  { name: 'NotSelf', type: 'error', inputs: [] },
+  { name: 'MustDelegateCall', type: 'error', inputs: [] },
+  { name: 'CallbackRejected', type: 'error', inputs: [] },
+  { name: 'TransferFailed', type: 'error', inputs: [] },
+  { name: 'ReentrantWithdrawal', type: 'error', inputs: [] },
+  {
+    name: 'EncryptionKeyExpired',
+    type: 'error',
+    inputs: [
+      { type: 'uint256', name: 'keyIndex' },
+      { type: 'uint64', name: 'activationBlock' },
+      { type: 'uint64', name: 'supersededAtBlock' },
+    ],
+  },
+  {
+    name: 'InvalidEncryptionKeyIndex',
+    type: 'error',
+    inputs: [{ type: 'uint256', name: 'keyIndex' }],
+  },
+  { name: 'NoEncryptionKeySet', type: 'error', inputs: [] },
+  {
+    name: 'NoEncryptionKeyAtBlock',
+    type: 'error',
+    inputs: [{ type: 'uint64', name: 'blockNumber' }],
+  },
+  { name: 'InvalidEphemeralPubkey', type: 'error', inputs: [] },
+  {
+    name: 'InvalidCiphertextLength',
+    type: 'error',
+    inputs: [
+      { type: 'uint256', name: 'actual' },
+      { type: 'uint256', name: 'expected' },
+    ],
+  },
+  { name: 'InvalidProofOfPossession', type: 'error', inputs: [] },
+  { name: 'DepositTooSmall', type: 'error', inputs: [] },
+  {
+    name: 'TokenEnablementBlockCapacityExceeded',
+    type: 'error',
+    inputs: [{ type: 'uint64', name: 'maximum' }],
+  },
+  { name: 'GasFeeRateTooHigh', type: 'error', inputs: [] },
+  { name: 'DepositsNotActive', type: 'error', inputs: [] },
+  { name: 'TokenAlreadyEnabled', type: 'error', inputs: [] },
+  { name: 'TokenEnablementCursorNotInitialized', type: 'error', inputs: [] },
+  { name: 'InvalidDepositTransition', type: 'error', inputs: [] },
+  { name: 'InvalidTokenEnablementTransition', type: 'error', inputs: [] },
+  { name: 'SequencerConfigurationUnchanged', type: 'error', inputs: [] },
+  { name: 'InvalidQuorumCertificate', type: 'error', inputs: [] },
+  { name: 'CallbackDidNotReturnToZone', type: 'error', inputs: [] },
+  { name: 'InvalidBouncebackRecipient', type: 'error', inputs: [] },
+  { name: 'TokenNotEnabled', type: 'error', inputs: [] },
+  {
+    name: 'DepositBlockCapacityExceeded',
+    type: 'error',
+    inputs: [{ type: 'uint64', name: 'maximum' }],
+  },
+  { name: 'InvalidCallbackTarget', type: 'error', inputs: [] },
+  {
+    name: 'AccountNotAllowed',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
+  { name: 'InvalidLeader', type: 'error', inputs: [] },
+  { name: 'ActiveLeaderRemoved', type: 'error', inputs: [] },
+  { name: 'LeaderAlreadyUpdatedThisBlock', type: 'error', inputs: [] },
+  {
+    name: 'StaleLeadershipEpoch',
+    type: 'error',
+    inputs: [
+      { type: 'uint64', name: 'expected' },
+      { type: 'uint64', name: 'actual' },
+    ],
+  },
 ] as const
-
-export const earn = [
-  ...earnContributionController,
-  ...earnEngine,
-  ...earnEngineAsyncRedeem,
-  ...earnEngineInKindDeposit,
-  ...earnFactory,
-  ...earnFees,
-  ...earnMerkleRewardDistributor,
-  ...earnRewardsFactory,
-  ...earnRouter,
-  ...earnVault,
-  ...erc4626Engine,
-  ...erc4626EngineFactory,
-  ...vedaEngine,
-] as const
-
-export const zone = [
-  ...zoneMessenger,
-  ...zoneOutbox,
-  ...zonePortalPreT13Retired,
-] as const
-
-export const propAmm = [...directPropAmm] as const
-
-export const all = [...core, ...earn, ...zone, ...propAmm] as const

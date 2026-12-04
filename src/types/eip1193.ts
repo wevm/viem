@@ -54,6 +54,8 @@ export class ProviderRpcError extends Error {
   code: number
   details: string
 
+  override name = 'ProviderRpcError'
+
   constructor(code: number, message: string) {
     super(message)
     this.code = code
@@ -181,7 +183,7 @@ export type WalletGetAssetsParameters = {
   assetFilter?:
     | {
         [chainId: Hex]: readonly {
-          address: Address
+          address: Address | 'native'
           type: 'native' | 'erc20' | 'erc721' | (string & {})
         }[]
       }

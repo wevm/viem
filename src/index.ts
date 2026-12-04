@@ -273,6 +273,11 @@ export type {
   GetTransactionReceiptReturnType,
 } from './actions/public/getTransactionReceipt.js'
 export type {
+  IterateLogsErrorType,
+  IterateLogsParameters,
+  IterateLogsReturnType,
+} from './actions/public/iterateLogs.js'
+export type {
   MulticallErrorType,
   MulticallParameters,
   MulticallReturnType,
@@ -612,8 +617,10 @@ export {
 /** Lazily resolves and caches typed Clients across configured chains. */
 export {
   ChainNotConfiguredError,
+  type ChainNotConfiguredErrorType,
   createClientResolver,
   TransportNotConfiguredError,
+  type TransportNotConfiguredErrorType,
 } from './clients/createClientResolver.js'
 export {
   type CreatePublicClientErrorType,
@@ -679,13 +686,20 @@ export {
 export {
   erc20Abi,
   erc20Abi_bytes32,
+  erc165Abi,
+  erc173Abi,
   erc721Abi,
   erc1155Abi,
+  erc1271Abi,
+  erc2612Abi,
+  erc2981Abi,
   erc4626Abi,
+  erc5267Abi,
   erc6492SignatureValidatorAbi,
   /** @deprecated use `erc6492SignatureValidatorAbi` instead. */
   erc6492SignatureValidatorAbi as universalSignatureValidatorAbi,
   multicall3Abi,
+  weth9Abi,
 } from './constants/abis.js'
 export { ethAddress, zeroAddress } from './constants/address.js'
 export { zeroHash } from './constants/bytes.js'
@@ -906,6 +920,8 @@ export {
   type RlpDepthLimitExceededErrorType,
   RlpListBoundaryExceededError,
   type RlpListBoundaryExceededErrorType,
+  RlpNonCanonicalError,
+  type RlpNonCanonicalErrorType,
   RlpTrailingBytesError,
   type RlpTrailingBytesErrorType,
   SizeOverflowError,
@@ -1341,6 +1357,8 @@ export type {
 } from './types/utils.js'
 export type { Withdrawal } from './types/withdrawal.js'
 export {
+  AbiDecodingSizeLimitExceededError,
+  type AbiDecodingSizeLimitExceededErrorType,
   type DecodeAbiParametersErrorType,
   type DecodeAbiParametersReturnType,
   decodeAbiParameters,
@@ -1358,6 +1376,8 @@ export {
   decodeErrorResult,
 } from './utils/abi/decodeErrorResult.js'
 export {
+  AbiEventAmbiguityError,
+  type AbiEventAmbiguityErrorType,
   type DecodeEventLogErrorType,
   type DecodeEventLogParameters,
   type DecodeEventLogReturnType,

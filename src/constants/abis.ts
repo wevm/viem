@@ -301,9 +301,7 @@ export const addressResolverAbi = [
   },
 ] as const
 
-// ERC-1271
-// isValidSignature(bytes32 hash, bytes signature) → bytes4 magicValue
-/** @internal */
+/** [ERC-1271 Standard Signature Validation Method for Contracts](https://eips.ethereum.org/EIPS/eip-1271) */
 export const erc1271Abi = [
   {
     name: 'isValidSignature',
@@ -362,6 +360,69 @@ export const erc6492SignatureValidatorAbi = [
     stateMutability: 'nonpayable',
     type: 'function',
     name: 'isValidSig',
+  },
+] as const
+
+/** [ERC-165 Standard Interface Detection](https://eips.ethereum.org/EIPS/eip-165) */
+export const erc165Abi = [
+  {
+    type: 'function',
+    name: 'supportsInterface',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'interfaceId',
+        type: 'bytes4',
+      },
+    ],
+    outputs: [
+      {
+        type: 'bool',
+      },
+    ],
+  },
+] as const
+
+/** [ERC-173 Contract Ownership Standard](https://eips.ethereum.org/EIPS/eip-173) */
+export const erc173Abi = [
+  {
+    type: 'event',
+    name: 'OwnershipTransferred',
+    inputs: [
+      {
+        indexed: true,
+        name: 'previousOwner',
+        type: 'address',
+      },
+      {
+        indexed: true,
+        name: 'newOwner',
+        type: 'address',
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'owner',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [
+      {
+        type: 'address',
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'transferOwnership',
+    stateMutability: 'nonpayable',
+    inputs: [
+      {
+        name: 'newOwner',
+        type: 'address',
+      },
+    ],
+    outputs: [],
   },
 ] as const
 
@@ -745,6 +806,73 @@ export const erc20Abi_bytes32 = [
         type: 'bool',
       },
     ],
+  },
+] as const
+
+/** [ERC-2612 Permit Extension for EIP-20 Signed Approvals](https://eips.ethereum.org/EIPS/eip-2612) */
+export const erc2612Abi = [
+  {
+    type: 'function',
+    name: 'DOMAIN_SEPARATOR',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [
+      {
+        type: 'bytes32',
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'nonces',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'owner',
+        type: 'address',
+      },
+    ],
+    outputs: [
+      {
+        type: 'uint256',
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'permit',
+    stateMutability: 'nonpayable',
+    inputs: [
+      {
+        name: 'owner',
+        type: 'address',
+      },
+      {
+        name: 'spender',
+        type: 'address',
+      },
+      {
+        name: 'value',
+        type: 'uint256',
+      },
+      {
+        name: 'deadline',
+        type: 'uint256',
+      },
+      {
+        name: 'v',
+        type: 'uint8',
+      },
+      {
+        name: 'r',
+        type: 'bytes32',
+      },
+      {
+        name: 's',
+        type: 'bytes32',
+      },
+    ],
+    outputs: [],
   },
 ] as const
 
@@ -1389,6 +1517,22 @@ export const erc721Abi = [
   },
   {
     type: 'function',
+    name: 'supportsInterface',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'interfaceId',
+        type: 'bytes4',
+      },
+    ],
+    outputs: [
+      {
+        type: 'bool',
+      },
+    ],
+  },
+  {
+    type: 'function',
     name: 'symbol',
     stateMutability: 'view',
     inputs: [],
@@ -1416,7 +1560,7 @@ export const erc721Abi = [
   },
   {
     type: 'function',
-    name: 'tokenByIndex',
+    name: 'tokenOfOwnerByIndex',
     stateMutability: 'view',
     inputs: [
       {
@@ -1481,6 +1625,35 @@ export const erc721Abi = [
       },
     ],
     outputs: [],
+  },
+] as const
+
+/** [ERC-2981 NFT Royalty Standard](https://eips.ethereum.org/EIPS/eip-2981) */
+export const erc2981Abi = [
+  {
+    type: 'function',
+    name: 'royaltyInfo',
+    stateMutability: 'view',
+    inputs: [
+      {
+        name: 'tokenId',
+        type: 'uint256',
+      },
+      {
+        name: 'salePrice',
+        type: 'uint256',
+      },
+    ],
+    outputs: [
+      {
+        name: 'receiver',
+        type: 'address',
+      },
+      {
+        name: 'royaltyAmount',
+        type: 'uint256',
+      },
+    ],
   },
 ] as const
 
@@ -1692,6 +1865,17 @@ export const erc4626Abi = [
     type: 'function',
   },
   {
+    inputs: [],
+    name: 'decimals',
+    outputs: [
+      {
+        type: 'uint8',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
     inputs: [
       {
         name: 'assets',
@@ -1802,6 +1986,17 @@ export const erc4626Abi = [
     type: 'function',
   },
   {
+    inputs: [],
+    name: 'name',
+    outputs: [
+      {
+        type: 'string',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
     inputs: [
       {
         name: 'assets',
@@ -1896,6 +2091,17 @@ export const erc4626Abi = [
   },
   {
     inputs: [],
+    name: 'symbol',
+    outputs: [
+      {
+        type: 'string',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
     name: 'totalAssets',
     outputs: [
       {
@@ -1986,4 +2192,59 @@ export const erc4626Abi = [
     stateMutability: 'nonpayable',
     type: 'function',
   },
+] as const
+
+/** [ERC-5267 Retrieval of EIP-712 Domain](https://eips.ethereum.org/EIPS/eip-5267) */
+export const erc5267Abi = [
+  {
+    inputs: [],
+    name: 'eip712Domain',
+    outputs: [
+      { name: 'fields', type: 'bytes1' },
+      { name: 'name', type: 'string' },
+      { name: 'version', type: 'string' },
+      { name: 'chainId', type: 'uint256' },
+      { name: 'verifyingContract', type: 'address' },
+      { name: 'salt', type: 'bytes32' },
+      { name: 'extensions', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const
+
+/** [WETH9](https://etherscan.io/address/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2#code) Wrapped Ether */
+export const weth9Abi = [
+  ...erc20Abi,
+  {
+    type: 'event',
+    name: 'Deposit',
+    inputs: [
+      { indexed: true, name: 'dst', type: 'address' },
+      { indexed: false, name: 'wad', type: 'uint256' },
+    ],
+  },
+  {
+    type: 'event',
+    name: 'Withdrawal',
+    inputs: [
+      { indexed: true, name: 'src', type: 'address' },
+      { indexed: false, name: 'wad', type: 'uint256' },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'deposit',
+    stateMutability: 'payable',
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'withdraw',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'wad', type: 'uint256' }],
+    outputs: [],
+  },
+  { type: 'fallback', stateMutability: 'payable' },
 ] as const

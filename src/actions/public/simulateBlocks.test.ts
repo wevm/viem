@@ -48,6 +48,7 @@ test('default', async () => {
         "data": "0x",
         "gasUsed": 21000n,
         "logs": [],
+        "maxUsedGas": 21000n,
         "result": null,
         "status": "success",
       },
@@ -55,6 +56,7 @@ test('default', async () => {
         "data": "0x",
         "gasUsed": 21000n,
         "logs": [],
+        "maxUsedGas": 21000n,
         "result": null,
         "status": "success",
       },
@@ -62,6 +64,7 @@ test('default', async () => {
         "data": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000057761676d69000000000000000000000000000000000000000000000000000000",
         "gasUsed": 24371n,
         "logs": [],
+        "maxUsedGas": 24371n,
         "result": "wagmi",
         "status": "success",
       },
@@ -173,7 +176,7 @@ test('behavior: gas too low', async () => {
     `
     [IntrinsicGasTooHighError: The amount of gas provided for the transaction exceeds the limit allowed for the block.
 
-    Details: intrinsic gas too high -- CallGasCostMoreThanGasLimit
+    Details: err: intrinsic gas too high -- CallGasCostMoreThanGasLimit
     Version: viem@x.y.z]
   `,
   )
@@ -236,6 +239,7 @@ test('behavior: contract function does not exist', async () => {
     Version: viem@x.y.z],
         "gasUsed": 28585n,
         "logs": [],
+        "maxUsedGas": 28585n,
         "status": "failure",
       },
     ]
@@ -280,6 +284,7 @@ test('behavior: contract function does not exist', async () => {
     Version: viem@x.y.z],
         "gasUsed": 21277n,
         "logs": [],
+        "maxUsedGas": 21277n,
         "status": "failure",
       },
     ]
@@ -324,11 +329,59 @@ test('behavior: contract revert', async () => {
     Version: viem@x.y.z],
         "gasUsed": 23813n,
         "logs": [],
+        "maxUsedGas": 23813n,
         "status": "failure",
       },
     ]
   `,
   )
+})
+
+test('behavior: overloaded function', async () => {
+  const abi = [
+    {
+      inputs: [],
+      name: 'ownerOf',
+      outputs: [{ type: 'uint256' }],
+      stateMutability: 'view',
+      type: 'function',
+    },
+    {
+      inputs: [{ name: 'tokenId', type: 'uint256' }],
+      name: 'ownerOf',
+      outputs: [{ type: 'address' }],
+      stateMutability: 'view',
+      type: 'function',
+    },
+  ] as const
+
+  const result = await simulateBlocks(client, {
+    blocks: [
+      {
+        calls: [
+          {
+            abi,
+            args: [420n],
+            functionName: 'ownerOf',
+            to: wagmiContractConfig.address,
+          },
+        ],
+      },
+    ],
+  })
+
+  expect(result[0].calls).toMatchInlineSnapshot(`
+    [
+      {
+        "data": "0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac",
+        "gasUsed": 23728n,
+        "logs": [],
+        "maxUsedGas": 23728n,
+        "result": "0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC",
+        "status": "success",
+      },
+    ]
+  `)
 })
 
 test('behavior: decodes error from returnData when error field is absent', async () => {
@@ -433,6 +486,12 @@ test('behavior: dataSuffix', async () => {
             to: wagmiContractConfig.address,
             dataSuffix: '0x1234',
           },
+          {
+            abi: wagmiContractConfig.abi,
+            functionName: 'symbol',
+            to: wagmiContractConfig.address,
+            dataSuffix: '0x123',
+          },
         ],
       },
     ],
@@ -448,6 +507,10 @@ test('behavior: dataSuffix', async () => {
         "calls": [
           {
             "data": "0x06fdde031234",
+            "to": "0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2",
+          },
+          {
+            "data": "0x95d89b410123",
             "to": "0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2",
           },
         ],

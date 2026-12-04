@@ -8,7 +8,7 @@ import { formatAbiItem } from '../utils/abi/formatAbiItem.js'
 import { toFunctionSelector } from '../utils/hash/toFunctionSelector.js'
 import * as Abis from './Abis.js'
 
-type AllAbis = typeof Abis.core
+type AllAbis = typeof Abis.coreErrors
 type AbiErrorName = Extract<AllAbis[number], { type: 'error' }>['name']
 
 type DecodedError<error = DecodeErrorResultReturnType<AllAbis>> =
@@ -34,6 +34,9 @@ export type Rpc =
 export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'AbdicationAlreadyScheduled(uint8)':
     'Abdication is already scheduled for capability {0}.',
+  'AccountAlreadyConfigurable()':
+    'The account is already a configurable account.',
+  'AccountHasCode()': 'Accounts with code cannot be upgraded.',
   'AccountNotAllowed(address)': 'Account {0} is not allowed.',
   'ActiveLeaderRemoved()': 'The active leader cannot be removed.',
   'AddressAlreadyHasValidator()': 'This address already has a validator.',
@@ -100,6 +103,7 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'InvalidClaimAddress()': 'Invalid claim address.',
   'InvalidClosedLoopConfig()': 'Invalid closed-loop configuration.',
   'InvalidConfig()': 'Invalid configuration.',
+  'InvalidConfigurableAccountOwner()': 'Invalid owner.',
   'InvalidCurrency()': 'Invalid currency.',
   'InvalidDepositTransition()': 'Invalid deposit transition.',
   'InvalidEncryptionKeyIndex(uint256)': 'Invalid encryption key index ({0}).',
@@ -114,7 +118,6 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'InvalidMasterAddress()': 'Invalid master address.',
   'InvalidMigrationIndex()': 'Invalid migration index.',
   'InvalidMode()': 'Invalid mode.',
-  'InvalidMultisigOwner()': 'Invalid multisig owner.',
   'InvalidNonceKey()': 'Invalid nonce key.',
   'InvalidOwner()': 'Invalid owner.',
   'InvalidOwnerOrder()': 'Invalid owner order.',
@@ -191,15 +194,21 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'PolicyNotFound()': 'Policy not found.',
   'PolicyNotSimple()': 'Policy is not a simple policy.',
   'PortalIsPaused()': 'The portal is paused.',
+  'PrimitiveRootRequired()': 'The root key must sign the upgrade transaction.',
   'ProofOfWorkFailed()': 'Proof of work failed.',
   'ProtectedAddress()': 'Address is protected.',
   'ProtocolNonceNotSupported()': 'Protocol nonce is not supported.',
   'PublicKeyAlreadyExists()': 'Public key already exists.',
   'ReentrantWithdrawal()': 'Reentrant withdrawals are not allowed.',
+  'RootKeyRetired(address)': 'The root key of {0} is retired.',
+  'SaltNotSignerCommitment(address,bytes32)':
+    'The channel salt must be the configuration commitment {1} of signer {0}.',
   'SequencerConfigurationUnchanged()':
     'The sequencer configuration is unchanged.',
   'SignatureTypeMismatch(uint8,uint8)':
     'Signature type mismatch. Expected {0}, got {1}.',
+  'SignerConfigChanged(address)':
+    'The configuration of signer {0} changed since the channel opened.',
   'SpendingLimitExceeded()': 'Spending limit exceeded.',
   'StaleLeadershipEpoch(uint64,uint64)':
     'Stale leadership epoch. Expected {0}, got {1}.',
@@ -219,8 +228,11 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'Unauthorized()': 'Unauthorized.',
   'UnauthorizedCaller()': 'Unauthorized caller.',
   'UnauthorizedClaimer()': 'Unauthorized claimer.',
-  'UnauthorizedMultisigCaller()': 'Unauthorized multisig caller.',
+  'UnauthorizedConfigurableAccountCaller()':
+    'Unauthorized configurable account caller.',
   'Uninitialized()': 'Uninitialized.',
+  'UpgradeMustBeDirectCall()':
+    'The upgrade must be a top-level call from the account, in a transaction without an authorization list.',
   'ValidatorAlreadyDeactivated()': 'Validator is already deactivated.',
   'ValidatorAlreadyExists()': 'Validator already exists.',
   'ValidatorNotFound()': 'Validator not found.',
@@ -229,6 +241,112 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'ZeroDeposit()': 'Deposit cannot be zero.',
   'ZeroPublicKey()': 'Public key cannot be zero.',
 }
+
+/** Steps to resolve an error, keyed by error signature in `Abis.core`. */
+export const hints: Partial<Record<keyof typeof messages, readonly string[]>> =
+  {
+    'CallNotAllowed()': [
+      "The access key's scopes do not allow this target, selector, or recipient.",
+      'Authorize an access key whose scopes include this call.',
+    ],
+    'ContractPaused()': [
+      'The token is paused. An account with the unpause role can unpause it.',
+    ],
+    'ExpiringNonceReplay()': ['Resend the transaction with a new nonce.'],
+    'ExpiryInPast()': ['Set the expiry to a future time.'],
+    'InsufficientAllowance()': [
+      'Approve the spender for at least this amount.',
+    ],
+    'InsufficientBalance(uint256,uint256,address)': [
+      'Fund the account or lower the amount.',
+    ],
+    'InsufficientFeeTokenBalance()': [
+      'Fund the account with the fee token, or pay fees with another token.',
+    ],
+    'KeyAlreadyExists()': ['Use a new access key, or revoke the existing one.'],
+    'KeyAlreadyRevoked()': [
+      'Revoked access keys cannot be used or re-authorized. Authorize a new access key.',
+    ],
+    'KeyExpired()': ['Authorize a new access key.'],
+    'KeyNotFound()': [
+      'Authorize the access key first, or authorize it in the same transaction with a key authorization.',
+    ],
+    'PolicyForbids()': [
+      'The token transfer policy forbids this sender or recipient.',
+    ],
+    'SpendingLimitExceeded()': [
+      'Raise the spending limit, or wait for a periodic limit to reset.',
+    ],
+    'UnauthorizedCaller()': ['Sign with the root key.'],
+    'AmountExceedsDeposit()': [
+      'Top up the channel, or use a voucher for a smaller amount.',
+    ],
+    'AmountNotIncreasing()': [
+      'Use a voucher with a higher cumulative amount than the amount already settled.',
+    ],
+    'BelowMinimumOrderSize(uint128)': ['Place a larger order.'],
+    'ChannelNotFound()': [
+      'Check the channel details, or open the channel first.',
+    ],
+    'SaltNotSignerCommitment(address,bytes32)': [
+      "Open the channel with the signer's configuration commitment as its salt, from `channel.getOpenSalt`.",
+    ],
+    'SignerConfigChanged(address)': [
+      "The signer's owners changed after the channel opened. Close the channel and open a new one to add funds.",
+    ],
+    'CloseNotReady()': [
+      'Request a close, then wait for the grace period to end before withdrawing.',
+    ],
+    'InsufficientBalance()': [
+      'Deposit more of the token, or lower the amount.',
+    ],
+    'InsufficientLiquidity()': ['Use a smaller amount.'],
+    'InsufficientOutput()': [
+      'Lower the minimum output amount, or sell a smaller amount.',
+    ],
+    'InsufficientReserves()': ['Use a smaller amount.'],
+    'InvalidExpiringNonceExpiry()': [
+      'Set the transaction expiry to a time in the near future.',
+    ],
+    'InvalidFlipTick()': [
+      'Choose a flip tick on the correct side of the order tick.',
+    ],
+    'MaxInputExceeded()': [
+      'Raise the maximum input amount, or buy a smaller amount.',
+    ],
+    'OrderDoesNotExist()': [
+      'Check the order ID. Filled and cancelled orders no longer exist.',
+    ],
+    'OrderNotStale()': [
+      'Only orders whose maker lost authorization can be cancelled as stale.',
+    ],
+    'PairDoesNotExist()': ['Create the trading pair first.'],
+    'PolicyNotFound()': ['Check the policy ID, or create the policy first.'],
+    'SignatureTypeMismatch(uint8,uint8)': [
+      'Sign with the same key type the access key was authorized with.',
+    ],
+    'SupplyCapExceeded()': ['Mint a smaller amount, or raise the supply cap.'],
+    'TickOutOfBounds(int16)': ['Use a tick within the allowed range.'],
+    'Unauthorized()': ['The account lacks the permission this call requires.'],
+    'AccountAlreadyConfigurable()': [
+      'The account is already configurable. Rotate its owners with `updateConfig` instead.',
+    ],
+    'AccountHasCode()': [
+      'Only accounts without code or delegation can be upgraded in place.',
+    ],
+    'PrimitiveRootRequired()': [
+      "Send the upgrade from the account's root key, not an access key or another account.",
+    ],
+    'RootKeyRetired(address)': [
+      'The account was upgraded to a configurable account. Sign with its owners instead of the retired root key.',
+    ],
+    'UnauthorizedConfigurableAccountCaller()': [
+      'Only the configurable account can update its own configuration.',
+    ],
+    'UpgradeMustBeDirectCall()': [
+      'Call `upgradeAccount` directly from the account, signed by its root key, in a transaction without an authorization list.',
+    ],
+  }
 
 /** Interpolate `{0}`, `{1}`, … placeholders with args. */
 function interpolate(template: string, args?: readonly unknown[]): string {
@@ -370,7 +488,7 @@ function parse(error: Exclude<from.Parameters, Hex>): ExecutionError {
   const data = extractRevertData(error)
   if (data) {
     try {
-      const decoded = decodeErrorResult({ abi: Abis.core, data })
+      const decoded = decodeErrorResult({ abi: Abis.coreErrors, data })
       const template =
         messages[formatAbiItem(decoded.abiItem) as keyof typeof messages]
       return {
@@ -382,7 +500,7 @@ function parse(error: Exclude<from.Parameters, Hex>): ExecutionError {
       } as never
     } catch {
       if (data.length === 10) {
-        const abiItem = Abis.core.find(
+        const abiItem = Abis.coreErrors.find(
           (item) =>
             item.type === 'error' &&
             toFunctionSelector(formatAbiItem(item)) === data.toLowerCase(),
@@ -398,6 +516,22 @@ function parse(error: Exclude<from.Parameters, Hex>): ExecutionError {
       }
     }
   }
+
+  // Nodes print zero-argument errors as `Name(Name)`, whose revert data is the selector alone.
+  const debugMatch = /\b(\w+)\(\1\)/.exec(raw)
+  const abiItem = debugMatch
+    ? Abis.coreErrors.find(
+        (item) => item.name === debugMatch[1] && item.inputs.length === 0,
+      )
+    : undefined
+  if (abiItem)
+    return {
+      abiItem,
+      args: undefined,
+      data: toFunctionSelector(formatAbiItem(abiItem)),
+      errorName: abiItem.name,
+      message: messages[formatAbiItem(abiItem) as keyof typeof messages]!,
+    } as DecodedError
 
   // Human-readable names cannot distinguish overloads with different templates.
   const nameMatch = /:\s*(\w+)\(([^)]*)\)/.exec(raw)

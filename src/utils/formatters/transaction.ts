@@ -55,8 +55,54 @@ export function formatTransaction(
   transaction: ExactPartial<RpcTransaction>,
   _?: string | undefined,
 ) {
+  const type = transaction.type
+    ? (transactionType as any)[transaction.type]
+    : undefined
+  // Fields a transaction type does not have are left out of the copy, since
+  // `delete` would turn the result into a slow dictionary-mode object.
+  const rest = (() => {
+    const value = transaction as Record<string, unknown>
+    if (type === 'legacy') {
+      const {
+        accessList: _accessList,
+        maxFeePerBlobGas: _maxFeePerBlobGas,
+        maxFeePerGas: _maxFeePerGas,
+        maxPriorityFeePerGas: _maxPriorityFeePerGas,
+        yParity: _yParity,
+        ...rest
+      } = value
+      return rest as typeof transaction
+    }
+    if (type === 'eip2930') {
+      const {
+        maxFeePerBlobGas: _maxFeePerBlobGas,
+        maxFeePerGas: _maxFeePerGas,
+        maxPriorityFeePerGas: _maxPriorityFeePerGas,
+        ...rest
+      } = value
+      return rest as typeof transaction
+    }
+    if (type === 'eip1559') {
+      const { maxFeePerBlobGas: _maxFeePerBlobGas, ...rest } = value
+      return rest as typeof transaction
+    }
+    if (type === 'eip8141') {
+      const {
+        accessList: _accessList,
+        authorizationList: _authorizationList,
+        r: _r,
+        s: _s,
+        v: _v,
+        yParity: _yParity,
+        ...rest
+      } = value
+      return rest as typeof transaction
+    }
+    return transaction
+  })()
+
   const transaction_ = {
-    ...transaction,
+    ...rest,
     blockHash: transaction.blockHash ? transaction.blockHash : null,
     blockNumber: transaction.blockNumber
       ? BigInt(transaction.blockNumber)
@@ -67,29 +113,35 @@ export function formatTransaction(
     chainId: transaction.chainId ? hexToNumber(transaction.chainId) : undefined,
     gas: transaction.gas ? BigInt(transaction.gas) : undefined,
     gasPrice: transaction.gasPrice ? BigInt(transaction.gasPrice) : undefined,
-    maxFeePerBlobGas: transaction.maxFeePerBlobGas
-      ? BigInt(transaction.maxFeePerBlobGas)
-      : undefined,
-    maxFeePerGas: transaction.maxFeePerGas
-      ? BigInt(transaction.maxFeePerGas)
-      : undefined,
-    maxPriorityFeePerGas: transaction.maxPriorityFeePerGas
-      ? BigInt(transaction.maxPriorityFeePerGas)
-      : undefined,
+    ...(() => {
+      // Parsed for every type, since parsing can throw.
+      const maxFeePerBlobGas = transaction.maxFeePerBlobGas
+        ? BigInt(transaction.maxFeePerBlobGas)
+        : undefined
+      const maxFeePerGas = transaction.maxFeePerGas
+        ? BigInt(transaction.maxFeePerGas)
+        : undefined
+      const maxPriorityFeePerGas = transaction.maxPriorityFeePerGas
+        ? BigInt(transaction.maxPriorityFeePerGas)
+        : undefined
+      if (type === 'legacy' || type === 'eip2930') return {}
+      if (type === 'eip1559') return { maxFeePerGas, maxPriorityFeePerGas }
+      return { maxFeePerBlobGas, maxFeePerGas, maxPriorityFeePerGas }
+    })(),
     nonce: transaction.nonce ? hexToNumber(transaction.nonce) : undefined,
     to: transaction.to ? transaction.to : null,
     transactionIndex: transaction.transactionIndex
       ? Number(transaction.transactionIndex)
       : null,
-    type: transaction.type
-      ? (transactionType as any)[transaction.type]
-      : undefined,
+    type,
     typeHex: transaction.type ? transaction.type : undefined,
     value: transaction.value ? BigInt(transaction.value) : undefined,
-    v: transaction.v ? BigInt(transaction.v) : undefined,
+    ...(type !== 'eip8141' && {
+      v: transaction.v ? BigInt(transaction.v) : undefined,
+    }),
   } as Transaction
 
-  if (transaction.authorizationList)
+  if (transaction.authorizationList && type !== 'eip8141')
     transaction_.authorizationList = formatAuthorizationList(
       transaction.authorizationList,
     )
@@ -101,7 +153,7 @@ export function formatTransaction(
   if (transaction.signatures)
     transaction_.signatures = transaction.signatures.map(FrameSignature.fromRpc)
 
-  transaction_.yParity = (() => {
+  const yParity = (() => {
     // If `yParity` is provided, we will use it.
     if (transaction.yParity) return Number(transaction.yParity)
 
@@ -114,28 +166,7 @@ export function formatTransaction(
 
     return undefined
   })()
-
-  if (transaction_.type === 'legacy') {
-    delete transaction_.accessList
-    delete transaction_.maxFeePerBlobGas
-    delete transaction_.maxFeePerGas
-    delete transaction_.maxPriorityFeePerGas
-    delete transaction_.yParity
-  }
-  if (transaction_.type === 'eip2930') {
-    delete transaction_.maxFeePerBlobGas
-    delete transaction_.maxFeePerGas
-    delete transaction_.maxPriorityFeePerGas
-  }
-  if (transaction_.type === 'eip1559') delete transaction_.maxFeePerBlobGas
-  if (transaction_.type === 'eip8141') {
-    delete transaction_.accessList
-    delete transaction_.authorizationList
-    delete transaction_.r
-    delete transaction_.s
-    delete transaction_.v
-    delete transaction_.yParity
-  }
+  if (type !== 'legacy' && type !== 'eip8141') transaction_.yParity = yParity
 
   return transaction_
 }

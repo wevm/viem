@@ -1,12 +1,17 @@
 import type { Address } from 'abitype'
+import type * as Hex from 'ox/Hex'
 import * as RpcResponse from 'ox/RpcResponse'
+import type { AccountConfig } from 'ox/tempo'
 import type { LocalAccount } from '../accounts/types.js'
 import type { Client as Client_ } from '../clients/createClient.js'
 import { ChainNotConfiguredError } from '../clients/createClientResolver.js'
 import type { EIP1193RequestOptions } from '../types/eip1193.js'
+import type { MaybePromise } from '../types/utils.js'
+import * as Accounts from './internal/relay/accounts.js'
+import * as AutoSwap from './internal/relay/autoSwap.js'
 import * as Sponsorship from './internal/relay/feePayer.js'
 import * as FeeToken from './internal/relay/feeToken.js'
-import * as Multisig from './internal/relay/multisig.js'
+import * as KeyAuthorization from './internal/relay/keyAuthorization.js'
 import * as Request_ from './internal/relay/request.js'
 import * as Simulate from './internal/relay/simulate.js'
 import * as internal from './internal/relay.js'
@@ -307,13 +312,19 @@ export declare namespace Plugin {
   }
 }
 
-declare const multisigBrand: unique symbol
+declare const accountsBrand: unique symbol
 
 /**
- * Coordinates native multisig approvals using shared atomic storage.
+ * Serves configurable accounts using shared atomic storage.
+ *
+ * The chain stores only a commitment to each account's config, so the plugin
+ * records every config it relays (including configs left by `updateConfig`
+ * calls) and serves them through `account_getConfig`. It also collects owner
+ * approvals until the account's threshold is met, then submits.
  *
  * Memory storage is process-local. Independent clients and multiple server
- * instances must use the same persistent store to share pending approvals.
+ * instances must use the same persistent store to share configs and pending
+ * approvals.
  *
  * @example
  * ```ts
@@ -321,31 +332,84 @@ declare const multisigBrand: unique symbol
  * import { Relay, Store, withRelay } from 'viem/tempo'
  *
  * const transport = withRelay(http(), {
- *   plugins: [Relay.multisig({ store: Store.memory() })],
+ *   plugins: [Relay.accounts({ store: Store.memory() })],
  * })
  * ```
  *
  * @param options - Shared atomic storage.
- * @returns A plugin that coordinates multisig requests and forwards other calls.
+ * @returns A plugin that handles configurable account requests and forwards other calls.
  */
-export function multisig(options: multisig.Options): multisig.ReturnType {
-  return Multisig.create(options)
+export function accounts(options: accounts.Options): accounts.ReturnType {
+  return Accounts.create(options)
 }
 
-export declare namespace multisig {
-  /** Multisig coordination options. */
+export declare namespace accounts {
+  /** Configurable account options. */
   export type Options = {
-    /** Store shared by multisig coordinators, with atomic compare-and-set support. */
+    /**
+     * Resolves a config that `store` does not hold, such as from an indexer of
+     * `ConfigurableAccountConfigUpdated` events. The plugin stores and returns
+     * a resolved config only when it matches the account and commitment.
+     */
+    resolveConfig?:
+      | ((
+          options: resolveConfig.Options,
+        ) => MaybePromise<AccountConfig.Config | null | undefined>)
+      | undefined
+    /** Store shared by relays, with atomic compare-and-set support. */
     store: Store.Atomic
   }
-  /** Middleware advertising native multisig coordination. */
-  export type ReturnType = Plugin & { readonly [multisigBrand]: true }
+
+  export namespace resolveConfig {
+    /** Lookup that `resolveConfig` receives. */
+    export type Options = {
+      /** Configurable account address. */
+      address: Address
+      /** Chain whose commitment the config must match. */
+      chainId: number
+      /** Config commitment read from the chain. */
+      commitment: Hex.Hex
+    }
+  }
+
+  /** Middleware advertising configurable account support. */
+  export type ReturnType = Plugin & { readonly [accountsBrand]: true }
+}
+
+/**
+ * Recovers fills that revert with `InsufficientBalance` by buying the missing
+ * amount on the stablecoin DEX from a funded token. The swap call is
+ * prepended to the transaction and reported as `capabilities.autoSwap`.
+ *
+ * Place this plugin last, after `Relay.simulate()`, so it sees node reverts
+ * before they become error capabilities.
+ *
+ * @example
+ * ```ts
+ * import { Relay } from 'viem/tempo'
+ * const plugins = [Relay.feeToken(), Relay.simulate(), Relay.autoSwap()]
+ * ```
+ * @param options - Slippage tolerance and metadata store.
+ * @returns An auto-swap relay plugin.
+ */
+export function autoSwap(options: autoSwap.Options = {}): Plugin {
+  return AutoSwap.create(options)
+}
+
+export declare namespace autoSwap {
+  /** Auto-swap configuration. */
+  export type Options = {
+    /** Largest accepted price slippage over the missing amount, between 0 and 1. @default 0.05 */
+    slippage?: number | undefined
+    /** Store for cached token metadata. Omit to read metadata for each request. */
+    store?: Store.Store | undefined
+  }
 }
 
 /**
  * Sponsors transactions with a local account or an external fee-payer relay.
  *
- * Place multisig before this plugin and fee-token selection after it.
+ * Place accounts before this plugin and fee-token selection after it.
  *
  * @example
  * ```ts
@@ -367,18 +431,27 @@ export declare namespace feePayer {
     account?: LocalAccount | undefined
     /** Trusted external fee-payer URLs. Matches the normalized full URL, including path and query. Defaults to none. */
     allowedFeePayers?: readonly string[] | undefined
-    /** Sponsor's preferred fee token. Overrides the request token on sponsored fills. */
-    feeToken?: Address | undefined
+    /** Sponsor's preferred fee token, or a resolver keyed by the request chain. Overrides the request and raw envelope token on local sponsorship. */
+    feeToken?:
+      | Address
+      | ((options: { chainId: number }) => Address | undefined)
+      | undefined
     /** Allow HTTP and private external relay hosts in trusted development environments. @default false */
     internal_allowUnsafeUrls?: boolean | undefined
+    /** Lowest base fee, in attodollars per gas, the target chains can ever charge. `onRejected` fires only for fee caps below it. @default 600_000_000n */
+    minimumBaseFee?: bigint | undefined
     /** Display name returned in sponsor capabilities. */
     name?: string | undefined
+    /** Called when the node rejects a sponsored raw broadcast whose fee cap is below `minimumBaseFee`. Awaited before the node error is rethrown. */
+    onRejected?: ((event: SponsoredEvent) => void | Promise<void>) | undefined
     /** Called after signing and before returning or broadcasting. A thrown error aborts sponsorship. */
     onSponsored?: Sponsorship.sign.Options['onSponsored'] | undefined
     /** Sponsor display URL. */
     url?: string | undefined
     /** Only `true` authorizes sponsorship. Rejected fills fall back to sender-paid transactions. */
     validate?: Sponsorship.Validate | undefined
+    /** Longest on-chain validity, in seconds, of a returned fee-payer signature. Fills without `validBefore` receive one; `eth_signRawTransaction` requires one. Expiring nonce transactions are capped at `Transaction.expiringNonceMaxExpiry`. @default 3600 */
+    validity?: number | undefined
   }
   /** Result of a sponsorship policy check. */
   export type Validation = Sponsorship.Validation
@@ -387,7 +460,7 @@ export declare namespace feePayer {
 }
 
 /**
- * Resolves fee tokens from user preferences and token balances.
+ * Resolves fee tokens from user preferences, balances, and available fee AMM liquidity.
  *
  * @example
  * ```ts
@@ -398,6 +471,55 @@ export declare namespace feePayer {
  */
 export function feeToken(): Plugin {
   return FeeToken.create()
+}
+
+declare const keyAuthorizationBrand: unique symbol
+
+/**
+ * Stores pending key authorizations and attaches them to the next fill that needs them.
+ *
+ * Signing a key authorization with `Actions.accessKey.signAuthorization` through a
+ * relay with this plugin saves it with `relay_saveKeyAuthorization`. Configurable
+ * account key authorizations are saved once they reach quorum. The next `eth_fillTransaction`
+ * from the access key includes the authorization until the key is active onchain.
+ * Remote `withRelay` transports opt in with `keyAuthorization: true`.
+ *
+ * Place this plugin before `Relay.accounts` so it can observe completed configurable
+ * account key authorizations, and before plugins that read the filled transaction.
+ *
+ * A saved authorization only replaces a pending authorization that expires earlier,
+ * so a replayed older authorization cannot replace a newer one.
+ *
+ * Memory storage is process-local. Multiple server instances must use the same
+ * persistent atomic store to share pending authorizations.
+ *
+ * @example
+ * ```ts
+ * import { http } from 'viem'
+ * import { Relay, Store, withRelay } from 'viem/tempo'
+ *
+ * const transport = withRelay(http(), {
+ *   plugins: [Relay.keyAuthorization({ store: Store.memory() })],
+ * })
+ * ```
+ *
+ * @param options - Pending key authorization storage.
+ * @returns A plugin that stores and attaches pending key authorizations.
+ */
+export function keyAuthorization(
+  options: keyAuthorization.Options = {},
+): keyAuthorization.ReturnType {
+  return KeyAuthorization.create(options)
+}
+
+export declare namespace keyAuthorization {
+  /** Key authorization storage options. */
+  export type Options = {
+    /** Store for pending key authorizations, with atomic compare-and-set support. Defaults to a process-local memory store. */
+    store?: Store.Atomic | undefined
+  }
+  /** Middleware advertising pending key authorization storage. */
+  export type ReturnType = Plugin & { readonly [keyAuthorizationBrand]: true }
 }
 
 /**

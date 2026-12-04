@@ -76,6 +76,7 @@ describe('smoke', () => {
       | 'eip7702'
       | 'eip8141'
       | 'deposit'
+      | 'postExec'
     >()
     expectTypeOf(
       transaction.type === 'deposit' && transaction.isSystemTx,
@@ -86,6 +87,12 @@ describe('smoke', () => {
     expectTypeOf(
       transaction.type === 'deposit' && transaction.mint,
     ).toEqualTypeOf<false | undefined | bigint>()
+    expectTypeOf(
+      transaction.type === 'postExec' && transaction.nonce,
+    ).toEqualTypeOf<false | number | undefined>()
+    expectTypeOf(
+      transaction.type === 'postExec' && transaction.to,
+    ).toEqualTypeOf<false | null>()
     expectTypeOf(
       transaction.type === 'eip1559' && transaction.isSystemTx,
     ).toEqualTypeOf<false | undefined>()
@@ -116,6 +123,9 @@ describe('smoke', () => {
     >()
     expectTypeOf(transactionReceipt.depositReceiptVersion).toEqualTypeOf<
       number | undefined
+    >()
+    expectTypeOf(transactionReceipt.opGasRefund).toEqualTypeOf<
+      bigint | null | undefined
     >()
   })
 })

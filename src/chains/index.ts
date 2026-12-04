@@ -351,6 +351,8 @@ export { kavaTestnet } from './definitions/kavaTestnet.js'
 export { kcc } from './definitions/kcc.js'
 export { kii } from './definitions/kii.js'
 export { kiiTestnetOro } from './definitions/kiiTestnet.js'
+export { kinetiqElysium } from './definitions/kinetiqElysium.js'
+export { kinetiqElysiumTestnet } from './definitions/kinetiqElysiumTestnet.js'
 export { kinto } from './definitions/kinto.js'
 /** @deprecated Use `kaia` instead. */
 export { klaytn } from './definitions/klaytn.js'
@@ -434,6 +436,7 @@ export { mitosisTestnet } from './definitions/mitosisTestnet.js'
 export { mizuhikiTestnetAwaji } from './definitions/mizuhikiTestnetAwaji.js'
 export { mode } from './definitions/mode.js'
 export { modeTestnet } from './definitions/modeTestnet.js'
+export { molibra } from './definitions/molibra.js'
 export { monad } from './definitions/monad.js'
 export { monadTestnet } from './definitions/monadTestnet.js'
 export { moonbaseAlpha } from './definitions/moonbaseAlpha.js'
@@ -513,12 +516,14 @@ export { polynomialSepolia } from './definitions/polynomialSepolia.js'
 export { potos } from './definitions/potos.js'
 export { potosTestnet } from './definitions/potosTestnet.js'
 export { premiumBlockTestnet } from './definitions/premiumBlock.js'
+export { primiumTestnet } from './definitions/primiumTestnet.js'
 export { pulsechain } from './definitions/pulsechain.js'
 export { pulsechainV4 } from './definitions/pulsechainV4.js'
 export { pumpfiTestnet } from './definitions/pumpfiTestnet.js'
 export { pyrope } from './definitions/pyrope.js'
 export { ql1 } from './definitions/ql1.js'
 export { qMainnet } from './definitions/qMainnet.js'
+export { qmsTestnet } from './definitions/qmsTestnet.js'
 export { qTestnet } from './definitions/qTestnet.js'
 export { quai } from './definitions/quai.js'
 export { quaiTestnet } from './definitions/quaiTestnet.js'
@@ -548,6 +553,8 @@ export { rootstock } from './definitions/rootstock.js'
 export { rootstockTestnet } from './definitions/rootstockTestnet.js'
 export { rss3 } from './definitions/rss3.js'
 export { rss3Sepolia } from './definitions/rss3Sepolia.js'
+export { rwaChain } from './definitions/rwaChain.js'
+export { rwaChainSepolia } from './definitions/rwaChainSepolia.js'
 export { saakuru } from './definitions/saakuru.js'
 export { saga } from './definitions/saga.js'
 export { saigon } from './definitions/saigon.js'
@@ -564,6 +571,7 @@ export { seiTestnet } from './definitions/seiTestnet.js'
 export { sentrix } from './definitions/sentrix.js'
 export { sentrixTestnet } from './definitions/sentrixTestnet.js'
 export { sepolia } from './definitions/sepolia.js'
+export { sevenChain } from './definitions/sevenChain.js'
 export { shape } from './definitions/shape.js'
 export { shapeSepolia } from './definitions/shapeSepolia.js'
 export { shardeum } from './definitions/shardeum.js'
@@ -685,6 +693,10 @@ export { treasureTopaz } from './definitions/treasureTopaz.js'
 export { tron } from './definitions/tron.js'
 export { tronNile } from './definitions/tronNile.js'
 export { tronShasta } from './definitions/tronShasta.js'
+export { tsxBastion } from './definitions/tsxBastion.js'
+export { tsxHorizon } from './definitions/tsxHorizon.js'
+export { tsxTestnet } from './definitions/tsxTestnet.js'
+export { turkchain } from './definitions/turkchain.js'
 export { ubiq } from './definitions/ubiq.js'
 export { ultra } from './definitions/ultra.js'
 export { ultraTestnet } from './definitions/ultraTestnet.js'
@@ -696,6 +708,10 @@ export { unique } from './definitions/unique.js'
 export { uniqueOpal } from './definitions/uniqueOpal.js'
 export { uniqueQuartz } from './definitions/uniqueQuartz.js'
 export { unreal } from './definitions/unreal.js'
+/** ValueChain mainnet. */
+export { valuechain } from './definitions/valuechain.js'
+/** ValueChain testnet. */
+export { valuechainTestnet } from './definitions/valuechainTestnet.js'
 export { valygoNft } from './definitions/valygoNft.js'
 export { valygoSmartchain } from './definitions/valygoSmartchain.js'
 export { vana } from './definitions/vana.js'
@@ -716,6 +732,7 @@ export { wemixTestnet } from './definitions/wemixTestnet.js'
 export { westendAssetHub } from './definitions/westendAssetHub.js'
 export { whitechain } from './definitions/whitechain.js'
 export { whitechainSepolia } from './definitions/whitechainSepolia.js'
+/** @deprecated Use `whitechainSepolia` instead. */
 export { whitechainTestnet } from './definitions/whitechainTestnet.js'
 export { wmcTestnet } from './definitions/wmcTestnet.js'
 export { worldchain } from './definitions/worldchain.js'
@@ -766,6 +783,7 @@ export {
   zksync as zkSync,
   zksync,
 } from './definitions/zksync.js'
+export { zksyncEraTestnet } from './definitions/zksyncEraTestnet.js'
 export {
   /** @deprecated Use `zksync` instead */
   zksyncInMemoryNode as zkSyncInMemoryNode,
@@ -859,7 +877,9 @@ export type {
 } from '../op-stack/types/block.js'
 export type {
   OpStackDepositTransaction,
+  OpStackPostExecTransaction,
   OpStackRpcDepositTransaction,
+  OpStackRpcPostExecTransaction,
   OpStackRpcTransaction,
   OpStackRpcTransactionReceipt,
   OpStackRpcTransactionReceiptOverrides,
@@ -870,7 +890,9 @@ export type {
   OpStackTransactionSerialized,
   OpStackTransactionType,
   TransactionSerializableDeposit,
+  TransactionSerializablePostExec,
   TransactionSerializedDeposit,
+  TransactionSerializedPostExec,
 } from '../op-stack/types/transaction.js'
 export type {
   /** @deprecated */
