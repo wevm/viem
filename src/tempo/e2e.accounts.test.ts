@@ -32,6 +32,8 @@ import {
   createClient,
   P256,
   Relay,
+  SlhDsaSha2_128s,
+  SlhDsaShake256s,
   Store,
   type Transaction,
   WebCryptoP256,
@@ -1187,6 +1189,77 @@ describe('stateless', () => {
       ).toEqual([false, true])
     }
   })
+
+  test.skipIf(!tempo.slhDsa).each([
+    {
+      config: 'configV0',
+      format: 0,
+      owner: () =>
+        Account.fromSlhDsaSha2_128s(SlhDsaSha2_128s.randomPrivateKey()),
+      type: 'slhDsa128',
+    },
+    {
+      config: 'configV1',
+      format: 1,
+      owner: () =>
+        Account.fromSlhDsaShake256s(SlhDsaShake256s.randomPrivateKey()),
+      type: 'slhDsa256',
+    },
+  ] as const)(
+    'behavior: secp256k1 and $type owners ($config)',
+    async ({ format, owner, type }) => {
+      const owners = [
+        Account.fromSecp256k1(generatePrivateKey()),
+        owner(),
+      ] as const
+      const account = Account.fromConfig({
+        address: 'infer',
+        format,
+        owners,
+        threshold: 2,
+      })
+
+      await Actions.token.transferSync(client, {
+        account: accounts[0],
+        amount: { formatted: '10000' },
+        to: account.address,
+        token: feeToken,
+      })
+
+      const request = await prepareTransactionRequest(client, {
+        account,
+        calls: [{ to, value: 0n }],
+        feeToken,
+      })
+      const signatures = await Promise.all(
+        owners.map((owner) =>
+          signTransaction(client, { ...request, account: owner }),
+        ),
+      )
+
+      // Either approval alone is below the threshold.
+      for (const signature of signatures)
+        await expect(
+          sendTransactionSync(client, { ...request, signatures: [signature] }),
+        ).rejects.toThrow()
+
+      const success = await sendTransactionSync(client, {
+        ...request,
+        signatures,
+      })
+      assertSuccess(success)
+      const result = await getTransaction(client, {
+        hash: success.transactionHash,
+      })
+      expect(result.signature?.type).toBe('configurable')
+      if (result.signature?.type !== 'configurable')
+        throw new Error('unreachable')
+      expect(
+        result.signature.signatures.map((signature) => signature.type).sort(),
+      ).toEqual(['secp256k1', type])
+    },
+    120_000,
+  )
 
   test('behavior: mixed local and external owners', async () => {
     const localOwner = Account.fromSecp256k1(generatePrivateKey())
