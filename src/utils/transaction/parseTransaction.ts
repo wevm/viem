@@ -181,9 +181,9 @@ function parseTransactionEIP7702(
 
   const transaction = {
     chainId: hexToNumber(chainId as Hex),
+    to,
     type: 'eip7702',
   } as TransactionSerializableEIP7702
-  if (isHex(to) && to !== '0x') transaction.to = to
   if (isHex(gas) && gas !== '0x') transaction.gas = hexToBigInt(gas)
   if (isHex(data) && data !== '0x') transaction.data = data
   if (isHex(nonce)) transaction.nonce = nonce === '0x' ? 0 : hexToNumber(nonce)
