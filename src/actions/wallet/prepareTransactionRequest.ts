@@ -1,4 +1,8 @@
 import type { Address } from 'abitype'
+import * as AbiParameters from 'ox/AbiParameters'
+import * as Hash from 'ox/Hash'
+import * as Hex from 'ox/Hex'
+import * as TransactionRequest_ox from 'ox/TransactionRequest'
 import type { Account } from '../../accounts/types.js'
 import {
   type ParseAccountErrorType,
@@ -26,7 +30,7 @@ import {
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import type { AccountNotFoundErrorType } from '../../errors/account.js'
-import type { BaseError } from '../../errors/base.js'
+import { BaseError, type BaseErrorType } from '../../errors/base.js'
 import {
   ChainMismatchError,
   type ChainMismatchErrorType,
@@ -37,6 +41,9 @@ import {
 } from '../../errors/fee.js'
 import { FeePayerNonceMismatchError } from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
+import * as FrameAfterFill from '../../frames/internal/afterFill.js'
+import * as FramePrepare from '../../frames/internal/prepare.js'
+import * as FrameTransaction from '../../frames/internal/transaction.js'
 import type { DeriveAccount, GetAccountParameter } from '../../types/account.js'
 import type { Block } from '../../types/block.js'
 import type { ExtractCapabilities } from '../../types/capabilities.js'
@@ -45,6 +52,7 @@ import type {
   DeriveChain,
   GetChainParameter,
 } from '../../types/chain.js'
+import type { Frame } from '../../types/frame.js'
 import type { GetTransactionRequestKzgParameter } from '../../types/kzg.js'
 import type {
   TransactionRequest,
@@ -52,10 +60,10 @@ import type {
 } from '../../types/transaction.js'
 import type {
   ExactPartial,
+  ExactRequired,
   IsNever,
   Prettify,
   UnionOmit,
-  UnionRequiredBy,
 } from '../../types/utils.js'
 import { blobsToCommitments } from '../../utils/blob/blobsToCommitments.js'
 import { blobsToProofs } from '../../utils/blob/blobsToProofs.js'
@@ -82,7 +90,12 @@ import {
   type FillTransactionParameters,
   fillTransaction,
 } from '../public/fillTransaction.js'
+import { getBlobBaseFee } from '../public/getBlobBaseFee.js'
 import { getChainId as getChainId_ } from '../public/getChainId.js'
+import {
+  type GetStorageAtErrorType,
+  getStorageAt,
+} from '../public/getStorageAt.js'
 
 export const defaultParameters = [
   'blobVersionedHashes',
@@ -109,6 +122,25 @@ type ParameterTypeToParameters<
 > = parameterType extends 'fees'
   ? 'maxFeePerGas' | 'maxPriorityFeePerGas' | 'gasPrice'
   : parameterType
+
+type PrepareTransactionRequestRequired<
+  request,
+  keys extends keyof request,
+  input,
+> = request extends { frames: readonly unknown[] }
+  ? 'frames' extends keyof input
+    ? Omit<request, 'frames'> & {
+        frames: readonly Frame[]
+      } & ExactRequired<
+          Pick<
+            request,
+            // Frame fees are a total `maxFee` budget and a priority fee per gas.
+            | Exclude<keys, 'frames' | 'gas' | 'gasPrice' | 'maxFeePerGas'>
+            | ('maxFeePerGas' extends keys ? 'maxFee' & keyof request : never)
+          >
+        >
+    : never
+  : request & ExactRequired<Pick<request, keys>>
 
 export type PrepareTransactionRequestRequest<
   chain extends Chain | undefined = Chain | undefined,
@@ -206,7 +238,7 @@ export type PrepareTransactionRequestReturnType<
     { type?: _transactionType extends string ? _transactionType : undefined }
   >,
 > = Prettify<
-  UnionRequiredBy<
+  PrepareTransactionRequestRequired<
     Extract<
       UnionOmit<FormattedTransactionRequest<_derivedChain>, 'from'> &
         (_derivedChain extends Chain
@@ -218,12 +250,22 @@ export type PrepareTransactionRequestReturnType<
       IsNever<_transactionRequest> extends true
         ? unknown
         : ExactPartial<_transactionRequest>
-    > & { chainId?: number | undefined },
+    > & {
+      chainId?: number | undefined
+      nonceKeys?: readonly bigint[] | undefined
+    } & (IsNever<_transactionType> extends true
+        ? {}
+        : _transactionType extends 'eip8141'
+          ? _derivedAccount extends Account | Address
+            ? { sender: Address }
+            : { sender?: undefined }
+          : {}),
     ParameterTypeToParameters<
       request['parameters'] extends readonly PrepareTransactionRequestParameterType[]
         ? request['parameters'][number]
         : (typeof defaultParameters)[number]
-    >
+    >,
+    request
   > &
     (unknown extends request['kzg'] ? {} : Pick<request, 'kzg'>) & {
       // TODO(v3): Extract `prepareTransactionRequest` response into a named object of `{ capabilities, request }.
@@ -234,11 +276,20 @@ export type PrepareTransactionRequestReturnType<
 >
 
 export type PrepareTransactionRequestErrorType =
+  | BaseErrorType
+  | SignedFrameTransactionError
+  | FrameCountMismatchError
+  | FrameGasMissingError
   | AccountNotFoundErrorType
   | AssertRequestErrorType
   | ChainMismatchErrorType
   | ParseAccountErrorType
   | GetBlockErrorType
+  | GetStorageAtErrorType
+  | AbiParameters.encode.ErrorType
+  | Hash.keccak256.ErrorType
+  | Hex.toNumber.ErrorType
+  | TransactionRequest_ox.toRpc.ErrorType
   | GetTransactionCountErrorType
   | EstimateGasErrorType
   | EstimateFeesPerGasErrorType
@@ -308,7 +359,10 @@ export async function prepareTransactionRequest<
     request
   >
 > {
-  let request = { ...args } as PrepareTransactionRequestParameters
+  let request = FramePrepare.prepare(
+    { ...args },
+    args.account === undefined ? client.account : args.account,
+  ) as FrameTransaction.Prepared<PrepareTransactionRequestParameters>
 
   if (typeof request.account === 'undefined') request.account = client.account
   request.parameters ??= defaultParameters
@@ -363,6 +417,88 @@ export async function prepareTransactionRequest<
     const sender = request.account ?? (request as TransactionRequest).from
     account = sender ? parseAccount(sender) : undefined
   }
+
+  const keys = request.nonceKeys
+    ? FrameTransaction.resolveNonceKeys(request.nonceKeys)
+    : undefined
+  if (keys) {
+    TransactionRequest_ox.toRpc({ nonceKeys: keys })
+    request.nonceKeys = keys
+  }
+
+  // A non-empty key set selects keyed nonces; `[]` selects the account nonce.
+  if (request.frames && keys?.length) {
+    if (nonceManager && nonce === undefined && parameters.includes('nonce'))
+      throw new BaseError(
+        'Nonce managers do not support keyed frame transactions.',
+      )
+
+    if (parameters.includes('nonce') && nonce === undefined && account) {
+      const sequences = await Promise.all(
+        keys.map(async (key) => {
+          const value = await getAction(
+            client,
+            getStorageAt,
+            'getStorageAt',
+          )({
+            address: '0x8250968c12e01a19d6f667b9b2f3b3a4d0e51cb7',
+            slot: Hash.keccak256(
+              AbiParameters.encode(
+                [{ type: 'address' }, { type: 'uint256' }],
+                [account.address, key],
+              ),
+            ),
+            blockTag: 'pending',
+          })
+          return Hex.toNumber(value ?? '0x0')
+        }),
+      )
+      if (
+        !sequences.length ||
+        sequences.some((value) => value !== sequences[0])
+      )
+        throw new BaseError('Nonce keys must share the same sequence.')
+      nonce = sequences[0]
+    }
+  }
+
+  const frames = FrameTransaction.resolve(request).frames
+  const signed =
+    frames &&
+    request.signatures?.some(
+      (entry) =>
+        (!entry.payload || entry.payload === '0x') &&
+        entry.signature !== undefined &&
+        entry.signature !== '0x',
+    )
+  if (
+    signed &&
+    parameters.some((parameter) => {
+      switch (parameter) {
+        case 'blobVersionedHashes':
+          return (
+            !!request.blobs && !!request.kzg && !request.blobVersionedHashes
+          )
+        case 'chainId':
+          return request.chainId === undefined
+        case 'fees':
+          return (
+            request.maxFee === undefined ||
+            request.maxPriorityFeePerGas === undefined
+          )
+        case 'gas':
+          return frames?.some(
+            (frame) =>
+              frame.executionGas === undefined || frame.stateGas === undefined,
+          )
+        case 'nonce':
+          return nonce === undefined
+        default:
+          return false
+      }
+    })
+  )
+    throw new SignedFrameTransactionError()
 
   // The nonce manager hands out nonces in call order, so the nonce is consumed
   // here, but awaited with the other parameters.
@@ -440,12 +576,27 @@ export async function prepareTransactionRequest<
       return true
     if (
       parameters.includes('fees') &&
-      typeof request.gasPrice !== 'bigint' &&
-      (typeof request.maxFeePerGas !== 'bigint' ||
-        typeof (request as any).maxPriorityFeePerGas !== 'bigint')
+      (frames
+        ? typeof request.maxFee !== 'bigint' ||
+          typeof request.maxPriorityFeePerGas !== 'bigint'
+        : typeof request.gasPrice !== 'bigint' &&
+          (typeof request.maxFeePerGas !== 'bigint' ||
+            typeof (request as any).maxPriorityFeePerGas !== 'bigint'))
     )
       return true
-    if (parameters.includes('gas') && typeof request.gas !== 'bigint')
+    if (
+      parameters.includes('gas') &&
+      frames?.some(
+        (frame) =>
+          frame.executionGas === undefined || frame.stateGas === undefined,
+      )
+    )
+      return true
+    if (
+      parameters.includes('gas') &&
+      !frames &&
+      typeof request.gas !== 'bigint'
+    )
       return true
     return false
   })()
@@ -473,6 +624,13 @@ export async function prepareTransactionRequest<
         type,
         ...rest
       } = result.transaction
+      const filledFrames = result.transaction.frames
+      if (
+        frames &&
+        parameters.includes('gas') &&
+        filledFrames?.length !== frames.length
+      )
+        throw new FrameCountMismatchError()
       const feeToken = 'feeToken' in rest ? rest.feeToken : undefined
       const hasFilledFeePayerSignature =
         'feePayerSignature' in rest &&
@@ -489,17 +647,32 @@ export async function prepareTransactionRequest<
       const { feeToken: _feeToken, ...unsponsored } = request as WithFeeToken
       return {
         ...(hasFilledFeePayerSignature ? unsponsored : request),
+        ...(frames && parameters.includes('gas')
+          ? {
+              frames: frames.map((frame, index) => ({
+                ...frame,
+                executionGas:
+                  frame.executionGas ?? filledFrames?.[index]?.executionGas,
+                stateGas: frame.stateGas ?? filledFrames?.[index]?.stateGas,
+              })),
+            }
+          : {}),
         ...(from ? { from } : {}),
         ...(type && !request.type ? { type } : {}),
         ...(typeof gas !== 'undefined' ? { gas } : {}),
-        ...(typeof gasPrice !== 'undefined' ? { gasPrice } : {}),
+        ...(typeof gasPrice !== 'undefined' && !frames ? { gasPrice } : {}),
         ...(typeof nonce !== 'undefined' ? { nonce } : {}),
+        ...(frames && 'maxFee' in rest && typeof rest.maxFee !== 'undefined'
+          ? { maxFee: rest.maxFee }
+          : {}),
         ...(typeof maxFeePerBlobGas !== 'undefined' &&
+        !frames &&
         request.type !== 'legacy' &&
         request.type !== 'eip2930'
           ? { maxFeePerBlobGas }
           : {}),
         ...(typeof maxFeePerGas !== 'undefined' &&
+        !frames &&
         request.type !== 'legacy' &&
         request.type !== 'eip2930'
           ? { maxFeePerGas }
@@ -543,6 +716,17 @@ export async function prepareTransactionRequest<
     e: unknown,
     request: PrepareTransactionRequestParameters,
   ) => {
+    // Frame gas limits can only be filled by the node.
+    if (
+      e instanceof FrameCountMismatchError ||
+      (frames &&
+        parameters.includes('gas') &&
+        frames.some(
+          (frame) =>
+            frame.executionGas === undefined || frame.stateGas === undefined,
+        ))
+    )
+      throw e
     const error = e as FillTransactionErrorType
 
     if (error.name !== 'TransactionExecutionError') return request
@@ -657,6 +841,7 @@ export async function prepareTransactionRequest<
   noncePromise?.catch(() => {})
   if (noncePromise && hasFeeHooks) request.nonce = await noncePromise
 
+  let frameFeePerGas: bigint | undefined
   try {
     if (
       (parameters.includes('blobVersionedHashes') ||
@@ -666,7 +851,10 @@ export async function prepareTransactionRequest<
     ) {
       const commitments = blobsToCommitments({ blobs, kzg })
 
-      if (parameters.includes('blobVersionedHashes')) {
+      if (
+        parameters.includes('blobVersionedHashes') &&
+        (!signed || request.blobVersionedHashes === undefined)
+      ) {
         const versionedHashes = commitmentsToVersionedHashes({
           commitments,
           to: 'hex',
@@ -723,7 +911,24 @@ export async function prepareTransactionRequest<
     if (parameters.includes('fees')) {
       // TODO(4844): derive blob base fees once https://github.com/ethereum/execution-apis/pull/486 is merged.
 
-      if (request.type !== 'legacy' && request.type !== 'eip2930') {
+      if (frames) {
+        // Frame transactions budget one `maxFee`, derived from `max_gas` once
+        // the nonce and frame gas are known.
+        if (
+          typeof request.maxFee === 'undefined' ||
+          typeof request.maxPriorityFeePerGas === 'undefined'
+        ) {
+          const { maxFeePerGas, maxPriorityFeePerGas } =
+            await internal_estimateFeesPerGas(client, {
+              block: await getBlock(),
+              chain,
+              request: request as PrepareTransactionRequestParameters,
+            })
+          request.maxPriorityFeePerGas ??= maxPriorityFeePerGas
+          if (typeof request.maxFee === 'undefined')
+            frameFeePerGas = maxFeePerGas
+        }
+      } else if (request.type !== 'legacy' && request.type !== 'eip2930') {
         // EIP-1559 fees
         if (
           typeof request.maxFeePerGas === 'undefined' ||
@@ -795,7 +1000,40 @@ export async function prepareTransactionRequest<
 
   if (noncePromise) request.nonce = await noncePromise
 
-  if (parameters.includes('gas') && typeof gas === 'undefined')
+  if (
+    parameters.includes('gas') &&
+    FrameTransaction.resolve(request).frames?.some(
+      (frame) =>
+        frame.executionGas === undefined || frame.stateGas === undefined,
+    )
+  )
+    throw new FrameGasMissingError()
+
+  if (typeof frameFeePerGas === 'bigint') {
+    const resolved = FrameTransaction.resolve(request)
+    if (
+      resolved.frames?.every(
+        (frame) =>
+          frame.executionGas !== undefined && frame.stateGas !== undefined,
+      )
+    ) {
+      const blobs = BigInt(request.blobVersionedHashes?.length ?? 0)
+      const blobBaseFee = blobs
+        ? await getAction(client, getBlobBaseFee, 'getBlobBaseFee')({})
+        : 0n
+      request.maxFee =
+        frameFeePerGas *
+          FrameTransaction.getMaxGas({
+            ...resolved,
+            nonceKeys: FrameTransaction.resolveNonceKeys(request.nonceKeys),
+            sender:
+              (request as { sender?: Address }).sender ?? account?.address,
+          } as unknown as FrameTransaction.Transaction) +
+        blobs * 131_072n * blobBaseFee * 2n
+    }
+  }
+
+  if (parameters.includes('gas') && !frames && typeof gas === 'undefined')
     request.gas = await getAction(
       client,
       estimateGas,
@@ -819,9 +1057,67 @@ export async function prepareTransactionRequest<
         },
       )) ?? request
 
+  if (frames && account && !(signed && 'sender' in request))
+    Object.assign(request, { sender: account.address })
+
+  if (request.frameContext?.entries.some((entry) => entry.afterFill)) {
+    if (!account)
+      throw new BaseError('Frame preparation requires a sender account.')
+    if (
+      'sender' in args &&
+      typeof args.sender === 'string' &&
+      args.sender.toLowerCase() !== account.address.toLowerCase()
+    )
+      throw new BaseError('The sender must match the preparing account.')
+    const prepared = await FrameAfterFill.afterFill(
+      client,
+      {
+        ...request,
+        chainId: request.chainId!,
+        sender: account.address,
+        frames: request.frames!,
+        nonceKeys: FrameTransaction.resolveNonceKeys(request.nonceKeys),
+        type: 'eip8141',
+      } as FrameTransaction.Transaction,
+      frames!,
+    )
+    request = {
+      ...request,
+      frames: prepared.frames,
+      frameContext: prepared.frameContext,
+    } as typeof request
+  }
+
   assertRequest(request as AssertRequestParameters)
 
   delete request.parameters
 
   return request as any
+}
+
+class SignedFrameTransactionError extends BaseError {
+  override readonly name =
+    'PrepareTransactionRequest.SignedFrameTransactionError'
+
+  constructor() {
+    super('Signed frame transactions must be sent with sendRawTransaction.')
+  }
+}
+
+class FrameCountMismatchError extends BaseError {
+  override readonly name = 'PrepareTransactionRequest.FrameCountMismatchError'
+
+  constructor() {
+    super('The node returned an unexpected number of frames.')
+  }
+}
+
+class FrameGasMissingError extends BaseError {
+  override readonly name = 'PrepareTransactionRequest.FrameGasMissingError'
+
+  constructor() {
+    super(
+      'Provide executionGas and stateGas for every frame, or use a node that supports filling frame gas limits.',
+    )
+  }
 }

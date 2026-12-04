@@ -1,0 +1,154 @@
+---
+description: Send Frame Transactions and inspect their results.
+---
+
+import { Card, Cards } from 'vocs'
+
+# Send Transactions
+
+## Overview
+
+Use [`sendTransactionSync`](/docs/actions/wallet/sendTransactionSync) to prepare, sign, and submit Frame Transactions. The `frames` property selects the transaction type without an explicit `type` field.
+
+## Recipes
+
+### Transfer Native Currency
+
+Put the recipient and value inside [`calls`](/docs/frames/calls), rather than on the outer request.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { calls } from 'viem/frames'
+import { client } from './viem.config'
+
+const receipt = await client.sendTransactionSync({
+  frames: [ // [!code focus]
+    calls([{ to: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', value: 1n }]), // [!code focus]
+  ], // [!code focus]
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/frames/viem.config.ts:setup]
+```
+
+:::
+
+### Set a Fee Budget
+
+Frame transactions have no per-gas fee cap. `maxFee` is the total amount, in wei, the payer can be charged across execution, state, and blob gas. `maxPriorityFeePerGas` is the tip per gas, paid from what remains of that budget.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { parseEther } from 'viem'
+import { calls } from 'viem/frames'
+import { client } from './viem.config'
+
+const receipt = await client.sendTransactionSync({
+  maxFee: parseEther('0.001'), // [!code focus]
+  maxPriorityFeePerGas: 1_000_000_000n, // [!code focus]
+  frames: [calls([{ to: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', value: 1n }])],
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/frames/viem.config.ts:setup]
+```
+
+:::
+
+When omitted, the node fills `maxFee` through `eth_fillTransaction`. Without that method, Viem multiplies its estimated fee per gas by the transaction's maximum gas. The budget must cover the maximum gas at the including block's base fee.
+
+### Use Keyed Nonces
+
+`nonceKeys` selects independent counters for the sender. All selected keys share the transaction's `nonce`. Preparation reads their current sequence; the keys must have matching counters.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { calls } from 'viem/frames'
+import { client } from './viem.config'
+
+const receipt = await client.sendTransactionSync({
+  nonceKeys: [123n, 456n], // [!code focus]
+  frames: [calls([{ to: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', value: 1n }])],
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/frames/viem.config.ts:setup]
+```
+
+:::
+
+Use `nonceKeys: ['random']` to generate a fresh nonzero key during preparation. You can mix `'random'` with explicit keys; preparation sorts the resulting keys and preserves them for signing and sending.
+
+Omitting `nonceKeys` defaults to `[]`, which selects the sender's ordinary account nonce. Other key sets contain 1–16 strictly increasing 256-bit integers, where `0n` is an ordinary key. Each key adds 12,100 intrinsic gas. Successful payment approval advances every selected counter together. Keyed sequences do not advance the ordinary account nonce, and account nonce managers cannot allocate them.
+
+### Set an Expiry
+
+Place [`expiry`](/docs/frames/expiry) first. Use `'1d'` for a deadline one day from now, inclusive. Viem inserts automatic account verification after this frame.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { calls, expiry } from 'viem/frames'
+import { client } from './viem.config'
+
+const receipt = await client.sendTransactionSync({
+  frames: [
+    expiry('1d'), // [!code focus]
+    calls([{ to: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', value: 1n }]),
+  ],
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/frames/viem.config.ts:setup]
+```
+
+:::
+
+### Inspect Frame Results
+
+[`sendTransactionSync`](/docs/actions/wallet/sendTransactionSync) returns the payer and individual frame receipts for EIP-8141 transactions.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { calls } from 'viem/frames'
+import { client } from './viem.config'
+
+const receipt = await client.sendTransactionSync({
+  frames: [calls([{ to: client.account.address, value: 1n }])],
+})
+console.log(receipt.payer) // [!code focus]
+console.log(receipt.frameReceipts) // [!code focus]
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/frames/viem.config.ts:setup]
+```
+
+:::
+
+:::info
+A receipt's outer status alone does not establish that every call succeeded.
+:::
+
+For Frame Transactions, action-level or client-level `dataSuffix` is appended to each
+sender frame before gas estimation and signing. A per-call `dataSuffix` overrides
+that default, including `'0x'` to disable it. Custom helpers can [customize the suffix with a `dataSuffix` hook](/docs/frames/from#customize-a-data-suffix). Without a hook, verification frames are unchanged. Already-signed transactions are unchanged.
+
+## Best Practices
+
+Keep dependent calls in the same atomic group. Use the frame receipt status to distinguish successful, reverted, and skipped frames. An expiry verifier failure invalidates the transaction; it is not an ordinary failed call.
+
+## See More
+
+<Cards>
+  <Card icon="lucide:book-open" title="Batch Calls" description="Group dependent operations." to="/docs/frames/batching-calls" />
+  <Card icon="lucide:book-open" title="Signing Frames" description="Inspect requests before signing." to="/docs/frames/signing-frames" />
+</Cards>

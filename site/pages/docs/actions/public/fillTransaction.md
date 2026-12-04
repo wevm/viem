@@ -91,7 +91,7 @@ const { transaction } = await publicClient.fillTransaction({
 
 - **Type:** [`Address`](/docs/glossary/types#address)
 
-The transaction recipient.
+The transaction recipient. For Frame Transactions, set `to` on each frame instead.
 
 ```ts twoslash
 // [!include ~/snippets/publicClient.ts]
@@ -140,6 +140,12 @@ const { transaction } = await publicClient.fillTransaction({
 })
 ```
 
+### signatures (optional)
+
+- **Type:** [`readonly FrameSignature[]`](/docs/glossary/types#framesignature)
+
+Signature entries for explicit EIP-8141 frames. Leave this field to Viem when using signing helpers; they allocate and populate their own entries.
+
 ### value (optional)
 
 - **Type:** `bigint`
@@ -157,6 +163,12 @@ const { transaction } = await publicClient.fillTransaction({
   value: parseEther('1'), // [!code focus]
 })
 ```
+
+### frames (optional)
+
+- **Type:** [`readonly Frame[]`](/docs/frames/raw-frames)
+
+EIP-8141 frames, either explicit objects or helpers from `viem/frames`. Put call destinations, calldata, values, and gas budgets inside each frame. See [Frame Transactions](/docs/frames).
 
 ### gas (optional)
 
@@ -190,6 +202,26 @@ const { transaction } = await publicClient.fillTransaction({
   gasPrice: parseGwei('20'), // [!code focus]
   to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8',
   type: 'legacy',
+})
+```
+
+### maxFee (optional)
+
+- **Type:** `bigint`
+
+Total fee budget (in wei) across execution, state, and blob gas. Applies to [Frame Transactions](/docs/frames) in place of `maxFeePerGas` and `maxFeePerBlobGas`. If provided, this value is preferred over the fee returned by the node.
+
+```ts twoslash
+// [!include ~/snippets/publicClient.ts]
+// ---cut---
+// @noErrors
+import { parseEther } from 'viem'
+import { calls } from 'viem/frames'
+
+const { transaction } = await publicClient.fillTransaction({
+  account: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+  frames: [calls([{ to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8', value: 1n }])],
+  maxFee: parseEther('0.001'), // [!code focus]
 })
 ```
 
@@ -275,9 +307,9 @@ const { transaction } = await publicClient.fillTransaction({
 
 ### type (optional)
 
-- **Type:** `"legacy" | "eip2930" | "eip1559" | "eip4844" | "eip7702"`
+- **Type:** `"legacy" | "eip2930" | "eip1559" | "eip4844" | "eip7702" | "eip8141"`
 
-The transaction type to fill.
+The transaction type to fill. `frames` infers `eip8141` when `type` is omitted.
 
 ```ts twoslash
 // [!include ~/snippets/publicClient.ts]

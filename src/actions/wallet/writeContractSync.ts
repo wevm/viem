@@ -9,7 +9,6 @@ import type {
   ContractFunctionName,
 } from '../../types/contract.js'
 import {
-  type SendTransactionSyncParameters,
   type SendTransactionSyncReturnType,
   sendTransactionSync,
 } from './sendTransactionSync.js'
@@ -38,11 +37,14 @@ export type WriteContractSyncParameters<
   chain,
   account,
   chainOverride
-> &
-  Pick<
-    SendTransactionSyncParameters<chain>,
-    'pollingInterval' | 'throwOnReceiptRevert' | 'timeout'
-  >
+> & {
+  /** Polling interval (ms) to poll for the transaction receipt. @default client.pollingInterval */
+  pollingInterval?: number | undefined
+  /** Whether to throw an error if the transaction was detected as reverted. @default true */
+  throwOnReceiptRevert?: boolean | undefined
+  /** Timeout (ms) to wait for a response. @default Math.max(chain.blockTime * 3, 5_000) */
+  timeout?: number | undefined
+}
 
 export type WriteContractSyncReturnType<
   chain extends Chain | undefined = Chain | undefined,

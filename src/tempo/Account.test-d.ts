@@ -99,3 +99,19 @@ test('fromConfig returns an access key account with access', () => {
   >()
   expectTypeOf(accessKey).toEqualTypeOf<Account.AccessKeyAccount>()
 })
+
+test('default signing excludes frame transactions', () => {
+  const transaction = {
+    chainId: 1,
+    frames: [{}],
+    sender: owner.address,
+  } as const
+  // @ts-expect-error Tempo's default signer cannot sign frame transactions.
+  owner.signTransaction(transaction)
+  const configurable = Account.fromConfig({ owners: [owner] })
+  // @ts-expect-error Tempo configurable account signing does not sign frame transactions.
+  configurable.signTransaction(transaction)
+  owner.signTransaction(transaction, {
+    serializer: (_transaction: typeof transaction) => '0x06' as const,
+  })
+})
