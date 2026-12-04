@@ -128,6 +128,8 @@ export {
   hashAuthorization,
 } from './authorization/hashAuthorization.js'
 export {
+  InvalidSValueError,
+  type InvalidSValueErrorType,
   type RecoverAuthorizationAddressErrorType,
   type RecoverAuthorizationAddressParameters,
   type RecoverAuthorizationAddressReturnType,

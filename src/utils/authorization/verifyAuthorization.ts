@@ -8,6 +8,7 @@ import {
   isAddressEqual,
 } from '../address/isAddressEqual.js'
 import {
+  InvalidSValueError,
   type RecoverAuthorizationAddressErrorType,
   type RecoverAuthorizationAddressParameters,
   recoverAuthorizationAddress,
@@ -44,8 +45,10 @@ export async function verifyAuthorization({
     try {
       return await recoverAuthorizationAddress({ authorization, signature })
     } catch (error) {
-      // A `yParity` other than 0 or 1 has no authority under EIP-7702.
+      // A `yParity` other than 0 or 1, or an `s` above secp256k1n / 2, has no
+      // authority under EIP-7702.
       if (error instanceof InvalidYParityError) return undefined
+      if (error instanceof InvalidSValueError) return undefined
       throw error
     }
   })()
