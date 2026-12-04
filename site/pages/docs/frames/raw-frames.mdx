@@ -64,7 +64,7 @@ Approval flags are permissions, not proof that approval occurred. Execution appr
 
 The outer `signatures` array holds `scheme`, optional `signer`, optional `payload`, and optional `signature`. Omit signature bytes for preparation or simulation; real signing must complete the entries before submission.
 
-[`serializeTransaction`](/docs/utilities/serializeTransaction) uses an explicit outer `sender`, `chainId`, `nonce`, `frames`, `signatures`, and fee caps. Do not put execution `to`, `data`, or `value` on the outer envelope, or pass the separate legacy `signature` argument. [`parseTransaction`](/docs/utilities/parseTransaction) returns those envelope fields.
+[`serializeTransaction`](/docs/utilities/serializeTransaction) uses an explicit outer `sender`, `chainId`, `nonce`, `frames`, `signatures`, `maxFee`, and `maxPriorityFeePerGas`. Do not put execution `to`, `data`, or `value` on the outer envelope, or pass the separate legacy `signature` argument. [`parseTransaction`](/docs/utilities/parseTransaction) returns those envelope fields.
 
 ## See More
 

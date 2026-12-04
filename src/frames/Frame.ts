@@ -1,5 +1,6 @@
 import type { Address } from 'abitype'
 import * as FrameSignature_ox from 'ox/FrameSignature'
+import * as Hex_ox from 'ox/Hex'
 import type * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
 import type { Account } from '../accounts/types.js'
 import type { Client } from '../clients/createClient.js'
@@ -29,7 +30,10 @@ export type Signature = (
       Extract<FrameSignature, { scheme: 0 | 'arbitrary' }>,
       'signature'
     > & {
-      /** Witness bytes used only by simulation RPCs. The verifier must support this placeholder. */
+      /**
+       * Witness bytes used by simulation RPCs. The verifier must support this placeholder.
+       * Without a `payload`, the signing hash commits to its byte length, so the signed witness must have the same length.
+       */
       placeholder?: Hex | undefined
     })
   | (UnionOmit<
@@ -269,6 +273,13 @@ export async function sign(
     if (witness === undefined || witness === null)
       throw new BaseError(
         'Frame.sign: a signature callback returned no signature value.',
+      )
+    if (
+      (signature.scheme === 'arbitrary' || signature.scheme === 0) &&
+      Hex_ox.size(witness as Hex) !== Hex_ox.size(signature.placeholder ?? '0x')
+    )
+      throw new BaseError(
+        'Frame.sign: an `arbitrary` transaction-hash witness must have the byte length of its `placeholder`, which the signing hash commits to.',
       )
     signatures[slot] = FrameSignature_ox.from({
       ...signatures[slot]!,

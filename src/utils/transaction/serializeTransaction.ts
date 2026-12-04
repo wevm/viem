@@ -193,7 +193,7 @@ function serializeTransactionEIP8141(
 
   return TxEnvelopeEip8141.serialize({
     ...request,
-    nonceKeys: request.nonceKeys ?? [0n],
+    nonceKeys: request.nonceKeys ?? [],
     nonce: BigInt(request.nonce ?? 0),
   })
 }

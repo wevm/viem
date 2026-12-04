@@ -59,6 +59,8 @@ export function assertTransactionEIP8141(
     'gas',
     'gasPrice',
     'kzg',
+    'maxFeePerBlobGas',
+    'maxFeePerGas',
     'r',
     's',
     'to',
@@ -76,7 +78,7 @@ export function assertTransactionEIP8141(
 
   TxEnvelopeEip8141.assert({
     ...FrameTransaction.resolve(transaction),
-    nonceKeys: transaction.nonceKeys ?? [0n],
+    nonceKeys: transaction.nonceKeys ?? [],
     nonce: hexToBigInt(numberToHex(transaction.nonce ?? 0)),
   })
 }

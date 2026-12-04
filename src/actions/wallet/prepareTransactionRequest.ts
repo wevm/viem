@@ -90,6 +90,7 @@ import {
   type FillTransactionParameters,
   fillTransaction,
 } from '../public/fillTransaction.js'
+import { getBlobBaseFee } from '../public/getBlobBaseFee.js'
 import { getChainId as getChainId_ } from '../public/getChainId.js'
 import {
   type GetStorageAtErrorType,
@@ -130,7 +131,14 @@ type PrepareTransactionRequestRequired<
   ? 'frames' extends keyof input
     ? Omit<request, 'frames'> & {
         frames: readonly Frame[]
-      } & ExactRequired<Pick<request, Exclude<keys, 'gas' | 'frames'>>>
+      } & ExactRequired<
+          Pick<
+            request,
+            // Frame fees are a total `maxFee` budget and a priority fee per gas.
+            | Exclude<keys, 'frames' | 'gas' | 'gasPrice' | 'maxFeePerGas'>
+            | ('maxFeePerGas' extends keys ? 'maxFee' & keyof request : never)
+          >
+        >
     : never
   : request & ExactRequired<Pick<request, keys>>
 
@@ -418,7 +426,8 @@ export async function prepareTransactionRequest<
     request.nonceKeys = keys
   }
 
-  if (request.frames && keys && !(keys.length === 1 && keys[0] === 0n)) {
+  // A non-empty key set selects keyed nonces; `[]` selects the account nonce.
+  if (request.frames && keys?.length) {
     if (nonceManager && nonce === undefined && parameters.includes('nonce'))
       throw new BaseError(
         'Nonce managers do not support keyed frame transactions.',
@@ -432,7 +441,7 @@ export async function prepareTransactionRequest<
             getStorageAt,
             'getStorageAt',
           )({
-            address: '0x0000000000000000000000000000000000008250',
+            address: '0x8250968c12e01a19d6f667b9b2f3b3a4d0e51cb7',
             slot: Hash.keccak256(
               AbiParameters.encode(
                 [{ type: 'address' }, { type: 'uint256' }],
@@ -474,7 +483,7 @@ export async function prepareTransactionRequest<
           return request.chainId === undefined
         case 'fees':
           return (
-            request.maxFeePerGas === undefined ||
+            request.maxFee === undefined ||
             request.maxPriorityFeePerGas === undefined
           )
         case 'gas':
@@ -567,9 +576,12 @@ export async function prepareTransactionRequest<
       return true
     if (
       parameters.includes('fees') &&
-      typeof request.gasPrice !== 'bigint' &&
-      (typeof request.maxFeePerGas !== 'bigint' ||
-        typeof (request as any).maxPriorityFeePerGas !== 'bigint')
+      (frames
+        ? typeof request.maxFee !== 'bigint' ||
+          typeof request.maxPriorityFeePerGas !== 'bigint'
+        : typeof request.gasPrice !== 'bigint' &&
+          (typeof request.maxFeePerGas !== 'bigint' ||
+            typeof (request as any).maxPriorityFeePerGas !== 'bigint'))
     )
       return true
     if (
@@ -650,12 +662,17 @@ export async function prepareTransactionRequest<
         ...(typeof gas !== 'undefined' ? { gas } : {}),
         ...(typeof gasPrice !== 'undefined' && !frames ? { gasPrice } : {}),
         ...(typeof nonce !== 'undefined' ? { nonce } : {}),
+        ...(frames && 'maxFee' in rest && typeof rest.maxFee !== 'undefined'
+          ? { maxFee: rest.maxFee }
+          : {}),
         ...(typeof maxFeePerBlobGas !== 'undefined' &&
+        !frames &&
         request.type !== 'legacy' &&
         request.type !== 'eip2930'
           ? { maxFeePerBlobGas }
           : {}),
         ...(typeof maxFeePerGas !== 'undefined' &&
+        !frames &&
         request.type !== 'legacy' &&
         request.type !== 'eip2930'
           ? { maxFeePerGas }
@@ -824,6 +841,7 @@ export async function prepareTransactionRequest<
   noncePromise?.catch(() => {})
   if (noncePromise && hasFeeHooks) request.nonce = await noncePromise
 
+  let frameFeePerGas: bigint | undefined
   try {
     if (
       (parameters.includes('blobVersionedHashes') ||
@@ -893,7 +911,24 @@ export async function prepareTransactionRequest<
     if (parameters.includes('fees')) {
       // TODO(4844): derive blob base fees once https://github.com/ethereum/execution-apis/pull/486 is merged.
 
-      if (request.type !== 'legacy' && request.type !== 'eip2930') {
+      if (frames) {
+        // Frame transactions budget one `maxFee`, derived from `max_gas` once
+        // the nonce and frame gas are known.
+        if (
+          typeof request.maxFee === 'undefined' ||
+          typeof request.maxPriorityFeePerGas === 'undefined'
+        ) {
+          const { maxFeePerGas, maxPriorityFeePerGas } =
+            await internal_estimateFeesPerGas(client, {
+              block: await getBlock(),
+              chain,
+              request: request as PrepareTransactionRequestParameters,
+            })
+          request.maxPriorityFeePerGas ??= maxPriorityFeePerGas
+          if (typeof request.maxFee === 'undefined')
+            frameFeePerGas = maxFeePerGas
+        }
+      } else if (request.type !== 'legacy' && request.type !== 'eip2930') {
         // EIP-1559 fees
         if (
           typeof request.maxFeePerGas === 'undefined' ||
@@ -973,6 +1008,30 @@ export async function prepareTransactionRequest<
     )
   )
     throw new FrameGasMissingError()
+
+  if (typeof frameFeePerGas === 'bigint') {
+    const resolved = FrameTransaction.resolve(request)
+    if (
+      resolved.frames?.every(
+        (frame) =>
+          frame.executionGas !== undefined && frame.stateGas !== undefined,
+      )
+    ) {
+      const blobs = BigInt(request.blobVersionedHashes?.length ?? 0)
+      const blobBaseFee = blobs
+        ? await getAction(client, getBlobBaseFee, 'getBlobBaseFee')({})
+        : 0n
+      request.maxFee =
+        frameFeePerGas *
+          FrameTransaction.getMaxGas({
+            ...resolved,
+            nonceKeys: FrameTransaction.resolveNonceKeys(request.nonceKeys),
+            sender:
+              (request as { sender?: Address }).sender ?? account?.address,
+          } as unknown as FrameTransaction.Transaction) +
+        blobs * 131_072n * blobBaseFee * 2n
+    }
+  }
 
   if (parameters.includes('gas') && !frames && typeof gas === 'undefined')
     request.gas = await getAction(

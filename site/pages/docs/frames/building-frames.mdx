@@ -196,7 +196,7 @@ const feeData = Frame.from(() => ({
     return { // [!code focus]
       frames: [{ // [!code focus]
         index: frameIndex, // [!code focus]
-        data: numberToHex(transaction.maxFeePerGas!, { size: 32 }), // [!code focus]
+        data: numberToHex(transaction.maxFee!, { size: 32 }), // [!code focus]
       }], // [!code focus]
     } // [!code focus]
   }, // [!code focus]
@@ -310,6 +310,8 @@ const verification = Frame.from(() => ({
 ```
 
 [`call`](/docs/actions/public/call), [`estimateGas`](/docs/actions/public/estimateGas), and [`fillTransaction`](/docs/actions/public/fillTransaction) use the placeholder during simulation. Prepared signature entries remain unsigned, and signing uses the callback's actual result. Native `secp256k1` and `p256` signatures do not need placeholders.
+
+The transaction hash commits to the byte length of every signature without a `payload`. A transaction-hash `sign` callback must return exactly as many bytes as its `placeholder`, so pad variable-length witnesses to a fixed length.
 
 ## Best Practices
 

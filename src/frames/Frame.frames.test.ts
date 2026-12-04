@@ -39,7 +39,7 @@ describe('from: afterFill', () => {
             frames: [
               {
                 index: frameIndex,
-                data: numberToHex(transaction.maxFeePerGas!),
+                data: numberToHex(transaction.maxFee!),
               },
             ],
           }
@@ -48,7 +48,7 @@ describe('from: afterFill', () => {
     })
     const prepared = await prepareTransactionRequest(client, {
       frames: [frame],
-      maxFeePerGas: 2_000_000_000n,
+      maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1n,
     })
     expect(methods).toEqual(['eth_fillTransaction', 'eth_fillTransaction'])
@@ -58,7 +58,7 @@ describe('from: afterFill', () => {
       ),
     ).toBe(true)
     expect(prepared.frames!.every((frame) => !('prepare' in frame))).toBe(true)
-    expect(prepared.frames![1]!.data).toBe('0x77359400')
+    expect(prepared.frames![1]!.data).toBe('0x2386f26fc10000')
     expect(
       (prepared as FrameTransaction.Prepared<typeof prepared>).frameContext
         ?.entries[1]!.name,
@@ -141,7 +141,7 @@ describe('from: afterFill', () => {
       [1n, 2n].map((tip) =>
         prepareTransactionRequest(client, {
           frames: [frame],
-          maxFeePerGas: 2_000_000_000n,
+          maxFee: 10_000_000_000_000_000n,
           maxPriorityFeePerGas: tip,
         }),
       ),

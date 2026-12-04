@@ -150,7 +150,7 @@ test('legacy', async () => {
 
 test('eip8141 has no single recoverable signer', async () => {
   const serializedTransaction =
-    '0x06f84d010794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c5c401808080c3011480c0'
+    '0x06f84d01c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c5c401808080c21401c0'
   await expect(
     recoverTransactionAddress({ serializedTransaction }),
   ).rejects.toThrowError(

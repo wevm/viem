@@ -58,7 +58,7 @@ test.each([
 test('expands calls before allocating following signatures', async () => {
   const prepared = FrameTransaction.resolve({
     chainId: 8141,
-    maxFeePerGas: 20n,
+    maxFee: 20n,
     maxPriorityFeePerGas: 1n,
     nonce: 0,
     sender: account.address,
@@ -80,6 +80,7 @@ test('expands calls before allocating following signatures', async () => {
           signatures: [
             {
               scheme: 'arbitrary',
+              placeholder: '0x00',
               async sign(options) {
                 const { signatureIndex } = options
 

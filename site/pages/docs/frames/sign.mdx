@@ -85,7 +85,7 @@ const signed = await Frame.sign(request.frames[0]!, { transaction: request }) //
 
 - **Type:** `TransactionSerializableEIP8141`
 
-The complete transaction containing the frame. It must include chain ID, nonce, fee caps, and both gas budgets for every frame. Prepare every participant and the final frame order before any signature.
+The complete transaction containing the frame. It must include chain ID, nonce, `maxFee`, `maxPriorityFeePerGas`, and both gas budgets for every frame. Prepare every participant and the final frame order before any signature.
 
 :::code-group
 

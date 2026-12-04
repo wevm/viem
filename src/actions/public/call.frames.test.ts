@@ -52,7 +52,6 @@ describe('frames: explicit', () => {
 
     const transaction = {
       blobVersionedHashes: [],
-      maxFeePerBlobGas: 0n,
       chainId: chain.id,
       frames: [
         {
@@ -76,7 +75,7 @@ describe('frames: explicit', () => {
           to: '0x0000000000000000000000000000000000000004',
         },
       ],
-      maxFeePerGas: 10_000_000_000n,
+      maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce,
       sender: accounts[0].address,

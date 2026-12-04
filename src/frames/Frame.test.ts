@@ -18,7 +18,7 @@ function transaction() {
   return FrameTransaction.resolve({
     chainId: 8141,
     frames: [verify({ account, executionGas: 50_000n, stateGas: 0n })],
-    maxFeePerGas: 20n,
+    maxFee: 20n,
     maxPriorityFeePerGas: 1n,
     nonce: 0,
     sender: account.address,
@@ -183,6 +183,7 @@ test('custom frames resolve and sign multiple allocated entries', async () => {
       },
       signatures: ['0xaa', '0xbb'].map((value, index) => ({
         scheme: 'arbitrary' as const,
+        placeholder: '0x00' as const,
         async sign(options: Parameters<Frame.Signature['sign']>[0]) {
           const { signatureIndex, transaction } = options
 
@@ -262,6 +263,7 @@ test('unsigned helpers do not consume signature slots', async () => {
       signatures: [
         {
           scheme: 'arbitrary',
+          placeholder: '0x00',
           async sign(options) {
             const { signatureIndex } = options
 
@@ -330,6 +332,7 @@ test('signing callbacks cannot replace their prepared metadata', async () => {
   const entry: Frame.Signature = {
     scheme: 'arbitrary',
     payload: '0x',
+    placeholder: '0x00',
     async sign() {
       entry.payload = `0x${'22'.repeat(32)}`
       return '0xaa'
@@ -389,9 +392,7 @@ describe('from', () => {
             "value": "0x1",
           },
         ],
-        "nonceKeys": [
-          "0x0",
-        ],
+        "nonceKeys": [],
         "type": "0x6",
       }
     `)

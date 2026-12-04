@@ -81,7 +81,6 @@ describe('frames: Frame', () => {
   })
 
   test.each([
-    { nonceKeys: [0n, 'random'] },
     { nonceKeys: [1n, 1n, 'random'] },
     { nonceKeys: Array.from({ length: 17 }, () => 'random' as const) },
   ] as const)(
@@ -177,18 +176,14 @@ describe('frames: Frame', () => {
       address: accounts[0].address,
     })
     const receipt = await sendTransactionSync(client, {
-      nonceKeys: [0n],
+      nonceKeys: [],
       frames: [Frame.calls([{ to: accounts[1].address, value: 1n }])],
     })
     expect(receipt.status).toMatchInlineSnapshot(`"success"`)
     const transaction = await getTransaction(client, {
       hash: receipt.transactionHash,
     })
-    expect(transaction.nonceKeys).toMatchInlineSnapshot(`
-      [
-        0n,
-      ]
-    `)
+    expect(transaction.nonceKeys).toMatchInlineSnapshot(`[]`)
     expect(transaction.nonce).toEqual(nonce)
   })
 
@@ -298,7 +293,7 @@ describe('frames: Frame', () => {
     await expect(
       sendTransactionSync(client, {
         ...request,
-        maxFeePerGas: prepared.maxFeePerGas! + 1n,
+        maxFee: prepared.maxFee! + 1n,
       }),
     ).rejects.toThrow(
       'Frame.sign: transaction hash differs from the signed frame hash. Prepare and sign the modified transaction again.',

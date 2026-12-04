@@ -12,7 +12,7 @@ function request(hook: Frame.AfterFill) {
     chainId: 8141,
     sender: sender as `0x${string}`,
     nonce: 0,
-    maxFeePerGas: 1n,
+    maxFee: 1n,
     maxPriorityFeePerGas: 0n,
     frames: [
       Frame.from(() => ({
@@ -86,7 +86,7 @@ describe('afterFill', () => {
     ).toEqual(transaction)
     for (const mutation of [
       { nonce: 1 },
-      { maxFeePerGas: 2n },
+      { maxFee: 2n },
       { frames: [{ ...transaction.frames[0]!, data: '0x12' as const }] },
     ])
       await expect(

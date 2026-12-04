@@ -70,7 +70,7 @@ describe('calls', () => {
     const balance = await getBalance(client, { address: accounts[1].address })
     const gas = { executionGas: 50_000n, stateGas: 0n }
     const receipt = await sendTransactionSync(client, {
-      maxFeePerGas: 10_000_000_000n,
+      maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce: await getTransactionCount(client, {
         address: accounts[0].address,
@@ -81,7 +81,7 @@ describe('calls', () => {
           { ...gas, to: accounts[1].address, value: 1n },
           {
             ...gas,
-            to: '0x0000000000000000000000000000000000008141',
+            to: '0x81413f0cf12e9b6a49b1d0439e081c577d57ffff',
             data: '0x0000000000000000',
           },
           { ...gas, to: accounts[1].address, value: 2n },

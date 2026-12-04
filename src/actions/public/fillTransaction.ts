@@ -129,6 +129,7 @@ export async function fillTransaction<
     frames,
     gas,
     gasPrice,
+    maxFee,
     maxFeePerBlobGas,
     maxFeePerGas,
     maxPriorityFeePerGas,
@@ -142,12 +143,7 @@ export async function fillTransaction<
     ...rest
   } = parameters
 
-  if (
-    nonceManager &&
-    nonce_ === undefined &&
-    nonceKeys &&
-    !(nonceKeys.length === 1 && nonceKeys[0] === 0n)
-  )
+  if (nonceManager && nonce_ === undefined && nonceKeys?.length)
     throw new BaseError(
       'Nonce managers do not support keyed frame transactions.',
     )
@@ -190,6 +186,7 @@ export async function fillTransaction<
       frames,
       gas,
       gasPrice,
+      maxFee,
       maxFeePerBlobGas,
       maxFeePerGas,
       maxPriorityFeePerGas,
@@ -243,7 +240,10 @@ export async function fillTransaction<
     delete transaction.transactionIndex
     delete transaction.v
     delete transaction.yParity
-    if (typeof transaction.maxFeePerGas !== 'undefined')
+    if (
+      typeof transaction.maxFeePerGas !== 'undefined' ||
+      typeof transaction.maxFee !== 'undefined'
+    )
       delete transaction.gasPrice
 
     // Rewrite fields.
@@ -272,6 +272,8 @@ export async function fillTransaction<
       if (transaction.gas) transaction.gas = parameters.gas ?? transaction.gas
       if (transaction.gasPrice)
         transaction.gasPrice = parameters.gasPrice ?? transaction.gasPrice
+      if (transaction.maxFee)
+        transaction.maxFee = parameters.maxFee ?? transaction.maxFee
       if (transaction.maxFeePerBlobGas)
         transaction.maxFeePerBlobGas =
           parameters.maxFeePerBlobGas ?? transaction.maxFeePerBlobGas

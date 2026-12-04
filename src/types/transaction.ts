@@ -140,6 +140,7 @@ export type TransactionLegacy<
   /** Chain ID that this transaction is valid on. */
   chainId?: index | undefined
   frames?: undefined
+  maxFee?: undefined
   nonceKeys?: undefined
   signatures?: undefined
   yParity?: undefined
@@ -159,6 +160,7 @@ export type TransactionEIP2930<
   /** Chain ID that this transaction is valid on. */
   chainId: index
   frames?: undefined
+  maxFee?: undefined
   nonceKeys?: undefined
   signatures?: undefined
   type: type
@@ -177,6 +179,7 @@ export type TransactionEIP1559<
   /** Chain ID that this transaction is valid on. */
   chainId: index
   frames?: undefined
+  maxFee?: undefined
   nonceKeys?: undefined
   signatures?: undefined
   type: type
@@ -196,6 +199,7 @@ export type TransactionEIP4844<
   /** Chain ID that this transaction is valid on. */
   chainId: index
   frames?: undefined
+  maxFee?: undefined
   nonceKeys?: undefined
   signatures?: undefined
   type: type
@@ -215,6 +219,7 @@ export type TransactionEIP7702<
   /** Chain ID that this transaction is valid on. */
   chainId: index
   frames?: undefined
+  maxFee?: undefined
   nonceKeys?: undefined
   signatures?: undefined
   type: type
@@ -239,10 +244,8 @@ export type TransactionEIP8141<
   frames: readonly frame[]
   /** Effective gas price. */
   gasPrice?: quantity | undefined
-  /** Maximum fee per blob gas, in wei. */
-  maxFeePerBlobGas: quantity
-  /** Maximum fee per gas, in wei. */
-  maxFeePerGas: quantity
+  /** Maximum total fee, in wei, across execution, state, and blob gas. */
+  maxFee: quantity
   /** Maximum priority fee per gas, in wei. */
   maxPriorityFeePerGas: quantity
   /** EIP-8250 nonce domains sharing the transaction nonce. */
@@ -357,21 +360,24 @@ export type TransactionRequestEIP8141<
 > = Omit<
   TransactionRequestBase<quantity, index, type>,
   'data' | 'to' | 'value'
-> &
-  ExactPartial<FeeValuesEIP4844<quantity>> & {
-    /** Versioned blob hashes. */
-    blobVersionedHashes?: readonly Hex[] | undefined
-    /** Frames in execution order. */
-    frames: readonly frame[]
-    /** Nonce domains sharing the transaction nonce. Defaults to `[0n]`. Use `'random'` to generate a key during preparation. */
-    nonceKeys?:
-      | readonly (quantity | (quantity extends bigint ? 'random' : never))[]
-      | undefined
-    /** PeerDAS blob sidecars included in the network wrapper. */
-    sidecars?: TransactionSerializableEIP8141['sidecars'] | undefined
-    /** Signature entries, including unsigned placeholders. */
-    signatures?: readonly signature[] | undefined
-  }
+> & {
+  /** Versioned blob hashes. */
+  blobVersionedHashes?: readonly Hex[] | undefined
+  /** Frames in execution order. */
+  frames: readonly frame[]
+  /** Maximum total fee, in wei, across execution, state, and blob gas. */
+  maxFee?: quantity | undefined
+  /** Maximum priority fee per gas, in wei. */
+  maxPriorityFeePerGas?: quantity | undefined
+  /** Nonce domains sharing the transaction nonce. Defaults to `[]`, the account nonce. Use `'random'` to generate a key during preparation. */
+  nonceKeys?:
+    | readonly (quantity | (quantity extends bigint ? 'random' : never))[]
+    | undefined
+  /** PeerDAS blob sidecars included in the network wrapper. */
+  sidecars?: TransactionSerializableEIP8141['sidecars'] | undefined
+  /** Signature entries, including unsigned placeholders. */
+  signatures?: readonly signature[] | undefined
+}
 
 export type TransactionRequest<quantity = bigint, index = number> = OneOf<
   | TransactionRequestLegacy<quantity, index>
@@ -394,6 +400,7 @@ export type TransactionRequestGeneric<
     | readonly (quantity | (quantity extends bigint ? 'random' : never))[]
     | undefined
   gasPrice?: quantity | undefined
+  maxFee?: quantity | undefined
   maxFeePerBlobGas?: quantity | undefined
   maxFeePerGas?: quantity | undefined
   maxPriorityFeePerGas?: quantity | undefined
@@ -511,15 +518,13 @@ export type TransactionSerializableEIP8141<
   chainId: number
   /** Frames to execute, in order. */
   frames: readonly frame[]
-  /** Maximum fee per blob gas, in wei. */
-  maxFeePerBlobGas?: quantity | undefined
-  /** Maximum fee per gas, in wei. */
-  maxFeePerGas?: quantity | undefined
+  /** Maximum total fee, in wei, across execution, state, and blob gas. */
+  maxFee?: quantity | undefined
   /** Maximum priority fee per gas, in wei. */
   maxPriorityFeePerGas?: quantity | undefined
   /** Sender nonce or shared keyed sequence. Defaults to zero. */
   nonce?: index | undefined
-  /** EIP-8250 nonce domains. Defaults to `[0n]`, the account nonce. */
+  /** EIP-8250 nonce domains. Defaults to `[]`, the account nonce. */
   nonceKeys?: readonly quantity[] | undefined
   /** Account authorizing execution. */
   sender: Address
@@ -555,6 +560,7 @@ export type TransactionSerializableGeneric<
   chainId?: number | undefined
   frames?: readonly Frames.Input<quantity>[] | undefined
   gasPrice?: quantity | undefined
+  maxFee?: quantity | undefined
   maxFeePerBlobGas?: quantity | undefined
   maxFeePerGas?: quantity | undefined
   maxPriorityFeePerGas?: quantity | undefined

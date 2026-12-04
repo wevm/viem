@@ -90,6 +90,8 @@ export function formatTransaction(
       const {
         accessList: _accessList,
         authorizationList: _authorizationList,
+        maxFeePerBlobGas: _maxFeePerBlobGas,
+        maxFeePerGas: _maxFeePerGas,
         r: _r,
         s: _s,
         v: _v,
@@ -126,6 +128,11 @@ export function formatTransaction(
         : undefined
       if (type === 'legacy' || type === 'eip2930') return {}
       if (type === 'eip1559') return { maxFeePerGas, maxPriorityFeePerGas }
+      if (type === 'eip8141')
+        return {
+          maxFee: transaction.maxFee ? BigInt(transaction.maxFee) : undefined,
+          maxPriorityFeePerGas,
+        }
       return { maxFeePerBlobGas, maxFeePerGas, maxPriorityFeePerGas }
     })(),
     nonce: transaction.nonce ? hexToNumber(transaction.nonce) : undefined,

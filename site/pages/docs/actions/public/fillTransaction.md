@@ -205,6 +205,26 @@ const { transaction } = await publicClient.fillTransaction({
 })
 ```
 
+### maxFee (optional)
+
+- **Type:** `bigint`
+
+Total fee budget (in wei) across execution, state, and blob gas. Applies to [Frame Transactions](/docs/frames) in place of `maxFeePerGas` and `maxFeePerBlobGas`. If provided, this value is preferred over the fee returned by the node.
+
+```ts twoslash
+// [!include ~/snippets/publicClient.ts]
+// ---cut---
+// @noErrors
+import { parseEther } from 'viem'
+import { calls } from 'viem/frames'
+
+const { transaction } = await publicClient.fillTransaction({
+  account: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+  frames: [calls([{ to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8', value: 1n }])],
+  maxFee: parseEther('0.001'), // [!code focus]
+})
+```
+
 ### maxFeePerGas (optional)
 
 - **Type:** `bigint`

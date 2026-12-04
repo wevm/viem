@@ -1,6 +1,7 @@
 import type { Address } from 'abitype'
 import * as FrameSignature_ox from 'ox/FrameSignature'
 import * as Hex_ox from 'ox/Hex'
+import * as Rlp_ox from 'ox/Rlp'
 import * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
 import type { Account } from '../../accounts/types.js'
 import { BaseError } from '../../errors/base.js'
@@ -10,7 +11,7 @@ import type { TransactionSerializableEIP8141 } from '../../types/transaction.js'
 import { concat } from '../../utils/data/concat.js'
 import type * as Frames from '../Frame.js'
 
-export const expiryVerifier = '0x0000000000000000000000000000000000008141'
+export const expiryVerifier = '0x81413f0cf12e9b6a49b1d0439e081c577d57ffff'
 
 export type Prepared<transaction> = transaction & {
   frameContext?: Frames.Context | undefined
@@ -406,7 +407,7 @@ export function getHash(transaction: Transaction) {
   if (
     transaction.chainId === undefined ||
     transaction.nonce === undefined ||
-    transaction.maxFeePerGas === undefined ||
+    transaction.maxFee === undefined ||
     transaction.maxPriorityFeePerGas === undefined ||
     transaction.frames.some(
       (frame) =>
@@ -417,11 +418,71 @@ export function getHash(transaction: Transaction) {
       'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and execution/state gas budgets for every frame. Call `prepareTransactionRequest` first.',
     )
 
+  // The hash commits to each canonical signature's length, so unsigned
+  // `arbitrary` entries hash with their placeholder witness.
   return TxEnvelopeEip8141.getSignPayload({
     ...transaction,
-    nonceKeys: transaction.nonceKeys ?? [0n],
+    signatures: getSimulationSignatures(transaction),
+    nonceKeys: transaction.nonceKeys ?? [],
     nonce: BigInt(transaction.nonce),
   })
+}
+
+/** Computes the EIP-8141 `max_gas` of a transaction whose frames all have gas budgets. */
+export function getMaxGas(transaction: Transaction): bigint {
+  const { frames, nonceKeys = [], sender } = transaction
+  const nonce = BigInt(transaction.nonce ?? 0)
+
+  let shared = 12_000n + BigInt(frames.length) * 475n
+  let tokens = 0n
+  let size = 0n
+  let gas = 0n
+  const count = (data: Hex) => {
+    for (const byte of Hex_ox.toBytes(data)) tokens += byte === 0 ? 1n : 4n
+    size += BigInt(Hex_ox.size(data))
+  }
+
+  // Numeric nonces cannot reach the unpriced single-use sequence (2^64 - 1).
+  count(Rlp_ox.fromHex(nonceKeys.map(toRlpInteger)))
+  count(Rlp_ox.fromHex(toRlpInteger(nonce)))
+  shared += BigInt(nonceKeys.length) * 12_100n
+
+  for (const frame of frames) {
+    gas += frame.executionGas! + frame.stateGas!
+    count(frame.data ?? '0x')
+    if (
+      (frame.value ?? 0n) > 0n &&
+      frame.to !== undefined &&
+      frame.to.toLowerCase() !== sender?.toLowerCase()
+    )
+      shared += 6_000n
+  }
+
+  for (const entry of getSimulationSignatures(transaction) ?? []) {
+    const [scheme, signer, msg, signature] = FrameSignature_ox.toTuple(entry)
+    shared += scheme === '0x' ? 100n : scheme === '0x01' ? 2_800n : 6_700n
+    count(signer)
+    count(msg)
+    if (msg !== '0x') {
+      count(signature)
+      continue
+    }
+    // Bytes elided from the signing hash are priced by length; unsigned
+    // secp256k1 and P256 witnesses have fixed lengths.
+    const length =
+      signature !== '0x' ? Hex_ox.size(signature) : scheme === '0x01' ? 65 : 128
+    tokens += BigInt(length) * 4n
+    size += BigInt(length)
+  }
+
+  const stateGas = frames.reduce((sum, frame) => sum + frame.stateGas!, 0n)
+  const standard = shared + tokens * 4n + gas
+  const floor = shared + size * 64n + stateGas
+  return standard > floor ? standard : floor
+}
+
+function toRlpInteger(value: bigint): Hex {
+  return value === 0n ? '0x' : Hex_ox.fromNumber(value)
 }
 
 function toSignature(signature: Frames.Signature): FrameSignature {
@@ -468,7 +529,7 @@ export function getSimulationSignatures(transaction: {
 }
 
 export function resolveNonceKeys(
-  keys: readonly (bigint | 'random')[] = [0n],
+  keys: readonly (bigint | 'random')[] = [],
 ): readonly bigint[] {
   if (keys.every((key) => typeof key === 'bigint')) return keys
 

@@ -16,7 +16,7 @@ function transaction(
   return FrameTransaction.resolve({
     chainId: 8141,
     frames,
-    maxFeePerGas: 20n,
+    maxFee: 20n,
     maxPriorityFeePerGas: 1n,
     nonce: 0,
     sender: '0x0000000000000000000000000000000000000001',
@@ -51,7 +51,7 @@ describe('resolve', () => {
     ])
       expect(FrameTransaction.resolve(request)).toEqual({
         ...request,
-        ...('frames' in request ? { nonceKeys: [0n] } : {}),
+        ...('frames' in request ? { nonceKeys: [] } : {}),
       })
   })
 
@@ -183,6 +183,7 @@ describe('Frame.sign', () => {
         signatures: [
           {
             scheme: 'arbitrary',
+            placeholder: '0x00',
             async sign(context) {
               return context.signatureIndex === 0 ? '0xaa' : '0xbb'
             },
@@ -222,6 +223,7 @@ describe('Frame.sign', () => {
         frame: { ...gas },
         signatures: [0, 1].map(() => ({
           scheme: 'arbitrary' as const,
+          placeholder: '0x00' as const,
           async sign() {
             count++
             return '0xbb' as const
@@ -306,7 +308,13 @@ describe('Frame.sign', () => {
     const prepared = transaction([
       Frame.from(() => ({
         frame: { ...gas },
-        signatures: [{ scheme: 'arbitrary', sign: async () => '0xaa' }],
+        signatures: [
+          {
+            scheme: 'arbitrary',
+            placeholder: '0x00',
+            sign: async () => '0xaa',
+          },
+        ],
       })),
       Frame.from(() => ({
         frame: { ...gas },
@@ -348,22 +356,20 @@ describe('Frame.sign', () => {
     `)
   })
 
-  test.each([
-    'chainId',
-    'nonce',
-    'maxFeePerGas',
-    'maxPriorityFeePerGas',
-  ] as const)('requires %s', async (field) => {
-    const prepared = transaction([Frame.from(() => ({ frame: { ...gas } }))])
+  test.each(['chainId', 'nonce', 'maxFee', 'maxPriorityFeePerGas'] as const)(
+    'requires %s',
+    async (field) => {
+      const prepared = transaction([Frame.from(() => ({ frame: { ...gas } }))])
 
-    await expect(
-      Frame.sign(prepared.frames[0]!, {
-        transaction: { ...prepared, [field]: undefined },
-      }),
-    ).rejects.toThrow(
-      'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and execution/state gas budgets for every frame. Call `prepareTransactionRequest` first.',
-    )
-  })
+      await expect(
+        Frame.sign(prepared.frames[0]!, {
+          transaction: { ...prepared, [field]: undefined },
+        }),
+      ).rejects.toThrow(
+        'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and execution/state gas budgets for every frame. Call `prepareTransactionRequest` first.',
+      )
+    },
+  )
 
   test.each(['executionGas', 'stateGas'] as const)(
     'requires frame %s',
@@ -388,6 +394,7 @@ describe('Frame.sign', () => {
         signatures: [
           {
             scheme: 'arbitrary',
+            placeholder: '0x0000',
             async sign(options) {
               const { hash } = options
 
@@ -428,6 +435,7 @@ describe('Frame.sign', () => {
         frame: { ...gas },
         signatures: [0, 1].map((index) => ({
           scheme: 'arbitrary' as const,
+          placeholder: '0x00' as const,
           async sign(options: Parameters<Frame.Signature['sign']>[0]) {
             const { hash, signatureIndex } = options
 
@@ -446,10 +454,7 @@ describe('Frame.sign', () => {
     const result = FrameTransaction.resolve({ ...prepared, frames: [signed] })
 
     expect(events).toEqual(['start:0', 'end:0', 'start:1', 'end:1'])
-    const hash = TxEnvelopeEip8141.getSignPayload({
-      ...prepared,
-      nonce: BigInt(prepared.nonce!),
-    })
+    const hash = FrameTransaction.getHash(prepared)
     expect(hashes).toEqual([hash, hash])
     expect(
       result.signatures?.map((frame) => {
@@ -698,11 +703,7 @@ describe('resolveNonceKeys', () => {
         1n,
       ]
     `)
-    expect(FrameTransaction.resolveNonceKeys()).toMatchInlineSnapshot(`
-      [
-        0n,
-      ]
-    `)
+    expect(FrameTransaction.resolveNonceKeys()).toMatchInlineSnapshot(`[]`)
   })
 })
 
@@ -764,16 +765,8 @@ describe('getSimulationSignatures', () => {
       expect(
         FrameTransaction.getSimulationSignatures(signed)?.[0]?.signature,
       ).toMatchInlineSnapshot('"0xccdd"')
-      expect(
-        TxEnvelopeEip8141.getSignPayload({
-          ...prepared,
-          nonce: BigInt(prepared.nonce!),
-        }),
-      ).toBe(
-        TxEnvelopeEip8141.getSignPayload({
-          ...signed,
-          nonce: BigInt(signed.nonce!),
-        }),
+      expect(FrameTransaction.getHash(prepared)).toBe(
+        FrameTransaction.getHash(signed),
       )
     },
   )
@@ -924,3 +917,92 @@ describe('signing expansions', () => {
     },
   )
 })
+
+describe('getMaxGas', () => {
+  const sender = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266'
+  const base = {
+    chainId: 8141,
+    frames: [
+      {
+        flags: 'approveExecutionAndPayment',
+        mode: 'verify',
+        executionGas: 100n,
+        stateGas: 0n,
+      },
+      {
+        mode: 'sender',
+        to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8',
+        value: 1n,
+        executionGas: 3_000n,
+        stateGas: 0n,
+      },
+    ],
+    nonce: 0,
+    nonceKeys: [],
+    sender,
+    signatures: [{ scheme: 'secp256k1', signer: sender }],
+  } as const satisfies FrameTransaction.Transaction
+
+  test('calldata floor binds', () => {
+    expect(FrameTransaction.getMaxGas(base)).toBe(27_318n)
+  })
+
+  test('standard gas binds', () => {
+    expect(
+      FrameTransaction.getMaxGas({
+        ...base,
+        frames: [base.frames[0], { ...base.frames[1], executionGas: 100_000n }],
+      }),
+    ).toBe(123_242n)
+  })
+
+  test('keyed nonce with frame data and state gas', () => {
+    expect(
+      FrameTransaction.getMaxGas({
+        ...base,
+        frames: [
+          base.frames[0],
+          {
+            ...base.frames[1],
+            data: '0x0001',
+            executionGas: 100_000n,
+            stateGas: 1_000n,
+          },
+        ],
+        nonceKeys: [5n],
+      }),
+    ).toBe(136_378n)
+  })
+
+  test('prices elided witness bytes by length', () => {
+    expect(
+      FrameTransaction.getMaxGas({
+        ...base,
+        signatures: [{ scheme: 'arbitrary', signature: '0x00aa' }],
+      }),
+    ).toBe(22_214n)
+  })
+})
+
+test.each([
+  { placeholder: undefined, witness: '0xaa' },
+  { placeholder: '0x00', witness: '0xaabb' },
+] as const)(
+  'rejects transaction-hash witnesses longer or shorter than the committed placeholder: $witness',
+  async ({ placeholder, witness }) => {
+    const prepared = transaction([
+      Frame.from(() => ({
+        frame: { ...gas },
+        signatures: [
+          { scheme: 'arbitrary', placeholder, sign: async () => witness },
+        ],
+      })),
+    ])
+
+    await expect(
+      Frame.sign(prepared.frames[0]!, { transaction: prepared }),
+    ).rejects.toThrow(
+      'Frame.sign: an `arbitrary` transaction-hash witness must have the byte length of its `placeholder`, which the signing hash commits to.',
+    )
+  },
+)

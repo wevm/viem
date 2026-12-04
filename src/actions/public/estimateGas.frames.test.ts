@@ -71,7 +71,7 @@ describe('frames: Frame', () => {
       frames: [Frame.verify({ account: accounts[0] })],
     })
 
-    expect(result).toMatchInlineSnapshot(`16747n`)
+    expect(result).toMatchInlineSnapshot(`16683n`)
   })
 })
 
@@ -82,7 +82,7 @@ describe('frames: explicit', () => {
       frames: [{ flags: 'approveExecutionAndPayment', mode: 'verify' }],
     })
 
-    expect(result).toMatchInlineSnapshot(`15467n`)
+    expect(result).toMatchInlineSnapshot(`15407n`)
   })
 
   test('args: signatures', async () => {
@@ -94,7 +94,6 @@ describe('frames: explicit', () => {
 
     const transaction = {
       blobVersionedHashes: [],
-      maxFeePerBlobGas: 0n,
       chainId: chain.id,
       frames: [
         {
@@ -118,7 +117,7 @@ describe('frames: explicit', () => {
           to: '0x0000000000000000000000000000000000000004',
         },
       ],
-      maxFeePerGas: 10_000_000_000n,
+      maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce,
       sender: accounts[0].address,
@@ -137,7 +136,7 @@ describe('frames: explicit', () => {
     } as const
 
     expect(await estimateGas(client, parameters)).toMatchInlineSnapshot(
-      `173365n`,
+      `173361n`,
     )
 
     await expect(

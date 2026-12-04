@@ -101,6 +101,8 @@ export function formatTransactionRequest(
     rpcRequest.gas = numberToHex(request.gas)
   if (typeof request.gasPrice !== 'undefined')
     rpcRequest.gasPrice = numberToHex(request.gasPrice)
+  if (typeof request.maxFee !== 'undefined')
+    rpcRequest.maxFee = numberToHex(request.maxFee)
   if (typeof request.maxFeePerBlobGas !== 'undefined')
     rpcRequest.maxFeePerBlobGas = numberToHex(request.maxFeePerBlobGas)
   if (typeof request.maxFeePerGas !== 'undefined')

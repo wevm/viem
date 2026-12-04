@@ -206,13 +206,10 @@ describe('frames: explicit', () => {
           },
         ],
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "maxFeePerBlobGas": 0n,
-        "maxFeePerGas": 3600000000n,
+        "maxFee": 87126000000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
-        "nonceKeys": [
-          0n,
-        ],
+        "nonceKeys": [],
         "sender": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "signatures": [
           {
@@ -228,7 +225,7 @@ describe('frames: explicit', () => {
   test('args: nonce and frame gas', async () => {
     const result = await prepareTransactionRequest(client, {
       ...request,
-      maxFeePerGas: 10_000_000_000n,
+      maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1n,
       nonce: 7,
       frames: [
@@ -242,7 +239,7 @@ describe('frames: explicit', () => {
     })
 
     expect(result.nonce).toBe(7)
-    expect(result.maxFeePerGas).toBe(10_000_000_000n)
+    expect(result.maxFee).toBe(10_000_000_000_000_000n)
     expect(result.maxPriorityFeePerGas).toBe(1n)
     expect(result.frames).toEqual([
       {
@@ -356,7 +353,7 @@ describe('frames: explicit', () => {
     for (const field of [
       'chainId',
       'nonce',
-      'maxFeePerGas',
+      'maxFee',
       'maxPriorityFeePerGas',
     ] as const)
       await expect(

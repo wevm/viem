@@ -57,10 +57,10 @@ describe('eip8141', () => {
         value: 1n,
       },
     ],
-    maxFeePerGas: 20n,
+    maxFee: 20n,
     maxPriorityFeePerGas: 1n,
     nonce: 7,
-    nonceKeys: [0n],
+    nonceKeys: [],
     sender: accounts[0].address,
     signatures: [{ scheme: 'secp256k1' }],
   } satisfies TransactionSerializableEIP8141
@@ -98,16 +98,17 @@ describe('eip8141', () => {
     expect(serialized).not.toEqual(serializeTransaction(transaction))
   })
 
-  test.each([[], [1n, 1n], [2n, 1n], [0n, 1n], [-1n], [2n ** 256n]])(
-    'rejects invalid nonce keys %#',
-    (...nonceKeys) => {
-      expect(() =>
-        serializeTransaction({ ...transaction, nonceKeys }),
-      ).toThrow()
-    },
-  )
+  test.each([
+    [1n, 1n],
+    [2n, 1n],
+    [-1n],
+    [2n ** 256n],
+    Array.from({ length: 17 }, (_, i) => BigInt(i)),
+  ])('rejects invalid nonce keys %#', (...nonceKeys) => {
+    expect(() => serializeTransaction({ ...transaction, nonceKeys })).toThrow()
+  })
 
-  test('defaults to the zero nonce key', () => {
+  test('defaults to the account nonce', () => {
     expect(
       serializeTransaction({ ...transaction, nonceKeys: undefined }),
     ).toEqual(serializeTransaction(transaction))
@@ -115,7 +116,7 @@ describe('eip8141', () => {
 
   test('unsigned', () => {
     expect(serializeTransaction(transaction)).toMatchInlineSnapshot(
-      `"0x06f84f01c1800794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c5c401808080c3011480c0"`,
+      `"0x06f84d01c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c5c401808080c21401c0"`,
     )
   })
 
@@ -126,7 +127,7 @@ describe('eip8141', () => {
     })
     const payload = TxEnvelopeEip8141.getSignPayload(envelope)
     expect(payload).toMatchInlineSnapshot(
-      `"0x20b80b461b39d0c075b208f2ab674b6f4f4bd106ecef99de80bd4c2f475ad5a9"`,
+      `"0xa60dd8581c2b97597bdbf5f073fe3b95809c77886422872e08aa7f7e15254e64"`,
     )
     const signature = Secp256k1.sign({
       payload,
@@ -139,7 +140,7 @@ describe('eip8141', () => {
     const before = structuredClone(signed)
     const serialized = serializeTransaction(signed)
     expect(serialized).toMatchInlineSnapshot(
-      `"0x06f89301c1800794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180f848f846018080b84101bd261d41e586fa8a6954354766109efb4c75667a69ba377e2207f21c244c87684815861279a026a02fd4c6b880d4c3c6774c9a35992a72386ed16391e48021cdc3011480c0"`,
+      `"0x06f89101c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180f848f846018080b841010d2321c13d12585b29fdccd7f5275658f802170cc44c3e3ba2e9addcd842041358fa424a4ab9e503d3f269f1368c82c07ffefa5a61bb29c598aac7f78e8faa77c21401c0"`,
     )
     expect(
       TxEnvelopeEip8141.getSignPayload(TxEnvelopeEip8141.from(serialized)),
@@ -158,7 +159,7 @@ describe('eip8141', () => {
         sender: accounts[0].address,
       }),
     ).toMatchInlineSnapshot(
-      `"0x06e980c1808094f39fd6e51aad88f6f4ce6ab8827279cfffb92266c9c8808080c280808080c0c3808080c0"`,
+      `"0x06e780c08094f39fd6e51aad88f6f4ce6ab8827279cfffb92266c9c8808080c280808080c0c28080c0"`,
     )
   })
 
@@ -211,7 +212,6 @@ describe('eip8141', () => {
       blobVersionedHashes: commitmentsToVersionedHashes({
         commitments: [commitment],
       }),
-      maxFeePerBlobGas: 1n,
     }
     expect(() =>
       serializeTransaction({
@@ -249,7 +249,6 @@ describe('eip8141', () => {
     const serialized = serializeTransaction({
       ...transaction,
       blobVersionedHashes,
-      maxFeePerBlobGas: 1n,
       sidecars,
     })
     const decoded = parseTransaction(serialized)

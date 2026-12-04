@@ -43,7 +43,7 @@ describe('frames: Frame', () => {
           "flags": "0x0",
           "mode": "0x1",
           "stateGas": "0x0",
-          "target": "0x0000000000000000000000000000000000008141",
+          "target": "0x81413f0cf12e9b6a49b1d0439e081c577d57ffff",
           "value": "0x0",
         },
         {

@@ -401,8 +401,7 @@ test('eip8141 transaction', () => {
         },
       ],
       from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
-      maxFeePerBlobGas: 0n,
-      maxFeePerGas: 10n,
+      maxFee: 10n,
       maxPriorityFeePerGas: 1n,
       nonce: 0,
       signatures: [
@@ -438,13 +437,10 @@ test('eip8141 transaction', () => {
         },
       ],
       "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-      "maxFeePerBlobGas": "0x0",
-      "maxFeePerGas": "0xa",
+      "maxFee": "0xa",
       "maxPriorityFeePerGas": "0x1",
       "nonce": "0x0",
-      "nonceKeys": [
-        "0x0",
-      ],
+      "nonceKeys": [],
       "signatures": [
         {
           "msg": "0x",
@@ -478,9 +474,7 @@ test('eip8141 defaults', () => {
           "value": "0x0",
         },
       ],
-      "nonceKeys": [
-        "0x0",
-      ],
+      "nonceKeys": [],
       "signatures": [],
       "type": "0x6",
     }
@@ -491,7 +485,7 @@ test('eip8141 explicit zero gas', () => {
   expect(
     formatTransactionRequest({ frames: [{ executionGas: 0n, stateGas: 0n }] }),
   ).toEqual({
-    nonceKeys: ['0x0'],
+    nonceKeys: [],
     frames: [
       {
         data: '0x',

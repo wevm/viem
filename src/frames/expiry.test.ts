@@ -109,7 +109,7 @@ describe('expiry', () => {
       flags: 'none',
       mode: 'verify',
       stateGas: 0n,
-      to: '0x0000000000000000000000000000000000008141',
+      to: '0x81413f0cf12e9b6a49b1d0439e081c577d57ffff',
     })
     expect(Frame_ox.toRpc(frame)).toMatchObject({
       flags: '0x0',

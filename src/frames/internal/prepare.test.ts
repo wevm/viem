@@ -70,7 +70,7 @@ test.each(['approveExecution', 'approveExecutionAndPayment', 2, 3] as const)(
     const transaction = { frames: [{ flags, mode: 'verify' as const }] }
     expect(FramePrepare.prepare(transaction, account)).toEqual({
       ...transaction,
-      nonceKeys: [0n],
+      nonceKeys: [],
     })
   },
 )
@@ -107,11 +107,11 @@ test('preserves raw frames with explicit signature entries', () => {
   }
   expect(FramePrepare.prepare(transaction, account.address)).toEqual({
     ...transaction,
-    nonceKeys: [0n],
+    nonceKeys: [],
   })
   expect(FramePrepare.prepare(transaction, account)).toEqual({
     ...transaction,
-    nonceKeys: [0n],
+    nonceKeys: [],
   })
 })
 
@@ -208,7 +208,7 @@ test('inserts automatic verification after expiry', () => {
     }),
   ).toEqual(['none', 'approveExecution', 'approvePayment', undefined])
   expect(prepared.frames[0]?.to).toBe(
-    '0x0000000000000000000000000000000000008141',
+    '0x81413f0cf12e9b6a49b1d0439e081c577d57ffff',
   )
   expect(prepared.frames[1]?.to).toBe(account.address)
   expect(FramePrepare.prepare(prepared, account).frames).toHaveLength(4)

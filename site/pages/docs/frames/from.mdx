@@ -92,7 +92,7 @@ const frame = Frame.from(() => ({
     return {
       frames: [{
         index: frameIndex,
-        data: numberToHex(transaction.maxFeePerGas!, { size: 32 }),
+        data: numberToHex(transaction.maxFee!, { size: 32 }),
       }],
     }
   },
@@ -186,4 +186,4 @@ const frame = Frame.from(() => ({
 
 Choose bytes that match your verifier's simulation requirements. A placeholder does not bypass verification; a verifier that rejects it still causes simulation to fail. Native `secp256k1` and `p256` schemes use unsigned estimation without this field.
 
-Placeholders remain helper metadata. Prepared signatures stay unsigned, and signing uses the `sign` callback's result. `fillTransaction` removes placeholders from both its returned signatures and raw transaction.
+Placeholders remain helper metadata. Prepared signatures stay unsigned, and signing uses the `sign` callback's result. Without a `payload`, the transaction hash commits to the placeholder's byte length, so the signed witness must have the same length. `fillTransaction` removes placeholders from both its returned signatures and raw transaction.

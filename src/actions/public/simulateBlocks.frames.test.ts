@@ -32,7 +32,6 @@ describe('frames: Frame', () => {
       const prepared = FrameTransaction.resolve({
         to: undefined,
         account: accounts[0].address,
-        maxFeePerBlobGas: 0n,
         blobVersionedHashes: [],
         frames: [
           Frame.verify({
