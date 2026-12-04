@@ -476,13 +476,30 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
       }),
     ).rejects.toThrow('tempo_authorization_list')
 
-    await expect(
-      slh128Owner.signVoucher({
-        chainId: 42429,
-        channel: testHash,
-        cumulativeAmount: 1n,
-      }),
-    ).rejects.toThrow('vouchers')
+    const slh128AccessKey = Account.fromSlhDsa128(sk128, {
+      access: secpOwner.address,
+    })
+    const voucherParams = {
+      chainId: 42429,
+      channel: testHash,
+      cumulativeAmount: 1n,
+    }
+    const client = Tempo.getClient({ chain: Tempo.chain })
+
+    for (const account of [slh128Owner, slh128AccessKey, slh256Owner]) {
+      await expect(account.signVoucher(voucherParams)).rejects.toThrow(
+        'vouchers',
+      )
+      await expect(Account.signVoucher(account, voucherParams)).rejects.toThrow(
+        'vouchers',
+      )
+      await expect(
+        Actions.channel.signVoucher(client, {
+          ...voucherParams,
+          account,
+        }),
+      ).rejects.toThrow('vouchers')
+    }
 
     await expect(slh256Owner.signTransaction(baseTx)).rejects.toThrow(
       'SLH-DSA-256s cannot be a standalone transaction sender',
@@ -553,7 +570,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
       ).toEqual(['secp256k1', 'slhDsa128', 'slhDsa256'])
     }, 180_000)
 
-    test('verifyHash verifies pre-authorized SLH-DSA-128s and configurable SLH-DSA delegate signatures', async () => {
+    test('verifyHash verifies pre-authorized SLH-DSA-128s access-key signatures', async () => {
       const accessKeySk = SlhDsaSha2_128s.fromSeed(
         '0x909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeaf',
       )
@@ -605,46 +622,52 @@ describe.skipIf(!Tempo.configurableAccounts)(
           signature: cfgPreAuthSig,
         }),
       ).toBe(true)
-
-      // 3. On-chain authorized configurable delegate with SLH-DSA-128s owner
-      const parent = Account.fromSecp256k1(generatePrivateKey())
-      await Actions.token.transferSync(caller, {
-        account: Tempo.accounts[0]!,
-        amount: { formatted: '100' },
-        to: parent.address,
-        token: Tempo.feeToken,
-      })
-      const delegate = Account.fromConfig(
-        {
-          format: 1,
-          owners: [secpOwner, slh128Owner],
-          threshold: 2,
-        },
-        { access: parent.address },
-      )
-      await Actions.accessKey.authorizeSync(caller, {
-        account: parent,
-        accessKey: delegate,
-        feeToken: Tempo.feeToken,
-      })
-      const delegateSig = await delegate.sign({ hash: testHash })
-      expect(
-        await verifyHash(caller, {
-          address: parent.address,
-          hash: testHash,
-          mode: 'allowAccessKey',
-          signature: delegateSig,
-        }),
-      ).toBe(true)
-      expect(
-        await verifyHash(caller, {
-          address: parent.address,
-          hash: keccak256('0xdeadbeef'),
-          mode: 'allowAccessKey',
-          signature: delegateSig,
-        }),
-      ).toBe(false)
     }, 180_000)
+
+    test.skipIf(!Tempo.slhDsa)(
+      'verifyHash verifies on-chain authorized configurable SLH-DSA delegate signatures',
+      async () => {
+        // On-chain authorized configurable delegate with SLH-DSA-128s owner
+        const parent = Account.fromSecp256k1(generatePrivateKey())
+        await Actions.token.transferSync(caller, {
+          account: Tempo.accounts[0]!,
+          amount: { formatted: '100' },
+          to: parent.address,
+          token: Tempo.feeToken,
+        })
+        const delegate = Account.fromConfig(
+          {
+            format: 1,
+            owners: [secpOwner, slh128Owner],
+            threshold: 2,
+          },
+          { access: parent.address },
+        )
+        await Actions.accessKey.authorizeSync(caller, {
+          account: parent,
+          accessKey: delegate,
+          feeToken: Tempo.feeToken,
+        })
+        const delegateSig = await delegate.sign({ hash: testHash })
+        expect(
+          await verifyHash(caller, {
+            address: parent.address,
+            hash: testHash,
+            mode: 'allowAccessKey',
+            signature: delegateSig,
+          }),
+        ).toBe(true)
+        expect(
+          await verifyHash(caller, {
+            address: parent.address,
+            hash: keccak256('0xdeadbeef'),
+            mode: 'allowAccessKey',
+            signature: delegateSig,
+          }),
+        ).toBe(false)
+      },
+      180_000,
+    )
 
     test('Relay.feePayer verifies SLH-DSA-128s direct, access-key, and configV1 transactions', async () => {
       const relay = Relay.create({

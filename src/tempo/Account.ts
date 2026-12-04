@@ -1648,6 +1648,15 @@ export async function signVoucher(
   account: LocalAccount,
   parameters: signVoucher.Parameters,
 ): Promise<signVoucher.ReturnValue> {
+  if (
+    'keyType' in account &&
+    (account.keyType === 'slhDsa128' || account.keyType === 'slhDsa256')
+  )
+    throw new Error(
+      'SLH-DSA signatures are not supported for payment-channel vouchers (TIP-1190).',
+    )
+  if ('signVoucher' in account && typeof account.signVoucher === 'function')
+    return account.signVoucher(parameters)
   const hash = getVoucherSignPayload(parameters)
   if (isAccessKeyAccount(account)) return account.sign({ hash, raw: true })
   return account.sign!({ hash })
