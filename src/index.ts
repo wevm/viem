@@ -1075,6 +1075,8 @@ export {
   type InvalidSerializedTransactionTypeErrorType,
   InvalidStorageKeySizeError,
   type InvalidStorageKeySizeErrorType,
+  InvalidSValueError,
+  type InvalidSValueErrorType,
   InvalidYParityError,
   type InvalidYParityErrorType,
   TransactionExecutionError,

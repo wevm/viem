@@ -280,6 +280,7 @@ test('exports', () => {
       "InvalidSerializedTransactionError",
       "InvalidSerializedTransactionTypeError",
       "InvalidStorageKeySizeError",
+      "InvalidSValueError",
       "InvalidYParityError",
       "TransactionExecutionError",
       "TransactionNotFoundError",
