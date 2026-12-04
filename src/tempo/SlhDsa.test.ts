@@ -1,7 +1,4 @@
-import * as Bytes from 'ox/Bytes'
-import * as Hex from 'ox/Hex'
-import * as Rlp from 'ox/Rlp'
-import * as Secp256k1 from 'ox/Secp256k1'
+import type * as Hex from 'ox/Hex'
 import {
   AccountConfig,
   type AccountOperation,
@@ -10,23 +7,14 @@ import {
   SignaturePreAuthorized,
   TxEnvelopeTempo,
 } from 'ox/tempo'
-import {
-  encodeEventTopics,
-  keccak256,
-  toEventHash,
-  toFunctionSelector,
-  toHex,
-} from 'viem'
+import { keccak256, toHex } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
 import { getBlock, prepareTransactionRequest, verifyHash } from 'viem/actions'
 import {
-  Abis,
   Account,
   Actions,
   Relay,
-  Selectors,
   SlhDsaSha2_128s,
-  SlhDsaShake256s,
   Store,
   Transaction,
 } from 'viem/tempo'
@@ -35,23 +23,16 @@ import * as Tempo from '~test/tempo/config.js'
 
 const seed128 =
   '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f' as const
-const seed256 =
-  '0x303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f' as const
 
 const sk128 = SlhDsaSha2_128s.fromSeed(seed128)
 const pk128 = SlhDsaSha2_128s.getPublicKey({
   privateKey: sk128,
-})
-const sk256 = SlhDsaShake256s.fromSeed(seed256)
-const pk256 = SlhDsaShake256s.getPublicKey({
-  privateKey: sk256,
 })
 
 const secpKey =
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80' as const
 const secpOwner = Account.fromSecp256k1(secpKey)
 const slh128Owner = Account.fromSlhDsa128(sk128)
-const slh256Owner = Account.fromSlhDsa256(sk256)
 
 const testHash =
   '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' as const
@@ -64,99 +45,6 @@ const baseTx = {
   nonce: 0,
   type: 'tempo' as const,
 }
-
-describe('TIP-1190 ABIs, Selectors, and V1 Precompile Actions', () => {
-  test('matches exact TIP-1190 function selectors and event topic0 hashes', () => {
-    expect(Selectors.configurableAccount.deriveAccountV1).toBe('0x9084d996')
-    expect(Selectors.configurableAccount.updateConfigV1).toBe('0x7a34ce79')
-    expect(Selectors.configurableAccount.upgradeAccountV1).toBe('0x2fbfa23c')
-    expect(Selectors.signatureVerifier.recover32).toBe('0xaad90649')
-    expect(Selectors.signatureVerifier.verify32).toBe('0x5599056e')
-
-    for (const [name, expected] of [
-      ['deriveAccountV1', '0x9084d996'],
-      ['updateConfigV1', '0x7a34ce79'],
-      ['upgradeAccountV1', '0x2fbfa23c'],
-    ] as const) {
-      const item = Abis.configurableAccount.find(
-        (x) => x.type === 'function' && x.name === name,
-      )!
-      expect(toFunctionSelector(item as never)).toBe(expected)
-    }
-
-    const configV1Event = Abis.configurableAccount.find(
-      (x) =>
-        x.type === 'event' && x.name === 'ConfigurableAccountConfigV1Updated',
-    )!
-    const upgradeV1Event = Abis.configurableAccount.find(
-      (x) => x.type === 'event' && x.name === 'AccountV1Upgraded',
-    )!
-    expect(toEventHash(configV1Event as never)).toBe(
-      '0x12f8dd85f21a0b851a782a02f1c5834c842dba72b3cf34954d1bdaa3dde22664',
-    )
-    expect(toEventHash(upgradeV1Event as never)).toBe(
-      '0x8ecbdf39dc4f91eb2fc216456ce7edc0874d1bed4fad751995cacfe33f218a26',
-    )
-  })
-
-  test('routes deriveAccount, updateConfig, upgrade, recover32, and verify32 to V1 precompile methods', () => {
-    const v1Config = AccountConfig.from({
-      format: 1,
-      owners: [
-        { owner: AccountConfig.toOwnerId(secpOwner.address), weight: 1 },
-        { owner: slh256Owner.ownerId, weight: 2 },
-      ],
-      threshold: 2,
-    })
-
-    const deriveCall = Actions.accounts.deriveAccount.call({
-      format: 1,
-      owners: v1Config.owners,
-      salt: v1Config.salt,
-      threshold: v1Config.threshold,
-    })
-    expect(deriveCall.functionName).toBe('deriveAccountV1')
-
-    const updateCall = Actions.accounts.updateConfig.call({
-      currentConfig: v1Config,
-      nextConfig: {
-        format: 1,
-        owners: [{ owner: slh256Owner.ownerId, weight: 1 }],
-        threshold: 1,
-      },
-    })
-    expect(updateCall.functionName).toBe('updateConfigV1')
-    expect(updateCall.args[0]).toBe(
-      Rlp.fromHex(AccountConfig.toTuple(v1Config) as never),
-    )
-
-    const upgradeCall = Actions.accounts.upgrade.call({
-      format: 1,
-      owners: [{ owner: slh256Owner.ownerId, weight: 1 }],
-      threshold: 1,
-    })
-    expect(upgradeCall.functionName).toBe('upgradeAccountV1')
-
-    const recoverCall = Actions.accounts.recover32.call({
-      hash: testHash,
-      signature: '0x06',
-    })
-    expect(recoverCall.functionName).toBe('recover32')
-
-    const verifyCall = Actions.accounts.verify32.call({
-      hash: testHash,
-      signature: '0x07',
-      signer: slh256Owner.ownerId,
-    })
-    expect(verifyCall.functionName).toBe('verify32')
-    expect(
-      encodeEventTopics({
-        abi: Abis.configurableAccount,
-        eventName: 'AccountV1Upgraded',
-      })[0],
-    ).toBe('0x8ecbdf39dc4f91eb2fc216456ce7edc0874d1bed4fad751995cacfe33f218a26')
-  })
-})
 
 describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
   test('Role 1, 5, 7/8: standalone 0x06 tx, keyAuthorization, and message signing', async () => {
@@ -263,33 +151,15 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
     ).toBe(true)
   }, 30_000)
 
-  test('Role 8: standalone 0x07 verify32/recover32 message signing', async () => {
-    // Role 8: standalone 0x07 verify32/recover32 message
-    const sig256Hex = await slh256Owner.sign({ hash: testHash })
-    const sig256Env = SignatureEnvelope.deserialize(sig256Hex)
-    expect(sig256Env.type).toBe('slhDsa256')
-    expect(
-      SignatureEnvelope.verify(sig256Env, {
-        context: SignatureEnvelope.slhDsaContext.message,
-        ownerId: slh256Owner.ownerId,
-        payload: testHash,
-      }),
-    ).toBe(true)
-  }, 180_000)
-
-  test('Role 9: mixed classical + 0x06 + 0x07 configV1 message signing & serialize round-trip', async () => {
-    // Mixed configV1 account: secp256k1 + slhDsa128 + slhDsa256, threshold 3
+  test('Role 9: mixed classical + 0x06 configV0 message signing & serialize round-trip', async () => {
     const configurable = Account.fromConfig({
-      owners: [secpOwner, slh128Owner, slh256Owner],
-      threshold: 3,
+      owners: [secpOwner, slh128Owner],
+      threshold: 2,
     })
-    expect(configurable.config.format).toBe(1)
-    expect(configurable.config.owners).toHaveLength(3)
+    expect(configurable.config.owners).toHaveLength(2)
 
-    // Serialize / deserialize round-trip preserves format: 1
     const roundTripped = Account.deserialize(Account.serialize(configurable))
     expect(roundTripped.address).toBe(configurable.address)
-    expect(roundTripped.config?.format).toBe(1)
 
     // Role 9: configurableMessage
     const cfgMsgHex = await configurable.sign({ hash: testHash })
@@ -297,7 +167,7 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
     expect(cfgMsgEnv.type).toBe('configurable')
     if (cfgMsgEnv.type !== 'configurable')
       throw new Error('expected configurable')
-    expect(cfgMsgEnv.signatures).toHaveLength(3)
+    expect(cfgMsgEnv.signatures).toHaveLength(2)
     const digest9 = AccountConfig.getSignPayload({
       account: configurable.address,
       config: configurable.config,
@@ -325,22 +195,13 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
             payload: role9.payload,
           }),
         ).toBe(true)
-      } else if (approval.type === 'slhDsa256') {
-        expect(
-          SignatureEnvelope.verify(approval, {
-            context: role9.context,
-            ownerId: slh256Owner.ownerId,
-            payload: role9.payload,
-          }),
-        ).toBe(true)
       }
     }
   }, 180_000)
 
-  test('Role 2, 4, 6, 11: configV1 tx, keyAuthorization, and delegate access key', async () => {
-    // Role 2: configurableTx (with threshold 2 using secp256k1 + slhDsa128 for fast CI, plus single 0x07 check via Role 4/6 below)
+  test('Role 2, 4, 6, 11: configV0 tx, keyAuthorization, and delegate access key', async () => {
+    // Role 2: configurableTx
     const cfg128 = Account.fromConfig({
-      format: 1,
       owners: [secpOwner, slh128Owner],
       threshold: 2,
     })
@@ -396,9 +257,9 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
       ),
     ).toBe(true)
 
-    // Role 4 & 11: configurable delegate access key (Keychain V2 wrapping configV1)
+    // Role 4 & 11: configurable delegate access key (Keychain V2 wrapping configV0)
     const delegateAccessKey = Account.fromConfig(
-      { format: 1, owners: [secpOwner, slh128Owner], threshold: 2 },
+      { owners: [secpOwner, slh128Owner], threshold: 2 },
       { access: secpOwner.address },
     )
     const delegateMsgHex = await delegateAccessKey.sign({ hash: testHash })
@@ -459,13 +320,7 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
         },
       ),
     ).toBe(true)
-
-    // Also verify unused imports sanity
-    expect(Bytes.fromHex(pk256).length).toBe(64)
-    expect(Hex.size(keccak256(S4))).toBe(32)
-    expect(Secp256k1.getPublicKey({ privateKey: secpKey })).toBeDefined()
-    expect(typeof Transaction.serialize).toBe('function')
-  }, 180_000)
+  }, 30_000)
 
   test('enforces TIP-1190 context confinement rules', async () => {
     await expect(
@@ -486,7 +341,7 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
     }
     const client = Tempo.getClient({ chain: Tempo.chain })
 
-    for (const account of [slh128Owner, slh128AccessKey, slh256Owner]) {
+    for (const account of [slh128Owner, slh128AccessKey]) {
       await expect(account.signVoucher(voucherParams)).rejects.toThrow(
         'vouchers',
       )
@@ -501,23 +356,12 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
       ).rejects.toThrow('vouchers')
     }
 
-    await expect(slh256Owner.signTransaction(baseTx)).rejects.toThrow(
-      'SLH-DSA-256s cannot be a standalone transaction sender',
-    )
-
     expect(() =>
       Account.fromSlhDsa128(sk128, {
         access: secpOwner.address,
         internal_version: 'v1',
       }),
     ).toThrow('keychain V2')
-
-    expect(() =>
-      Account.resolveAccessKey({
-        publicKey: pk256,
-        type: 'slhDsa256' as never,
-      }),
-    ).toThrow('SLH-DSA-256s cannot be a direct access key')
   })
 })
 
@@ -526,13 +370,13 @@ describe.skipIf(!Tempo.configurableAccounts)(
   () => {
     const caller = Tempo.getClient({ chain: Tempo.chain })
 
-    test('chainConfig.prepareTransactionRequest supports configV1 32-byte owner IDs and external SLH-DSA owner budgeting', async () => {
+    test('chainConfig.prepareTransactionRequest budgets local and external SLH-DSA owners', async () => {
       const configurable = Account.fromConfig({
-        owners: [secpOwner, slh128Owner, slh256Owner],
-        threshold: 3,
+        owners: [secpOwner, slh128Owner],
+        threshold: 2,
       })
 
-      // 1. Local configV1 preparation derives simulation with matched SLH-DSA keyTypes
+      // 1. Local preparation derives simulation with matched SLH-DSA keyTypes
       const prepared = await prepareTransactionRequest(caller, {
         account: configurable,
         parameters: ['chainId'],
@@ -540,13 +384,12 @@ describe.skipIf(!Tempo.configurableAccounts)(
       expect(prepared.accountSimulation).toBeDefined()
       expect(
         prepared.accountSimulation!.approvals.map((a) => a.keyType).sort(),
-      ).toEqual(['secp256k1', 'slhDsa128', 'slhDsa256'])
+      ).toEqual(['secp256k1', 'slhDsa128'])
 
-      // 2. External configV1 owners budget SLH-DSA bounds and carry approver metadata
+      // 2. External owners budget conservative bounds and carry approver metadata
       const externalConfig = Account.fromConfig({
-        format: 1,
-        owners: [secpOwner.address, slh128Owner.address, slh256Owner.ownerId],
-        threshold: 3,
+        owners: [secpOwner.address, slh128Owner.address],
+        threshold: 2,
       })
       const preparedExternal = await prepareTransactionRequest(caller, {
         account: externalConfig,
@@ -556,7 +399,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
         preparedExternal
           .accountSimulation!.approvals.map((a) => a.keyType)
           .sort(),
-      ).toEqual(['slhDsa128', 'slhDsa128', 'slhDsa256'])
+      ).toEqual(['webAuthn', 'webAuthn'])
 
       const preparedWithApprover = await prepareTransactionRequest(caller, {
         account: externalConfig,
@@ -567,7 +410,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
         preparedWithApprover
           .accountSimulation!.approvals.map((a) => a.keyType)
           .sort(),
-      ).toEqual(['secp256k1', 'slhDsa128', 'slhDsa256'])
+      ).toEqual(['secp256k1', 'webAuthn'])
     }, 180_000)
 
     test('verifyHash verifies pre-authorized SLH-DSA-128s access-key signatures', async () => {
@@ -598,9 +441,8 @@ describe.skipIf(!Tempo.configurableAccounts)(
         }),
       ).toBe(true)
 
-      // 2. Configurable V1 root (secp256k1 + slhDsa128) authorizing an SLH-DSA-128s access key
+      // 2. Configurable root (secp256k1 + slhDsa128) authorizing an SLH-DSA-128s access key
       const cfg128 = Account.fromConfig({
-        format: 1,
         owners: [secpOwner, slh128Owner],
         threshold: 2,
       })
@@ -637,7 +479,6 @@ describe.skipIf(!Tempo.configurableAccounts)(
         })
         const delegate = Account.fromConfig(
           {
-            format: 1,
             owners: [secpOwner, slh128Owner],
             threshold: 2,
           },
@@ -669,7 +510,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
       180_000,
     )
 
-    test('Relay.feePayer verifies SLH-DSA-128s direct, access-key, and configV1 transactions', async () => {
+    test('Relay.feePayer verifies SLH-DSA-128s direct, access-key, and configurable transactions', async () => {
       const relay = Relay.create({
         client: caller,
         plugins: [
@@ -726,9 +567,8 @@ describe.skipIf(!Tempo.configurableAccounts)(
         slh128Owner.address.toLowerCase(),
       )
 
-      // 3. ConfigV1 configurable account with secp256k1 + slhDsa128 owners
+      // 3. Configurable account with secp256k1 + slhDsa128 owners
       const cfg128 = Account.fromConfig({
-        format: 1,
         owners: [secpOwner, slh128Owner],
         threshold: 2,
       })
@@ -748,14 +588,13 @@ describe.skipIf(!Tempo.configurableAccounts)(
       )
     }, 180_000)
 
-    test('Relay.accounts verifies and stores partial SLH-DSA configV1 operations', async () => {
+    test('Relay.accounts verifies and stores partial SLH-DSA configurable operations', async () => {
       const store = Store.memory()
       const relay = Relay.create({
         client: caller,
         plugins: [Relay.accounts({ store })],
       })
       const partialSlh128 = Account.fromConfig({
-        format: 1,
         owners: [secpOwner.address, slh128Owner],
         salt: toHex(0x119001, { size: 32 }),
         threshold: 2,

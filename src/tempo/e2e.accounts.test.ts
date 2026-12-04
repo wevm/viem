@@ -33,7 +33,6 @@ import {
   P256,
   Relay,
   SlhDsaSha2_128s,
-  SlhDsaShake256s,
   Store,
   type Transaction,
   WebCryptoP256,
@@ -1190,29 +1189,15 @@ describe('stateless', () => {
     }
   })
 
-  test.skipIf(!tempo.slhDsa).each([
-    {
-      config: 'configV0',
-      format: 0,
-      owner: () => Account.fromSlhDsa128(SlhDsaSha2_128s.randomPrivateKey()),
-      type: 'slhDsa128',
-    },
-    {
-      config: 'configV1',
-      format: 1,
-      owner: () => Account.fromSlhDsa256(SlhDsaShake256s.randomPrivateKey()),
-      type: 'slhDsa256',
-    },
-  ] as const)(
-    'behavior: secp256k1 and $type owners ($config)',
-    async ({ format, owner, type }) => {
+  test.skipIf(!tempo.slhDsa)(
+    'behavior: secp256k1 and slhDsa128 owners',
+    async () => {
       const owners = [
         Account.fromSecp256k1(generatePrivateKey()),
-        owner(),
+        Account.fromSlhDsa128(SlhDsaSha2_128s.randomPrivateKey()),
       ] as const
       const account = Account.fromConfig({
         address: 'infer',
-        format,
         owners,
         threshold: 2,
       })
@@ -1238,14 +1223,10 @@ describe('stateless', () => {
       // Either approval alone is below the threshold (use external-only owners so the account does not auto-sign locally).
       const externalAccount = Account.fromConfig({
         address: 'infer',
-        format,
-        owners: owners.map((owner) =>
-          format === 1 && 'ownerId' in owner ? owner.ownerId : owner.address,
-        ),
+        owners: owners.map((owner) => owner.address),
         threshold: 2,
       })
       expect(externalAccount.address).toBe(account.address)
-      expect(externalAccount.config?.format).toBe(account.config?.format)
       for (const signature of signatures)
         await expect(
           sendTransactionSync(client, {
@@ -1268,19 +1249,19 @@ describe('stateless', () => {
         throw new Error('unreachable')
       expect(
         result.signature.signatures.map((signature) => signature.type).sort(),
-      ).toEqual(['secp256k1', type])
+      ).toEqual(['secp256k1', 'slhDsa128'])
     },
     120_000,
   )
 
   test.skipIf(!tempo.slhDsa)(
-    'behavior: local slhDsa256 owner approves for an external owner',
+    'behavior: local slhDsa128 owner approves for an external owner',
     async () => {
       const account = Account.fromConfig({
         address: 'infer',
         owners: [
           Account.fromSecp256k1(generatePrivateKey()).address,
-          Account.fromSlhDsa256(SlhDsaShake256s.randomPrivateKey()),
+          Account.fromSlhDsa128(SlhDsaSha2_128s.randomPrivateKey()),
         ],
         threshold: 1,
       })
@@ -1307,7 +1288,7 @@ describe('stateless', () => {
         result.signature.signatures.map((signature) => signature.type),
       ).toMatchInlineSnapshot(`
         [
-          "slhDsa256",
+          "slhDsa128",
         ]
       `)
     },

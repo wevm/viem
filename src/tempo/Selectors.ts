@@ -51,12 +51,9 @@ export const addressRegistry = {
 
 export const configurableAccount = {
   deriveAccount: '0xce8e071c',
-  deriveAccountV1: '0x9084d996',
   getConfigCommitment: '0x5bd93359',
   updateConfig: '0x64203645',
-  updateConfigV1: '0x7a34ce79',
   upgradeAccount: '0x5f5fdc31',
-  upgradeAccountV1: '0x2fbfa23c',
 } as const satisfies FunctionSelectors<typeof Abis.configurableAccount>
 
 export const configurableAccountShim = {
@@ -81,9 +78,7 @@ export const receivePolicyGuard = {
 
 export const signatureVerifier = {
   recover: '0x19045a25',
-  recover32: '0xaad90649',
   verify: '0x1a86b550',
-  verify32: '0x5599056e',
   verifyConfigurableAccount: '0x8a4c1645',
   verifyKeychain: '0x6c0c731e',
   verifyKeychainAdmin: '0x5f6fc5b7',

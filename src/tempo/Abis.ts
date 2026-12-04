@@ -464,24 +464,6 @@ export const configurableAccount = [
     outputs: [{ type: 'address', name: 'account' }],
   },
   {
-    name: 'deriveAccountV1',
-    type: 'function',
-    stateMutability: 'pure',
-    inputs: [
-      { type: 'bytes32', name: 'salt' },
-      { type: 'uint8', name: 'threshold' },
-      {
-        type: 'tuple[]',
-        name: 'owners',
-        components: [
-          { type: 'bytes32', name: 'ownerId' },
-          { type: 'uint8', name: 'weight' },
-        ],
-      },
-    ],
-    outputs: [{ type: 'address', name: 'account' }],
-  },
-  {
     name: 'getConfigCommitment',
     type: 'function',
     stateMutability: 'view',
@@ -523,24 +505,6 @@ export const configurableAccount = [
     outputs: [],
   },
   {
-    name: 'updateConfigV1',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { type: 'bytes', name: 'current' },
-      { type: 'uint8', name: 'threshold' },
-      {
-        type: 'tuple[]',
-        name: 'owners',
-        components: [
-          { type: 'bytes32', name: 'ownerId' },
-          { type: 'uint8', name: 'weight' },
-        ],
-      },
-    ],
-    outputs: [],
-  },
-  {
     name: 'upgradeAccount',
     type: 'function',
     stateMutability: 'nonpayable',
@@ -551,23 +515,6 @@ export const configurableAccount = [
         name: 'owners',
         components: [
           { type: 'address', name: 'owner' },
-          { type: 'uint8', name: 'weight' },
-        ],
-      },
-    ],
-    outputs: [{ type: 'bytes32', name: 'commitment' }],
-  },
-  {
-    name: 'upgradeAccountV1',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { type: 'uint8', name: 'threshold' },
-      {
-        type: 'tuple[]',
-        name: 'owners',
-        components: [
-          { type: 'bytes32', name: 'ownerId' },
           { type: 'uint8', name: 'weight' },
         ],
       },
@@ -593,25 +540,6 @@ export const configurableAccount = [
     ],
   },
   {
-    name: 'ConfigurableAccountConfigV1Updated',
-    type: 'event',
-    inputs: [
-      { type: 'address', name: 'account', indexed: true },
-      { type: 'bytes32', name: 'commitment', indexed: true },
-      { type: 'bytes32', name: 'salt' },
-      { type: 'uint64', name: 'version' },
-      { type: 'uint8', name: 'threshold' },
-      {
-        type: 'tuple[]',
-        name: 'owners',
-        components: [
-          { type: 'bytes32', name: 'ownerId' },
-          { type: 'uint8', name: 'weight' },
-        ],
-      },
-    ],
-  },
-  {
     name: 'AccountUpgraded',
     type: 'event',
     inputs: [
@@ -624,24 +552,6 @@ export const configurableAccount = [
         name: 'owners',
         components: [
           { type: 'address', name: 'owner' },
-          { type: 'uint8', name: 'weight' },
-        ],
-      },
-    ],
-  },
-  {
-    name: 'AccountV1Upgraded',
-    type: 'event',
-    inputs: [
-      { type: 'address', name: 'account', indexed: true },
-      { type: 'bytes32', name: 'commitment', indexed: true },
-      { type: 'bytes32', name: 'salt' },
-      { type: 'uint8', name: 'threshold' },
-      {
-        type: 'tuple[]',
-        name: 'owners',
-        components: [
-          { type: 'bytes32', name: 'ownerId' },
           { type: 'uint8', name: 'weight' },
         ],
       },
@@ -832,32 +742,11 @@ export const signatureVerifier = [
     outputs: [{ type: 'address', name: 'signer' }],
   },
   {
-    name: 'recover32',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { type: 'bytes32', name: 'hash' },
-      { type: 'bytes', name: 'signature' },
-    ],
-    outputs: [{ type: 'bytes32', name: 'signer' }],
-  },
-  {
     name: 'verify',
     type: 'function',
     stateMutability: 'view',
     inputs: [
       { type: 'address', name: 'signer' },
-      { type: 'bytes32', name: 'hash' },
-      { type: 'bytes', name: 'signature' },
-    ],
-    outputs: [{ type: 'bool' }],
-  },
-  {
-    name: 'verify32',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { type: 'bytes32', name: 'signer' },
       { type: 'bytes32', name: 'hash' },
       { type: 'bytes', name: 'signature' },
     ],

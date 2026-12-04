@@ -2,4 +2,4 @@
 "viem": minor
 ---
 
-Added full TIP-1190 SLH-DSA support to `viem/tempo`: `SlhDsaSha2_128s` / `SlhDsaShake256s` exports, `Account.fromSlhDsa128` / `Account.fromSlhDsa256` (all 11 TIP-1190 signing roles), `configV1` configurable accounts, V1 precompile ABIs/selectors/actions (`deriveAccountV1`, `updateConfigV1`, `upgradeAccountV1`, `recover32`, `verify32`), and `SignatureType::SlhDsa128` access keys.
+Added TIP-1190 SLH-DSA-SHA2-128s support to `viem/tempo`: the `SlhDsaSha2_128s` export, `Account.fromSlhDsa128` (standalone senders, `configV0` owners, and Keychain V2 access keys across all TIP-1190 signing roles), and `SignatureType::SlhDsa128` access keys.

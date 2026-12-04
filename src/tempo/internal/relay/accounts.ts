@@ -2,7 +2,6 @@ import type { Address } from 'abitype'
 import * as Address_ from 'ox/Address'
 import * as Hash from 'ox/Hash'
 import * as Hex from 'ox/Hex'
-import * as Rlp from 'ox/Rlp'
 import * as RpcResponse from 'ox/RpcResponse'
 import {
   AccountConfig,
@@ -877,18 +876,11 @@ async function cacheNextConfigs(options: cacheNextConfigs.Options) {
         return undefined
       }
     })()
-    if (
-      decoded?.functionName !== 'updateConfig' &&
-      decoded?.functionName !== 'updateConfigV1'
-    )
-      continue
+    if (decoded?.functionName !== 'updateConfig') continue
+    const [current, threshold, owners] = decoded.args
     const suppliedConfig = (() => {
       try {
-        if (decoded.functionName === 'updateConfigV1')
-          return AccountConfig.fromTuple(
-            Rlp.toHex(decoded.args[0]) as AccountConfig.Tuple,
-          )
-        return AccountConfig.from(decoded.args[0])
+        return AccountConfig.from(current)
       } catch {
         return undefined
       }
@@ -901,18 +893,6 @@ async function cacheNextConfigs(options: cacheNextConfigs.Options) {
       continue
     const config = (() => {
       try {
-        if (decoded.functionName === 'updateConfigV1') {
-          const [, threshold, owners] = decoded.args
-          return AccountConfig.update(suppliedConfig, {
-            format: 1,
-            owners: owners.map(({ ownerId, weight }) => ({
-              owner: ownerId as Address,
-              weight,
-            })),
-            threshold,
-          })
-        }
-        const [, threshold, owners] = decoded.args
         return AccountConfig.update(suppliedConfig, { owners, threshold })
       } catch {
         return undefined
@@ -965,22 +945,9 @@ async function cacheUpgradeConfig(options: cacheUpgradeConfig.Options) {
           abi: Abis.configurableAccount,
           data: call.data,
         })
-        if (decoded.functionName === 'upgradeAccount') {
-          const [threshold, owners] = decoded.args
-          return AccountConfig.fromUpgrade(from, { owners, threshold })
-        }
-        if (decoded.functionName === 'upgradeAccountV1') {
-          const [threshold, owners] = decoded.args
-          return AccountConfig.fromUpgrade(from, {
-            format: 1,
-            owners: owners.map(({ ownerId, weight }) => ({
-              owner: ownerId as Address,
-              weight,
-            })),
-            threshold,
-          })
-        }
-        return undefined
+        if (decoded.functionName !== 'upgradeAccount') return undefined
+        const [threshold, owners] = decoded.args
+        return AccountConfig.fromUpgrade(from, { owners, threshold })
       } catch {
         return undefined
       }

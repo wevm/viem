@@ -30,7 +30,6 @@ import {
   Actions,
   Relay,
   SlhDsaSha2_128s,
-  SlhDsaShake256s,
   Store,
   Transaction,
   withRelay,
@@ -474,7 +473,7 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
     ).toMatchObject({ status: 'success' })
   })
 
-  test('plain HTTP transport: prepares a stored configV1 operation for an SLH-DSA-256s approver', async () => {
+  test('plain HTTP transport: prepares a stored operation for an SLH-DSA-128s approver', async () => {
     const relay = Relay.create({
       client: caller,
       plugins: [Relay.accounts({ store: Store.memory() })],
@@ -496,14 +495,9 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
         '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f',
       ),
     )
-    const slh256Owner = Account.fromSlhDsa256(
-      SlhDsaShake256s.fromSeed(
-        '0x303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f',
-      ),
-    )
     const configurable = Account.fromConfig({
-      owners: [secpOwner, slh128Owner, slh256Owner],
-      threshold: 3,
+      owners: [secpOwner.address, slh128Owner.address],
+      threshold: 2,
     })
 
     const partialUnsigned = {
@@ -541,7 +535,7 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
     })
 
     const approved = await prepareTransactionRequest(client, {
-      account: slh256Owner,
+      account: slh128Owner,
       hash: opHash,
       parameters: ['chainId'],
     })
@@ -551,7 +545,7 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
     )
     expect(
       approved.accountSimulation!.approvals.map((a) => a.keyType).sort(),
-    ).toEqual(['slhDsa128', 'slhDsa128', 'slhDsa256'])
+    ).toEqual(['slhDsa128', 'webAuthn'])
   }, 180_000)
 
   test('behavior: serves a pending config only on its chain', async () => {

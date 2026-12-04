@@ -158,9 +158,7 @@ export async function verify(
             }
           })()
         : root.type === 'configurable'
-          ? root.signatures.some(
-              (s) => s.type === 'slhDsa128' || s.type === 'slhDsa256',
-            )
+          ? root.signatures.some((s) => s.type === 'slhDsa128')
             ? (async () => {
                 try {
                   if (!isAddressEqual(root.account, account)) return false
