@@ -570,7 +570,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
         SignatureEnvelope.from({
           account: configurable.address,
           config: configurable.config,
-          signatures: [secpApproval],
+          signatures: [secpApproval as SignatureEnvelope.Primitive],
         }) as never,
       )
       const opHash = (await relay.request({
@@ -586,6 +586,36 @@ describe.skipIf(!Tempo.configurableAccounts)(
       expect(approved.from?.toLowerCase()).toBe(
         configurable.address.toLowerCase(),
       )
+      expect(
+        approved.accountSimulation!.approvals.map((a) => a.keyType).sort(),
+      ).toEqual(['slhDsa128', 'slhDsa128', 'slhDsa256'])
+
+      // 3. External configV1 owners budget SLH-DSA bounds and carry approver metadata
+      const externalConfig = Account.fromConfig({
+        format: 1,
+        owners: [secpOwner.address, slh128Owner.address, slh256Owner.ownerId],
+        threshold: 3,
+      })
+      const preparedExternal = await prepareTransactionRequest(caller, {
+        account: externalConfig,
+        parameters: ['chainId'],
+      })
+      expect(
+        preparedExternal
+          .accountSimulation!.approvals.map((a) => a.keyType)
+          .sort(),
+      ).toEqual(['slhDsa128', 'slhDsa128', 'slhDsa256'])
+
+      const preparedWithApprover = await prepareTransactionRequest(caller, {
+        account: externalConfig,
+        owner: secpOwner,
+        parameters: ['chainId'],
+      })
+      expect(
+        preparedWithApprover
+          .accountSimulation!.approvals.map((a) => a.keyType)
+          .sort(),
+      ).toEqual(['secp256k1', 'slhDsa128', 'slhDsa256'])
     }, 180_000)
 
     test('verifyHash verifies pre-authorized SLH-DSA-128s and configurable SLH-DSA delegate signatures', async () => {
@@ -780,16 +810,20 @@ describe.skipIf(!Tempo.configurableAccounts)(
       const partialPresign = await Transaction.serialize(
         partialUnsigned as never,
       )
-      const slhApproval = SignatureEnvelope.deserialize(
-        await slh128Owner.signSlhDsaPayload(
-          SignatureEnvelope.getSlhDsaSignPayload({
+      const slhApproval = SignatureEnvelope.from({
+        publicKey: pk128,
+        signature: SlhDsaSha2_128s.sign({
+          ...SignatureEnvelope.getSlhDsaSignPayload({
             account: partialSlh128.address,
             role: 'configurableTx',
             transaction: partialPresign,
             version: partialSlh128.config!.version,
           }),
-        ),
-      )
+          prehash: 'sha256',
+          privateKey: sk128,
+        }),
+        type: 'slhDsa128',
+      })
       const partialTx = await Transaction.serialize(
         partialUnsigned as never,
         SignatureEnvelope.from({

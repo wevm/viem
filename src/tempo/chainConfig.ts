@@ -172,7 +172,10 @@ export const chainConfig = {
             account: fromConfig(operation.userAddress ?? operation.account),
             from: operation.userAddress ?? operation.account,
             accountSimulation: {
-              ...getAccountSimulation({ config: operation.config }),
+              ...getAccountSimulation({
+                config: operation.config,
+                owners: [approver],
+              }),
               ...(operation.userAddress ? { signer: operation.account } : {}),
             },
             // A prepared request signs through its account, which delegates to the owner.
@@ -227,7 +230,11 @@ export const chainConfig = {
           account: request.account,
           from: operation.userAddress ?? operation.account,
           accountSimulation: {
-            ...getAccountSimulation({ config: operation.config, local }),
+            ...getAccountSimulation({
+              config: operation.config,
+              local,
+              owners: [request.owner],
+            }),
             ...(parent ? { signer: local.address } : {}),
           },
           owner: request.owner,
@@ -314,6 +321,7 @@ export const chainConfig = {
         request.accountSimulation = getAccountSimulation({
           config,
           local,
+          owners: request.owner ? [request.owner] : undefined,
         })
       }
       if (delegate) {
@@ -332,7 +340,11 @@ export const chainConfig = {
           )
         // The node models the delegate's owner quorum inside a keychain signature.
         request.accountSimulation = {
-          ...getAccountSimulation({ config, local: delegate }),
+          ...getAccountSimulation({
+            config,
+            local: delegate,
+            owners: request.owner ? [request.owner] : undefined,
+          }),
           signer: delegate.address,
         }
       }
@@ -865,15 +877,18 @@ function isOwnerEqual(
 function getAccountSimulation(options: {
   config: AccountConfig.Config
   local?: ConfigurableAccount | undefined
+  owners?:
+    | readonly (ConfigurableAccount['owners'][number] | undefined)[]
+    | undefined
 }): AccountSimulation.Spec {
-  const { config, local } = options
+  const { config, local, owners } = options
   return {
     approvals: selectOwners(config).map((owner) => {
-      const localOwner = local?.owners.find((account) =>
-        isOwnerEqual(owner.owner, account),
-      )
+      const knownOwner =
+        local?.owners.find((account) => isOwnerEqual(owner.owner, account)) ??
+        owners?.find((account) => account && isOwnerEqual(owner.owner, account))
       return {
-        ...getSimulationKey(localOwner),
+        ...getSimulationKey(knownOwner, { config, owner: owner.owner }),
         owner: owner.owner,
       }
     }),
@@ -930,6 +945,10 @@ function catchRevert(error: unknown): false {
 /** Returns signature metadata for conservative gas estimation. */
 function getSimulationKey(
   account: unknown,
+  options?: {
+    config?: AccountConfig.Config | undefined
+    owner?: Hex.Hex | undefined
+  },
 ):
   | { keyData: Hex.Hex; keyType: 'webAuthn' }
   | { keyType: 'p256' | 'secp256k1' | 'slhDsa128' | 'slhDsa256' } {
@@ -943,7 +962,7 @@ function getSimulationKey(
       return account.keyType
     return undefined
   })()
-  if (!keyType || keyType === 'webAuthn')
+  if (keyType === 'webAuthn')
     return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
   if (
     keyType === 'p256' ||
@@ -952,6 +971,16 @@ function getSimulationKey(
     keyType === 'slhDsa256'
   )
     return { keyType }
+  if (options?.config && AccountConfig.isV1(options.config)) {
+    const owner = options.owner?.toLowerCase()
+    if (
+      owner &&
+      owner.length === 66 &&
+      !owner.startsWith('0x000000000000000000000000')
+    )
+      return { keyType: 'slhDsa256' as const }
+    return { keyType: 'slhDsa128' as const }
+  }
   return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
 }
 
