@@ -660,6 +660,11 @@ export const configurableAccount = [
   { name: 'UpgradeMustBeDirectCall', type: 'error', inputs: [] },
   { name: 'AccountAlreadyConfigurable', type: 'error', inputs: [] },
   { name: 'AccountHasCode', type: 'error', inputs: [] },
+  {
+    name: 'UnknownFunctionSelector',
+    type: 'error',
+    inputs: [{ type: 'bytes4', name: 'selector' }],
+  },
 ] as const
 
 export const configurableAccountShim = [
