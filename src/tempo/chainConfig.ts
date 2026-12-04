@@ -495,26 +495,87 @@ export const chainConfig = {
         // so the grant and the delegate's current quorum are checked separately.
         if (inner.type === 'configurable') {
           if (version !== 'v2') return false
-          const [keyInfo, valid] = await Promise.all([
+          const hasSlhDsa = inner.signatures.some(
+            (s) => s.type === 'slhDsa128' || s.type === 'slhDsa256',
+          )
+          const [keyInfo, commitmentOrValid] = await Promise.all([
             getMetadata(client, {
               ...block,
               account: address,
               accessKey: inner.account,
             } as never),
-            (
-              readContract(client, {
-                ...block,
-                ...verifyConfigurableAccount.call({
-                  account: inner.account,
-                  hash: keccak256(Hex.concat('0x04', hash, address)),
-                  signature: SignatureEnvelope.serialize(inner),
-                }),
-              } as never) as Promise<boolean>
-            ).catch(catchRevert),
+            hasSlhDsa
+              ? (
+                  readContract(client, {
+                    ...block,
+                    ...getConfigCommitment.call({ account: inner.account }),
+                  } as never) as Promise<Hex.Hex>
+                ).catch(catchRevert)
+              : (
+                  readContract(client, {
+                    ...block,
+                    ...verifyConfigurableAccount.call({
+                      account: inner.account,
+                      hash: keccak256(Hex.concat('0x04', hash, address)),
+                      signature: SignatureEnvelope.serialize(inner),
+                    }),
+                  } as never) as Promise<boolean>
+                ).catch(catchRevert),
           ])
           if (keyInfo.isRevoked) return false
           if (keyInfo.expiry <= BigInt(Math.floor(Date.now() / 1000)))
             return false
+
+          if (hasSlhDsa) {
+            const commitment = commitmentOrValid as Hex.Hex | false
+            if (!commitment) return false
+            const valid = await (async () => {
+              try {
+                const config = AccountConfig.from(inner.config)
+                if (config.version === 0n && Hex.toBigInt(commitment) === 0n) {
+                  if (
+                    !isAddressEqual(
+                      AccountConfig.getAddress(config),
+                      inner.account,
+                    )
+                  )
+                    return false
+                } else if (
+                  commitment.toLowerCase() !==
+                  AccountConfig.getCommitment(config).toLowerCase()
+                ) {
+                  return false
+                }
+                const { threshold, weight } =
+                  await AccountOperation.selectApprovals({
+                    account: inner.account,
+                    approvals: inner.signatures.map((s) =>
+                      SignatureEnvelope.serialize(s),
+                    ),
+                    config,
+                    hash: AccountConfig.getSignPayload({
+                      account: inner.account,
+                      config,
+                      payload: keccak256(Hex.concat('0x04', hash, address)),
+                    }),
+                    slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
+                      account: address,
+                      delegateAccount: inner.account,
+                      hash,
+                      role: 'configurableKeychainMessage',
+                      version: config.version,
+                    }),
+                  })
+                return weight >= threshold
+              } catch {
+                return false
+              }
+            })()
+            if (!valid || keyInfo.keyType === 'configurable') return valid
+            return BigInt(commitment) !== 0n
+          }
+
+          const valid = commitmentOrValid as boolean
           if (!valid || keyInfo.keyType === 'configurable') return valid
           // A delegate with a config commitment uses its grant whatever key type the grant stores.
           const commitment = (await readContract(client, {

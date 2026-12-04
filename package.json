@@ -77,7 +77,7 @@
     "magic-string": "^0.30.21",
     "micro-eth-signer": "^0.14.0",
     "mppx": "^0.17.0",
-    "ox": "0.0.0-pr-755-7563639",
+    "ox": "0.0.0-pr-755-3dba9a9",
     "permissionless": "^0.2.57",
     "prool": "~0.2.16",
     "publint": "^0.2.12",
@@ -149,13 +149,13 @@
     {
       "name": "import * from 'viem' (esm)",
       "path": "./src/_esm/index.js",
-      "limit": "95.5 kB",
+      "limit": "97 kB",
       "import": "*"
     },
     {
       "name": "const viem = require('viem') (cjs)",
       "path": "./src/_cjs/index.js",
-      "limit": "122.5 kB"
+      "limit": "125.5 kB"
     },
     {
       "name": "import { createClient, http } from 'viem'",
@@ -202,7 +202,7 @@
     {
       "name": "import * from 'viem/chains'",
       "path": "./src/_esm/chains/index.js",
-      "limit": "140.5 kB",
+      "limit": "145 kB",
       "import": "*"
     },
     {
@@ -214,7 +214,7 @@
     {
       "name": "import { tempoTestnet } from 'viem/chains'",
       "path": "./src/_esm/chains/index.js",
-      "limit": "95 kB",
+      "limit": "99.5 kB",
       "import": "{ tempoTestnet }"
     },
     {

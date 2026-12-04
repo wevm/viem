@@ -1235,10 +1235,22 @@ describe('stateless', () => {
         ),
       )
 
-      // Either approval alone is below the threshold.
+      // Either approval alone is below the threshold (use external-only owners so the account does not auto-sign locally).
+      const externalAccount = Account.fromConfig({
+        address: 'infer',
+        format,
+        owners: owners.map((owner) =>
+          'ownerId' in owner ? owner.ownerId : owner.address,
+        ),
+        threshold: 2,
+      })
       for (const signature of signatures)
         await expect(
-          sendTransactionSync(client, { ...request, signatures: [signature] }),
+          sendTransactionSync(client, {
+            ...request,
+            account: externalAccount,
+            signatures: [signature],
+          }),
         ).rejects.toThrow()
 
       const success = await sendTransactionSync(client, {
