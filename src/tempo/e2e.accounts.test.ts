@@ -1240,10 +1240,12 @@ describe('stateless', () => {
         address: 'infer',
         format,
         owners: owners.map((owner) =>
-          'ownerId' in owner ? owner.ownerId : owner.address,
+          format === 1 && 'ownerId' in owner ? owner.ownerId : owner.address,
         ),
         threshold: 2,
       })
+      expect(externalAccount.address).toBe(account.address)
+      expect(externalAccount.config?.format).toBe(account.config?.format)
       for (const signature of signatures)
         await expect(
           sendTransactionSync(client, {

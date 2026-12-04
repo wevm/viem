@@ -12,6 +12,7 @@ import {
   custom,
   http,
   isAddressEqual,
+  keccak256,
   parseUnits,
   toHex,
 } from 'viem'
@@ -20,6 +21,7 @@ import {
   fillTransaction,
   getBlock,
   getTransaction,
+  prepareTransactionRequest,
   sendTransactionSync,
 } from 'viem/actions'
 import { tempo, tempoModerato } from 'viem/chains'
@@ -27,6 +29,8 @@ import {
   Account,
   Actions,
   Relay,
+  SlhDsaSha2_128s,
+  SlhDsaShake256s,
   Store,
   Transaction,
   withRelay,
@@ -469,6 +473,86 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       }),
     ).toMatchObject({ status: 'success' })
   })
+
+  test('plain HTTP transport: prepares a stored configV1 operation for an SLH-DSA-256s approver', async () => {
+    const relay = Relay.create({
+      client: caller,
+      plugins: [Relay.accounts({ store: Store.memory() })],
+    })
+
+    const server = await createHttpServer(createRequestListener(relay.fetch))
+    onTestFinished(async () => {
+      await server.close()
+    })
+
+    const client = Tempo.getClient({
+      chain: Tempo.chain,
+      transport: http(server.url),
+    })
+
+    const secpOwner = Account.fromSecp256k1(generatePrivateKey())
+    const slh128Owner = Account.fromSlhDsa128(
+      SlhDsaSha2_128s.fromSeed(
+        '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f',
+      ),
+    )
+    const slh256Owner = Account.fromSlhDsa256(
+      SlhDsaShake256s.fromSeed(
+        '0x303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f',
+      ),
+    )
+    const configurable = Account.fromConfig({
+      owners: [secpOwner, slh128Owner, slh256Owner],
+      threshold: 3,
+    })
+
+    const partialUnsigned = {
+      calls: [{ to: recipient.address, value: 0n }],
+      chainId: Tempo.chain.id,
+      from: configurable.address,
+      gas: 1_500_000n,
+      maxFeePerGas: 1_000_000_000n,
+      maxPriorityFeePerGas: 1_000_000_000n,
+      nonce: 0,
+      nonceKey: 0n,
+      type: 'tempo' as const,
+    }
+    const partialPresign = await Transaction.serialize(partialUnsigned as never)
+    const secpApproval = SignatureEnvelope.deserialize(
+      await secpOwner.sign({
+        hash: AccountConfig.getSignPayload({
+          account: configurable.address,
+          config: configurable.config!,
+          payload: keccak256(partialPresign),
+        }),
+      }),
+    )
+    const partialTx = await Transaction.serialize(
+      partialUnsigned as never,
+      SignatureEnvelope.from({
+        account: configurable.address,
+        config: configurable.config,
+        signatures: [secpApproval as SignatureEnvelope.Primitive],
+      }) as never,
+    )
+    const opHash = await client.request({
+      method: 'eth_sendRawTransaction',
+      params: [partialTx],
+    })
+
+    const approved = await prepareTransactionRequest(client, {
+      account: slh256Owner,
+      hash: opHash,
+      parameters: ['chainId'],
+    })
+
+    expect(approved.from?.toLowerCase()).toBe(
+      configurable.address.toLowerCase(),
+    )
+    expect(
+      approved.accountSimulation!.approvals.map((a) => a.keyType).sort(),
+    ).toEqual(['slhDsa128', 'slhDsa128', 'slhDsa256'])
+  }, 180_000)
 
   test('behavior: serves a pending config only on its chain', async () => {
     const store = Store.memory()

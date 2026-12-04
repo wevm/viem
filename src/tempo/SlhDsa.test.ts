@@ -1,5 +1,3 @@
-import { createServer } from 'node:http'
-import { createRequestListener } from '@remix-run/node-fetch-server'
 import * as Bytes from 'ox/Bytes'
 import * as Hex from 'ox/Hex'
 import * as Rlp from 'ox/Rlp'
@@ -14,7 +12,6 @@ import {
 } from 'ox/tempo'
 import {
   encodeEventTopics,
-  http,
   keccak256,
   toEventHash,
   toFunctionSelector,
@@ -33,7 +30,7 @@ import {
   Store,
   Transaction,
 } from 'viem/tempo'
-import { describe, expect, onTestFinished, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import * as Tempo from '~test/tempo/config.js'
 
 const seed128 =
@@ -512,7 +509,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
   () => {
     const caller = Tempo.getClient({ chain: Tempo.chain })
 
-    test('chainConfig.prepareTransactionRequest supports configV1 32-byte owner IDs and SlhDsa256 approvers', async () => {
+    test('chainConfig.prepareTransactionRequest supports configV1 32-byte owner IDs and external SLH-DSA owner budgeting', async () => {
       const configurable = Account.fromConfig({
         owners: [secpOwner, slh128Owner, slh256Owner],
         threshold: 3,
@@ -528,69 +525,7 @@ describe.skipIf(!Tempo.configurableAccounts)(
         prepared.accountSimulation!.approvals.map((a) => a.keyType).sort(),
       ).toEqual(['secp256k1', 'slhDsa128', 'slhDsa256'])
 
-      // 2. Approving a stored configV1 operation with a SlhDsa256Account matches by 32-byte ownerId
-      const relay = Relay.create({
-        client: caller,
-        plugins: [Relay.accounts({ store: Store.memory() })],
-      })
-      const server = createServer(createRequestListener(relay.fetch))
-      await new Promise<void>((resolve) =>
-        server.listen(0, '127.0.0.1', resolve),
-      )
-      onTestFinished(
-        () => new Promise<void>((resolve) => server.close(() => resolve())),
-      )
-      const address = server.address()
-      if (!address || typeof address === 'string')
-        throw new Error('Expected TCP listener')
-      const relayClient = Tempo.getClient({
-        chain: Tempo.chain,
-        transport: http(`http://127.0.0.1:${address.port}`),
-      })
-
-      const partialUnsigned = {
-        ...baseTx,
-        chainId: Tempo.chain.id,
-        from: configurable.address,
-      }
-      const partialPresign = await Transaction.serialize(
-        partialUnsigned as never,
-      )
-      const secpApproval = SignatureEnvelope.deserialize(
-        await secpOwner.sign({
-          hash: AccountConfig.getSignPayload({
-            account: configurable.address,
-            config: configurable.config!,
-            payload: keccak256(partialPresign),
-          }),
-        }),
-      )
-      const partialTx = await Transaction.serialize(
-        partialUnsigned as never,
-        SignatureEnvelope.from({
-          account: configurable.address,
-          config: configurable.config,
-          signatures: [secpApproval as SignatureEnvelope.Primitive],
-        }) as never,
-      )
-      const opHash = (await relay.request({
-        method: 'eth_sendRawTransaction',
-        params: [partialTx],
-      })) as Hex.Hex
-
-      const approved = await prepareTransactionRequest(relayClient, {
-        account: slh256Owner,
-        hash: opHash,
-        parameters: ['chainId'],
-      })
-      expect(approved.from?.toLowerCase()).toBe(
-        configurable.address.toLowerCase(),
-      )
-      expect(
-        approved.accountSimulation!.approvals.map((a) => a.keyType).sort(),
-      ).toEqual(['slhDsa128', 'slhDsa128', 'slhDsa256'])
-
-      // 3. External configV1 owners budget SLH-DSA bounds and carry approver metadata
+      // 2. External configV1 owners budget SLH-DSA bounds and carry approver metadata
       const externalConfig = Account.fromConfig({
         format: 1,
         owners: [secpOwner.address, slh128Owner.address, slh256Owner.ownerId],
