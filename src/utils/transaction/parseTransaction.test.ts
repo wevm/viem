@@ -223,6 +223,32 @@ describe('eip7702', () => {
   })
 
   describe('errors', () => {
+    test('empty destination', () => {
+      expect(() =>
+        parseTransaction(
+          `0x04${toRlp([
+            toHex(1), // chainId
+            toHex(0), // nonce
+            toHex(1), // maxPriorityFeePerGas
+            toHex(1), // maxFeePerGas
+            toHex(1), // gas
+            '0x', // to
+            '0x', // value
+            '0x', // data
+            [], // accessList
+            [], // authorizationList
+          ]).slice(2)}`,
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [InvalidAddressError: Address "0x" is invalid.
+
+        - Address must be a hex value of 20 bytes (40 hex characters).
+        - Address must match its checksum counterpart.
+
+        Version: viem@x.y.z]
+      `)
+    })
+
     test('tip above zero fee cap', () => {
       expect(() =>
         parseTransaction(
