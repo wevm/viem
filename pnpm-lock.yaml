@@ -897,7 +897,7 @@ importers:
         specifier: 0.14.67
         version: 0.14.67(typescript@5.9.3)(zod@4.6.6)
       ws:
-        specifier: ^8.23.0
+        specifier: 8.23.1
         version: 8.23.1
 
 packages:
