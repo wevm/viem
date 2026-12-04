@@ -39,6 +39,10 @@ export {
   type PrivateKeyToAccountOptions,
   privateKeyToAccount,
 } from './privateKeyToAccount.js'
+export {
+  type PrivateKeyToLeanSphincsAccountErrorType,
+  privateKeyToLeanSphincsAccount,
+} from './privateKeyToLeanSphincsAccount.js'
 export { type ToAccountErrorType, toAccount } from './toAccount.js'
 export type {
   Account,
@@ -47,6 +51,7 @@ export type {
   HDAccount,
   HDOptions,
   JsonRpcAccount,
+  LeanSphincsAccount,
   LocalAccount,
   PrivateKeyAccount,
 } from './types.js'

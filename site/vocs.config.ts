@@ -870,6 +870,10 @@ export default defineConfig({
                 text: 'Hierarchical Deterministic (HD)',
                 link: '/docs/accounts/local/hdKeyToAccount',
               },
+              {
+                text: 'leanSPHINCS',
+                link: '/docs/accounts/local/privateKeyToLeanSphincsAccount',
+              },
               { text: 'Custom', link: '/docs/accounts/local/toAccount' },
               {
                 text: 'Utilities',

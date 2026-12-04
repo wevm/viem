@@ -1,6 +1,8 @@
-// TODO: import from `ox/LeanSphincs` once ox publishes it on the line viem depends on.
-import * as LeanSphincs from 'ox-lean-sphincs/LeanSphincs'
 import { concat, padHex, parseEther } from 'viem'
+import {
+  generatePrivateKey,
+  privateKeyToLeanSphincsAccount,
+} from 'viem/accounts'
 import { getBalance, sendTransactionSync } from 'viem/actions'
 import { Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
@@ -21,33 +23,33 @@ async function deploy(data: `0x${string}`) {
 }
 
 async function setup() {
-  const { privateKey, publicKey } = LeanSphincs.createKeyPair()
+  const owner = await privateKeyToLeanSphincsAccount(generatePrivateKey())
   const verifier = await deploy(LeanSphincsVerifier.bytecode.object)
   const address = await deploy(
     concat([
       LeanSphincsAccount.bytecode.object,
-      publicKey,
+      owner.publicKey,
       padHex(verifier, { size: 32 }),
     ]),
   )
   await sendTransactionSync(client, { to: address, value: parseEther('1') })
 
-  return {
-    address,
-    async sign(parameters: { hash: `0x${string}` }) {
-      return LeanSphincs.sign({ payload: parameters.hash, privateKey })
-    },
-  }
+  return { address, owner }
 }
 
 test('sends a transaction approved by a leanSPHINCS signature', async () => {
-  const account = await setup()
+  const { address, owner } = await setup()
   const balance = await getBalance(client, { address: accounts[1].address })
 
   const receipt = await sendTransactionSync(client, {
-    account: account.address,
+    account: address,
     frames: [
-      Frame.leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }),
+      Frame.leanSphincs({
+        account: address,
+        owner,
+        executionGas: 1_600_000n,
+        stateGas: 0n,
+      }),
       Frame.calls([
         {
           to: accounts[1].address,
@@ -70,11 +72,11 @@ test('sends a transaction approved by a leanSPHINCS signature', async () => {
 }, 60_000)
 
 test('rejects a tampered leanSPHINCS signature', async () => {
-  const account = await setup()
+  const { address, owner } = await setup()
   const tampered = {
-    address: account.address,
+    ...owner,
     async sign(parameters: { hash: `0x${string}` }) {
-      const signature = await account.sign(parameters)
+      const signature = await owner.sign(parameters)
       const last = Number.parseInt(signature.slice(-2), 16) ^ 1
       return `0x${signature.slice(2, -2)}${last.toString(16).padStart(2, '0')}` as const
     },
@@ -82,10 +84,11 @@ test('rejects a tampered leanSPHINCS signature', async () => {
 
   await expect(
     sendTransactionSync(client, {
-      account: account.address,
+      account: address,
       frames: [
         Frame.leanSphincs({
-          account: tampered,
+          account: address,
+          owner: tampered,
           executionGas: 1_600_000n,
           stateGas: 0n,
         }),

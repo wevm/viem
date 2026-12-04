@@ -8,29 +8,34 @@ description: Approve a smart account's transactions with a leanSPHINCS signature
 
 `leanSphincs` approves a transaction for a smart account that verifies an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS signature. leanSPHINCS is a hash-based signature scheme, so the account stays secure against quantum attackers.
 
-The signature is an `arbitrary` 7,740-byte entry over the transaction's signing hash. The `VERIFY` frame calls the account with the entry's signature index; the account reads the entry, verifies it against its 32-byte public key, and approves.
+The owner, a [`privateKeyToLeanSphincsAccount`](/docs/accounts/local/privateKeyToLeanSphincsAccount) Account, signs the transaction's signing hash into an `arbitrary` 7,740-byte entry. The `VERIFY` frame calls the smart account with the entry's signature index; the account reads the entry, verifies it against the owner's 32-byte public key, and approves.
+
+:::warning
+leanSPHINCS is experimental. Do not use it in production yet.
+:::
 
 ## Recipes
 
-### Sign with an ox Key Pair
+### Sign with a leanSPHINCS Owner
 
-Create a key pair with `ox/LeanSphincs`, deploy an account contract that holds the public key, and sign the transaction hash with the private key.
+Create an owner from a private key, deploy a smart account that holds its public key, and approve the smart account's transaction with the owner's signature.
 
 ```ts twoslash
-import * as LeanSphincs from 'ox/LeanSphincs'
+import {
+  generatePrivateKey,
+  privateKeyToLeanSphincsAccount,
+} from 'viem/accounts'
 import { calls, leanSphincs } from 'viem/frames'
 
-const { privateKey } = LeanSphincs.createKeyPair()
-
-const account = {
-  address: '0x...', // smart account holding the public key
-  async sign({ hash }: { hash: `0x${string}` }) {
-    return LeanSphincs.sign({ payload: hash, privateKey }) // [!code focus]
-  },
-} as const
+const owner = await privateKeyToLeanSphincsAccount(generatePrivateKey()) // [!code focus]
 
 const frames = [
-  leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }), // [!code focus]
+  leanSphincs({ // [!code focus]
+    account: '0x...', // [!code focus]
+    owner, // [!code focus]
+    executionGas: 1_600_000n, // [!code focus]
+    stateGas: 0n, // [!code focus]
+  }), // [!code focus]
   calls([{ to: '0x...', value: 1n, executionGas: 21_000n, stateGas: 0n }]),
 ]
 ```
@@ -40,14 +45,15 @@ const frames = [
 When another frame approves payment, `leanSphincs` approves execution only.
 
 ```ts twoslash
+import type { LeanSphincsAccount } from 'viem/accounts'
 import { calls, Frame, leanSphincs } from 'viem/frames'
 
-declare const account: leanSphincs.Account
+declare const owner: LeanSphincsAccount
 declare const sponsor: Frame.Frame
 
 const frames = [
   sponsor,
-  leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }), // [!code focus]
+  leanSphincs({ account: '0x...', owner, executionGas: 1_600_000n, stateGas: 0n }), // [!code focus]
   calls([{ to: '0x...', value: 1n, executionGas: 21_000n, stateGas: 0n }]),
 ]
 ```
@@ -59,11 +65,12 @@ Creates execution approval for a leanSPHINCS smart account, including payment un
 ### Usage
 
 ```ts twoslash
+import type { LeanSphincsAccount } from 'viem/accounts'
 import { leanSphincs } from 'viem/frames'
 
-declare const account: leanSphincs.Account
+declare const owner: LeanSphincsAccount
 
-const frame = leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }) // [!code focus]
+const frame = leanSphincs({ account: '0x...', owner, executionGas: 1_600_000n, stateGas: 0n }) // [!code focus]
 ```
 
 :::warning
@@ -74,21 +81,19 @@ Node gas filling runs the `VERIFY` frame with a zero placeholder signature, whic
 
 #### account
 
-- **Type:** `leanSphincs.Account`
+- **Type:** `Address`
 
-The smart account `address` and a `sign` function that returns a 7,740-byte leanSPHINCS signature over a 32-byte hash. Use the account as the transaction sender.
+The smart account that verifies the owner's signature and approves. Use it as the transaction sender.
 
 ```ts twoslash
-import * as LeanSphincs from 'ox/LeanSphincs'
+import type { LeanSphincsAccount } from 'viem/accounts'
 import { leanSphincs } from 'viem/frames'
 
-const { privateKey } = LeanSphincs.createKeyPair()
+declare const owner: LeanSphincsAccount
 
 const frame = leanSphincs({
-  account: { // [!code focus]
-    address: '0x...', // [!code focus]
-    sign: async ({ hash }) => LeanSphincs.sign({ payload: hash, privateKey }), // [!code focus]
-  }, // [!code focus]
+  account: '0x...', // [!code focus]
+  owner,
   executionGas: 1_600_000n,
   stateGas: 0n,
 })
@@ -101,11 +106,37 @@ const frame = leanSphincs({
 Execution gas for the account's verification. The node cannot estimate it, because the placeholder signature does not verify. Public mempools limit validation gas, so verification this large needs a node that admits it.
 
 ```ts twoslash
+import type { LeanSphincsAccount } from 'viem/accounts'
 import { leanSphincs } from 'viem/frames'
 
-declare const account: leanSphincs.Account
+declare const owner: LeanSphincsAccount
 
-const frame = leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }) // [!code focus]
+const frame = leanSphincs({
+  account: '0x...',
+  owner,
+  executionGas: 1_600_000n, // [!code focus]
+  stateGas: 0n,
+})
+```
+
+#### owner
+
+- **Type:** `LeanSphincsAccount`
+
+The leanSPHINCS Account that signs for the smart account. Create one with [`privateKeyToLeanSphincsAccount`](/docs/accounts/local/privateKeyToLeanSphincsAccount).
+
+```ts twoslash
+import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
+import { leanSphincs } from 'viem/frames'
+
+const owner = await privateKeyToLeanSphincsAccount('0x...')
+
+const frame = leanSphincs({
+  account: '0x...',
+  owner, // [!code focus]
+  executionGas: 1_600_000n,
+  stateGas: 0n,
+})
 ```
 
 #### stateGas
@@ -115,15 +146,21 @@ const frame = leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }) /
 State gas for the account's verification, such as account creation when approval increments a new sender's nonce.
 
 ```ts twoslash
+import type { LeanSphincsAccount } from 'viem/accounts'
 import { leanSphincs } from 'viem/frames'
 
-declare const account: leanSphincs.Account
+declare const owner: LeanSphincsAccount
 
-const frame = leanSphincs({ account, executionGas: 1_600_000n, stateGas: 0n }) // [!code focus]
+const frame = leanSphincs({
+  account: '0x...',
+  owner,
+  executionGas: 1_600_000n,
+  stateGas: 0n, // [!code focus]
+})
 ```
 
 ### Return Value
 
 `Frame.Frame`
 
-A verification helper targeting `account.address` with the 32-byte signature index as data and one `arbitrary` signature entry that signs the final signing hash.
+A verification helper targeting `account` with the 32-byte signature index as data and one `arbitrary` signature entry that the owner signs over the final signing hash.

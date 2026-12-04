@@ -1,16 +1,16 @@
 import type { Address } from 'abitype'
 import * as Frame_ox from 'ox/Frame'
 import * as Hex from 'ox/Hex'
-import type { Hex as Hex_ } from '../types/misc.js'
+import type { LeanSphincsAccount } from '../accounts/types.js'
 import * as Frame from './Frame.js'
 
 /** Byte length of a leanSPHINCS signature. */
-export const signatureSize = 7740
+const signatureSize = 7740
 
 /**
  * Creates execution approval for a smart account that checks a leanSPHINCS signature, including payment unless another frame approves payment.
  *
- * The signature is an `arbitrary` entry that signs the transaction's signature hash. The `VERIFY` frame calls `account.address` with the entry's signature index as 32 bytes of data; the account must read the entry, verify it against its key, and approve.
+ * The owner's signature is an `arbitrary` entry that signs the transaction's signature hash. The `VERIFY` frame calls `account` with the entry's signature index as 32 bytes of data; the account must read the entry, verify it against the owner's public key, and approve.
  *
  * Node gas filling runs the `VERIFY` frame with a zero placeholder signature, which the account rejects, so give every frame of the transaction explicit `executionGas` and `stateGas`.
  *
@@ -18,19 +18,22 @@ export const signatureSize = 7740
  *
  * @example
  * ```ts
+ * import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
  * import { calls, leanSphincs } from 'viem/frames'
  *
+ * const owner = await privateKeyToLeanSphincsAccount(privateKey)
+ *
  * frames: [
- *   leanSphincs({ account, executionGas: 99_900n, stateGas: 0n }),
+ *   leanSphincs({ account, owner, executionGas: 99_900n, stateGas: 0n }),
  *   calls([{ to, value: 1n, executionGas: 21_000n, stateGas: 0n }]),
  * ]
  * ```
  *
- * @param options - The account and its frame gas budgets.
+ * @param options - The smart account, its owner, and the frame gas budgets.
  * @returns A verification helper that signs the finalized transaction.
  */
 export function leanSphincs(options: leanSphincs.Options) {
-  const { account, ...frame } = options
+  const { account, owner, ...frame } = options
 
   return Frame.from(function prepare(context) {
     const { entries, signatureIndex } = context
@@ -49,14 +52,14 @@ export function leanSphincs(options: leanSphincs.Options) {
         data: Hex.fromNumber(signatureIndex, { size: 32 }),
         flags: hasPayer ? 'approveExecution' : 'approveExecutionAndPayment',
         mode: 'verify',
-        to: account.address,
+        to: account,
       },
       signatures: [
         {
           placeholder: Hex.padLeft('0x', signatureSize),
           scheme: 'arbitrary',
           sign(parameters) {
-            return account.sign({ hash: parameters.hash })
+            return owner.sign({ hash: parameters.hash })
           },
         },
       ],
@@ -65,24 +68,18 @@ export function leanSphincs(options: leanSphincs.Options) {
 }
 
 export declare namespace leanSphincs {
-  /** Account and gas budgets for execution approval. */
+  /** Smart account, owner and gas budgets for execution approval. */
   type Options = {
-    /** Smart account that verifies the signature, and the leanSPHINCS key that signs for it. */
-    account: Account
+    /** Smart account that verifies the owner's signature and approves. */
+    account: Address
     /**
      * Execution gas for the account's verification. The node cannot estimate it, because the placeholder signature does not verify.
      * Public mempools admit at most 100,000 gas of validation, including the signature's intrinsic cost.
      */
     executionGas: bigint
+    /** leanSPHINCS Account that signs for the smart account. */
+    owner: LeanSphincsAccount
     /** State gas for the account's verification, such as account creation when approval increments a new sender's nonce. */
     stateGas: bigint
-  }
-
-  /** A smart account address with a leanSPHINCS signer. */
-  type Account = {
-    /** Address of the smart account. */
-    address: Address
-    /** Signs a 32-byte hash, returning a 7,740-byte leanSPHINCS signature. */
-    sign: (parameters: { hash: Hex_ }) => Promise<Hex_>
   }
 }

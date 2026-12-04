@@ -99,6 +99,15 @@ export type HDOptions =
       path: `m/44'/60'/${string}`
     }
 
+/** A leanSPHINCS (EIP-8504) key that owns a smart account. */
+export type LeanSphincsAccount = {
+  /** The 32-byte leanSPHINCS public key (`PK.seed ‖ PK.root`). */
+  publicKey: Hex
+  /** Signs a 32-byte hash, returning a 7,740-byte leanSPHINCS signature. */
+  sign: (parameters: { hash: Hash }) => Promise<Hex>
+  type: 'leanSphincs'
+}
+
 export type PrivateKeyAccount = Prettify<
   LocalAccount<'privateKey'> & {
     // TODO(v3): This will be redundant.
