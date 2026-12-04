@@ -2,6 +2,7 @@ import {
   InvalidAddressError,
   type InvalidAddressErrorType,
 } from '../../errors/address.js'
+import { BaseError, type BaseErrorType } from '../../errors/base.js'
 import {
   RlpNonCanonicalError,
   type RlpNonCanonicalErrorType,
@@ -645,6 +646,7 @@ export function toTransactionArray(serializedTransaction: string) {
 }
 
 type ParseAccessListErrorType =
+  | BaseErrorType
   | InvalidAddressErrorType
   | IsAddressErrorType
   | ErrorType
@@ -652,7 +654,13 @@ type ParseAccessListErrorType =
 export function parseAccessList(accessList_: RecursiveArray<Hex>): AccessList {
   const accessList: Mutable<AccessList> = []
   for (let i = 0; i < accessList_.length; i++) {
-    const [address, storageKeys] = accessList_[i] as [Hex, Hex[]]
+    const entry = accessList_[i]!
+    // EIP-2930: each entry is exactly `[address, storage_keys]`.
+    if (!Array.isArray(entry) || entry.length !== 2 || !Array.isArray(entry[1]))
+      throw new BaseError(
+        `Access list entry at index ${i} is invalid. Expected a list of an address and a list of storage keys.`,
+      )
+    const [address, storageKeys] = entry as [Hex, Hex[]]
 
     if (!isAddress(address, { strict: false }))
       throw new InvalidAddressError({ address })

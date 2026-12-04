@@ -1656,6 +1656,52 @@ test('parseAccessList', () => {
   `)
 })
 
+test('parseAccessList: entry with three items', () => {
+  expect(() =>
+    parseAccessList([['0x1234512345123451234512345123451234512345', [], '0x']]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Access list entry at index 0 is invalid. Expected a list of an address and a list of storage keys.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('parseTransaction: access list entry with three items', () => {
+  expect(() =>
+    parseTransaction(
+      `0x01${toRlp([
+        toHex(1), // chainId
+        '0x', // nonce
+        toHex(1), // gasPrice
+        toHex(21000), // gas
+        '0x0000000000000000000000000000000000000000', // to
+        '0x', // value
+        '0x', // data
+        [['0x0000000000000000000000000000000000000000', [], '0x01']], // accessList
+      ]).slice(2)}`,
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Access list entry at index 0 is invalid. Expected a list of an address and a list of storage keys.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('parseAccessList: storage keys not a list', () => {
+  expect(() =>
+    parseAccessList([
+      [
+        '0x1234512345123451234512345123451234512345',
+        '0x0000000000000000000000000000000000000000000000000000000000000001',
+      ],
+    ]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Access list entry at index 0 is invalid. Expected a list of an address and a list of storage keys.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('https://github.com/wevm/viem/issues/3649', () => {
   const transaction = parseTransaction(
     '0x02f874827a6980843b9aca0084832156008252089470997970c51812dc3a010c7d01b50e0d17dc79c888016345785d8a000080c001a078f6d0d0f56eb676e9b58364f4555c6a64874e6e6ba9911b0bc968b582146190a07e1d1e9df79c86eef251675b7dab392df8018631ead898361c391c17c1ad4090',
