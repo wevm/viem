@@ -19,7 +19,7 @@ import {
   Account,
   Actions,
   Relay,
-  SlhDsaSha2_128s,
+  SlhDsaShake128s,
   Store,
   Transaction,
 } from 'viem/tempo'
@@ -29,8 +29,8 @@ import * as Tempo from '~test/tempo/config.js'
 const seed128 =
   '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f' as const
 
-const sk128 = SlhDsaSha2_128s.fromSeed(seed128)
-const pk128 = SlhDsaSha2_128s.getPublicKey({
+const sk128 = SlhDsaShake128s.fromSeed(seed128)
+const pk128 = SlhDsaShake128s.getPublicKey({
   privateKey: sk128,
 })
 
@@ -101,7 +101,7 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
         payload: role5.payload,
       }),
     ).toBe(true)
-  }, 30_000)
+  }, 300_000)
 
   test('Role 3 & 10: Keychain V2 direct 0x06 access key tx & message signing', async () => {
     const accessKey = Account.fromSlhDsa128(sk128, {
@@ -154,7 +154,7 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
         payload: role3.payload,
       }),
     ).toBe(true)
-  }, 30_000)
+  }, 300_000)
 
   test('Role 9: mixed classical + 0x06 configV0 message signing & serialize round-trip', async () => {
     const configurable = Account.fromConfig({
@@ -325,7 +325,7 @@ describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
         },
       ),
     ).toBe(true)
-  }, 30_000)
+  }, 300_000)
 
   test('enforces TIP-1190 context confinement rules', async () => {
     await expect(
@@ -419,10 +419,10 @@ describe.skipIf(!Tempo.configurableAccounts)(
     }, 180_000)
 
     test('verifyHash verifies pre-authorized SLH-DSA-128s access-key signatures', async () => {
-      const accessKeySk = SlhDsaSha2_128s.fromSeed(
+      const accessKeySk = SlhDsaShake128s.fromSeed(
         '0x909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeaf',
       )
-      const accessKeyPk = SlhDsaSha2_128s.getPublicKey({
+      const accessKeyPk = SlhDsaShake128s.getPublicKey({
         privateKey: accessKeySk,
       })
 
@@ -555,10 +555,10 @@ describe.skipIf(!Tempo.configurableAccounts)(
       )
 
       // 2. SLH-DSA-128s Keychain V2 access key with same-tx SLH-DSA-128s keyAuthorization
-      const accessKeySk = SlhDsaSha2_128s.fromSeed(
+      const accessKeySk = SlhDsaShake128s.fromSeed(
         '0x909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeaf',
       )
-      const accessKeyPk = SlhDsaSha2_128s.getPublicKey({
+      const accessKeyPk = SlhDsaShake128s.getPublicKey({
         privateKey: accessKeySk,
       })
       const keyAuth = await slh128Owner.signKeyAuthorization(
@@ -625,14 +625,14 @@ describe.skipIf(!Tempo.configurableAccounts)(
       )
       const slhApproval = SignatureEnvelope.from({
         publicKey: pk128,
-        signature: SlhDsaSha2_128s.sign({
+        signature: SlhDsaShake128s.sign({
           ...SignatureEnvelope.getSlhDsaSignPayload({
             account: partialSlh128.address,
             role: 'configurableTx',
             transaction: partialPresign,
             version: partialSlh128.config!.version,
           }),
-          prehash: 'sha256',
+          prehash: 'shake256',
           privateKey: sk128,
         }),
         type: 'slhDsa128',
@@ -659,6 +659,6 @@ describe.skipIf(!Tempo.configurableAccounts)(
       expect(Number(op.weight)).toBe(1)
       expect(op.signatureCount).toBe(1)
       expect(Number(op.threshold)).toBe(2)
-    }, 180_000)
+    }, 600_000)
   },
 )

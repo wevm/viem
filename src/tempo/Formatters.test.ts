@@ -1,4 +1,4 @@
-import { SlhDsaSha2_128s } from 'ox'
+import { SlhDsaShake128s } from 'ox'
 import {
   AccountConfig,
   AuthorizationTempo,
@@ -541,7 +541,7 @@ describe('formatTransactionRequest', () => {
   })
 
   test('behavior: slhDsa128 account and keyType format as slhDsa128s', () => {
-    const privateKey = SlhDsaSha2_128s.fromSeed(
+    const privateKey = SlhDsaShake128s.fromSeed(
       '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f',
     )
     const slhAccount = Account.fromSlhDsa128(privateKey)
