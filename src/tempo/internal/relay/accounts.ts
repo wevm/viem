@@ -324,6 +324,8 @@ async function submit(options: submit.Options) {
             config,
             hash: operationHash,
             approvals: existing.approvals,
+            transaction: serializedUnsigned,
+            userAddress,
           })
         : undefined
       const approvals = await selectApprovals({
@@ -331,6 +333,8 @@ async function submit(options: submit.Options) {
         config,
         hash: operationHash,
         approvals: [...(existingApprovals?.approvals ?? []), ...incoming],
+        transaction: serializedUnsigned,
+        userAddress,
       })
       return AccountOperation.from({
         account: signature.account,
@@ -442,6 +446,8 @@ async function submit(options: submit.Options) {
           config: claim.config,
           hash: claim.hash,
           approvals: claim.approvals,
+          transaction: claim.transaction,
+          userAddress: claim.userAddress,
         })
         const final = AccountOperation.serializeTransaction(claim, {
           approvals: finalApprovals.selectedApprovals,
@@ -720,6 +726,7 @@ async function approveKeyAuthorization(
             approvals: existing.approvals,
             config: approval.config,
             hash: approval.hash,
+            keyAuthorization: approval.keyAuthorization,
           })
         : undefined
       const approvals = await selectApprovals({
@@ -730,6 +737,7 @@ async function approveKeyAuthorization(
         ],
         config: approval.config,
         hash: approval.hash,
+        keyAuthorization: approval.keyAuthorization,
       })
       if (
         existing &&
@@ -911,7 +919,7 @@ declare namespace cacheNextConfigs {
     /** Shared account store. */
     store: Store.Atomic
     /** Submitted transaction containing potential config updates. */
-    transaction: Transaction.TransactionSerializableTempo
+    transaction: Transaction.deserialize.ReturnValue<Transaction.TransactionSerializedTempo>
   }
 }
 
@@ -960,7 +968,7 @@ declare namespace cacheUpgradeConfig {
     /** Shared account store. */
     store: Store.Atomic
     /** Submitted transaction containing a potential account upgrade. */
-    transaction: Transaction.TransactionSerializableTempo
+    transaction: Transaction.deserialize.ReturnValue<Transaction.TransactionSerializedTempo>
   }
 }
 
@@ -1172,6 +1180,8 @@ async function toTransaction(
         approvals: operation.approvals,
         config: operation.config,
         hash: operation.hash,
+        transaction: operation.transaction,
+        userAddress: operation.userAddress,
       })
     const blockNumber = await getBlockNumber(client, { cacheTime: 0 })
     await validateConfig({
@@ -1185,6 +1195,8 @@ async function toTransaction(
       approvals: operation.approvals,
       config: operation.config,
       hash: operation.hash,
+      transaction: operation.transaction,
+      userAddress: operation.userAddress,
     })
   })()
   const current =

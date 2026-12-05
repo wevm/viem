@@ -1,4 +1,10 @@
-import { AccountConfig, KeyAuthorization, SignatureEnvelope } from 'ox/tempo'
+import { SlhDsaShake128s } from 'ox'
+import {
+  AccountConfig,
+  AuthorizationTempo,
+  KeyAuthorization,
+  SignatureEnvelope,
+} from 'ox/tempo'
 import { describe, expect, test } from 'vitest'
 import { accounts, feeToken, getClient } from '~test/tempo/config.js'
 import {
@@ -532,5 +538,111 @@ describe('formatTransactionRequest', () => {
       feePayer: { address: '0x0000000000000000000000000000000000000001' },
     } as never)
     expect((rpc as Record<string, unknown>).feePayer).toBeDefined()
+  })
+
+  test('behavior: slhDsa128 account and keyType format as slhDsa128s', () => {
+    const privateKey = SlhDsaShake128s.fromSeed(
+      '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f',
+    )
+    const slhAccount = Account.fromSlhDsa128(privateKey)
+    const fromAccount = Formatters.formatTransactionRequest(
+      {
+        account: slhAccount,
+        to: '0x0000000000000000000000000000000000000000',
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect(fromAccount.keyType).toBe('slhDsa128s')
+
+    const fromKeyType = Formatters.formatTransactionRequest(
+      {
+        calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+        keyType: 'slhDsa128',
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect(fromKeyType.keyType).toBe('slhDsa128s')
+  })
+
+  test('behavior: tempo authorizationList formats as aaAuthorizationList', async () => {
+    const signer = accounts.at(1)!
+    const contractAddress =
+      '0x0000000000000000000000000000000000000001' as const
+    const viemAuth = await signer.signAuthorization({
+      address: contractAddress,
+      chainId: client.chain.id,
+      nonce: 0,
+    })
+
+    const fromViemAuth = Formatters.formatTransactionRequest(
+      {
+        account: accounts.at(0)!,
+        authorizationList: [viemAuth],
+        calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+        feeToken,
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect(fromViemAuth.authorizationList).toBeUndefined()
+    expect(fromViemAuth.aaAuthorizationList).toEqual([
+      {
+        address: contractAddress,
+        chainId: `0x${client.chain.id.toString(16)}`,
+        nonce: '0x0',
+        signature: {
+          r: viemAuth.r,
+          s: viemAuth.s,
+          type: 'secp256k1',
+          yParity: `0x${viemAuth.yParity.toString(16)}`,
+        },
+      },
+    ])
+
+    const tempoAuth = AuthorizationTempo.from(
+      {
+        address: contractAddress,
+        chainId: client.chain.id,
+        nonce: 0n,
+      },
+      {
+        signature: SignatureEnvelope.from({
+          r: BigInt(viemAuth.r),
+          s: BigInt(viemAuth.s),
+          yParity: viemAuth.yParity,
+        }),
+      },
+    )
+    const fromTempoAuth = Formatters.formatTransactionRequest(
+      {
+        account: accounts.at(0)!,
+        authorizationList: [tempoAuth],
+        to: '0x0000000000000000000000000000000000000000',
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect(fromTempoAuth.authorizationList).toBeUndefined()
+    expect(fromTempoAuth.aaAuthorizationList).toEqual(
+      fromViemAuth.aaAuthorizationList,
+    )
+
+    // Standard EIP-7702 requests keep authorizationList.
+    const eip7702 = Formatters.formatTransactionRequest(
+      {
+        account: accounts.at(0)!,
+        authorizationList: [viemAuth],
+        to: '0x0000000000000000000000000000000000000000',
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect(eip7702.aaAuthorizationList).toBeUndefined()
+    expect(eip7702.authorizationList).toBeDefined()
+
+    // Live node accepts aaAuthorizationList on Tempo eth_estimateGas.
+    const gas = await estimateGas(client, {
+      authorizationList: [viemAuth],
+      calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+      feeToken,
+    })
+    expect(gas).toBeGreaterThan(0n)
   })
 })
