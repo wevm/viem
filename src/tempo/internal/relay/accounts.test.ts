@@ -29,7 +29,7 @@ import {
   Account,
   Actions,
   Relay,
-  SlhDsaSha2_128s,
+  SlhDsaShake128s,
   Store,
   Transaction,
   withRelay,
@@ -491,7 +491,7 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
 
     const secpOwner = Account.fromSecp256k1(generatePrivateKey())
     const slh128Owner = Account.fromSlhDsa128(
-      SlhDsaSha2_128s.fromSeed(
+      SlhDsaShake128s.fromSeed(
         '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f',
       ),
     )

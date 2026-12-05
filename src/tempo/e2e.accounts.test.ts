@@ -32,7 +32,7 @@ import {
   createClient,
   P256,
   Relay,
-  SlhDsaSha2_128s,
+  SlhDsaShake128s,
   Store,
   type Transaction,
   WebCryptoP256,
@@ -1194,7 +1194,7 @@ describe('stateless', () => {
     async () => {
       const owners = [
         Account.fromSecp256k1(generatePrivateKey()),
-        Account.fromSlhDsa128(SlhDsaSha2_128s.randomPrivateKey()),
+        Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey()),
       ] as const
       const account = Account.fromConfig({
         address: 'infer',
@@ -1261,7 +1261,7 @@ describe('stateless', () => {
         address: 'infer',
         owners: [
           Account.fromSecp256k1(generatePrivateKey()).address,
-          Account.fromSlhDsa128(SlhDsaSha2_128s.randomPrivateKey()),
+          Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey()),
         ],
         threshold: 1,
       })

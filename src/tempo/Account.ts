@@ -7,7 +7,7 @@ import * as P256 from 'ox/P256'
 import * as PublicKey from 'ox/PublicKey'
 import * as Secp256k1 from 'ox/Secp256k1'
 import * as Signature from 'ox/Signature'
-import * as SlhDsaSha2_128s from 'ox/SlhDsaSha2_128s'
+import * as SlhDsaShake128s from 'ox/SlhDsaShake128s'
 import {
   AccountConfig,
   Channel,
@@ -1191,13 +1191,13 @@ export declare namespace fromWebCryptoP256 {
 }
 
 /**
- * Instantiates an Account from an SLH-DSA-SHA2-128s (`0x06`, TIP-1190)
+ * Instantiates an Account from an SLH-DSA-SHAKE-128s (`0x06`, TIP-1190)
  * 64-byte FIPS 205 private key.
  *
  * Supports standalone transactions, Keychain V2 direct access keys (`access`),
  * `configV0` configurable account owner approvals, key
  * authorizations, and `verify` message signing using
- * HashSLH-DSA-SHA2-128s with the TIP-1190 domain-separated contexts.
+ * HashSLH-DSA-SHAKE-128s with the TIP-1190 domain-separated contexts.
  */
 export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
   privateKey: Hex.Hex,
@@ -1209,7 +1209,7 @@ export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
     keyAuthorizationManager,
     internal_version = 'v2',
   } = options
-  const publicKey = SlhDsaSha2_128s.getPublicKey({ privateKey })
+  const publicKey = SlhDsaShake128s.getPublicKey({ privateKey })
   const signerAddress = Address.checksum(
     SignatureEnvelope.deriveSlhDsa128Address(publicKey),
   )
@@ -1218,10 +1218,10 @@ export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
     context: Bytes.Bytes
     payload: Hex.Hex
   }): Promise<Hex.Hex> {
-    const signature = SlhDsaSha2_128s.sign({
+    const signature = SlhDsaShake128s.sign({
       context: parameters.context,
       payload: parameters.payload,
-      prehash: 'sha256',
+      prehash: 'shake256',
       privateKey,
     })
     return SignatureEnvelope.serialize({
