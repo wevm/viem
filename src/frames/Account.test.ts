@@ -1,5 +1,5 @@
 import * as LeanSphincs from 'ox/LeanSphincs'
-import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
+import { Account } from 'viem/frames'
 import { expect, test } from 'vitest'
 
 const privateKey = `0x${'11'.repeat(32)}` as const
@@ -8,7 +8,7 @@ const hash = `0x${'22'.repeat(32)}` as const
 
 test('default', async () => {
   expect(
-    await privateKeyToLeanSphincsAccount(privateKey, { address }),
+    await Account.fromLeanSphincs(privateKey, { address }),
   ).toMatchInlineSnapshot(`
       {
         "address": "0x00000000000000000000000000000000000000aa",
@@ -24,7 +24,7 @@ test('default', async () => {
 })
 
 test('sign', async () => {
-  const account = await privateKeyToLeanSphincsAccount(privateKey, { address })
+  const account = await Account.fromLeanSphincs(privateKey, { address })
 
   const signature = await account.sign({ hash })
 
@@ -50,19 +50,19 @@ test('sign', async () => {
 })
 
 test('error: signs only frame transactions', async () => {
-  const account = await privateKeyToLeanSphincsAccount(privateKey, { address })
+  const account = await Account.fromLeanSphincs(privateKey, { address })
 
   await expect(
     account.signTransaction({ chainId: 1, to: address }),
   ).rejects.toThrowErrorMatchingInlineSnapshot(`
-    [PrivateKeyToLeanSphincsAccount.UnsupportedError: \`signTransaction\` is not supported: leanSPHINCS accounts sign only frame transactions.
+    [Account.UnsupportedError: Account.fromLeanSphincs: \`signTransaction\` is not supported. leanSPHINCS accounts sign only frame transactions.
 
     Version: viem@x.y.z]
   `)
   await expect(
     account.signMessage({ message: 'hello' }),
   ).rejects.toThrowErrorMatchingInlineSnapshot(`
-    [PrivateKeyToLeanSphincsAccount.UnsupportedError: \`signMessage\` is not supported: leanSPHINCS accounts sign only frame transactions.
+    [Account.UnsupportedError: Account.fromLeanSphincs: \`signMessage\` is not supported. leanSPHINCS accounts sign only frame transactions.
 
     Version: viem@x.y.z]
   `)
@@ -70,7 +70,7 @@ test('error: signs only frame transactions', async () => {
 
 test('error: invalid private key size', async () => {
   await expect(
-    privateKeyToLeanSphincsAccount('0x1234', { address }),
+    Account.fromLeanSphincs('0x1234', { address }),
   ).rejects.toThrowErrorMatchingInlineSnapshot(
     `[LeanSphincs.InvalidPrivateKeySizeError: Private key must be exactly 32 bytes. Received 2 bytes.]`,
   )

@@ -99,14 +99,6 @@ export type HDOptions =
       path: `m/44'/60'/${string}`
     }
 
-/** A smart account whose transactions a leanSPHINCS (EIP-8504) key approves. */
-export type LeanSphincsAccount = Prettify<
-  LocalAccount<'leanSphincs'> & {
-    /** Signs a 32-byte hash, returning a 7,740-byte leanSPHINCS signature. */
-    sign: NonNullable<CustomSource['sign']>
-  }
->
-
 export type PrivateKeyAccount = Prettify<
   LocalAccount<'privateKey'> & {
     // TODO(v3): This will be redundant.

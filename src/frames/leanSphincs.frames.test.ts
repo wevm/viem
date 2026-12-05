@@ -1,11 +1,8 @@
 import * as LeanSphincs from 'ox/LeanSphincs'
 import { concat, padHex, parseEther } from 'viem'
-import {
-  generatePrivateKey,
-  privateKeyToLeanSphincsAccount,
-} from 'viem/accounts'
+import { generatePrivateKey } from 'viem/accounts'
 import { getBalance, sendTransactionSync } from 'viem/actions'
-import { Frame } from 'viem/frames'
+import { Account, Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
 import {
   LeanSphincsAccount,
@@ -35,7 +32,7 @@ async function setup() {
     ]),
   )
   await sendTransactionSync(client, { to: address, value: parseEther('1') })
-  return privateKeyToLeanSphincsAccount(privateKey, { address })
+  return Account.fromLeanSphincs(privateKey, { address })
 }
 
 test('sends a transaction approved by a leanSPHINCS signature', async () => {

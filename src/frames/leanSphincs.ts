@@ -1,7 +1,7 @@
 import * as Frame_ox from 'ox/Frame'
 import * as Hex from 'ox/Hex'
-import type { LeanSphincsAccount } from '../accounts/types.js'
 import type { Frame as Frame_ } from '../types/frame.js'
+import type { LeanSphincsAccount } from './Account.js'
 import * as Frame from './Frame.js'
 
 /** Byte length of a leanSPHINCS signature. */
@@ -20,10 +20,9 @@ const signatureSize = 7740
  *
  * @example
  * ```ts
- * import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
- * import { calls, leanSphincs } from 'viem/frames'
+ * import { Account, calls, leanSphincs } from 'viem/frames'
  *
- * const account = await privateKeyToLeanSphincsAccount(privateKey, {
+ * const account = await Account.fromLeanSphincs(privateKey, {
  *   address: '0x...',
  * })
  *

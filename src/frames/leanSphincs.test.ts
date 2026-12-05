@@ -1,10 +1,9 @@
-import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
-import { Frame } from 'viem/frames'
+import { Account, Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
 import * as FramePrepare from './internal/prepare.js'
 import * as FrameTransaction from './internal/transaction.js'
 
-const account = await privateKeyToLeanSphincsAccount(`0x${'11'.repeat(32)}`, {
+const account = await Account.fromLeanSphincs(`0x${'11'.repeat(32)}`, {
   address: '0x00000000000000000000000000000000000000aa',
 })
 

@@ -870,10 +870,6 @@ export default defineConfig({
                 text: 'Hierarchical Deterministic (HD)',
                 link: '/docs/accounts/local/hdKeyToAccount',
               },
-              {
-                text: 'leanSPHINCS',
-                link: '/docs/accounts/local/privateKeyToLeanSphincsAccount',
-              },
               { text: 'Custom', link: '/docs/accounts/local/toAccount' },
               {
                 text: 'Utilities',
@@ -1091,6 +1087,10 @@ export default defineConfig({
         text: 'Frames',
         collapsed: true,
         items: [
+          {
+            text: 'Account.fromLeanSphincs',
+            link: '/docs/frames/account',
+          },
           { text: 'calls', link: '/docs/frames/calls' },
           { text: 'expiry', link: '/docs/frames/expiry' },
           { text: 'leanSphincs', link: '/docs/frames/leanSphincs' },

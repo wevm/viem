@@ -94,7 +94,7 @@ test('requires explicit verification for an account address', () => {
   ).toThrowErrorMatchingInlineSnapshot(`
     [BaseError: Frame.verify: automatic execution approval requires a local private-key or leanSPHINCS account.
 
-    Pass an account created with \`privateKeyToAccount\` or \`privateKeyToLeanSphincsAccount\` as the transaction account, or add a verification frame with \`mode: 'verify'\` and \`flags: 'approveExecution'\` or \`'approveExecutionAndPayment'\`.
+    Pass an account created with \`privateKeyToAccount\` or \`Account.fromLeanSphincs\` as the transaction account, or add a verification frame with \`mode: 'verify'\` and \`flags: 'approveExecution'\` or \`'approveExecutionAndPayment'\`.
 
     Version: viem@x.y.z]
   `)

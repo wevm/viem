@@ -15,7 +15,6 @@ test('exports utils', () => {
       "hdKeyToAccount",
       "mnemonicToAccount",
       "privateKeyToAccount",
-      "privateKeyToLeanSphincsAccount",
       "toAccount",
       "parseAccount",
       "privateKeyToAddress",

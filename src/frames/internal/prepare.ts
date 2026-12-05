@@ -1,12 +1,9 @@
 import type { Address } from 'abitype'
 import * as Frame_ox from 'ox/Frame'
 import * as Hex from 'ox/Hex'
-import type {
-  Account,
-  LeanSphincsAccount,
-  PrivateKeyAccount,
-} from '../../accounts/types.js'
+import type { Account, PrivateKeyAccount } from '../../accounts/types.js'
 import { BaseError } from '../../errors/base.js'
+import type { LeanSphincsAccount } from '../Account.js'
 import * as Frame from '../Frame.js'
 import * as FrameTransaction from './transaction.js'
 
@@ -55,7 +52,7 @@ export function prepare<
       'Frame.verify: automatic execution approval requires a local private-key or leanSPHINCS account.',
       {
         metaMessages: [
-          "Pass an account created with `privateKeyToAccount` or `privateKeyToLeanSphincsAccount` as the transaction account, or add a verification frame with `mode: 'verify'` and `flags: 'approveExecution'` or `'approveExecutionAndPayment'`.",
+          "Pass an account created with `privateKeyToAccount` or `Account.fromLeanSphincs` as the transaction account, or add a verification frame with `mode: 'verify'` and `flags: 'approveExecution'` or `'approveExecutionAndPayment'`.",
         ],
       },
     )

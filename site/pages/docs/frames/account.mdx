@@ -1,4 +1,8 @@
-# privateKeyToLeanSphincsAccount [A function to create a leanSPHINCS Account.]
+---
+description: Create an Account whose frame transactions a leanSPHINCS key approves.
+---
+
+# Account.fromLeanSphincs
 
 A leanSPHINCS Account is a smart account whose [frame transactions](/docs/frames/leanSphincs) an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS key approves. leanSPHINCS is a hash-based signature scheme, so its signatures stay secure against quantum attackers.
 
@@ -15,19 +19,18 @@ Viem uses the WebAssembly leanSPHINCS implementation from [Ox](https://oxlib.sh)
 ## Import
 
 ```ts twoslash
-import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
+import { Account } from 'viem/frames'
 ```
 
 ## Usage
 
-Pass the 32-byte leanSPHINCS private key and the address of the smart account that holds its public key. Then send frame transactions from the Account.
+Pass `Account.fromLeanSphincs` the 32-byte leanSPHINCS private key and the address of the smart account that holds its public key. Then send frame transactions from the Account.
 
 ```ts twoslash
 import { createWalletClient, http } from 'viem'
-import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
-import { calls } from 'viem/frames'
+import { Account, calls } from 'viem/frames'
 
-const account = await privateKeyToLeanSphincsAccount('0x...', { // [!code focus]
+const account = await Account.fromLeanSphincs('0x...', { // [!code focus]
   address: '0x...', // [!code focus]
 }) // [!code focus]
 // @log: {
@@ -64,7 +67,7 @@ const publicKey = getPublicKey({ privateKey }) // [!code focus]
 
 ## Return Value
 
-`Promise<LeanSphincsAccount>`
+`Promise<Account.LeanSphincsAccount>`
 
 The leanSPHINCS Account. Its `sign` function returns a 7,740-byte signature over a 32-byte hash, and `signTransaction` signs frame transactions only.
 
@@ -77,9 +80,9 @@ The leanSPHINCS Account. Its `sign` function returns a 7,740-byte signature over
 The 32-byte leanSPHINCS private key (`SK.seed`). Any 32 random bytes are a valid key, such as one from `generatePrivateKey`.
 
 ```ts twoslash
-import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
+import { Account } from 'viem/frames'
 
-const account = await privateKeyToLeanSphincsAccount(
+const account = await Account.fromLeanSphincs(
   '0x1111111111111111111111111111111111111111111111111111111111111111', // [!code focus]
   { address: '0x...' },
 )
@@ -92,9 +95,9 @@ const account = await privateKeyToLeanSphincsAccount(
 The address of the smart account that verifies the key's signatures and approves its transactions.
 
 ```ts twoslash
-import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
+import { Account } from 'viem/frames'
 
-const account = await privateKeyToLeanSphincsAccount('0x...', {
+const account = await Account.fromLeanSphincs('0x...', {
   address: '0x...', // [!code focus]
 })
 ```
@@ -104,4 +107,4 @@ const account = await privateKeyToLeanSphincsAccount('0x...', {
 | Error | Description |
 | --- | --- |
 | `LeanSphincs.InvalidPrivateKeySizeError` | The private key is not 32 bytes. |
-| `PrivateKeyToLeanSphincsAccount.UnsupportedError` | A method other than frame transaction signing was called. |
+| `Account.UnsupportedError` | A method other than frame transaction signing was called. |
