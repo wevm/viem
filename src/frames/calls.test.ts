@@ -1,8 +1,8 @@
-import { erc20Abi, numberToHex, parseTransaction } from 'viem'
+import { erc20Abi, parseTransaction } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
+import { Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
-import { privateKeyToAccount } from '../accounts/privateKeyToAccount.js'
-import * as Frame from './Frame.js'
 import * as FrameTransaction from './internal/transaction.js'
 
 const account = privateKeyToAccount(accounts[0].privateKey)
@@ -34,7 +34,7 @@ test('preserves group boundaries and call inputs', () => {
   expect(prepared.frames.every((frame) => frame.mode === 'sender')).toBe(true)
   expect(prepared.frames[0]).toMatchObject(call)
   expect(call).not.toHaveProperty('flags')
-  expect(FrameTransaction.resolve(prepared)).toBe(prepared)
+  expect(FrameTransaction.resolve(prepared).frames).toEqual(prepared.frames)
 })
 
 test.each([
@@ -55,7 +55,7 @@ test.each([
   ).toThrow()
 })
 
-test('expands calls before allocating following signatures', async () => {
+test('expands calls before allocating following proofs', async () => {
   const prepared = FrameTransaction.resolve({
     chainId: 8141,
     maxFee: 20n,
@@ -68,37 +68,58 @@ test('expands calls before allocating following signatures', async () => {
         { to: account.address, executionGas: 100n, stateGas: 0n },
         { to: account.address, executionGas: 100n, stateGas: 0n },
       ]),
-      Frame.from((options) => {
-        const { signatureIndex } = options
-        return {
-          frame: {
-            mode: 'default',
-            data: numberToHex(signatureIndex, { size: 1 }),
-            executionGas: 100n,
-            stateGas: 0n,
+      Frame.from(() => ({
+        frame: { mode: 'default', executionGas: 100n, stateGas: 0n },
+        proofs: [
+          {
+            executionGas: 10_000n,
+            key: account.address,
+            placeholder: '0x00',
+            verifier: '0x00000000000000000000000000000000000000cc',
+            sign: async () => '0x01',
           },
-          signatures: [
-            {
-              scheme: 'arbitrary',
-              placeholder: '0x00',
-              async sign(options) {
-                const { signatureIndex } = options
-
-                return numberToHex(signatureIndex, { size: 1 })
-              },
-            },
-          ],
-        }
-      }),
+        ],
+      })),
     ],
   })
-  expect(prepared.frames).toHaveLength(4)
-  expect(prepared.frames[3]?.data).toBe('0x01')
+
   const serialized = await account.signTransaction(prepared)
-  expect(parseTransaction(serialized).signatures?.[1]).toMatchObject({
-    scheme: 'arbitrary',
-    signature: '0x01',
-  })
+  const { proofs } = parseTransaction(serialized)
+
+  expect(
+    prepared.proofs!.map((proof) => proof.verifier),
+  ).toMatchInlineSnapshot(`
+      [
+        "0x00000000000000000000000000000000000081a1",
+        "0x00000000000000000000000000000000000000cc",
+      ]
+    `)
+  expect(
+    prepared.frames.map((frame) => {
+      const { mode, to } = frame
+      return { mode, to }
+    }),
+  ).toMatchInlineSnapshot(`
+    [
+      {
+        "mode": "verify",
+        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      },
+      {
+        "mode": "sender",
+        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      },
+      {
+        "mode": "sender",
+        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      },
+      {
+        "mode": "default",
+        "to": undefined,
+      },
+    ]
+  `)
+  expect(proofs![1]!.proof).toMatchInlineSnapshot(`"0x01"`)
 })
 
 test('encodes ABI calls alongside raw calldata without leaking ABI fields', () => {

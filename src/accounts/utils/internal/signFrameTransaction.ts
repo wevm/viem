@@ -11,13 +11,30 @@ export async function signFrameTransaction(
   transaction: TransactionSerializableEIP8141,
   serializer: SerializeTransactionFn = serializeTransaction,
 ) {
+  const {
+    frameContext: _frameContext,
+    from: _from,
+    gas: _gas,
+    ...envelope
+  } = (await signFrames(transaction)) as FrameTransaction.Transaction & {
+    from?: string | undefined
+    gas?: bigint | undefined
+  }
+  return serializer(envelope)
+}
+
+/**
+ * Runs every frame's signing callbacks, returning the signed transaction with its preparation state.
+ * @internal
+ */
+export async function signFrames(transaction: TransactionSerializableEIP8141) {
   let request = FrameTransaction.resolve(transaction)
 
   for (const payloadsOnly of [true, false])
     for (const frame of request.frames)
       if (
         request.frameContext?.entries.some(
-          (entry) => entry.frame === frame && entry.signatures.length,
+          (entry) => entry.frame === frame && entry.proofs.length,
         )
       ) {
         const signed = await Frame.sign(frame, {
@@ -32,14 +49,5 @@ export async function signFrameTransaction(
         })
       }
 
-  const {
-    frameContext: _frameContext,
-    from: _from,
-    gas: _gas,
-    ...envelope
-  } = request as FrameTransaction.Transaction & {
-    from?: string | undefined
-    gas?: bigint | undefined
-  }
-  return serializer(envelope)
+  return request
 }

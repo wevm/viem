@@ -91,10 +91,7 @@ export type SerializedTransactionReturnType<
 > = TransactionSerialized<_transactionType>
 
 export type SerializeTransactionFn<
-  transaction extends Omit<
-    TransactionSerializableGeneric,
-    'signatures'
-  > = TransactionSerializable,
+  transaction extends TransactionSerializableGeneric = TransactionSerializable,
   ///
   _transactionType extends TransactionType = never,
 > = (
@@ -139,7 +136,7 @@ export function serializeTransaction<
     transaction.frames !== undefined ||
     transaction.sender !== undefined ||
     transaction.nonceKeys !== undefined ||
-    transaction.signatures !== undefined
+    transaction.proofs !== undefined
   )
     throw new InvalidTypeError()
 
@@ -185,7 +182,7 @@ function serializeTransactionEIP8141(
 ): TransactionSerializedEIP8141 {
   if (signature)
     throw new BaseError(
-      'EIP-8141 transactions use the signatures array, not an outer signature.',
+      'EIP-8141 transactions carry signatures in `proofs`, not an outer signature.',
     )
 
   const request = FrameTransaction.resolve(transaction)

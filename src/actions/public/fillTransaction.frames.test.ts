@@ -1,3 +1,4 @@
+import { FrameProof as FrameProof_ox, TxEnvelopeEip8141 } from 'ox'
 import {
   fillTransaction,
   getBalance,
@@ -8,10 +9,14 @@ import {
 } from 'viem/actions'
 import { Frame } from 'viem/frames'
 import { describe, expect, test } from 'vitest'
-import { accounts, getClient } from '~test/frames/config.js'
+import { accounts, getClient, secp256k1Proof } from '~test/frames/config.js'
 import type * as FrameTransaction from '../../frames/internal/transaction.js'
 
 const client = getClient({ account: accounts[0].address })
+const proof = FrameProof_ox.from({
+  key: accounts[0].address,
+  verifier: 'secp256k1',
+})
 
 describe('frames: Frame', () => {
   test('default', async () => {
@@ -19,8 +24,13 @@ describe('frames: Frame', () => {
       frames: [Frame.verify({ account: accounts[0] })],
     })
 
-    const { frameContext, ...transaction } =
-      result.transaction as FrameTransaction.Prepared<typeof result.transaction>
+    const {
+      frameContext,
+      hash: _hash,
+      ...transaction
+    } = result.transaction as FrameTransaction.Prepared<
+      typeof result.transaction
+    >
     expect(frameContext?.entries.length).toBeGreaterThan(0)
     expect(transaction).toMatchInlineSnapshot(`
       {
@@ -38,16 +48,17 @@ describe('frames: Frame', () => {
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "gas": undefined,
-        "hash": "0x90e56eecfa9406719fd702b129b5e29335ff407341870af221a3ec470d9b67bc",
-        "maxFee": 62529000000000n,
+        "maxFee": 64194000000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
         "nonceKeys": [],
-        "signatures": [
+        "proofs": [
           {
-            "payload": "0x",
-            "scheme": "secp256k1",
-            "signer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+            "commit": false,
+            "executionGas": 3100n,
+            "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+            "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "verifier": "0x00000000000000000000000000000000000081a1",
           },
         ],
         "to": null,
@@ -123,48 +134,55 @@ describe('frames: Frame', () => {
 
 describe('frames: explicit', () => {
   test('default', async () => {
-    const result = await fillTransaction(client, {
-      signatures: [{ scheme: 'secp256k1' }],
+    const {
+      raw,
+      transaction: { hash, ...transaction },
+    } = await fillTransaction(client, {
       frames: [{ flags: 'approveExecutionAndPayment', mode: 'verify' }],
+      proofs: [proof],
     })
 
-    expect(result).toMatchInlineSnapshot(`
+    expect(transaction).toMatchInlineSnapshot(`
       {
-        "raw": "0x06f838821fcdc08094f39fd6e51aad88f6f4ce6ab8827279cfffb92266c9c8010380c264808080c5c401808080cc8635636440c200843b9aca00c0",
-        "transaction": {
-          "blobVersionedHashes": [],
-          "chainId": 8141,
-          "data": undefined,
-          "frames": [
-            {
-              "data": "0x",
-              "executionGas": 100n,
-              "flags": 3,
-              "mode": 1,
-              "stateGas": 0n,
-              "value": 0n,
-            },
-          ],
-          "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-          "gas": undefined,
-          "hash": "0x4703af874e890c100c2d490f578988e05964729967f37a3b1a7493653386cd8f",
-          "maxFee": 58701000000000n,
-          "maxPriorityFeePerGas": 1000000000n,
-          "nonce": 0,
-          "nonceKeys": [],
-          "signatures": [
-            {
-              "payload": "0x",
-              "scheme": "secp256k1",
-            },
-          ],
-          "to": null,
-          "type": "eip8141",
-          "typeHex": "0x6",
-          "value": undefined,
-        },
+        "blobVersionedHashes": [],
+        "chainId": 8141,
+        "data": undefined,
+        "frames": [
+          {
+            "data": "0x",
+            "executionGas": 100n,
+            "flags": 3,
+            "mode": 1,
+            "stateGas": 0n,
+            "value": 0n,
+          },
+        ],
+        "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "gas": undefined,
+        "maxFee": 64194000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
+        "nonce": 0,
+        "nonceKeys": [],
+        "proofs": [
+          {
+            "commit": false,
+            "executionGas": 3100n,
+            "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+            "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "verifier": "0x00000000000000000000000000000000000081a1",
+          },
+        ],
+        "to": null,
+        "type": "eip8141",
+        "typeHex": "0x6",
+        "value": undefined,
       }
     `)
+    expect(hash).toBe(
+      TxEnvelopeEip8141.hash(
+        TxEnvelopeEip8141.deserialize(raw as TxEnvelopeEip8141.Serialized),
+      ),
+    )
   })
 
   test('fills a frame transaction for signing', async () => {
@@ -175,7 +193,7 @@ describe('frames: explicit', () => {
         { flags: 'approveExecutionAndPayment', mode: 'verify' },
         { mode: 'sender', to: accounts[1].address, value: 1n },
       ],
-      signatures: [{ scheme: 'secp256k1' }],
+      proofs: [proof],
     })
     if (transaction.type !== 'eip8141')
       throw new Error('Expected a frame transaction.')
@@ -190,8 +208,8 @@ describe('frames: explicit', () => {
       maxFee: transaction.maxFee,
       maxPriorityFeePerGas: transaction.maxPriorityFeePerGas,
       nonce: transaction.nonce,
+      proofs: transaction.proofs,
       sender: transaction.from,
-      signatures: transaction.signatures,
     })
     const hash = await sendRawTransaction(client, { serializedTransaction })
 
@@ -205,7 +223,6 @@ describe('frames: explicit', () => {
 
   test('args: frames.executionGas', async () => {
     const { transaction } = await fillTransaction(client, {
-      signatures: [{ scheme: 'secp256k1' }],
       frames: [
         {
           flags: 'approveExecutionAndPayment',
@@ -214,6 +231,7 @@ describe('frames: explicit', () => {
           stateGas: 0n,
         },
       ],
+      proofs: [proof],
     })
 
     expect(transaction.frames).toMatchInlineSnapshot(`
@@ -232,7 +250,6 @@ describe('frames: explicit', () => {
 
   test('fills state gas for a new recipient', async () => {
     const { transaction } = await fillTransaction(client, {
-      signatures: [{ scheme: 'secp256k1' }],
       frames: [
         { flags: 'approveExecutionAndPayment', mode: 'verify' },
         {
@@ -241,6 +258,7 @@ describe('frames: explicit', () => {
           value: 1n,
         },
       ],
+      proofs: [proof],
     })
 
     expect(transaction.frames).toMatchInlineSnapshot(`
@@ -286,13 +304,7 @@ describe('filled signing helpers', () => {
                 executionGas: 50_000n,
                 stateGas: 50_000n,
               },
-              signatures: [
-                {
-                  scheme: 'secp256k1',
-                  signer: accounts[0].address,
-                  sign: accounts[0].sign,
-                },
-              ],
+              proofs: [secp256k1Proof(accounts[0])],
             }))
       const { transaction } = await fillTransaction(client, {
         frames: [frame],
@@ -302,10 +314,11 @@ describe('filled signing helpers', () => {
         ...request,
         sender: accounts[0].address,
       } as FrameTransaction.Transaction
+      const [verify] = prepared.frames
       const signed =
         kind === 'verify'
-          ? await Frame.sign(prepared.frames[0]!, { transaction: prepared })
-          : prepared.frames[0]!
+          ? await Frame.sign(verify!, { transaction: prepared })
+          : verify!
       const serialized = await signTransaction(client, {
         ...prepared,
         frames: [signed],

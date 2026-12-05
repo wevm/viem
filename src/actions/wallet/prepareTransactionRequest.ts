@@ -462,14 +462,17 @@ export async function prepareTransactionRequest<
     }
   }
 
-  const frames = FrameTransaction.resolve(request).frames
+  const { frames, proofs } = FrameTransaction.resolve(request)
+  const missingGas = () =>
+    frames?.some(
+      (frame) =>
+        frame.executionGas === undefined || frame.stateGas === undefined,
+    ) || proofs?.some((proof) => proof.executionGas === undefined)
+  // A proof over the signature hash no longer holds once filling changes it.
   const signed =
     frames &&
-    request.signatures?.some(
-      (entry) =>
-        (!entry.payload || entry.payload === '0x') &&
-        entry.signature !== undefined &&
-        entry.signature !== '0x',
+    proofs?.some(
+      (proof) => proof.message === undefined && !/^0x0*$/.test(proof.proof),
     )
   if (
     signed &&
@@ -487,10 +490,7 @@ export async function prepareTransactionRequest<
             request.maxPriorityFeePerGas === undefined
           )
         case 'gas':
-          return frames?.some(
-            (frame) =>
-              frame.executionGas === undefined || frame.stateGas === undefined,
-          )
+          return missingGas()
         case 'nonce':
           return nonce === undefined
         default:
@@ -584,14 +584,7 @@ export async function prepareTransactionRequest<
             typeof (request as any).maxPriorityFeePerGas !== 'bigint'))
     )
       return true
-    if (
-      parameters.includes('gas') &&
-      frames?.some(
-        (frame) =>
-          frame.executionGas === undefined || frame.stateGas === undefined,
-      )
-    )
-      return true
+    if (parameters.includes('gas') && missingGas()) return true
     if (
       parameters.includes('gas') &&
       !frames &&
@@ -625,6 +618,7 @@ export async function prepareTransactionRequest<
         ...rest
       } = result.transaction
       const filledFrames = result.transaction.frames
+      const filledProofs = result.transaction.proofs
       if (
         frames &&
         parameters.includes('gas') &&
@@ -655,6 +649,16 @@ export async function prepareTransactionRequest<
                   frame.executionGas ?? filledFrames?.[index]?.executionGas,
                 stateGas: frame.stateGas ?? filledFrames?.[index]?.stateGas,
               })),
+              ...(proofs?.length
+                ? {
+                    proofs: proofs.map((proof, index) => ({
+                      ...proof,
+                      executionGas:
+                        proof.executionGas ??
+                        filledProofs?.[index]?.executionGas,
+                    })),
+                  }
+                : {}),
             }
           : {}),
         ...(from ? { from } : {}),
@@ -662,9 +666,8 @@ export async function prepareTransactionRequest<
         ...(typeof gas !== 'undefined' ? { gas } : {}),
         ...(typeof gasPrice !== 'undefined' && !frames ? { gasPrice } : {}),
         ...(typeof nonce !== 'undefined' ? { nonce } : {}),
-        ...(frames && 'maxFee' in rest && typeof rest.maxFee !== 'undefined'
-          ? { maxFee: rest.maxFee }
-          : {}),
+        // Frame `maxFee` is derived locally: nodes fill without the proofs,
+        // which still add calldata cost.
         ...(typeof maxFeePerBlobGas !== 'undefined' &&
         !frames &&
         request.type !== 'legacy' &&
@@ -1000,12 +1003,14 @@ export async function prepareTransactionRequest<
 
   if (noncePromise) request.nonce = await noncePromise
 
+  const resolvedGas = FrameTransaction.resolve(request)
   if (
     parameters.includes('gas') &&
-    FrameTransaction.resolve(request).frames?.some(
+    (resolvedGas.frames?.some(
       (frame) =>
         frame.executionGas === undefined || frame.stateGas === undefined,
-    )
+    ) ||
+      resolvedGas.proofs?.some((proof) => proof.executionGas === undefined))
   )
     throw new FrameGasMissingError()
 
@@ -1015,7 +1020,8 @@ export async function prepareTransactionRequest<
       resolved.frames?.every(
         (frame) =>
           frame.executionGas !== undefined && frame.stateGas !== undefined,
-      )
+      ) &&
+      (resolved.proofs ?? []).every((proof) => proof.executionGas !== undefined)
     ) {
       const blobs = BigInt(request.blobVersionedHashes?.length ?? 0)
       const blobBaseFee = blobs

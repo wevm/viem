@@ -1,3 +1,4 @@
+import { FrameProof as FrameProof_ox } from 'ox'
 import {
   http,
   parseTransaction,
@@ -11,17 +12,28 @@ import { accounts, chain, getClient } from '~test/frames/config.js'
 import { rpcUrl } from '~test/frames/prool.js'
 
 const client = getClient({ account: accounts[0].address })
+const proof = FrameProof_ox.from({
+  key: accounts[0].address,
+  verifier: 'secp256k1',
+})
 
 describe('frames: Frame', () => {
-  test('uses the shifted placeholder allocation after automatic verification', async () => {
-    const witnesses: unknown[] = []
+  test('allocates the automatic verification proof', async () => {
+    const frames: unknown[] = []
     const client = getClient({
       account: accounts[0],
       transport: http(rpcUrl, {
         async onFetchRequest(request) {
           const body = await request.clone().json()
           if (body.method === 'eth_estimateGas')
-            witnesses.push(body.params[0].signatures)
+            frames.push(
+              body.params[0].frames.map(
+                (frame: { mode: string; target?: string }) => [
+                  frame.mode,
+                  frame.target,
+                ],
+              ),
+            )
         },
       }),
     })
@@ -35,31 +47,26 @@ describe('frames: Frame', () => {
             executionGas: 50_000n,
             stateGas: 0n,
           },
-          signatures: [
-            {
-              scheme: 'arbitrary',
-              placeholder: '0xaabb',
-              sign: async () => '0xccdd',
-            },
-          ],
         })),
       ],
     })
 
     expect(gas).toBeGreaterThan(0n)
-    expect(witnesses).toMatchInlineSnapshot(`
+    expect(frames).toMatchInlineSnapshot(`
       [
         [
-          {
-            "msg": "0x",
-            "scheme": "0x1",
-            "signer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-          },
-          {
-            "msg": "0x",
-            "scheme": "0x0",
-            "signature": "0xaabb",
-          },
+          [
+            "0x3",
+            "0x00000000000000000000000000000000000081a1",
+          ],
+          [
+            "0x1",
+            "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          ],
+          [
+            "0x2",
+            "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          ],
         ],
       ]
     `)
@@ -71,21 +78,21 @@ describe('frames: Frame', () => {
       frames: [Frame.verify({ account: accounts[0] })],
     })
 
-    expect(result).toMatchInlineSnapshot(`16683n`)
+    expect(result).toMatchInlineSnapshot(`17238n`)
   })
 })
 
 describe('frames: explicit', () => {
   test('default', async () => {
     const result = await estimateGas(client, {
-      signatures: [{ scheme: 'secp256k1' }],
       frames: [{ flags: 'approveExecutionAndPayment', mode: 'verify' }],
+      proofs: [proof],
     })
 
-    expect(result).toMatchInlineSnapshot(`15407n`)
+    expect(result).toMatchInlineSnapshot(`17238n`)
   })
 
-  test('args: signatures', async () => {
+  test('args: signed proof', async () => {
     const balance = await getBalance(client, { address: accounts[1].address })
 
     const nonce = await getTransactionCount(client, {
@@ -120,8 +127,8 @@ describe('frames: explicit', () => {
       maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce,
+      proofs: [proof],
       sender: accounts[0].address,
-      signatures: [{ scheme: 'secp256k1' }],
     } satisfies TransactionSerializableEIP8141
 
     const serialized = await accounts[0].signTransaction(transaction)
@@ -132,17 +139,21 @@ describe('frames: explicit', () => {
     const parameters = {
       ...request,
       account: sender,
-      signatures: parsed.signatures,
+      frames: parsed.frames,
+      proofs: parsed.proofs,
     } as const
 
     expect(await estimateGas(client, parameters)).toMatchInlineSnapshot(
-      `173361n`,
+      `174636n`,
     )
 
     await expect(
       estimateGas(client, {
         ...parameters,
-        frames: [{ executionGas: 50_000n, stateGas: 0n, mode: 255 }],
+        frames: [
+          ...parsed.frames.slice(0, 1),
+          { executionGas: 50_000n, stateGas: 0n, mode: 255 },
+        ],
       }),
     ).rejects.toMatchObject({ cause: { code: -32602 } })
 

@@ -28,7 +28,7 @@ test('sends an expiring transaction with automatic verification', async () => {
       const { status } = frame
       return status
     }),
-  ).toEqual(['success', 'success', 'success'])
+  ).toEqual(['success', 'success', 'success', 'success'])
   expect(await getBalance(client, { address: accounts[1].address })).toBe(
     balance + 1n,
   )

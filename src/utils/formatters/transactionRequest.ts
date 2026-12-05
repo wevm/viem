@@ -1,5 +1,5 @@
 import * as Frame from 'ox/Frame'
-import * as FrameSignature from 'ox/FrameSignature'
+import * as FrameProof from 'ox/FrameProof'
 import * as TransactionRequest_ox from 'ox/TransactionRequest'
 import type { ErrorType } from '../../errors/utils.js'
 import * as FrameTransaction from '../../frames/internal/transaction.js'
@@ -51,14 +51,14 @@ export const rpcTransactionType = {
 export type FormatTransactionRequestErrorType =
   | TransactionRequest_ox.toRpc.ErrorType
   | Frame.toRpc.ErrorType
-  | FrameSignature.toRpc.ErrorType
+  | FrameProof.toRpc.ErrorType
   | ErrorType
 
 export function formatTransactionRequest(
   request_: ExactPartial<TransactionRequest> & {
     account?: Account | undefined
   },
-  _?: string | undefined,
+  action?: string | undefined,
 ) {
   const request = FrameTransaction.resolve(request_)
   const rpcRequest = {} as RpcTransactionRequest
@@ -84,15 +84,32 @@ export function formatTransactionRequest(
   )
     rpcRequest.chainId = numberToHex(request.chainId)
   if (typeof request.data !== 'undefined') rpcRequest.data = request.data
-  if (typeof request.frames !== 'undefined') {
-    rpcRequest.frames = request.frames.map((frame) => {
-      const { executionGas, stateGas, ...rest } = Frame.toRpc(frame)
-      return {
-        ...rest,
-        ...(frame.executionGas === undefined ? {} : { executionGas }),
-        ...(frame.stateGas === undefined ? {} : { stateGas }),
-      }
-    })
+  if (
+    typeof request.frames !== 'undefined' ||
+    typeof request.proofs !== 'undefined'
+  ) {
+    // Nodes fill and simulate unsigned protocol-verifier claims without their placeholder proofs.
+    const proofs =
+      action === 'sendTransaction'
+        ? (request.proofs ?? [])
+        : FrameTransaction.getSimulationProofs(request.proofs ?? [])
+    rpcRequest.frames = [
+      // Proofs travel as the leading proof frames.
+      ...proofs.map((proof) => {
+        const { executionGas, ...rest } = FrameProof.toRpc(proof)
+        return proof.executionGas === undefined
+          ? rest
+          : { ...rest, executionGas }
+      }),
+      ...(request.frames ?? []).map((frame) => {
+        const { executionGas, stateGas, ...rest } = Frame.toRpc(frame)
+        return {
+          ...rest,
+          ...(frame.executionGas === undefined ? {} : { executionGas }),
+          ...(frame.stateGas === undefined ? {} : { stateGas }),
+        }
+      }),
+    ]
     rpcRequest.type = rpcTransactionType.eip8141
   }
   if (request.account) rpcRequest.from = request.account.address
@@ -113,14 +130,13 @@ export function formatTransactionRequest(
     rpcRequest.nonce = numberToHex(request.nonce)
   if (
     request.frames ||
+    request.proofs ||
     request.type === 'eip8141' ||
     request.nonceKeys !== undefined
   )
     rpcRequest.nonceKeys = TransactionRequest_ox.toRpc({
       nonceKeys: FrameTransaction.resolveNonceKeys(request.nonceKeys),
     }).nonceKeys
-  if (typeof request.signatures !== 'undefined')
-    rpcRequest.signatures = request.signatures.map(FrameSignature.toRpc)
   if (typeof request.to !== 'undefined') rpcRequest.to = request.to
   if (typeof request.type !== 'undefined')
     rpcRequest.type = rpcTransactionType[request.type]

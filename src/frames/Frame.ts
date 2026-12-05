@@ -1,20 +1,20 @@
 import type { Address } from 'abitype'
-import * as FrameSignature_ox from 'ox/FrameSignature'
+import type * as FrameProof_ox from 'ox/FrameProof'
 import * as Hex_ox from 'ox/Hex'
 import type * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
 import type { Account } from '../accounts/types.js'
 import type { Client } from '../clients/createClient.js'
 import { BaseError, type BaseErrorType } from '../errors/base.js'
 import type { ErrorType as ErrorType_ } from '../errors/utils.js'
-import type { Frame as Frame_, FrameSignature } from '../types/frame.js'
+import type { Frame as Frame_ } from '../types/frame.js'
 import type { Hex } from '../types/misc.js'
 import type { TransactionSerializableEIP8141 } from '../types/transaction.js'
-import type { UnionOmit } from '../types/utils.js'
 import * as internal from './internal/transaction.js'
 
 // biome-ignore lint/performance/noBarrelFile: public frame namespace
 export { calls } from './calls.js'
 export { expiry } from './expiry.js'
+export { leanSphincs } from './leanSphincs.js'
 export { verify } from './verify.js'
 
 /** A protocol frame, preparation callback, or completed signed frame. */
@@ -24,55 +24,54 @@ export type Input<quantity = bigint> =
 
 type Transaction = internal.Transaction
 
-/** A signature entry paired with its signing callback. */
-export type Signature = (
-  | (UnionOmit<
-      Extract<FrameSignature, { scheme: 0 | 'arbitrary' }>,
-      'signature'
-    > & {
-      /**
-       * Witness bytes used by simulation RPCs. The verifier must support this placeholder.
-       * Without a `payload`, the signing hash commits to its byte length, so the signed witness must have the same length.
-       */
-      placeholder?: Hex | undefined
-    })
-  | (UnionOmit<
-      Exclude<FrameSignature, { scheme: 0 | 'arbitrary' }>,
-      'signature'
-    > & {
-      placeholder?: never
-    })
-) & {
-  /** Signs this entry after transaction preparation is complete. */
+/**
+ * A claim the transaction proves in `proofs`, with the callback that produces its proof.
+ *
+ * Verification code checks the claim `(verifier, key, message)` with `HASCLAIM`.
+ */
+export type Proof = {
+  /** Commits the signing hash to the proof's digest. Requires `message`. */
+  commit?: boolean | undefined
+  /** Execution gas for the verifier. Defaults to the cost of a protocol verifier. */
+  executionGas?: bigint | undefined
+  /** The key that authorizes the message: a 32-byte public key, or an address. */
+  key: Hex
+  /** The 32-byte message. Omit to claim the transaction's signature hash. */
+  message?: Hex | undefined
+  /**
+   * Proof bytes carried before signing, which fix the proof's length. Defaults to zero bytes of a protocol verifier's proof length.
+   * Simulation sends protocol-verifier claims without their placeholder; a contract verifier must accept its placeholder.
+   */
+  placeholder?: Hex | undefined
+  /** A protocol verifier name, or a contract verifier address. */
+  verifier: FrameProof_ox.Verifier | Address
+  /** Returns the proof after transaction preparation is complete. */
   sign: (parameters: {
+    /** The claimed message: `message`, or the transaction's signature hash. */
     hash: Hex
-    /** This entry's allocated transaction signature index. */
-    signatureIndex: number
     transaction: Transaction
-  }) => Promise<NonNullable<FrameSignature['signature']>>
+  }) => Promise<Hex>
 }
 
-/** Prepares a frame after its peers have declared their names and signature slots. */
+/** Prepares a frame after its peers have declared their names and proofs. */
 export type Frame = (parameters: {
   account?: Account | Address | null | undefined
   entries: readonly Entry[]
-  signatureIndex: number
 }) => {
   name?: string | undefined
   afterFill?: AfterFill | undefined
   /** Returns the suffix to append before gas filling; undefined leaves calldata unchanged. */
   dataSuffix?: DataSuffix | undefined
+  /** Claims to prove in the transaction's `proofs`. */
+  proofs?: readonly Proof[] | undefined
 } & (
   | {
       frame: Frame_
       frames?: never
-      signatures?: readonly Signature[] | undefined
     }
   | {
       frames: readonly Frame_[]
       frame?: never
-      /** Signature entries belong to the first expanded frame. */
-      signatures?: readonly Signature[] | undefined
     }
 )
 
@@ -104,10 +103,11 @@ export type Entry = {
   name?: string | undefined
   frame: Frame_
   frameIndex: number
-  /** Number of protocol frames produced by this signing definition. */
+  /** Number of protocol frames produced by this definition. */
   frameCount?: number | undefined
-  signatureIndex: number
-  signatures: readonly Signature[]
+  /** Index in the transaction's `proofs` of this definition's first proof. */
+  proofIndex: number
+  proofs: readonly Proof[]
   prepare?: Frame | undefined
   afterFill?: AfterFill | undefined
   hash?: Hex | undefined
@@ -115,41 +115,40 @@ export type Entry = {
   dataSuffixIndex?: number | undefined
 }
 
-/** Completed witnesses for one frame at its allocated transaction position. */
+/** A frame with its completed proofs, in declaration order. */
 export type Signed = {
   frame: Frame_
-  signatures: readonly FrameSignature[]
-  signatureIndex: number
+  proofs: readonly Hex[]
   hash?: Hex | undefined
 }
 
 /** Local preparation and signing state, excluded from transaction serialization. */
 export type Context = {
   entries: readonly Entry[]
+  /** The declared proof each transaction proof carries, aligned with `proofs`; supplied proofs have none. */
+  proofs?: readonly (Proof | undefined)[] | undefined
   suffixes?: readonly number[] | undefined
   afterFillHash?: Hex | undefined
 }
 
 /**
- * Defines a frame or expands into multiple frames with signatures on the first.
+ * Defines a frame, or expands into multiple frames, with the claims its verification checks.
  * Preparation may invoke this callback more than once; keep it free of side effects.
  * - Docs: https://viem.sh/docs/frames/from
  * @example
  * ```ts
  * import { Frame } from 'viem/frames'
  *
- * const frame = Frame.from((context) => ({
- *   frame: { mode: 'verify', to: verifier, data: encodeValidation(context.signatureIndex) },
- *   signatures: [{
- *     scheme: 'secp256k1',
- *     signer: account.address,
- *     async sign(parameters) {
- *       return account.sign({ hash: parameters.hash })
- *     },
+ * const frame = Frame.from(() => ({
+ *   frame: { flags: 'approveExecutionAndPayment', mode: 'verify', to: account.address },
+ *   proofs: [{
+ *     key: account.publicKey,
+ *     verifier: 'leanSphincs',
+ *     sign: (parameters) => account.sign({ hash: parameters.hash }),
  *   }],
  * }))
  * ```
- * @param definition - Returns `frame` with signature entries, or `frames` to expand.
+ * @param definition - Returns `frame` or `frames` to expand, and the `proofs` they need.
  * @returns A callback that transaction actions prepare before signing.
  */
 export function from(definition: Frame) {
@@ -157,7 +156,7 @@ export function from(definition: Frame) {
 }
 
 /**
- * Signs a frame against its prepared transaction without mutating either.
+ * Signs a frame's proofs against its prepared transaction without mutating either.
  * - Docs: https://viem.sh/docs/frames/sign
  * @param frame - The resolved frame object from the prepared transaction.
  * @param options - The complete transaction containing the frame.
@@ -171,129 +170,67 @@ export async function sign(
 
   const frameIndex = transaction.frames.indexOf(frame)
   const resolved = internal.resolve(transaction)
-  const entry = resolved.frameContext?.entries.find(
-    (entry) => entry.frameIndex === frameIndex,
-  )
+  const entries = resolved.frameContext?.entries ?? []
+  const declarations = resolved.frameContext?.proofs ?? []
+  const entry = entries.find((entry) => entry.frameIndex === frameIndex)
   if (frameIndex === -1 || !entry?.prepare)
     throw new BaseError(
       'Frame.sign: `frame` must reference a prepared transaction frame with allocated signing callbacks.',
     )
   internal.getHash(resolved)
-  if (
-    entry.hash &&
-    entry.signatures.every((_, index) => {
-      const signature =
-        resolved.signatures?.[entry.signatureIndex + index]?.signature
-      return signature && signature !== '0x'
-    })
-  ) {
+
+  const proofs = [...(resolved.proofs ?? [])]
+  const slots = entry.proofs.map((_, offset) => entry.proofIndex + offset)
+  const signedProofs = () => slots.map((slot) => proofs[slot]!.proof)
+  const unsigned = (slot: number) => {
+    const declaration = declarations[slot]
+    return !!declaration && internal.isUnsigned(declaration, proofs[slot]!)
+  }
+  if (entry.hash && !slots.some(unsigned)) {
     if ('frame' in frame) return frame as Signed
-    return {
-      frame: entry.frame,
-      signatures: resolved.signatures!.slice(
-        entry.signatureIndex,
-        entry.signatureIndex + entry.signatures.length,
-      ),
-      signatureIndex: entry.signatureIndex,
-      hash: entry.hash,
-    }
+    return { frame: entry.frame, proofs: signedProofs(), hash: entry.hash }
   }
 
-  const signatures = structuredClone([...(resolved.signatures ?? [])])
-  const declarations = entry.signatures.map((signature) => ({ ...signature }))
-  const request = {
-    ...resolved,
-    signatures,
-    frameContext: {
-      ...resolved.frameContext!,
-      entries: resolved.frameContext!.entries.map((candidate) =>
-        candidate === entry
-          ? { ...entry, signatures: declarations }
-          : candidate,
-      ),
-    },
-  }
-
-  for (const [index, signature] of declarations.entries()) {
-    if (!signature.payload || signature.payload === '0x') continue
-    const slot = entry.signatureIndex + index
-    if (signatures[slot]?.signature && signatures[slot]!.signature !== '0x')
-      continue
-    const witness = await signature.sign({
-      hash: signature.payload,
-      signatureIndex: slot,
-      transaction: request,
-    })
-    if (witness === undefined || witness === null)
+  const request = { ...resolved, proofs }
+  const apply = async (hash: Hex, offset: number) => {
+    const declaration = entry.proofs[offset]!
+    const slot = slots[offset]!
+    const proof = await declaration.sign({ hash, transaction: request })
+    if (typeof proof !== 'string')
+      throw new BaseError('Frame.sign: a proof callback returned no proof.')
+    // The placeholder fixes each proof's length, which the signing hash and `maxFee` already account for.
+    if (Hex_ox.size(proof) !== Hex_ox.size(proofs[slot]!.proof))
       throw new BaseError(
-        'Frame.sign: a signature callback returned no signature value.',
+        'Frame.sign: a proof must have the byte length of its placeholder, which the signing hash and maxFee account for.',
       )
-    signatures[slot] = FrameSignature_ox.from({
-      ...signatures[slot]!,
-      signature: witness,
-    } as FrameSignature)
+    proofs[slot] = { ...proofs[slot]!, proof }
   }
-  if (payloadsOnly)
-    return {
-      frame: entry.frame,
-      signatures: signatures.slice(
-        entry.signatureIndex,
-        entry.signatureIndex + declarations.length,
-      ),
-      signatureIndex: entry.signatureIndex,
-    }
 
-  const canonical = declarations.some(
-    (entry) => !entry.payload || entry.payload === '0x',
-  )
+  for (const [offset, declaration] of entry.proofs.entries())
+    if (declaration.message && unsigned(slots[offset]!))
+      await apply(declaration.message, offset)
+  if (payloadsOnly) return { frame: entry.frame, proofs: signedProofs() }
+
+  const canonical = entry.proofs.some((declaration) => !declaration.message)
   if (
     canonical &&
-    signatures.some(
-      (entry) =>
-        entry.payload &&
-        entry.payload !== '0x' &&
-        (!entry.signature || entry.signature === '0x'),
+    declarations.some(
+      (declaration, slot) =>
+        declaration?.commit && !slots.includes(slot) && unsigned(slot),
     )
   )
     throw new BaseError(
-      'Frame.sign: explicit-payload signatures must be populated before canonical transaction-hash signatures.',
+      'Frame.sign: committed proofs must be populated before signature-hash proofs.',
     )
 
   const hash = internal.getHash(request)
-  for (const [index, signature] of declarations.entries()) {
-    if (signature.payload && signature.payload !== '0x') continue
-    const slot = entry.signatureIndex + index
-    if (signatures[slot]?.signature && signatures[slot]!.signature !== '0x')
-      continue
-    const witness = await signature.sign({
-      hash,
-      signatureIndex: slot,
-      transaction: request,
-    })
-    if (witness === undefined || witness === null)
-      throw new BaseError(
-        'Frame.sign: a signature callback returned no signature value.',
-      )
-    if (
-      (signature.scheme === 'arbitrary' || signature.scheme === 0) &&
-      Hex_ox.size(witness as Hex) !== Hex_ox.size(signature.placeholder ?? '0x')
-    )
-      throw new BaseError(
-        'Frame.sign: an `arbitrary` transaction-hash witness must have the byte length of its `placeholder`, which the signing hash commits to.',
-      )
-    signatures[slot] = FrameSignature_ox.from({
-      ...signatures[slot]!,
-      signature: witness,
-    } as FrameSignature)
-  }
+  for (const [offset, declaration] of entry.proofs.entries())
+    if (!declaration.message && unsigned(slots[offset]!))
+      await apply(hash, offset)
 
   return {
     frame: entry.frame,
-    signatures: signatures.slice(
-      entry.signatureIndex,
-      entry.signatureIndex + declarations.length,
-    ),
-    signatureIndex: entry.signatureIndex,
+    proofs: signedProofs(),
     ...(canonical ? { hash } : {}),
   }
 }
@@ -302,14 +239,14 @@ export declare namespace sign {
   type Options = {
     /** The complete prepared transaction containing the selected frame. */
     transaction: TransactionSerializableEIP8141
-    /** @internal Finalizes explicit payloads before canonical transaction signing. */
+    /** @internal Finalizes explicit-message proofs before signature-hash proofs. */
     payloadsOnly?: boolean | undefined
   }
 
-  /** Errors from preparation validation, signature conversion, or the signing callback. */
+  /** Errors from preparation validation, proof conversion, or the signing callback. */
   type ErrorType =
     | BaseErrorType
-    | FrameSignature_ox.from.ErrorType
+    | FrameProof_ox.from.ErrorType
     | TxEnvelopeEip8141.getSignPayload.ErrorType
     | ErrorType_
 }

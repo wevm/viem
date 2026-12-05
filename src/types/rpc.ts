@@ -1,5 +1,5 @@
 import type { Address } from 'abitype'
-import type { Frame, FrameReceipt, FrameSignature } from 'ox'
+import type { Frame, FrameReceipt } from 'ox'
 
 import type {
   Block,
@@ -68,7 +68,6 @@ export type RpcFeeHistory = FeeHistory<Quantity>
 export type RpcFeeValues = FeeValues<Quantity>
 export type RpcFrame = Frame.Rpc
 export type RpcFrameReceipt = FrameReceipt.Rpc
-export type RpcFrameSignature = FrameSignature.Rpc
 export type RpcLog = Log<Quantity, Index>
 export type RpcProof = Proof<Quantity, Index>
 export type RpcTransactionReceipt = TransactionReceipt<
@@ -87,12 +86,15 @@ export type RpcTransactionRequest = OneOf<
       TransactionRequestEIP7702<Quantity, Index, '0x4'>,
       'authorizationList'
     > & { authorizationList?: RpcAuthorizationList | undefined })
-  | TransactionRequestEIP8141<
-      Quantity,
-      Index,
-      '0x6',
-      PartialBy<RpcFrame, 'executionGas' | 'stateGas'>,
-      RpcFrameSignature
+  // RPC requests carry proofs as leading proof frames.
+  | Omit<
+      TransactionRequestEIP8141<
+        Quantity,
+        Index,
+        '0x6',
+        PartialBy<RpcFrame, 'executionGas' | 'stateGas'>
+      >,
+      'proofs'
     >
 >
 // `yParity` is optional on the RPC type as some nodes do not return it
@@ -118,16 +120,10 @@ export type RpcTransaction<pending extends boolean = boolean> = OneOf<
       > & { authorizationList?: RpcAuthorizationList | undefined },
       'yParity'
     >
+  // RPC transactions carry proofs as leading proof frames.
   | Omit<
-      TransactionEIP8141<
-        Quantity,
-        Index,
-        pending,
-        '0x6',
-        RpcFrame,
-        RpcFrameSignature
-      >,
-      'typeHex'
+      TransactionEIP8141<Quantity, Index, pending, '0x6', RpcFrame>,
+      'proofs' | 'typeHex'
     >
 >
 

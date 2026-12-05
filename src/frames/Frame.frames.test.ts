@@ -1,3 +1,4 @@
+import { FrameProof as FrameProof_ox } from 'ox'
 import { http, numberToHex } from 'viem'
 import {
   prepareTransactionRequest,
@@ -111,7 +112,12 @@ describe('from: afterFill', () => {
             },
           })),
         ],
-        signatures: [{ scheme: 'secp256k1', signer: accounts[0].address }],
+        proofs: [
+          FrameProof_ox.from({
+            key: accounts[0].address,
+            verifier: 'secp256k1',
+          }),
+        ],
       })
       await expect(send(client, resolved)).rejects.toThrow(
         'Post-fill validation rejected the transaction.',

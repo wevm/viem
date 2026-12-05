@@ -1,5 +1,5 @@
 ---
-description: Build custom frames and declare signature callbacks.
+description: Build custom frames and declare proof callbacks.
 ---
 
 import { Card, Cards } from 'vocs'
@@ -8,7 +8,7 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-Use [`Frame.from`](/docs/frames/from) when the built-in helpers do not express your execution or verification logic. Its callback returns one frame with optional signatures, or a group of frames with signatures allocated to its first frame.
+Use [`Frame.from`](/docs/frames/from) when the built-in helpers do not express your execution or verification logic. Its callback returns one frame or a group of frames, with optional proofs that Viem adds to the transaction's `proofs`.
 
 ## Recipes
 
@@ -46,7 +46,7 @@ For ordinary calls, prefer the built-in [`calls`](/docs/frames/calls) helper.
 
 ### Expand into Multiple Frames
 
-Return `frames` to expand one helper into several protocol frames. Optional signature entries belong to the first frame in the group.
+Return `frames` to expand one helper into several protocol frames. Optional proofs belong to the first frame in the group.
 
 :::code-group
 
@@ -73,29 +73,32 @@ const receipt = await client.sendTransactionSync({ frames: [transfers] })
 These frames are independent unless you set atomic grouping flags; use [`calls`](/docs/frames/calls) when you want an atomic batch.
 :::
 
-### Declare a Signature
+### Declare a Proof
 
-The example assumes a deployed account contract implements `validate(uint256)`, checks the referenced signature, and performs the required approvals. Use that contract's address as the transaction account.
+Return `proofs` to claim that a key signed the transaction. Viem appends each claim to the transaction's `proofs`, and the `VERIFY` frame's code checks the claim with `HASCLAIM`.
+
+The example assumes a deployed smart account approves when the transaction proves that `owner` signed its signature hash with secp256k1. Use the smart account's address as the transaction account. A secp256k1 proof is the 65-byte encoding `yParity || r || s`.
 
 :::code-group
 
 ```ts twoslash [example.ts]
-import { encodeFunctionData, parseAbi } from 'viem'
+import { type Address, concat, parseSignature } from 'viem'
 import { Frame } from 'viem/frames'
-import { account } from './viem.config'
+import { account as owner } from './viem.config'
 
-// This ABI is illustrative; use your deployed account's validation ABI.
-const abi = parseAbi(['function validate(uint256 signatureIndex)'])
-const frame = Frame.from((context) => ({ // [!code focus]
-  frame: { // [!code focus]
-    mode: 'verify', // [!code focus]
-    flags: 'approveExecutionAndPayment', // [!code focus]
-    data: encodeFunctionData({ abi, functionName: 'validate', args: [BigInt(context.signatureIndex)] }), // [!code focus]
-  }, // [!code focus]
-  signatures: [{ // [!code focus]
-    scheme: 'secp256k1', // [!code focus]
-    signer: account.address, // [!code focus]
-    sign: (parameters) => account.sign({ hash: parameters.hash }), // [!code focus]
+// Supply your deployed smart account.
+declare const wallet: Address
+
+const frame = Frame.from(() => ({ // [!code focus]
+  frame: { mode: 'verify', flags: 'approveExecutionAndPayment', to: wallet }, // [!code focus]
+  proofs: [{ // [!code focus]
+    key: owner.address, // [!code focus]
+    verifier: 'secp256k1', // [!code focus]
+    async sign(parameters) { // [!code focus]
+      const signature = await owner.sign({ hash: parameters.hash }) // [!code focus]
+      const { r, s, yParity } = parseSignature(signature) // [!code focus]
+      return concat([yParity ? '0x01' : '0x00', r, s]) // [!code focus]
+    }, // [!code focus]
   }], // [!code focus]
 })) // [!code focus]
 ```
@@ -179,7 +182,7 @@ Names are local metadata and need not be unique. A multi-frame helper assigns it
 
 ### Update Calldata After Filling
 
-Use `afterFill` when calldata depends on populated gas or fees. Return indexed protocol-frame patches; Viem applies them and fills the updated transaction before requesting signatures.
+Use `afterFill` when calldata depends on populated gas or fees. Return indexed protocol-frame patches; Viem applies them and fills the updated transaction before signing proofs.
 
 :::code-group
 
@@ -250,7 +253,7 @@ const request = await client.prepareTransactionRequest({ frames: [gasData] })
 
 :::
 
-Preparation fails if validation still rejects the budgets after three attempts. Hook errors propagate to the caller. Updates finish before canonical signing; hooks cannot change a transaction that already contains completed signatures.
+Preparation fails if validation still rejects the budgets after three attempts. Hook errors propagate to the caller. Updates finish before canonical signing; hooks cannot change a transaction that already contains completed proofs.
 
 ### Control the Data Suffix
 
@@ -286,43 +289,45 @@ The hook receives `{ frame, index, suffix }`. `index` starts at zero within this
 
 Without a hook, the transaction suffix is appended to sender frames. [`calls`](/docs/frames/calls#batchdatasuffix) also supports per-call suffixes. A prepared frame receives its suffix only once.
 
-### Supply an Arbitrary Signature Placeholder
+### Supply a Contract Verifier Placeholder
 
-An arbitrary verifier may need witness bytes during unsigned simulation. Declare `placeholder` beside that entry's `sign` callback. The verifier must accept the chosen bytes for simulation; a placeholder does not bypass verification.
+A contract verifier needs proof bytes during unsigned simulation. Declare `placeholder` beside that proof's `sign` callback. The verifier must accept the chosen bytes for simulation; a placeholder does not bypass verification.
 
 ```ts twoslash
 import type { Address, Hex } from 'viem'
 import { Frame } from 'viem/frames'
 
-// Supply your deployed verifier and its simulation and signing adapters.
+// Supply your deployed verifier, its key, and simulation and signing adapters.
 declare const verifier: Address
+declare const key: Hex
 declare const placeholder: Hex
 declare const signWitness: (options: { hash: Hex }) => Promise<Hex>
 
 const verification = Frame.from(() => ({
-  frame: { mode: 'verify', to: verifier, flags: 'approveExecutionAndPayment' },
-  signatures: [{
-    scheme: 'arbitrary',
+  frame: { mode: 'verify', flags: 'approveExecutionAndPayment' },
+  proofs: [{
+    key,
+    verifier,
     placeholder, // [!code focus]
     sign: signWitness, // [!code focus]
   }],
 }))
 ```
 
-[`call`](/docs/actions/public/call), [`estimateGas`](/docs/actions/public/estimateGas), and [`fillTransaction`](/docs/actions/public/fillTransaction) use the placeholder during simulation. Prepared signature entries remain unsigned, and signing uses the callback's actual result. Native `secp256k1` and `p256` signatures do not need placeholders.
+[`call`](/docs/actions/public/call), [`estimateGas`](/docs/actions/public/estimateGas), and [`fillTransaction`](/docs/actions/public/fillTransaction) send the placeholder during simulation. Prepared proofs keep the placeholder, and signing replaces it with the callback's result. Protocol verifiers (`secp256k1`, `p256`, and `leanSphincs`) default to zero placeholders, which Viem omits from simulations.
 
-The transaction hash commits to the byte length of every signature without a `payload`. A transaction-hash `sign` callback must return exactly as many bytes as its `placeholder`, so pad variable-length witnesses to a fixed length.
+The signature hash commits to the byte length of every proof without `commit`. A signature-hash `sign` callback must return exactly as many bytes as its `placeholder`, so pad variable-length witnesses to a fixed length.
 
 ## Best Practices
 
-Preparation may invoke the definition more than once. Keep it free of side effects and keep its return shape and signature metadata stable. Put signing inside each signature entry’s `sign` callback.
+Preparation may invoke the definition more than once. Keep it free of side effects and keep its frame count and each proof's claim and placeholder stable. Put signing inside each proof's `sign` callback.
 
-The `signatureIndex` provided to the definition is its first allocated signature slot. Each signing callback receives its own slot, so signature metadata and signing stay together. For a multi-frame definition, declared signatures belong to its first frame. Keep the prepared request intact when passing it to a signing action.
+Viem appends declared proofs to the transaction's `proofs` in definition order, after any proofs the request supplies itself, and an [`expiry`](/docs/frames/expiry) frame must be the first frame. Each entry's `proofIndex` is the index of its first proof in the transaction's `proofs`. For a multi-frame definition, declared proofs belong to its first frame. Keep the prepared request intact when passing it to a signing action.
 
 ## See More
 
 <Cards>
-  <Card icon="lucide:book-open" title="Custom Frames Reference" description="Definition inputs, signature entries, and constraints." to="/docs/frames/from" />
+  <Card icon="lucide:book-open" title="Custom Frames Reference" description="Definition inputs, proofs, and constraints." to="/docs/frames/from" />
   <Card icon="lucide:book-open" title="Raw Frames" description="Understand modes, flags, and gas budgets." to="/docs/frames/raw-frames" />
   <Card icon="lucide:book-open" title="Signing Frames" description="Sign prepared frames." to="/docs/frames/signing-frames" />
 </Cards>

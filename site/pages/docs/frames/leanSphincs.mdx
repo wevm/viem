@@ -1,0 +1,124 @@
+---
+description: Approve a smart account's transactions with a leanSPHINCS signature.
+---
+
+# leanSPHINCS Verification
+
+## Overview
+
+`leanSphincs` approves a transaction for a smart account that verifies an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS signature. leanSPHINCS is a hash-based signature scheme, so the account stays secure against quantum attackers.
+
+Frame transactions sent from a [`Account.fromLeanSphincs`](/docs/frames/account) Account get this frame automatically. A proof in the transaction's `proofs` shows that the account's public key signed the transaction's signature hash, evaluated by the protocol's leanSPHINCS verifier with a 7,740-byte proof.
+
+The `VERIFY` frame calls the smart account at `account.address`, whose code must check `HASCLAIM(leanSphincs verifier, publicKey, sigHash)` and approve. Preparation fills gas through `eth_fillTransaction` without signing, sending the unsigned proof as its claim only.
+
+:::warning
+leanSPHINCS is experimental. Do not use it in production yet.
+:::
+
+## Recipes
+
+### Send from a leanSPHINCS Account
+
+Pass the Account as the transaction account. Viem adds the verification frame and its proof, and fills the gas of every frame.
+
+```ts twoslash
+import { createClient, http } from 'viem'
+import { sendTransaction } from 'viem/actions'
+import { Account, calls } from 'viem/frames'
+
+const client = createClient({ transport: http() })
+
+const account = await Account.fromLeanSphincs('0x...', { // [!code focus]
+  address: '0x...', // smart account holding the public key // [!code focus]
+}) // [!code focus]
+
+const hash = await sendTransaction(client, {
+  account, // [!code focus]
+  chain: null,
+  frames: [calls([{ to: '0x...', value: 1n }])],
+})
+```
+
+### Let Another Account Pay
+
+Place `leanSphincs` yourself to put it among other frames. When another frame approves payment, it approves execution only.
+
+```ts twoslash
+import { type Account, calls, Frame, leanSphincs } from 'viem/frames'
+
+declare const account: Account.LeanSphincsAccount
+declare const sponsor: Frame.Frame
+
+const frames = [
+  sponsor,
+  leanSphincs({ account }), // [!code focus]
+  calls([{ to: '0x...', value: 1n }]),
+]
+```
+
+## `leanSphincs`
+
+Creates execution approval for a leanSPHINCS smart account, including payment unless another frame approves payment.
+
+### Usage
+
+```ts twoslash
+import { type Account, leanSphincs } from 'viem/frames'
+
+declare const account: Account.LeanSphincsAccount
+
+const frame = leanSphincs({ account }) // [!code focus]
+```
+
+### Parameters
+
+#### account
+
+- **Type:** `Account.LeanSphincsAccount`
+
+The leanSPHINCS Account that signs, and whose smart account checks the claim and approves. Use it as the transaction account.
+
+```ts twoslash
+import { Account, leanSphincs } from 'viem/frames'
+
+const account = await Account.fromLeanSphincs('0x...', {
+  address: '0x...',
+})
+
+const frame = leanSphincs({ account }) // [!code focus]
+```
+
+#### executionGas (optional)
+
+- **Type:** `bigint`
+
+Execution gas for the `VERIFY` frame. Preparation fills it when omitted. The proof's execution gas is the protocol verifier's cost.
+
+```ts twoslash
+import { type Account, leanSphincs } from 'viem/frames'
+
+declare const account: Account.LeanSphincsAccount
+
+const frame = leanSphincs({ account, executionGas: 50_000n }) // [!code focus]
+```
+
+#### stateGas (optional)
+
+- **Type:** `bigint`
+
+State gas for the account's verification, such as account creation when approval increments a new sender's nonce. Preparation fills it when omitted.
+
+```ts twoslash
+import { type Account, leanSphincs } from 'viem/frames'
+
+declare const account: Account.LeanSphincsAccount
+
+const frame = leanSphincs({ account, stateGas: 0n }) // [!code focus]
+```
+
+### Return Value
+
+`Frame.Frame`
+
+A verification helper targeting `account.address` with empty data and one `leanSphincs` proof keyed by `account.publicKey`, which the account signs over the transaction's signature hash.

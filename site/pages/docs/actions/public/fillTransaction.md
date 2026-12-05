@@ -140,12 +140,6 @@ const { transaction } = await publicClient.fillTransaction({
 })
 ```
 
-### signatures (optional)
-
-- **Type:** [`readonly FrameSignature[]`](/docs/glossary/types#framesignature)
-
-Signature entries for explicit EIP-8141 frames. Leave this field to Viem when using signing helpers; they allocate and populate their own entries.
-
 ### value (optional)
 
 - **Type:** `bigint`

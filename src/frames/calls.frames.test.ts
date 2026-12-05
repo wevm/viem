@@ -60,7 +60,7 @@ describe('calls', () => {
       ],
     })
     expect(receipt.status).toBe('success')
-    expect(receipt.frameReceipts).toHaveLength(4)
+    expect(receipt.frameReceipts).toHaveLength(5)
     expect(await getBalance(client, { address: accounts[1].address })).toBe(
       balance + 7n,
     )
@@ -104,12 +104,13 @@ describe('calls', () => {
     ).toEqual([
       'success',
       'success',
+      'success',
       'reverted',
       'skipped',
       'success',
       'success',
     ])
-    expect(receipt.frameReceipts?.[1]?.logs).toEqual([])
+    expect(receipt.frameReceipts?.[2]?.logs).toEqual([])
   })
 
   test('executes ABI-inferred contract calls mixed with raw calls', async () => {
@@ -140,7 +141,7 @@ describe('calls', () => {
         const { status } = frame
         return status
       }),
-    ).toEqual(['success', 'success', 'success', 'success'])
+    ).toEqual(['success', 'success', 'success', 'success', 'success'])
     expect(
       await readContract(client, {
         address: to,

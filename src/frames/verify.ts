@@ -1,11 +1,16 @@
 import * as Frame_ox from 'ox/Frame'
+import * as Signature from 'ox/Signature'
 import type { PrivateKeyAccount } from '../accounts/types.js'
-import { BaseError } from '../errors/base.js'
 import type { Frame as Frame_ } from '../types/frame.js'
+import { concat } from '../utils/data/concat.js'
+import { slice } from '../utils/data/slice.js'
 import * as Frame from './Frame.js'
 
 /**
  * Creates execution approval for a default account, including payment unless another frame approves payment.
+ *
+ * The account's code-free default code approves when the transaction proves the account signed its signature hash with secp256k1.
+ *
  * - Docs: https://viem.sh/docs/frames/verify
  * @param options - The private-key account and optional frame gas budgets.
  * @returns A verification helper that signs the finalized transaction.
@@ -31,18 +36,15 @@ export function verify(options: verify.Options) {
         mode: 'verify',
         to: account.address,
       },
-      signatures: [
+      proofs: [
         {
-          scheme: 'secp256k1',
-          signer: account.address,
+          key: account.address,
+          verifier: 'secp256k1',
           async sign(parameters) {
-            const { hash, signatureIndex } = parameters
-            if (signatureIndex !== 0)
-              throw new BaseError(
-                'Frame.verify: default-account execution approval requires `signatureIndex` 0.',
-              )
-
-            return account.sign({ hash })
+            const signature = await account.sign({ hash: parameters.hash })
+            const { yParity } = Signature.fromHex(signature)
+            // Protocol secp256k1 proofs are `yParity || r || s`.
+            return concat([yParity ? '0x01' : '0x00', slice(signature, 0, 64)])
           },
         },
       ],

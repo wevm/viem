@@ -17,12 +17,14 @@ export async function afterFill(
   const hash = getPreparedHash(request)
   if (request.frameContext.afterFillHash === hash) return request
   if (
-    request.signatures?.some(
-      (entry) => entry.signature && entry.signature !== '0x',
+    request.frameContext.proofs?.some(
+      (declaration, index) =>
+        declaration &&
+        !FrameTransaction.isUnsigned(declaration, request.proofs![index]!),
     )
   )
     throw new BaseError(
-      'Frame.from: `afterFill` cannot update a transaction containing completed signatures.',
+      'Frame.from: `afterFill` cannot update a transaction containing completed proofs.',
     )
 
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -101,12 +103,5 @@ export async function afterFill(
 }
 
 function getPreparedHash(transaction: FrameTransaction.Transaction) {
-  return FrameTransaction.getHash({
-    ...transaction,
-    // Explicit-payload witnesses affect the signing hash, but not prepared transaction fields.
-    signatures: transaction.signatures?.map((entry) => ({
-      ...entry,
-      signature: '0x',
-    })),
-  })
+  return FrameTransaction.getHash(transaction)
 }

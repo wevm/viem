@@ -1,5 +1,5 @@
 import * as Frame from 'ox/Frame'
-import * as FrameSignature from 'ox/FrameSignature'
+import * as FrameProof from 'ox/FrameProof'
 import type { ErrorType } from '../../errors/utils.js'
 import type { SignedAuthorizationList } from '../../types/authorization.js'
 import type { BlockTag } from '../../types/block.js'
@@ -48,7 +48,7 @@ export const transactionType = {
 
 export type FormatTransactionErrorType =
   | Frame.fromRpc.ErrorType
-  | FrameSignature.fromRpc.ErrorType
+  | FrameProof.fromRpc.ErrorType
   | ErrorType
 
 export function formatTransaction(
@@ -153,12 +153,22 @@ export function formatTransaction(
       transaction.authorizationList,
     )
 
-  if (transaction.frames)
-    transaction_.frames = transaction.frames.map(Frame.fromRpc)
+  if (transaction.frames) {
+    // Proofs travel as the leading proof frames.
+    const count = transaction.frames.findIndex(
+      (frame) => Number(frame.mode) !== FrameProof.mode,
+    )
+    const proofs = transaction.frames.slice(
+      0,
+      count === -1 ? transaction.frames.length : count,
+    )
+    transaction_.frames = transaction.frames
+      .slice(proofs.length)
+      .map(Frame.fromRpc)
+    if (proofs.length) transaction_.proofs = proofs.map(FrameProof.fromRpc)
+  }
   if (transaction.nonceKeys)
     transaction_.nonceKeys = transaction.nonceKeys.map((key) => BigInt(key))
-  if (transaction.signatures)
-    transaction_.signatures = transaction.signatures.map(FrameSignature.fromRpc)
 
   const yParity = (() => {
     // If `yParity` is provided, we will use it.

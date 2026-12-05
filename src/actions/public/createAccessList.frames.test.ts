@@ -1,4 +1,5 @@
-import { http } from 'viem'
+import { FrameProof as FrameProof_ox } from 'ox'
+import { type Hex, http, size } from 'viem'
 import { createAccessList } from 'viem/actions'
 import { Frame } from 'viem/frames'
 import { describe, expect, test } from 'vitest'
@@ -9,15 +10,15 @@ import * as FrameTransaction from '../../frames/internal/transaction.js'
 const client = getClient({ account: accounts[0].address })
 
 describe('frames: Frame', () => {
-  test('includes arbitrary simulation placeholders without changing prepared signatures', async () => {
-    const witnesses: unknown[] = []
+  test('sends protocol-verifier claims without their placeholder proofs', async () => {
+    const data: Hex[] = []
     const client = getClient({
       account: accounts[0].address,
       transport: http(rpcUrl, {
         async onFetchRequest(request) {
           const body = await request.clone().json()
           if (body.method === 'eth_createAccessList')
-            witnesses.push(body.params[0].signatures[1].signature)
+            data.push(body.params[0].frames[0].data)
         },
       }),
     })
@@ -28,30 +29,25 @@ describe('frames: Frame', () => {
           executionGas: 50_000n,
           stateGas: 0n,
         }),
-        Frame.from(() => ({
-          frame: {
-            mode: 'sender',
+        Frame.calls([
+          {
             to: accounts[1].address,
+            value: 1n,
             executionGas: 50_000n,
             stateGas: 0n,
           },
-          signatures: [
-            {
-              scheme: 'arbitrary',
-              placeholder: '0xaabb',
-              sign: async () => '0xccdd',
-            },
-          ],
-        })),
+        ]),
       ],
     })
+
     await createAccessList(client, prepared)
-    expect(witnesses).toMatchInlineSnapshot(`
+
+    expect(data.map(size)).toMatchInlineSnapshot(`
       [
-        "0xaabb",
+        64,
       ]
     `)
-    expect(prepared.signatures![1]!.signature).toMatchInlineSnapshot('"0x"')
+    expect(size(prepared.proofs![0]!.proof)).toMatchInlineSnapshot(`65`)
   })
 
   test('resolves call builders', async () => {
@@ -70,8 +66,13 @@ describe('frames: Frame', () => {
       stateGas: 0n,
     }
     const explicit = await createAccessList(client, {
-      signatures: [{ scheme: 'secp256k1', signer: accounts[0].address }],
       frames: [verify, frame],
+      proofs: [
+        FrameProof_ox.from({
+          key: accounts[0].address,
+          verifier: 'secp256k1',
+        }),
+      ],
     })
     expect(
       await createAccessList(client, {

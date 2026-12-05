@@ -820,6 +820,15 @@ test('eip8141 transaction', () => {
       chainId: '0x1fcd',
       frames: [
         {
+          data: '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb922660000000000000000000000000000000000000000000000000000000000000000aa',
+          executionGas: '0xc1c',
+          flags: '0x0',
+          mode: '0x3',
+          stateGas: '0x0',
+          target: '0x00000000000000000000000000000000000081a1',
+          value: '0x0',
+        },
+        {
           data: '0x',
           executionGas: '0xc350',
           flags: '0x3',
@@ -846,15 +855,6 @@ test('eip8141 transaction', () => {
       maxFee: '0xa',
       maxPriorityFeePerGas: '0x1',
       nonce: '0x0',
-      signatures: [
-        { msg: '0x', scheme: '0x1', signature: '0x', signer: '0x' },
-        {
-          msg: '0x1111111111111111111111111111111111111111111111111111111111111111',
-          scheme: '0x0',
-          signature: '0xdeadbeef',
-        },
-        { msg: '0x', scheme: '0x2', signature: '0x' },
-      ],
       to: null,
       transactionIndex: '0x0',
       type: '0x6',
@@ -893,19 +893,13 @@ test('eip8141 transaction', () => {
       "maxFee": 10n,
       "maxPriorityFeePerGas": 1n,
       "nonce": 0,
-      "signatures": [
+      "proofs": [
         {
-          "payload": "0x",
-          "scheme": "secp256k1",
-        },
-        {
-          "payload": "0x1111111111111111111111111111111111111111111111111111111111111111",
-          "scheme": "arbitrary",
-          "signature": "0xdeadbeef",
-        },
-        {
-          "payload": "0x",
-          "scheme": "p256",
+          "commit": false,
+          "executionGas": 3100n,
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "proof": "0xaa",
+          "verifier": "0x00000000000000000000000000000000000081a1",
         },
       ],
       "to": null,
@@ -918,9 +912,7 @@ test('eip8141 transaction', () => {
 })
 
 test('eip8141 pending transaction', () => {
-  expect(
-    formatTransaction({ frames: [], signatures: [], type: '0x6' }),
-  ).toMatchInlineSnapshot(`
+  expect(formatTransaction({ frames: [], type: '0x6' })).toMatchInlineSnapshot(`
     {
       "blockHash": null,
       "blockNumber": null,
@@ -931,7 +923,6 @@ test('eip8141 pending transaction', () => {
       "maxFee": undefined,
       "maxPriorityFeePerGas": undefined,
       "nonce": undefined,
-      "signatures": [],
       "to": null,
       "transactionIndex": null,
       "type": "eip8141",

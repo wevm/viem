@@ -261,7 +261,6 @@ test('args: parameters', async () => {
 test('eip8141', async () => {
   const request = await prepareTransactionRequest(clientWithAccount, {
     frames: [{ flags: 'approveExecutionAndPayment', mode: 'verify' }],
-    signatures: [{ scheme: 'secp256k1' }],
   })
 
   expectTypeOf(request.type).toEqualTypeOf<'eip8141'>()

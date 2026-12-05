@@ -128,4 +128,4 @@ A Transport is the intermediary layer that is responsible for executing outgoing
 
 ## Frame Transaction
 
-An EIP-8141 transaction (type `0x06`) containing ordered verification and execution frames, per-frame gas budgets, and a transaction-level signature list. See [Frame Transactions](/docs/frames).
+An EIP-8141 transaction (type `0x06`) containing ordered proof, verification, and execution frames with per-frame gas budgets. Leading proof frames carry its signatures. See [Frame Transactions](/docs/frames).

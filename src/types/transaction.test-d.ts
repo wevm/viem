@@ -1,3 +1,4 @@
+import type { FrameProof } from 'ox'
 import type {
   Address,
   CallParameters,
@@ -5,7 +6,6 @@ import type {
   FillTransactionParameters,
   Frame,
   FrameReceipt,
-  FrameSignature,
   GetBlockReturnType,
   GetTransactionReceiptReturnType,
   GetTransactionReturnType,
@@ -13,7 +13,6 @@ import type {
   PartialBy,
   RpcFrame,
   RpcFrameReceipt,
-  RpcFrameSignature,
   RpcTransaction,
   RpcTransactionReceipt,
   RpcTransactionRequest,
@@ -36,7 +35,14 @@ test('frame transaction requests compose with public actions', () => {
     ],
     nonce: 0,
     nonceKeys: [123n, 456n],
-    signatures: [{ scheme: 'secp256k1' }],
+    proofs: [
+      {
+        executionGas: 3_100n,
+        key: '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+        proof: '0x',
+        verifier: '0x00000000000000000000000000000000000081a1',
+      },
+    ],
     type: 'eip8141',
   } as const satisfies TransactionRequest
   expectTypeOf(request).toExtend<CallParameters>()
@@ -65,9 +71,10 @@ test('frame transaction response narrows by type', () => {
   expectTypeOf<FrameTransaction['nonceKeys']>().toEqualTypeOf<
     readonly bigint[] | undefined
   >()
-  expectTypeOf<FrameTransaction['signatures']>().toEqualTypeOf<
-    readonly FrameSignature[]
+  expectTypeOf<FrameTransaction['proofs']>().toEqualTypeOf<
+    readonly FrameProof.FrameProof[] | undefined
   >()
+  expectTypeOf<FrameTransaction>().not.toHaveProperty('signatures')
   expectTypeOf<FrameTransaction['r']>().toEqualTypeOf<undefined>()
   expectTypeOf<FrameTransaction['v']>().toEqualTypeOf<undefined>()
   expectTypeOf<FrameTransaction['yParity']>().toEqualTypeOf<undefined>()
@@ -84,8 +91,8 @@ test('frame transaction response narrows by type', () => {
     Extract<
       GetBlockReturnType<undefined, true>['transactions'][number],
       { type: 'eip8141' }
-    >['signatures']
-  >().toEqualTypeOf<readonly FrameSignature[]>()
+    >['frames']
+  >().toEqualTypeOf<readonly Frame[]>()
   expectTypeOf<
     GetTransactionReceiptReturnType['frameReceipts']
   >().toEqualTypeOf<readonly FrameReceipt[] | undefined>()
@@ -103,18 +110,9 @@ test('RPC frames retain wire field names and hex discriminants', () => {
   expectTypeOf<Request['frames']>().toEqualTypeOf<
     readonly PartialBy<RpcFrame, 'executionGas' | 'stateGas'>[]
   >()
-  expectTypeOf<Request['signatures']>().toEqualTypeOf<
-    readonly RpcFrameSignature[] | undefined
-  >()
   expectTypeOf<Transaction['frames']>().toEqualTypeOf<readonly RpcFrame[]>()
-  expectTypeOf<Transaction['signatures']>().toEqualTypeOf<
-    readonly RpcFrameSignature[]
-  >()
   expectTypeOf<Transaction['chainId']>().toEqualTypeOf<Hex>()
   expectTypeOf<RpcFrame['executionGas']>().toEqualTypeOf<Hex>()
-  expectTypeOf<RpcFrameSignature['scheme']>().toEqualTypeOf<
-    '0x0' | '0x1' | '0x2'
-  >()
   expectTypeOf<RpcTransactionReceipt['frameReceipts']>().toEqualTypeOf<
     readonly RpcFrameReceipt[] | undefined
   >()

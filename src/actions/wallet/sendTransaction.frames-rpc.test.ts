@@ -24,7 +24,6 @@ describe('frame rpc requests', () => {
               },
               { mode: 'sender', data: '0x34' },
             ],
-            signatures: [{ scheme: 'secp256k1' }],
           },
         ),
       ).rejects.toThrow('"data":"0x34beef"')
@@ -39,7 +38,6 @@ describe('frame rpc requests', () => {
         send(client, {
           chain: null,
           frames: [{ mode: 'verify', flags: 'approveExecutionAndPayment' }],
-          signatures: [{ scheme: 'secp256k1' }],
           blobVersionedHashes: [hash],
         }),
       ).rejects.toThrow(`"blobVersionedHashes":["${hash}"]`)

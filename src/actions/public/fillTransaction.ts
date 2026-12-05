@@ -7,6 +7,7 @@ import { BaseError } from '../../errors/base.js'
 import { BaseFeeScalarError } from '../../errors/fee.js'
 import { FeePayerNonceMismatchError } from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
+import type * as Frames from '../../frames/Frame.js'
 import * as frameTransaction from '../../frames/internal/transaction.js'
 import type { Account, GetAccountParameter } from '../../types/account.js'
 import type { ExtractCapabilities } from '../../types/capabilities.js'
@@ -16,6 +17,7 @@ import type {
   DeriveChain,
   GetChainParameter,
 } from '../../types/chain.js'
+import type { FrameProof } from '../../types/frame.js'
 import type { Hex } from '../../types/misc.js'
 import type { TransactionRequest } from '../../types/transaction.js'
 import type { UnionOmit } from '../../types/utils.js'
@@ -136,7 +138,7 @@ export async function fillTransaction<
     nonce: nonce_,
     nonceManager,
     nonceKeys,
-    signatures,
+    proofs,
     to,
     type,
     value,
@@ -168,10 +170,16 @@ export async function fillTransaction<
   const chainFormat = chain?.formatters?.transactionRequest?.format
   const format = chainFormat || formatTransactionRequest
 
-  const simulationSignatures = frameTransaction.getSimulationSignatures({
-    frameContext: parameters.frameContext,
-    signatures,
-  })
+  // The node fills unsigned protocol-verifier claims without their placeholder
+  // proofs, which the filled transaction carries again.
+  const placeholders = frames
+    ? frameTransaction.resolve(
+        parameters as frameTransaction.Prepared<{
+          frames: readonly Frames.Input[]
+          proofs?: readonly FrameProof[] | undefined
+        }>,
+      ).proofs
+    : undefined
   const request = format(
     {
       // Pick out extra data that might exist on the chain's transaction request type.
@@ -192,7 +200,7 @@ export async function fillTransaction<
       maxPriorityFeePerGas,
       nonce,
       nonceKeys,
-      signatures: simulationSignatures,
+      proofs,
       to,
       type,
       value,
@@ -322,15 +330,25 @@ export async function fillTransaction<
     }
 
     let raw = response.raw
-    if (simulationSignatures !== signatures) {
-      if (!raw.startsWith('0x06'))
+    if (
+      placeholders &&
+      frameTransaction.getSimulationProofs(placeholders) !== placeholders
+    ) {
+      if (!raw.startsWith('0x06') || !transaction.proofs)
         throw new BaseError('Expected a filled frame transaction.')
-      const envelope = {
-        ...TxEnvelopeEip8141.deserialize(raw as TxEnvelopeEip8141.Serialized),
-        signatures,
-      }
+      const restore = (proofs: readonly FrameProof[]) =>
+        proofs.map((proof, index) => {
+          const placeholder = placeholders[index]
+          return placeholder && proof.proof === '0x'
+            ? { ...proof, proof: placeholder.proof }
+            : proof
+        })
+      const envelope = TxEnvelopeEip8141.deserialize(
+        raw as TxEnvelopeEip8141.Serialized,
+      )
+      envelope.proofs = restore(envelope.proofs ?? [])
       raw = TxEnvelopeEip8141.serialize(envelope)
-      transaction.signatures = signatures
+      transaction.proofs = restore(transaction.proofs)
       transaction.hash = TxEnvelopeEip8141.hash(envelope)
     }
 

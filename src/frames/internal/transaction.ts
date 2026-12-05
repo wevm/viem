@@ -1,11 +1,11 @@
 import type { Address } from 'abitype'
-import * as FrameSignature_ox from 'ox/FrameSignature'
+import * as FrameProof_ox from 'ox/FrameProof'
 import * as Hex_ox from 'ox/Hex'
 import * as Rlp_ox from 'ox/Rlp'
 import * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
 import type { Account } from '../../accounts/types.js'
 import { BaseError } from '../../errors/base.js'
-import type { Frame, FrameSignature } from '../../types/frame.js'
+import type { Frame, FrameProof } from '../../types/frame.js'
 import type { Hex } from '../../types/misc.js'
 import type { TransactionSerializableEIP8141 } from '../../types/transaction.js'
 import { concat } from '../../utils/data/concat.js'
@@ -30,28 +30,35 @@ export function hasSigningFrames(transaction: {
       (frame) => typeof frame === 'function' || 'frame' in frame,
     ) ||
     transaction.frameContext?.entries.some(
-      (entry) => entry.signatures.length || entry.afterFill,
+      (entry) => entry.proofs.length || entry.afterFill,
     )
   )
+}
+
+/** Builds the transaction proof of a declared proof, carrying `proof` or its unsigned placeholder. */
+export function toProof(
+  declaration: Frames.Proof,
+  proof: Hex | undefined = declaration.placeholder,
+): FrameProof {
+  const { commit, executionGas, key, message, verifier } = declaration
+  return FrameProof_ox.from({
+    commit,
+    executionGas,
+    key: key.toLowerCase() as Hex,
+    message,
+    proof,
+    verifier,
+  })
 }
 
 export function applyDataSuffix<
   transaction extends {
     frames?: readonly Frames.Input[] | undefined
-    signatures?: readonly FrameSignature[] | undefined
     frameContext?: Frames.Context | undefined
   },
 >(transaction: transaction, suffix: Hex | undefined): transaction {
   if (!suffix || !transaction.frames) return transaction
-  if (
-    transaction.frameContext?.entries.some((entry) => entry.hash) ||
-    transaction.signatures?.some(
-      (entry) =>
-        (!entry.payload || entry.payload === '0x') &&
-        entry.signature &&
-        entry.signature !== '0x',
-    )
-  )
+  if (transaction.frameContext?.entries.some((entry) => entry.hash))
     return transaction
 
   const context = transaction.frameContext ?? { entries: [] }
@@ -82,8 +89,8 @@ export function applyDataSuffix<
 type Request = {
   nonceKeys?: readonly (bigint | 'random')[] | undefined
   frames?: readonly Frames.Input[] | undefined
-  signatures?: Transaction['signatures'] | undefined
   frameContext?: Frames.Context | undefined
+  proofs?: readonly FrameProof[] | undefined
   account?: Account | Address | null | undefined
 }
 
@@ -96,14 +103,20 @@ export type Resolved<transaction> = (transaction extends unknown
             ? { frames: readonly Frame[] }
             : { frames?: readonly Frame[] | undefined }) & {
             frameContext?: Frames.Context | undefined
-            signatures?: Transaction['signatures'] | undefined
+            proofs?: readonly FrameProof[] | undefined
           }
     : transaction
   : never) & {
   frames?: readonly Frame[] | undefined
   frameContext?: Frames.Context | undefined
+  proofs?: readonly FrameProof[] | undefined
 }
 
+/**
+ * Prepares frame callbacks into protocol frames. Every declared proof joins
+ * `proofs`, after any proofs the request supplies itself. Resolving a prepared
+ * transaction again keeps its allocation and applies signed frames.
+ */
 export function resolve<transaction extends Request>(
   transaction: transaction,
   options?: { account?: Account | Address | null | undefined },
@@ -126,272 +139,38 @@ export function resolve(
 
   if (!transaction.frames) return transaction
   const inputs = transaction.frames
-  if (
-    !inputs.some((frame) => typeof frame === 'function' || 'frame' in frame) &&
-    !transaction.frameContext
+  const dynamic = inputs.some(
+    (frame) => typeof frame === 'function' || 'frame' in frame,
   )
-    return transaction
-
   const previous = transaction.frameContext?.entries ?? []
-  if (
-    !inputs.some((frame) => typeof frame === 'function' || 'frame' in frame) &&
-    previous.every(
-      (entry) =>
-        !entry.signatures.length &&
-        !entry.afterFill &&
-        inputs[entry.frameIndex] === entry.frame,
-    )
-  )
-    return transaction
+  if (!dynamic && !previous.length) return transaction
 
-  const declarations: Frames.Entry[] = inputs.map((frame, frameIndex) => ({
-    ...previous.find((entry) => entry.frameIndex === frameIndex),
-    frame:
-      typeof frame === 'function' ? {} : 'frame' in frame ? frame.frame : frame,
-    prepare: typeof frame === 'function' ? frame : undefined,
-    frameIndex,
-    signatureIndex: 0,
-    signatures: [],
-  }))
-  const entries: Frames.Entry[] = []
-  const fresh = new Set<Frames.Entry>()
-  const expansions = new Map<Frames.Entry, number>()
-  const witnesses = new Map<number, FrameSignature>()
-  let signatureIndex = 0
-
-  for (const [index, input] of inputs.entries()) {
-    if ('frame' in input) {
-      const signed = input as Frames.Signed
-      const cached = previous.find((entry) => entry.frameIndex === index)
-      if (
-        !cached ||
-        cached.frameIndex !== entries.length ||
-        cached.signatureIndex !== signed.signatureIndex ||
-        cached.signatures.length !== signed.signatures.length
-      )
-        throw new BaseError(
-          'Frame.sign: signed frame index, signature index, or signature count differs from its prepared allocation.',
-        )
-
-      entries.push({
-        ...cached,
-        frame: signed.frame,
-        hash: signed.hash ?? cached.hash,
-      })
-      for (const [offset, signature] of signed.signatures.entries())
-        witnesses.set(signed.signatureIndex + offset, signature)
-      signatureIndex += signed.signatures.length
-      continue
-    }
-    const prepare = typeof input === 'function' ? input : undefined
-    const plain = typeof input === 'function' ? {} : input
-    const cached = previous.find((entry) => entry.frameIndex === index)
-    if (!prepare && cached) {
-      const entry = { ...cached, frame: plain, frameIndex: entries.length }
-      entries.push(entry)
-      signatureIndex += entry.signatures.length
-      continue
-    }
-    if (!prepare) {
-      entries.push({
-        frame: plain,
-        frameIndex: entries.length,
-        signatureIndex,
-        signatures: [],
-      })
-      continue
-    }
-
-    const result = prepare({ account, entries: declarations, signatureIndex })
-    if (result.frames) {
-      if (
-        result.frames.some(
-          (frame) => typeof frame === 'function' || 'frame' in frame,
-        )
-      )
-        throw new BaseError(
-          'Frame.from: `frames` must contain protocol frame objects, without callbacks or signed frame envelopes.',
-        )
-      if (result.signatures?.length && !result.frames.length)
-        throw new BaseError(
-          'Frame.from: a nonempty `signatures` array requires at least one protocol frame.',
-        )
-      const signatures = (result.signatures ?? []).map((signature) => ({
-        ...signature,
-      }))
-      if (signatures.some((entry) => typeof entry.sign !== 'function'))
-        throw new BaseError(
-          'Frame.from: each `signatures` entry must define a `sign` function.',
-        )
-      for (const [i, frame] of result.frames.entries()) {
-        const entry: Frames.Entry = {
-          frame: { ...frame },
-          frameIndex: entries.length,
-          signatureIndex,
-          signatures: i === 0 ? signatures : [],
-          name: result.name,
-          dataSuffix: result.dataSuffix,
-          dataSuffixIndex: i,
-          afterFill: i === 0 ? result.afterFill : undefined,
-          prepare: i === 0 ? prepare : undefined,
-          ...(i === 0 ? { frameCount: result.frames.length } : {}),
-        }
-        entries.push(entry)
-        if (entry.prepare) {
-          fresh.add(entry)
-          expansions.set(entry, result.frames.length)
-        }
-        if (i === 0) signatureIndex += signatures.length
-      }
-      continue
-    }
-    const signatures = (result.signatures ?? []).map((signature) => ({
-      ...signature,
-    }))
-    if (signatures.some((entry) => typeof entry.sign !== 'function'))
-      throw new BaseError(
-        'Frame.from: each `signatures` entry must define a `sign` function.',
-      )
-    const entry: Frames.Entry = {
-      ...result,
-      frame: { ...result.frame },
-      frameIndex: entries.length,
-      signatureIndex,
-      signatures,
-      prepare,
-      dataSuffix: result.dataSuffix,
-    }
-    entries.push(entry)
-    fresh.add(entry)
-    signatureIndex += signatures.length
-  }
-
-  // Every helper can now inspect peer names and allocated signature slots.
-  for (const entry of entries) {
-    if (!fresh.has(entry) || !entry.prepare) continue
-    const result = entry.prepare({
-      account,
-      entries,
-      signatureIndex: entry.signatureIndex,
-    })
-    if (Boolean(result.frames) !== expansions.has(entry))
-      throw new BaseError(
-        'Frame.from: preparation passes must preserve the return shape and expanded frame count.',
-      )
-    if (result.frames) {
-      if (
-        result.frames.some(
-          (frame) => typeof frame === 'function' || 'frame' in frame,
-        )
-      )
-        throw new BaseError(
-          'Frame.from: `frames` must contain protocol frame objects, without callbacks or signed frame envelopes.',
-        )
-      if (result.frames.length !== expansions.get(entry))
-        throw new BaseError(
-          'Frame.from: preparation passes must preserve the return shape and expanded frame count.',
-        )
-      for (const [offset, frame] of result.frames.entries())
-        entries[entry.frameIndex + offset] = {
-          ...entries[entry.frameIndex + offset]!,
-          frame: { ...frame },
-          dataSuffix: result.dataSuffix,
-          dataSuffixIndex: offset,
-        }
-    } else if (!result.frame)
-      throw new BaseError(
-        'Frame.from: preparation passes must preserve the return shape and expanded frame count.',
-      )
-    if (result.signatures?.some((entry) => typeof entry.sign !== 'function'))
-      throw new BaseError(
-        'Frame.from: each `signatures` entry must define a `sign` function.',
-      )
-    if (
-      JSON.stringify(
-        (result.signatures ?? []).map((entry) =>
-          FrameSignature_ox.toRpc(toSignature(entry)),
-        ),
-      ) !==
-      JSON.stringify(
-        entry.signatures.map((entry) =>
-          FrameSignature_ox.toRpc(toSignature(entry)),
-        ),
-      )
-    )
-      throw new BaseError(
-        'Frame.from: preparation passes must preserve signature count, scheme, signer, and payload.',
-      )
-    const index = entry.frameIndex
-    entries[index] = {
-      ...entry,
-      ...result,
-      frame: { ...(result.frames?.[0] ?? result.frame!) },
-      frameIndex: index,
-      signatures: (result.signatures ?? []).map((signature) => ({
-        ...signature,
-      })),
-      dataSuffix: result.dataSuffix,
-    }
-  }
+  const { entries, proofs, declarations } = previous.length
+    ? reallocate(inputs, previous, transaction)
+    : allocate(inputs, transaction.proofs ?? [], account)
 
   const frames = entries.map((entry) => entry.frame)
   if (
     frames.some(
       (frame, index) =>
-        index > 0 &&
+        index !== 0 &&
         (frame.mode === 'verify' || frame.mode === 1) &&
         frame.to?.toLowerCase() === expiryVerifier,
     )
   )
     throw new BaseError(
-      'Frame.expiry: the expiry verifier must occupy frame index 0 and occur exactly once.',
+      'Frame.expiry: the expiry verifier must be the first frame and occur exactly once.',
     )
-
-  const expectedSignatures = entries.flatMap((entry) =>
-    entry.signatures.map(toSignature),
-  )
-  if (
-    expectedSignatures.length &&
-    transaction.signatures?.some((entry, index) => {
-      const expectedEntry = expectedSignatures[index]
-      if (!expectedEntry) return true
-      const actual = FrameSignature_ox.toRpc(entry)
-      const expected = FrameSignature_ox.toRpc(expectedEntry)
-      return (
-        actual.scheme !== expected.scheme ||
-        actual.signer?.toLowerCase() !== expected.signer?.toLowerCase() ||
-        actual.msg !== expected.msg ||
-        (!previous.length &&
-          actual.signature !== undefined &&
-          actual.signature !== '0x')
-      )
-    })
-  )
-    throw new BaseError(
-      'Frame.from: transaction `signatures` conflict with the declared frame signature allocations. Supply signatures through frame signing callbacks.',
-    )
-
-  const signatures = expectedSignatures.map((entry, index) => {
-    const signature =
-      witnesses.get(index) ?? transaction.signatures?.[index] ?? entry
-    const actual = FrameSignature_ox.toRpc(signature)
-    const expected = FrameSignature_ox.toRpc(entry)
-    if (
-      actual.scheme !== expected.scheme ||
-      actual.signer?.toLowerCase() !== expected.signer?.toLowerCase() ||
-      actual.msg !== expected.msg
-    )
-      throw new BaseError(
-        'Frame.sign: signed signature scheme, signer, or payload differs from its prepared allocation.',
-      )
-    return signature
-  })
 
   const result = {
     ...transaction,
     frames,
-    ...(signatures.length ? { signatures } : {}),
-    frameContext: { ...transaction.frameContext, entries },
+    proofs,
+    frameContext: {
+      ...transaction.frameContext,
+      entries,
+      proofs: declarations,
+    },
   }
   if (entries.some((entry) => entry.hash)) {
     const hash = getHash(result as unknown as Transaction)
@@ -403,6 +182,210 @@ export function resolve(
   return result
 }
 
+type Allocation = {
+  entries: Frames.Entry[]
+  proofs: FrameProof[]
+  /** The declared proof each transaction proof carries; supplied proofs have none. */
+  declarations: (Frames.Proof | undefined)[]
+}
+
+/** Allocates fresh frame callbacks, appending each declared proof after the supplied proofs. */
+function allocate(
+  inputs: readonly Frames.Input[],
+  supplied: readonly FrameProof[],
+  account: Account | Address | null | undefined,
+): Allocation {
+  if (inputs.some((frame) => typeof frame !== 'function' && 'frame' in frame))
+    throw new BaseError(
+      'Frame.sign: signed frames require the prepared transaction they were signed against.',
+    )
+
+  type Declaration = {
+    prepare?: Frames.Frame | undefined
+    result: Omit<ReturnType<Frames.Frame>, 'frame' | 'frames'> & {
+      frames: readonly Frame[]
+    }
+  }
+  const run = (
+    prepare: Frames.Frame,
+    peers: readonly Frames.Entry[],
+  ): Declaration['result'] => {
+    const result = prepare({ account, entries: peers })
+    const frames = result.frames ?? (result.frame ? [result.frame] : [])
+    if (result.frames && result.frame)
+      throw new BaseError('Frame.from: return either `frame` or `frames`.')
+    if (!frames.length)
+      throw new BaseError(
+        'Frame.from: a frame definition must return at least one protocol frame.',
+      )
+    if (frames.some((frame) => typeof frame === 'function' || 'frame' in frame))
+      throw new BaseError(
+        'Frame.from: `frames` must contain protocol frame objects, without callbacks or signed frame envelopes.',
+      )
+    const proofs = result.proofs ?? []
+    if (proofs.some((proof) => typeof proof.sign !== 'function'))
+      throw new BaseError(
+        'Frame.from: each `proofs` entry must define a `sign` function.',
+      )
+    return { ...result, frames, proofs }
+  }
+
+  const peers = (declarations: readonly Declaration[]) => {
+    const entries: Frames.Entry[] = []
+    const owners: Frames.Entry[] = []
+    let proofIndex = supplied.length
+    for (const { prepare, result } of declarations) {
+      const proofs = result.proofs ?? []
+      owners.push({
+        name: result.name,
+        frame: result.frames[0]!,
+        frameIndex: 0,
+        proofIndex,
+        proofs,
+        prepare,
+        afterFill: result.afterFill,
+        dataSuffix: result.dataSuffix,
+        dataSuffixIndex: 0,
+        ...(prepare ? { frameCount: result.frames.length } : {}),
+      })
+      proofIndex += proofs.length
+    }
+    for (const [index, { result }] of declarations.entries()) {
+      const owner = owners[index]!
+      for (const [offset, frame] of result.frames.entries())
+        entries.push(
+          offset === 0
+            ? { ...owner, frameIndex: entries.length }
+            : {
+                frame,
+                frameIndex: entries.length,
+                proofIndex: owner.proofIndex,
+                proofs: [],
+                dataSuffix: result.dataSuffix,
+                dataSuffixIndex: offset,
+              },
+        )
+    }
+    return entries
+  }
+
+  // First pass: each helper sees its peers' frames before names and proofs settle.
+  const draft = peers(
+    inputs.map((input) =>
+      typeof input === 'function'
+        ? { prepare: input, result: { frames: [{}] } }
+        : { result: { frames: [input as Frame] } },
+    ),
+  )
+  const first = inputs.map((input) =>
+    typeof input === 'function'
+      ? { prepare: input, result: run(input, draft) }
+      : { result: { frames: [input as Frame] } },
+  )
+  // Second pass: every helper can inspect peer names and proof allocations.
+  const entries = peers(first)
+  const second = first.map((declaration) => {
+    if (!declaration.prepare) return declaration
+    const result = run(declaration.prepare, entries)
+    const claims = (proofs: readonly Frames.Proof[] = []) =>
+      JSON.stringify(proofs.map((proof) => FrameProof_ox.toRpc(toProof(proof))))
+    if (
+      result.frames.length !== declaration.result.frames.length ||
+      claims(result.proofs) !== claims(declaration.result.proofs)
+    )
+      throw new BaseError(
+        'Frame.from: preparation passes must preserve the expanded frame count and each proof claim and placeholder.',
+      )
+    return { ...declaration, result }
+  })
+  const declared = second.flatMap(({ result }) =>
+    'proofs' in result ? (result.proofs ?? []) : [],
+  )
+  return {
+    entries: peers(second),
+    proofs: [...supplied, ...declared.map((proof) => toProof(proof))],
+    declarations: [...supplied.map(() => undefined), ...declared],
+  }
+}
+
+/** Keeps a prepared allocation, accepting updated frames and signed frames. */
+function reallocate(
+  inputs: readonly Frames.Input[],
+  previous: readonly Frames.Entry[],
+  transaction: Request,
+): Allocation {
+  const declarations = [...(transaction.frameContext?.proofs ?? [])]
+  if (
+    inputs.length !== previous.length ||
+    inputs.some((frame) => typeof frame === 'function') ||
+    (transaction.proofs?.length ?? 0) !== declarations.length
+  )
+    throw new BaseError(
+      'Frame.from: a prepared transaction cannot add, remove, or redefine frames or proofs. Prepare the modified transaction again.',
+    )
+
+  const proofs = [...(transaction.proofs ?? [])]
+  const entries = previous.map((entry, index) => {
+    const input = inputs[index]!
+    if (!('frame' in input)) return { ...entry, frame: input as Frame }
+    const signed = input as Frames.Signed
+    if (!entry.prepare || entry.proofs.length !== signed.proofs.length)
+      throw new BaseError(
+        'Frame.sign: signed frame index or proof count differs from its prepared allocation.',
+      )
+    for (const [offset, proof] of signed.proofs.entries()) {
+      const slot = entry.proofIndex + offset
+      proofs[slot] = { ...proofs[slot]!, proof }
+    }
+    return { ...entry, frame: signed.frame, hash: signed.hash ?? entry.hash }
+  })
+
+  for (const [index, declaration] of declarations.entries()) {
+    if (!declaration) continue
+    const expected = toProof(declaration)
+    const actual = proofs[index]!
+    if (
+      actual.verifier.toLowerCase() !== expected.verifier.toLowerCase() ||
+      actual.key.toLowerCase() !== expected.key.toLowerCase() ||
+      actual.message?.toLowerCase() !== expected.message?.toLowerCase() ||
+      !!actual.commit !== !!expected.commit ||
+      Hex_ox.size(actual.proof) !== Hex_ox.size(expected.proof)
+    )
+      throw new BaseError(
+        'Frame.from: proofs conflict with their declared claims. Supply proofs through frame signing callbacks.',
+      )
+  }
+  return { entries, proofs, declarations }
+}
+
+/** Whether a declared proof still carries its unsigned placeholder. */
+export function isUnsigned(declaration: Frames.Proof, proof: FrameProof) {
+  return proof.proof.toLowerCase() === toProof(declaration).proof.toLowerCase()
+}
+
+/**
+ * Proofs to simulate or fill: an unsigned protocol-verifier proof carries only
+ * its claim, which nodes accept without verifying a proof.
+ */
+export function getSimulationProofs(
+  proofs: readonly FrameProof[],
+): readonly FrameProof[] {
+  let result: FrameProof[] | undefined
+  for (const [index, proof] of proofs.entries()) {
+    if (
+      !Object.values(FrameProof_ox.verifiers).includes(
+        proof.verifier.toLowerCase() as never,
+      ) ||
+      Hex_ox.size(proof.proof) === 0 ||
+      !/^0x0*$/.test(proof.proof)
+    )
+      continue
+    result ??= [...proofs]
+    result[index] = { ...proof, proof: '0x' }
+  }
+  return result ?? proofs
+}
+
 export function getHash(transaction: Transaction) {
   if (
     transaction.chainId === undefined ||
@@ -412,28 +395,26 @@ export function getHash(transaction: Transaction) {
     transaction.frames.some(
       (frame) =>
         frame.executionGas === undefined || frame.stateGas === undefined,
-    )
+    ) ||
+    transaction.proofs?.some((proof) => proof.executionGas === undefined)
   )
     throw new BaseError(
-      'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and execution/state gas budgets for every frame. Call `prepareTransactionRequest` first.',
+      'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and gas budgets for every frame and proof. Call `prepareTransactionRequest` first.',
     )
 
-  // The hash commits to each canonical signature's length, so unsigned
-  // `arbitrary` entries hash with their placeholder witness.
   return TxEnvelopeEip8141.getSignPayload({
     ...transaction,
-    signatures: getSimulationSignatures(transaction),
     nonceKeys: transaction.nonceKeys ?? [],
     nonce: BigInt(transaction.nonce),
   })
 }
 
-/** Computes the EIP-8141 `max_gas` of a transaction whose frames all have gas budgets. */
+/** Computes the EIP-8141 `max_gas` of a transaction whose frames and proofs all have gas budgets. */
 export function getMaxGas(transaction: Transaction): bigint {
-  const { frames, nonceKeys = [], sender } = transaction
+  const { frames, nonceKeys = [], proofs = [], sender } = transaction
   const nonce = BigInt(transaction.nonce ?? 0)
 
-  let shared = 12_000n + BigInt(frames.length) * 475n
+  let shared = 12_000n + BigInt(frames.length + proofs.length) * 475n
   let tokens = 0n
   let size = 0n
   let gas = 0n
@@ -447,32 +428,24 @@ export function getMaxGas(transaction: Transaction): bigint {
   count(Rlp_ox.fromHex(toRlpInteger(nonce)))
   shared += BigInt(nonceKeys.length) * 12_100n
 
+  for (const proof of proofs) {
+    gas += proof.executionGas!
+    // A proof is elided from the signing hash, so it is priced by its length.
+    count(proof.key)
+    count(proof.message ?? Hex_ox.padLeft('0x', 32))
+    const length = BigInt(Hex_ox.size(proof.proof))
+    tokens += length * 4n
+    size += length
+  }
   for (const frame of frames) {
     gas += frame.executionGas! + frame.stateGas!
-    count(frame.data ?? '0x')
     if (
       (frame.value ?? 0n) > 0n &&
       frame.to !== undefined &&
       frame.to.toLowerCase() !== sender?.toLowerCase()
     )
       shared += 6_000n
-  }
-
-  for (const entry of getSimulationSignatures(transaction) ?? []) {
-    const [scheme, signer, msg, signature] = FrameSignature_ox.toTuple(entry)
-    shared += scheme === '0x' ? 100n : scheme === '0x01' ? 2_800n : 6_700n
-    count(signer)
-    count(msg)
-    if (msg !== '0x') {
-      count(signature)
-      continue
-    }
-    // Bytes elided from the signing hash are priced by length; unsigned
-    // secp256k1 and P256 witnesses have fixed lengths.
-    const length =
-      signature !== '0x' ? Hex_ox.size(signature) : scheme === '0x01' ? 65 : 128
-    tokens += BigInt(length) * 4n
-    size += BigInt(length)
+    count(frame.data ?? '0x')
   }
 
   const stateGas = frames.reduce((sum, frame) => sum + frame.stateGas!, 0n)
@@ -483,49 +456,6 @@ export function getMaxGas(transaction: Transaction): bigint {
 
 function toRlpInteger(value: bigint): Hex {
   return value === 0n ? '0x' : Hex_ox.fromNumber(value)
-}
-
-function toSignature(signature: Frames.Signature): FrameSignature {
-  const { sign: _sign, placeholder: _placeholder, ...entry } = signature
-
-  return {
-    ...(entry.scheme === 'arbitrary' || entry.scheme === 0
-      ? { signature: '0x' as const }
-      : {}),
-    ...entry,
-  } as FrameSignature
-}
-
-/** Adds unsigned helper witnesses for simulation without changing the prepared transaction. */
-
-export function getSimulationSignatures(transaction: {
-  frameContext?: Frames.Context | undefined
-  signatures?: readonly FrameSignature[] | undefined
-}): readonly FrameSignature[] | undefined {
-  const { frameContext, signatures } = transaction
-
-  let result: FrameSignature[] | undefined
-  for (const state of frameContext?.entries ?? []) {
-    if (state.hash) continue
-    for (const [index, entry] of state.signatures.entries()) {
-      if (entry.placeholder === undefined) continue
-      if (entry.scheme !== 'arbitrary' && entry.scheme !== 0)
-        throw new BaseError(
-          'Frame.from: `placeholder` is supported only for signatures with `scheme: "arbitrary"`.',
-        )
-      const slot = state.signatureIndex + index
-      const signature = signatures?.[slot]
-      if (!signature || (signature.signature && signature.signature !== '0x'))
-        continue
-      result ??= [...signatures!]
-      result[slot] = {
-        scheme: entry.scheme,
-        payload: signature.payload,
-        signature: entry.placeholder,
-      }
-    }
-  }
-  return result ?? signatures
 }
 
 export function resolveNonceKeys(

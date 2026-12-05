@@ -123,7 +123,7 @@ export type SendTransactionErrorType =
  *
  * For EIP-8141, pass `frames` containing explicit frames or `viem/frames` helpers.
  * Put destinations, calldata, values, and gas budgets inside each frame.
- * Provide `signatures` for explicit frames; signing helpers allocate their own entries.
+ * Signing helpers declare the proofs they need; pass `proofs` alongside explicit frames.
  *
  * - Docs: https://viem.sh/docs/actions/wallet/sendTransaction
  * - Examples: https://stackblitz.com/github/wevm/viem/tree/main/examples/transactions_sending-transactions
@@ -214,7 +214,7 @@ export async function sendTransaction<
     maxPriorityFeePerGas,
     nonce,
     nonceKeys,
-    signatures,
+    proofs,
     type,
     value,
     ...rest
@@ -299,7 +299,7 @@ export async function sendTransaction<
           maxPriorityFeePerGas,
           nonce,
           nonceKeys,
-          signatures,
+          proofs,
           to,
           type,
           value,
@@ -418,7 +418,7 @@ export async function sendTransaction<
         nonceManager,
         parameters: hasSignedFrames ? [] : [...defaultParameters, 'sidecars'],
         nonceKeys,
-        signatures,
+        proofs,
         type,
         value,
         ...rest,

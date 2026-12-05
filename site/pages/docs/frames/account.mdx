@@ -1,0 +1,110 @@
+---
+description: Create an Account whose frame transactions a leanSPHINCS key approves.
+---
+
+# Account.fromLeanSphincs
+
+A leanSPHINCS Account is a smart account whose [frame transactions](/docs/frames/leanSphincs) an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS key approves. leanSPHINCS is a hash-based signature scheme, so its signatures stay secure against quantum attackers.
+
+Frame transactions sent from the Account get a leanSPHINCS verification frame automatically, with a proof in the transaction's `proofs` showing that the key signed the transaction's signature hash. The Account signs only frame transactions.
+
+:::warning
+leanSPHINCS is experimental. Do not use it in production yet.
+:::
+
+:::info
+Viem uses the WebAssembly leanSPHINCS implementation from [Ox](https://oxlib.sh) for key generation and signing.
+:::
+
+## Import
+
+```ts twoslash
+import { Account } from 'viem/frames'
+```
+
+## Usage
+
+Pass `Account.fromLeanSphincs` the 32-byte leanSPHINCS private key and the address of the smart account that holds its public key. Then send frame transactions from the Account.
+
+```ts twoslash
+import { createWalletClient, http } from 'viem'
+import { Account, calls } from 'viem/frames'
+
+const account = await Account.fromLeanSphincs('0x...', { // [!code focus]
+  address: '0x...', // [!code focus]
+}) // [!code focus]
+// @log: {
+// @log:   address: '0x...',
+// @log:   publicKey: '0x...',
+// @log:   sign: [Function],
+// @log:   signMessage: [Function],
+// @log:   signTransaction: [Function],
+// @log:   signTypedData: [Function],
+// @log:   source: 'leanSphincs',
+// @log:   type: 'local',
+// @log: }
+
+const client = createWalletClient({ account, transport: http() })
+
+const hash = await client.sendTransaction({
+  chain: null,
+  frames: [calls([{ to: '0x...', value: 1n }])],
+})
+```
+
+### Deploying the Smart Account
+
+The smart account holds the key's 32-byte public key (`PK.seed ‖ PK.root`). Its `VERIFY` code must approve when `HASCLAIM` confirms that the protocol's leanSPHINCS verifier (`0x00000000000000000000000000000000000081a3`) accepted a proof for that public key over the signature hash. Compute the public key with Ox before you deploy the account.
+
+```ts twoslash
+import { LeanSphincs } from 'ox'
+import { generatePrivateKey } from 'viem/accounts'
+
+const privateKey = generatePrivateKey()
+const { getPublicKey } = await LeanSphincs.wasm()
+const publicKey = getPublicKey({ privateKey }) // [!code focus]
+```
+
+## Return Value
+
+`Promise<Account.LeanSphincsAccount>`
+
+The leanSPHINCS Account. Its `sign` function returns a 7,740-byte signature over a 32-byte hash, and `signTransaction` signs frame transactions only.
+
+## Parameters
+
+### privateKey
+
+- **Type:** `Hex`
+
+The 32-byte leanSPHINCS private key (`SK.seed`). Any 32 random bytes are a valid key, such as one from `generatePrivateKey`.
+
+```ts twoslash
+import { Account } from 'viem/frames'
+
+const account = await Account.fromLeanSphincs(
+  '0x1111111111111111111111111111111111111111111111111111111111111111', // [!code focus]
+  { address: '0x...' },
+)
+```
+
+### options.address
+
+- **Type:** `Address`
+
+The address of the smart account that checks the key's leanSPHINCS claim with `HASCLAIM` and approves its transactions.
+
+```ts twoslash
+import { Account } from 'viem/frames'
+
+const account = await Account.fromLeanSphincs('0x...', {
+  address: '0x...', // [!code focus]
+})
+```
+
+## Errors
+
+| Error | Description |
+| --- | --- |
+| `LeanSphincs.InvalidPrivateKeySizeError` | The private key is not 32 bytes. |
+| `Account.UnsupportedError` | A method other than frame transaction signing was called. |

@@ -8,13 +8,13 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-Prepare the transaction before requesting signatures. Preparation resolves helpers and fills gas budgets, nonce, and fees without invoking signing callbacks. Signing callbacks then receive the final transaction signing hash.
+Prepare the transaction before signing. Preparation resolves helpers, appends each declared proof to the transaction's `proofs`, and fills gas budgets, nonce, and fees without invoking signing callbacks. Signing callbacks then receive the transaction's signature hash and return proofs.
 
 ## Recipes
 
 ### Sign and Submit
 
-[`signTransaction`](/docs/actions/wallet/signTransaction) invokes each frame's signing callbacks and returns the serialized transaction. Submit it with [`sendRawTransactionSync`](/docs/actions/wallet/sendRawTransactionSync).
+[`signTransaction`](/docs/actions/wallet/signTransaction) invokes each frame's proof callbacks, writes the results into the transaction's `proofs`, and returns the serialized transaction. Submit it with [`sendRawTransactionSync`](/docs/actions/wallet/sendRawTransactionSync).
 
 :::code-group
 
@@ -37,7 +37,7 @@ const receipt = await client.sendRawTransactionSync({ serializedTransaction }) /
 
 ### Sign a Frame Explicitly
 
-Use [`Frame.sign`](/docs/frames/sign) to sign one frame before the final transaction signing call. Select the resolved frame from the prepared request, then replace that frame with the signed result. Keep the prepared transaction context. Completed signature slots are preserved.
+Use [`Frame.sign`](/docs/frames/sign) to sign one frame before the final transaction signing call. Select the resolved frame that declares proofs from the prepared request, then replace that frame with the signed result. Keep the prepared transaction context. Completed proofs are preserved.
 
 :::code-group
 
@@ -48,10 +48,11 @@ import { client } from './viem.config'
 const request = await client.prepareTransactionRequest({
   frames: [calls([{ to: client.account.address, value: 1n }])],
 })
-const signed = await Frame.sign(request.frames[0]!, { transaction: request }) // [!code focus]
+const index = request.frames.findIndex((frame) => frame.mode === 'verify')
+const signed = await Frame.sign(request.frames[index]!, { transaction: request }) // [!code focus]
 const serializedTransaction = await client.signTransaction({ // [!code focus]
   ...request, // [!code focus]
-  frames: [signed, ...request.frames.slice(1)], // [!code focus]
+  frames: request.frames.map((frame, i) => (i === index ? signed : frame)), // [!code focus]
 }) // [!code focus]
 ```
 
@@ -69,7 +70,7 @@ Finalize all participants and transaction fields before signing. Modifying the t
 
 <Cards>
   <Card icon="lucide:book-open" title="Sign Reference" description="Explicit signing parameters and errors." to="/docs/frames/sign" />
-  <Card icon="lucide:book-open" title="Building Frames" description="Declare frame preparation and signature callbacks." to="/docs/frames/building-frames" />
+  <Card icon="lucide:book-open" title="Building Frames" description="Declare frame preparation and proof callbacks." to="/docs/frames/building-frames" />
 </Cards>
 
-When signing individual frames with custom payloads, sign those frames before frames that sign the canonical transaction hash. Transaction-level signing handles this order automatically.
+When signing individual frames with explicit-message proofs, sign those frames before frames whose proofs claim the signature hash. Transaction-level signing handles this order automatically.

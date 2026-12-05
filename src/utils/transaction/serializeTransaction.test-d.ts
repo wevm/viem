@@ -1,7 +1,6 @@
 import {
   type ChainSerializers,
   type Frame,
-  type FrameSignature,
   getSerializedTransactionType,
   getTransactionType,
   type Hex,
@@ -28,7 +27,6 @@ test('eip8141', () => {
     ],
     nonce: 7,
     sender: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
-    signatures: [{ scheme: 'secp256k1' }],
   } as const satisfies TransactionSerializableEIP8141
 
   expectTypeOf(transaction).toExtend<TransactionSerializable>()
@@ -61,9 +59,9 @@ test('eip8141', () => {
   expectTypeOf<TransactionSerializableEIP8141<Hex>['frames']>().toEqualTypeOf<
     readonly Frame<Hex>[]
   >()
-  expectTypeOf<TransactionSerializableEIP8141['signatures']>().toEqualTypeOf<
-    readonly FrameSignature[] | undefined
-  >()
+  expectTypeOf<TransactionSerializableEIP8141>().not.toHaveProperty(
+    'signatures',
+  )
 
   // @ts-expect-error frame envelopes do not have an outer recipient
   serializeTransaction({ ...transaction, to: transaction.sender })
@@ -77,12 +75,11 @@ test('eip8141', () => {
   serializeTransaction({ ...transaction, sidecars: [] })
 })
 
-test('generic and custom-chain serializers preserve frame signatures', () => {
+test('generic and custom-chain serializers preserve frames', () => {
   const transaction = {
     chainId: 1,
     frames: [{}],
     sender: '0x0000000000000000000000000000000000000001',
-    signatures: [{ scheme: 'arbitrary', signature: '0xaabb' }],
   } as const satisfies TransactionSerializableGeneric
   expectTypeOf(transaction).toExtend<TransactionSerializableGeneric>()
   type Serializers = ChainSerializers<{
@@ -94,9 +91,7 @@ test('generic and custom-chain serializers preserve frame signatures', () => {
     }
   }>
   type Input = Parameters<NonNullable<Serializers['transaction']>>[0]
-  expectTypeOf<Input['signatures']>().toEqualTypeOf<
-    readonly FrameSignature[] | undefined
-  >()
+  expectTypeOf<Input>().not.toHaveProperty('signatures')
   expectTypeOf(transaction).toExtend<Input>()
 })
 

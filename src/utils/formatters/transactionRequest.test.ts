@@ -1,3 +1,4 @@
+import { FrameProof } from 'ox'
 import { formatTransactionRequest } from 'viem'
 import { expect, test } from 'vitest'
 
@@ -404,16 +405,6 @@ test('eip8141 transaction', () => {
       maxFee: 10n,
       maxPriorityFeePerGas: 1n,
       nonce: 0,
-      signatures: [
-        { scheme: 'secp256k1' },
-        {
-          payload:
-            '0x1111111111111111111111111111111111111111111111111111111111111111',
-          scheme: 'arbitrary',
-          signature: '0xdeadbeef',
-        },
-        { scheme: 'p256' },
-      ],
     }),
   ).toMatchInlineSnapshot(`
     {
@@ -441,29 +432,34 @@ test('eip8141 transaction', () => {
       "maxPriorityFeePerGas": "0x1",
       "nonce": "0x0",
       "nonceKeys": [],
-      "signatures": [
-        {
-          "msg": "0x",
-          "scheme": "0x1",
-        },
-        {
-          "msg": "0x1111111111111111111111111111111111111111111111111111111111111111",
-          "scheme": "0x0",
-          "signature": "0xdeadbeef",
-        },
-        {
-          "msg": "0x",
-          "scheme": "0x2",
-        },
-      ],
       "type": "0x6",
     }
   `)
 })
 
+test('eip8141 placeholder proofs', () => {
+  const request = {
+    proofs: [
+      FrameProof.from({
+        key: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+        verifier: 'secp256k1',
+      }),
+    ],
+    type: 'eip8141',
+  } as const
+
+  const filled = formatTransactionRequest(request)
+  const sent = formatTransactionRequest(request, 'sendTransaction')
+
+  expect(filled.frames?.[0]?.data).toMatchInlineSnapshot(
+    `"0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb922660000000000000000000000000000000000000000000000000000000000000000"`,
+  )
+  expect(sent.frames?.[0]?.data).toBe(FrameProof.toRpc(request.proofs[0]).data)
+})
+
 test('eip8141 defaults', () => {
   expect(
-    formatTransactionRequest({ frames: [{}], signatures: [], type: 'eip8141' }),
+    formatTransactionRequest({ frames: [{}], type: 'eip8141' }),
   ).toMatchInlineSnapshot(`
     {
       "frames": [
@@ -475,7 +471,6 @@ test('eip8141 defaults', () => {
         },
       ],
       "nonceKeys": [],
-      "signatures": [],
       "type": "0x6",
     }
   `)

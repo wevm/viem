@@ -12,7 +12,7 @@ import type {
   FeeValuesEIP4844,
   FeeValuesLegacy,
 } from './fee.js'
-import type { Frame, FrameReceipt, FrameSignature } from './frame.js'
+import type { Frame, FrameProof, FrameReceipt } from './frame.js'
 import type { Kzg } from './kzg.js'
 import type { Log } from './log.js'
 import type { ByteArray, Hash, Hex, Signature } from './misc.js'
@@ -142,7 +142,7 @@ export type TransactionLegacy<
   frames?: undefined
   maxFee?: undefined
   nonceKeys?: undefined
-  signatures?: undefined
+  proofs?: undefined
   yParity?: undefined
   type: type
 } & FeeValuesLegacy<quantity>
@@ -162,7 +162,7 @@ export type TransactionEIP2930<
   frames?: undefined
   maxFee?: undefined
   nonceKeys?: undefined
-  signatures?: undefined
+  proofs?: undefined
   type: type
 } & FeeValuesLegacy<quantity>
 
@@ -181,7 +181,7 @@ export type TransactionEIP1559<
   frames?: undefined
   maxFee?: undefined
   nonceKeys?: undefined
-  signatures?: undefined
+  proofs?: undefined
   type: type
 } & FeeValuesEIP1559<quantity>
 
@@ -201,7 +201,7 @@ export type TransactionEIP4844<
   frames?: undefined
   maxFee?: undefined
   nonceKeys?: undefined
-  signatures?: undefined
+  proofs?: undefined
   type: type
 } & FeeValuesEIP4844<quantity>
 
@@ -221,7 +221,7 @@ export type TransactionEIP7702<
   frames?: undefined
   maxFee?: undefined
   nonceKeys?: undefined
-  signatures?: undefined
+  proofs?: undefined
   type: type
 } & FeeValuesEIP1559<quantity>
 
@@ -231,7 +231,6 @@ export type TransactionEIP8141<
   isPending extends boolean = boolean,
   type = 'eip8141',
   frame = Frame<quantity>,
-  signature = FrameSignature,
 > = Omit<
   TransactionBase<quantity, index, isPending>,
   'r' | 's' | 'v' | 'yParity'
@@ -250,8 +249,8 @@ export type TransactionEIP8141<
   maxPriorityFeePerGas: quantity
   /** EIP-8250 nonce domains sharing the transaction nonce. */
   nonceKeys?: readonly quantity[] | undefined
-  /** Frame signature entries. */
-  signatures: readonly signature[]
+  /** Proofs carried by the transaction's leading proof frames. */
+  proofs?: readonly FrameProof<quantity>[] | undefined
   /** Transaction type. */
   type: type
 }
@@ -356,7 +355,6 @@ export type TransactionRequestEIP8141<
   index = number,
   type = 'eip8141',
   frame = Frames.Input<quantity>,
-  signature = FrameSignature,
 > = Omit<
   TransactionRequestBase<quantity, index, type>,
   'data' | 'to' | 'value'
@@ -373,10 +371,10 @@ export type TransactionRequestEIP8141<
   nonceKeys?:
     | readonly (quantity | (quantity extends bigint ? 'random' : never))[]
     | undefined
+  /** Proofs of the claims verification frames check. Frame helpers declare and sign their own. */
+  proofs?: readonly FrameProof<quantity>[] | undefined
   /** PeerDAS blob sidecars included in the network wrapper. */
   sidecars?: TransactionSerializableEIP8141['sidecars'] | undefined
-  /** Signature entries, including unsigned placeholders. */
-  signatures?: readonly signature[] | undefined
 }
 
 export type TransactionRequest<quantity = bigint, index = number> = OneOf<
@@ -404,8 +402,8 @@ export type TransactionRequestGeneric<
   maxFeePerBlobGas?: quantity | undefined
   maxFeePerGas?: quantity | undefined
   maxPriorityFeePerGas?: quantity | undefined
+  proofs?: readonly FrameProof<quantity>[] | undefined
   sidecars?: TransactionSerializableGeneric['sidecars'] | undefined
-  signatures?: readonly FrameSignature[] | undefined
   type?: string | undefined
 }
 
@@ -526,12 +524,12 @@ export type TransactionSerializableEIP8141<
   nonce?: index | undefined
   /** EIP-8250 nonce domains. Defaults to `[]`, the account nonce. */
   nonceKeys?: readonly quantity[] | undefined
+  /** Proofs of the claims verification frames check, encoded as leading proof frames. */
+  proofs?: readonly FrameProof<quantity>[] | undefined
   /** Account authorizing execution. */
   sender: Address
   /** PeerDAS sidecars, excluded from the signing hash. */
   sidecars?: TxEnvelopeEip8141.TxEnvelopeEip8141['sidecars'] | undefined
-  /** Signature entries, including unsigned placeholders. */
-  signatures?: readonly FrameSignature[] | undefined
   /** Transaction type. Inferred when frames are present. */
   type?: 'eip8141' | undefined
 }
@@ -565,13 +563,12 @@ export type TransactionSerializableGeneric<
   maxFeePerGas?: quantity | undefined
   maxPriorityFeePerGas?: quantity | undefined
   nonceKeys?: readonly quantity[] | undefined
+  proofs?: readonly FrameProof<quantity>[] | undefined
   sender?: Address | undefined
   sidecars?:
     | readonly BlobSidecar<Hex>[]
     | TransactionSerializableEIP8141['sidecars']
     | false
     | undefined
-  /** Frame signature entries, including unsigned placeholders. */
-  signatures?: readonly FrameSignature[] | undefined
   type?: string | undefined
 }

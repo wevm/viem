@@ -138,7 +138,7 @@ describe('expiry', () => {
       [Frame.expiry(1n), Frame.expiry(2n)],
     ])
       expect(() => FrameTransaction.resolve({ frames })).toThrow(
-        'Frame.expiry: the expiry verifier must occupy frame index 0 and occur exactly once.',
+        'Frame.expiry: the expiry verifier must be the first frame and occur exactly once.',
       )
   })
 })
