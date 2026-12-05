@@ -1102,6 +1102,8 @@ export {
   type InvalidDomainErrorType,
   InvalidPrimaryTypeError,
   type InvalidPrimaryTypeErrorType,
+  InvalidStringValueError,
+  type InvalidStringValueErrorType,
   InvalidStructTypeError,
   type InvalidStructTypeErrorType,
   InvalidTypedDataTypeError,
