@@ -6,7 +6,7 @@ description: Create an Account whose frame transactions a leanSPHINCS key approv
 
 A leanSPHINCS Account is a smart account whose [frame transactions](/docs/frames/leanSphincs) an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS key approves. leanSPHINCS is a hash-based signature scheme, so its signatures stay secure against quantum attackers.
 
-Frame transactions sent from the Account get a leanSPHINCS verification frame automatically, with a leading proof frame that proves the key signed the transaction's signature hash. The Account signs only frame transactions.
+Frame transactions sent from the Account get a leanSPHINCS verification frame automatically, with a proof in the transaction's `proofs` showing that the key signed the transaction's signature hash. The Account signs only frame transactions.
 
 :::warning
 leanSPHINCS is experimental. Do not use it in production yet.

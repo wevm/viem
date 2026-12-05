@@ -1,4 +1,3 @@
-import * as Frame_ox from 'ox/Frame'
 import * as Hex_ox from 'ox/Hex'
 import * as Secp256k1 from 'ox/Secp256k1'
 import * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
@@ -16,23 +15,30 @@ test('default', () => {
     frames: [Frame.verify({ account, executionGas: 50_000n, stateGas: 1n })],
   })
 
-  expect(prepared.frames).toMatchInlineSnapshot(`
-    [
-      {
-        "data": "0x0000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-        "executionGas": 3100n,
-        "mode": 3,
-        "stateGas": 0n,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "executionGas": 50000n,
-        "flags": "approveExecutionAndPayment",
-        "mode": "verify",
-        "stateGas": 1n,
-        "to": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
-      },
-    ]
+  expect({
+    frames: prepared.frames,
+    proofs: prepared.proofs,
+  }).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "executionGas": 50000n,
+          "flags": "approveExecutionAndPayment",
+          "mode": "verify",
+          "stateGas": 1n,
+          "to": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+        },
+      ],
+      "proofs": [
+        {
+          "commit": false,
+          "executionGas": 3100n,
+          "key": "0x0000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf",
+          "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
+    }
   `)
 })
 
@@ -56,7 +62,7 @@ test('approves execution only when a peer approves payment', () => {
           { mode: 'verify' as const, flags, to: account.address },
         ],
       })
-      return [flags, prepared.frames.slice(1).map((frame) => frame.flags)]
+      return [flags, prepared.frames.map((frame) => frame.flags)]
     }),
   )
 
@@ -113,7 +119,6 @@ test('approves execution only when a frame helper approves payment', () => {
 
   expect(prepared.frames.map((frame) => frame.flags)).toMatchInlineSnapshot(`
     [
-      undefined,
       "approveExecution",
       "approvePayment",
     ]
@@ -126,7 +131,7 @@ test('keeps its own combined approval when resolved again', () => {
   })
 
   expect(
-    FrameTransaction.resolve(prepared).frames[1]?.flags,
+    FrameTransaction.resolve(prepared).frames[0]?.flags,
   ).toMatchInlineSnapshot(`"approveExecutionAndPayment"`)
 })
 
@@ -140,7 +145,7 @@ test('proves a secp256k1 signature over the signature hash', async () => {
     sender: account.address,
   })
 
-  const signed = await Frame.sign(prepared.frames[1]!, {
+  const signed = await Frame.sign(prepared.frames[0]!, {
     transaction: prepared,
   })
   const payload = TxEnvelopeEip8141.getSignPayload({
@@ -150,6 +155,7 @@ test('proves a secp256k1 signature over the signature hash', async () => {
     maxPriorityFeePerGas: 1n,
     nonce: 0n,
     nonceKeys: [],
+    proofs: prepared.proofs,
     sender: account.address,
   })
   const { r, s, yParity } = Secp256k1.sign({ payload, privateKey })
@@ -162,11 +168,11 @@ test('proves a secp256k1 signature over the signature hash', async () => {
       Hex_ox.fromNumber(s, { size: 32 }),
     ),
   ])
-  expect(Frame_ox.toProof(prepared.frames[0]!)).toMatchInlineSnapshot(`
+  expect(prepared.proofs![0]).toMatchInlineSnapshot(`
     {
       "commit": false,
+      "executionGas": 3100n,
       "key": "0x0000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf",
-      "message": undefined,
       "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
       "verifier": "0x00000000000000000000000000000000000081a1",
     }

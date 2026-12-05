@@ -83,15 +83,16 @@ test('preserves the marker after signing explicit-message proofs and rejects mut
     original.frames,
   )
 
-  const signed = await Frame.sign(prepared.frames[1]!, {
+  const signed = await Frame.sign(prepared.frames[0]!, {
     transaction: prepared,
   })
   const transaction = FrameTransaction.resolve({
     ...prepared,
-    frames: [prepared.frames[0]!, signed],
+    frames: [signed],
   })
 
   expect(signed.hash).toBeUndefined()
+  expect(transaction.proofs?.[0]?.proof).toBe(`0x${'ab'.repeat(65)}`)
   expect(FrameTransaction.getHash(transaction)).toBe(
     FrameTransaction.getHash(prepared),
   )
@@ -102,10 +103,7 @@ test('preserves the marker after signing explicit-message proofs and rejects mut
     { nonce: 1 },
     { maxFee: 2n },
     {
-      frames: [
-        transaction.frames[0]!,
-        { ...transaction.frames[1]!, data: '0x12' as const },
-      ],
+      frames: [{ ...transaction.frames[0]!, data: '0x12' as const }],
     },
   ])
     await expect(
@@ -125,17 +123,14 @@ test('does not invoke hooks once a proof is completed', async () => {
   const transaction = request(async () => {
     throw new Error('afterFill must not run.')
   }, [proof])
-  const completed = FrameTransaction.toProofFrame(proof, `0x${'cd'.repeat(65)}`)
+  const completed = FrameTransaction.toProof(proof, `0x${'cd'.repeat(65)}`)
 
   await expect(
     FrameAfterFill.afterFill(
       client,
       {
         ...transaction,
-        frames: [
-          { ...transaction.frames[0]!, data: completed.data },
-          transaction.frames[1]!,
-        ],
+        proofs: [completed],
       },
       transaction.frames,
     ),

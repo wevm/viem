@@ -135,7 +135,8 @@ export function serializeTransaction<
   if (
     transaction.frames !== undefined ||
     transaction.sender !== undefined ||
-    transaction.nonceKeys !== undefined
+    transaction.nonceKeys !== undefined ||
+    transaction.proofs !== undefined
   )
     throw new InvalidTypeError()
 
@@ -181,7 +182,7 @@ function serializeTransactionEIP8141(
 ): TransactionSerializedEIP8141 {
   if (signature)
     throw new BaseError(
-      'EIP-8141 transactions carry signatures in proof frames, not an outer signature.',
+      'EIP-8141 transactions carry signatures in `proofs`, not an outer signature.',
     )
 
   const request = FrameTransaction.resolve(transaction)

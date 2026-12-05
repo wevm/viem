@@ -1,5 +1,5 @@
 import type { Address } from 'abitype'
-import { Frame, Secp256k1, Signature, TxEnvelopeEip8141 } from 'ox'
+import { FrameProof, Secp256k1, Signature, TxEnvelopeEip8141 } from 'ox'
 import {
   commitmentsToVersionedHashes,
   fromRlp,
@@ -45,7 +45,6 @@ describe('eip8141', () => {
   const transaction = {
     chainId: 1,
     frames: [
-      Frame.fromProof({ key: accounts[0].address, verifier: 'secp256k1' }),
       {
         flags: 'approveExecutionAndPayment',
         executionGas: 50_000n,
@@ -62,11 +61,14 @@ describe('eip8141', () => {
     maxPriorityFeePerGas: 1n,
     nonce: 7,
     nonceKeys: [],
+    proofs: [
+      FrameProof.from({ key: accounts[0].address, verifier: 'secp256k1' }),
+    ],
     sender: accounts[0].address,
   } satisfies TransactionSerializableEIP8141
 
   test.each(['eip8141', undefined] as const)(
-    'Tempo serialization preserves proof frames: %s',
+    'Tempo serialization preserves proofs: %s',
     async (type) => {
       const envelope = { ...transaction, type }
       expect(TempoTransaction.getType(envelope)).toBe('eip8141')
@@ -130,13 +132,12 @@ describe('eip8141', () => {
     })
     const signed = {
       ...transaction,
-      frames: [
-        Frame.fromProof({
+      proofs: [
+        FrameProof.from({
           key: accounts[0].address,
           proof: Signature.toHex(signature),
           verifier: 'secp256k1',
         }),
-        ...transaction.frames.slice(1),
       ],
     } satisfies TransactionSerializableEIP8141
     const before = structuredClone(signed)
@@ -167,7 +168,7 @@ describe('eip8141', () => {
 
   test('committed proofs remain in the signing hash', () => {
     const proof = (data: `0x${string}`) =>
-      Frame.fromProof({
+      FrameProof.from({
         commit: true,
         key: accounts[0].address,
         message: keccak256('0x01'),
@@ -179,7 +180,7 @@ describe('eip8141', () => {
         TxEnvelopeEip8141.from(
           serializeTransaction({
             ...transaction,
-            frames: [proof(data), ...transaction.frames.slice(1)],
+            proofs: [proof(data)],
           }),
         ),
       )
@@ -189,7 +190,7 @@ describe('eip8141', () => {
   test('outer signature', () => {
     expect(() =>
       serializeTransaction(transaction, { r: '0x01', s: '0x02', yParity: 0 }),
-    ).toThrow('EIP-8141 transactions carry signatures in proof frames')
+    ).toThrow('EIP-8141 transactions carry signatures in `proofs`')
   })
 
   test('explicit incompatible type', () => {

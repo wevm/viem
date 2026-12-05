@@ -1,4 +1,4 @@
-import * as Frame_ox from 'ox/Frame'
+import * as FrameProof_ox from 'ox/FrameProof'
 import * as Hex_ox from 'ox/Hex'
 import * as Signature_ox from 'ox/Signature'
 import * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
@@ -6,7 +6,7 @@ import { parseTransaction, recoverAddress } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { Frame } from 'viem/frames'
 import { describe, expect, test } from 'vitest'
-import type { Frame as FrameType } from '../../types/frame.js'
+import type { FrameProof, Frame as FrameType } from '../../types/frame.js'
 import type { Hex } from '../../types/misc.js'
 import * as FrameTransaction from './transaction.js'
 
@@ -18,6 +18,7 @@ const secp256k1Proof = `0x${'ab'.repeat(65)}` as const
 
 function transaction(
   frames: readonly Frame.Input[] = [],
+  proofs?: readonly FrameProof[] | undefined,
 ): FrameTransaction.Transaction {
   return FrameTransaction.resolve({
     chainId: 8141,
@@ -25,6 +26,7 @@ function transaction(
     maxFee: 20n,
     maxPriorityFeePerGas: 1n,
     nonce: 0,
+    proofs,
     sender: '0x0000000000000000000000000000000000000001',
   })
 }
@@ -45,8 +47,7 @@ describe('resolve', () => {
     Frame.calls([{ value: 1n }]),
     Frame.expiry(1),
     Frame.from(() => ({ frame: { mode: 'sender' } })),
-    Frame_ox.fromProof({ key, verifier: 'secp256k1' }),
-  ])('rejects nested builders and proof frames', (frame) => {
+  ])('rejects nested builders', (frame) => {
     expect(() =>
       FrameTransaction.resolve({
         frames: [
@@ -57,7 +58,7 @@ describe('resolve', () => {
         ],
       }),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [BaseError: Frame.from: \`frames\` must contain non-proof protocol frame objects, without callbacks or signed frame envelopes. Declare proofs through \`proofs\`.
+      [BaseError: Frame.from: \`frames\` must contain protocol frame objects, without callbacks or signed frame envelopes.
 
       Version: viem@x.y.z]
     `)
@@ -68,7 +69,10 @@ describe('resolve', () => {
       {},
       { frames: [] },
       { frames: [{ mode: 'sender' as const }] },
-      { frames: [Frame_ox.fromProof({ key, verifier: 'secp256k1' })] },
+      {
+        frames: [{ mode: 'sender' as const }],
+        proofs: [FrameProof_ox.from({ key, verifier: 'secp256k1' })],
+      },
     ])
       expect(FrameTransaction.resolve(request)).toEqual({
         ...request,
@@ -109,7 +113,6 @@ describe('resolve', () => {
           undefined,
         ],
         [
-          "0x222222222222222222222222222222222222222222222222222222222222222200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
           "0x",
           "0x1234",
         ],
@@ -201,13 +204,12 @@ describe('resolve', () => {
     )
   })
 
-  test('allocates supplied proof frames, then generated proof frames in definition order', () => {
+  test('allocates supplied proofs, then declared proofs in definition order', () => {
     const keys = [1, 2, 3, 4].map((byte) =>
       Hex_ox.padLeft(Hex_ox.fromNumber(byte), 32),
     )
     const prepared = FrameTransaction.resolve({
       frames: [
-        Frame_ox.fromProof({ key: keys[0]!, verifier: 'p256' }),
         Frame.from(() => ({
           name: 'a',
           frames: [
@@ -229,8 +231,47 @@ describe('resolve', () => {
           ],
         })),
       ],
+      proofs: [FrameProof_ox.from({ key: keys[0]!, verifier: 'p256' })],
     })
 
+    expect(
+      prepared.proofs!.map((proof, index) => {
+        const { key, verifier } = proof
+        return {
+          declared: prepared.frameContext!.proofs![index] !== undefined,
+          key,
+          size: Hex_ox.size(proof.proof),
+          verifier,
+        }
+      }),
+    ).toMatchInlineSnapshot(`
+      [
+        {
+          "declared": false,
+          "key": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 128,
+          "verifier": "0x00000000000000000000000000000000000081a2",
+        },
+        {
+          "declared": true,
+          "key": "0x0000000000000000000000000000000000000000000000000000000000000002",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+        {
+          "declared": true,
+          "key": "0x0000000000000000000000000000000000000000000000000000000000000003",
+          "size": 7740,
+          "verifier": "0x00000000000000000000000000000000000081a3",
+        },
+        {
+          "declared": true,
+          "key": "0x0000000000000000000000000000000000000000000000000000000000000004",
+          "size": 1,
+          "verifier": "0x00000000000000000000000000000000000000aa",
+        },
+      ]
+    `)
     expect(
       prepared.frameContext!.entries.map((entry) => {
         const { frame, frameIndex, frameCount, name, proofIndex, proofs } =
@@ -241,61 +282,21 @@ describe('resolve', () => {
           name,
           mode: frame.mode,
           to: frame.to,
-          key: entry.proof ? Frame_ox.toProof(frame).key : undefined,
           proofIndex,
           slots: proofs.map(
-            (_, offset) =>
-              Frame_ox.toProof(prepared.frames[proofIndex + offset]!).key ===
-              Hex_ox.padLeft(proofs[offset]!.key, 32),
+            (declaration, offset) =>
+              prepared.frameContext!.proofs![proofIndex + offset] ===
+                declaration &&
+              prepared.proofs![proofIndex + offset]!.key ===
+                Hex_ox.padLeft(declaration.key, 32),
           ),
         }
       }),
     ).toMatchInlineSnapshot(`
       [
         {
-          "frameCount": undefined,
-          "frameIndex": 0,
-          "key": undefined,
-          "mode": 3,
-          "name": undefined,
-          "proofIndex": 0,
-          "slots": [],
-          "to": "0x00000000000000000000000000000000000081a2",
-        },
-        {
-          "frameCount": undefined,
-          "frameIndex": 1,
-          "key": "0x0000000000000000000000000000000000000000000000000000000000000002",
-          "mode": 3,
-          "name": undefined,
-          "proofIndex": 1,
-          "slots": [],
-          "to": "0x00000000000000000000000000000000000081a1",
-        },
-        {
-          "frameCount": undefined,
-          "frameIndex": 2,
-          "key": "0x0000000000000000000000000000000000000000000000000000000000000003",
-          "mode": 3,
-          "name": undefined,
-          "proofIndex": 2,
-          "slots": [],
-          "to": "0x00000000000000000000000000000000000081a3",
-        },
-        {
-          "frameCount": undefined,
-          "frameIndex": 3,
-          "key": "0x0000000000000000000000000000000000000000000000000000000000000004",
-          "mode": 3,
-          "name": undefined,
-          "proofIndex": 3,
-          "slots": [],
-          "to": "0x00000000000000000000000000000000000000aa",
-        },
-        {
           "frameCount": 2,
-          "frameIndex": 4,
-          "key": undefined,
+          "frameIndex": 0,
           "mode": "verify",
           "name": "a",
           "proofIndex": 1,
@@ -307,8 +308,7 @@ describe('resolve', () => {
         },
         {
           "frameCount": undefined,
-          "frameIndex": 5,
-          "key": undefined,
+          "frameIndex": 1,
           "mode": "sender",
           "name": undefined,
           "proofIndex": 1,
@@ -317,8 +317,7 @@ describe('resolve', () => {
         },
         {
           "frameCount": undefined,
-          "frameIndex": 6,
-          "key": undefined,
+          "frameIndex": 2,
           "mode": "sender",
           "name": undefined,
           "proofIndex": 3,
@@ -327,8 +326,7 @@ describe('resolve', () => {
         },
         {
           "frameCount": 1,
-          "frameIndex": 7,
-          "key": undefined,
+          "frameIndex": 3,
           "mode": "default",
           "name": "b",
           "proofIndex": 3,
@@ -337,8 +335,7 @@ describe('resolve', () => {
         },
         {
           "frameCount": 1,
-          "frameIndex": 8,
-          "key": undefined,
+          "frameIndex": 4,
           "mode": "verify",
           "name": "c",
           "proofIndex": 3,
@@ -348,21 +345,6 @@ describe('resolve', () => {
           "to": undefined,
         },
       ]
-    `)
-  })
-
-  test('rejects proof frames after other frames', () => {
-    expect(() =>
-      FrameTransaction.resolve({
-        frames: [
-          Frame.from(() => ({ frame: { mode: 'sender' } })),
-          Frame_ox.fromProof({ key, verifier: 'secp256k1' }),
-        ],
-      }),
-    ).toThrowErrorMatchingInlineSnapshot(`
-      [BaseError: Frame.from: proof frames must lead the frame list. Declare proofs through frame \`proofs\` instead.
-
-      Version: viem@x.y.z]
     `)
   })
 
@@ -378,16 +360,16 @@ describe('resolve', () => {
     `)
   })
 
-  test('places expiry first after the proof frames', () => {
+  test('places expiry first', () => {
     const prepared = FrameTransaction.resolve({
       frames: [
-        Frame_ox.fromProof({ key, verifier: 'p256' }),
         Frame.expiry(1_800_000_000),
         Frame.from(() => ({
           frame: { mode: 'verify', flags: 'approveExecution' },
           proofs: [proof()],
         })),
       ],
+      proofs: [FrameProof_ox.from({ key, verifier: 'p256' })],
     })
 
     expect(
@@ -397,16 +379,6 @@ describe('resolve', () => {
       }),
     ).toMatchInlineSnapshot(`
       [
-        {
-          "data": 192,
-          "mode": 3,
-          "to": "0x00000000000000000000000000000000000081a2",
-        },
-        {
-          "data": 129,
-          "mode": 3,
-          "to": "0x00000000000000000000000000000000000081a1",
-        },
         {
           "data": 8,
           "mode": "verify",
@@ -419,7 +391,25 @@ describe('resolve', () => {
         },
       ]
     `)
+    expect(
+      prepared.proofs!.map((proof) => {
+        const { verifier } = proof
+        return { verifier, size: Hex_ox.size(proof.proof) }
+      }),
+    ).toMatchInlineSnapshot(`
+      [
+        {
+          "size": 128,
+          "verifier": "0x00000000000000000000000000000000000081a2",
+        },
+        {
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ]
+    `)
     expect(FrameTransaction.resolve(prepared).frames).toEqual(prepared.frames)
+    expect(FrameTransaction.resolve(prepared).proofs).toEqual(prepared.proofs)
   })
 
   test.each([
@@ -437,7 +427,7 @@ describe('resolve', () => {
       FrameTransaction.resolve({ frames }),
     ).toThrowErrorMatchingInlineSnapshot(
       `
-      [BaseError: Frame.expiry: the expiry verifier must be the first frame after the proof frames and occur exactly once.
+      [BaseError: Frame.expiry: the expiry verifier must be the first frame and occur exactly once.
 
       Version: viem@x.y.z]
     `,
@@ -451,16 +441,13 @@ describe('reallocate', () => {
     proofs: [proof()],
   }))
 
-  test('rejects a changed frame count or redefined frames', () => {
+  test('rejects a changed frame or proof count or redefined frames', () => {
     const prepared = transaction([definition])
 
     expect(() =>
-      FrameTransaction.resolve({
-        ...prepared,
-        frames: prepared.frames.slice(1),
-      }),
+      FrameTransaction.resolve({ ...prepared, frames: [] }),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [BaseError: Frame.from: a prepared transaction cannot add, remove, or redefine frames. Prepare the modified transaction again.
+      [BaseError: Frame.from: a prepared transaction cannot add, remove, or redefine frames or proofs. Prepare the modified transaction again.
 
       Version: viem@x.y.z]
     `)
@@ -470,20 +457,31 @@ describe('reallocate', () => {
         frames: [...prepared.frames, { ...gas }],
       }),
     ).toThrow(
-      'Frame.from: a prepared transaction cannot add, remove, or redefine frames. Prepare the modified transaction again.',
+      'Frame.from: a prepared transaction cannot add, remove, or redefine frames or proofs. Prepare the modified transaction again.',
+    )
+    expect(() =>
+      FrameTransaction.resolve({ ...prepared, frames: [definition] }),
+    ).toThrow(
+      'Frame.from: a prepared transaction cannot add, remove, or redefine frames or proofs. Prepare the modified transaction again.',
+    )
+    expect(() => FrameTransaction.resolve({ ...prepared, proofs: [] })).toThrow(
+      'Frame.from: a prepared transaction cannot add, remove, or redefine frames or proofs. Prepare the modified transaction again.',
     )
     expect(() =>
       FrameTransaction.resolve({
         ...prepared,
-        frames: [prepared.frames[0]!, definition],
+        proofs: [
+          ...prepared.proofs!,
+          FrameProof_ox.from({ key, verifier: 'p256' }),
+        ],
       }),
     ).toThrow(
-      'Frame.from: a prepared transaction cannot add, remove, or redefine frames. Prepare the modified transaction again.',
+      'Frame.from: a prepared transaction cannot add, remove, or redefine frames or proofs. Prepare the modified transaction again.',
     )
   })
 
   test('rejects signed frames whose proof count or position differs', () => {
-    const prepared = transaction([definition])
+    const prepared = transaction([{ ...gas }, definition])
 
     expect(() =>
       FrameTransaction.resolve({
@@ -511,110 +509,98 @@ describe('reallocate', () => {
     )
   })
 
-  test.each<{ name: string; frame: (frame: FrameType) => FrameType }>([
+  test.each<{ name: string; proof: (proof: FrameProof) => FrameProof }>([
     {
       name: 'key',
-      frame: (frame) => ({
-        ...frame,
-        data: Hex_ox.concat(
-          `0x${'44'.repeat(32)}`,
-          Hex_ox.slice(frame.data!, 32),
-        ),
-      }),
+      proof: (proof) => ({ ...proof, key: `0x${'44'.repeat(32)}` }),
     },
+    { name: 'message', proof: (proof) => ({ ...proof, message: key }) },
     {
-      name: 'message',
-      frame: (frame) => ({
-        ...frame,
-        data: Hex_ox.concat(key, key, Hex_ox.slice(frame.data!, 64)),
-      }),
+      name: 'omitted message',
+      proof: (proof) => ({ ...proof, message: undefined }),
     },
     {
       name: 'proof length',
-      frame: (frame) => ({
-        ...frame,
-        data: Hex_ox.concat(frame.data!, '0x00'),
+      proof: (proof) => ({
+        ...proof,
+        proof: Hex_ox.concat(proof.proof, '0x00'),
       }),
     },
-    { name: 'commit flag', frame: (frame) => ({ ...frame, flags: 8 }) },
+    { name: 'commit flag', proof: (proof) => ({ ...proof, commit: true }) },
     {
       name: 'verifier',
-      frame: (frame) => ({ ...frame, to: Frame_ox.verifiers.p256 }),
+      proof: (proof) => ({ ...proof, verifier: FrameProof_ox.verifiers.p256 }),
     },
-    { name: 'mode', frame: (frame) => ({ ...frame, mode: 'sender' }) },
-  ])(
-    'rejects a proof frame whose $name no longer matches its claim',
-    (options) => {
-      const prepared = transaction([
-        Frame.from(() => ({
-          frame: { ...gas, mode: 'sender' },
-          proofs: [proof({ message })],
-        })),
-      ])
+  ])('rejects a proof whose $name no longer matches its claim', (options) => {
+    const prepared = transaction([
+      Frame.from(() => ({
+        frame: { ...gas, mode: 'sender' },
+        proofs: [proof({ message })],
+      })),
+    ])
 
-      expect(() =>
-        FrameTransaction.resolve({
-          ...prepared,
-          frames: [options.frame(prepared.frames[0]!), prepared.frames[1]!],
-        }),
-      ).toThrow(
-        'Frame.from: proof frames conflict with their declared claims. Supply proofs through frame signing callbacks.',
-      )
-    },
-  )
+    expect(() =>
+      FrameTransaction.resolve({
+        ...prepared,
+        proofs: [options.proof(prepared.proofs![0]!)],
+      }),
+    ).toThrow(
+      'Frame.from: proofs conflict with their declared claims. Supply proofs through frame signing callbacks.',
+    )
+  })
 
-  test('applies signed proofs to their proof frames and keeps filled execution gas', async () => {
+  test('applies signed proofs to their proofs and keeps filled execution gas', async () => {
     const prepared = transaction([
       Frame.from(() => ({ frame: { ...gas, mode: 'sender' } })),
       definition,
     ])
     const filled = FrameTransaction.resolve({
       ...prepared,
-      frames: [
-        { ...prepared.frames[0]!, executionGas: 9_999n },
-        ...prepared.frames.slice(1),
-      ],
+      proofs: [{ ...prepared.proofs![0]!, executionGas: 9_999n }],
     })
 
-    const signed = await Frame.sign(filled.frames[2]!, { transaction: filled })
+    const signed = await Frame.sign(filled.frames[1]!, { transaction: filled })
     const result = FrameTransaction.resolve({
       ...filled,
-      frames: [filled.frames[0]!, filled.frames[1]!, signed],
+      frames: [filled.frames[0]!, signed],
     })
 
-    expect(result.frames[0]).toMatchInlineSnapshot(`
-      {
-        "data": "0x22222222222222222222222222222222222222222222222222222222222222220000000000000000000000000000000000000000000000000000000000000000ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
-        "executionGas": 9999n,
-        "mode": 3,
-        "stateGas": 0n,
-        "to": "0x00000000000000000000000000000000000081a1",
-      }
+    expect(result.proofs).toMatchInlineSnapshot(`
+      [
+        {
+          "commit": false,
+          "executionGas": 9999n,
+          "key": "0x2222222222222222222222222222222222222222222222222222222222222222",
+          "proof": "0xababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ]
     `)
-    expect(result.frames.slice(1)).toEqual(filled.frames.slice(1))
+    expect(result.frames).toEqual(filled.frames)
     expect(FrameTransaction.getHash(result)).toBe(
       FrameTransaction.getHash(filled),
     )
-    expect(FrameTransaction.resolve(result).frames).toEqual(result.frames)
+    expect(FrameTransaction.resolve(result).proofs).toEqual(result.proofs)
   })
 })
 
 describe('Frame.sign', () => {
-  test('allocates reused helpers to their own proof frames', async () => {
+  test('allocates reused helpers to their own proofs', async () => {
     const prepared = transaction([definition(), definition()])
 
-    const second = await Frame.sign(prepared.frames[3]!, {
+    const second = await Frame.sign(prepared.frames[1]!, {
       transaction: prepared,
     })
     const result = FrameTransaction.resolve({
       ...prepared,
-      frames: [...prepared.frames.slice(0, 3), second],
+      frames: [prepared.frames[0]!, second],
     })
 
-    expect(prepared.frames[2]).not.toBe(prepared.frames[3])
-    expect(
-      result.frames.slice(0, 2).map((frame) => Frame_ox.toProof(frame).proof),
-    ).toEqual([`0x${'00'.repeat(65)}`, `0x${'bb'.repeat(65)}`])
+    expect(prepared.frames[0]).not.toBe(prepared.frames[1])
+    expect(result.proofs!.map((proof) => proof.proof)).toEqual([
+      `0x${'00'.repeat(65)}`,
+      `0x${'bb'.repeat(65)}`,
+    ])
 
     function definition() {
       return Frame.from(() => ({
@@ -664,8 +650,8 @@ describe('Frame.sign', () => {
 
     expect(
       await Promise.all(
-        parsed.frames.slice(0, 2).map((frame, index) => {
-          const { proof } = Frame_ox.toProof(frame)
+        parsed.proofs!.map((value, index) => {
+          const { proof } = value
           return recoverAddress({
             hash: index === 0 ? payload : message,
             signature: Signature_ox.toHex({
@@ -698,29 +684,30 @@ describe('Frame.sign', () => {
     ])
 
     await expect(
-      Frame.sign(prepared.frames[2]!, { transaction: prepared }),
+      Frame.sign(prepared.frames[0]!, { transaction: prepared }),
     ).rejects.toThrowErrorMatchingInlineSnapshot(`
       [BaseError: Frame.sign: committed proofs must be populated before signature-hash proofs.
 
       Version: viem@x.y.z]
     `)
 
-    const committed = await Frame.sign(prepared.frames[3]!, {
+    const committed = await Frame.sign(prepared.frames[1]!, {
       transaction: prepared,
     })
     const ready = FrameTransaction.resolve({
       ...prepared,
-      frames: [...prepared.frames.slice(0, 3), committed],
+      frames: [prepared.frames[0]!, committed],
     })
-    const canonical = await Frame.sign(ready.frames[2]!, { transaction: ready })
+    const canonical = await Frame.sign(ready.frames[0]!, { transaction: ready })
     const result = FrameTransaction.resolve({
       ...ready,
-      frames: [ready.frames[0]!, ready.frames[1]!, canonical, ready.frames[3]!],
+      frames: [canonical, ready.frames[1]!],
     })
 
-    expect(
-      result.frames.slice(0, 2).map((frame) => Frame_ox.toProof(frame).proof),
-    ).toEqual([secp256k1Proof, '0xbb'])
+    expect(result.proofs!.map((proof) => proof.proof)).toEqual([
+      secp256k1Proof,
+      '0xbb',
+    ])
     expect(canonical.hash).toBe(FrameTransaction.getHash(ready))
   })
 
@@ -734,7 +721,7 @@ describe('Frame.sign', () => {
           transaction: { ...prepared, [field]: undefined },
         }),
       ).rejects.toThrowErrorMatchingInlineSnapshot(`
-        [BaseError: Frame.sign: transaction hashing requires \`chainId\`, \`nonce\`, fee parameters, and execution/state gas budgets for every frame. Call \`prepareTransactionRequest\` first.
+        [BaseError: Frame.sign: transaction hashing requires \`chainId\`, \`nonce\`, fee parameters, and gas budgets for every frame and proof. Call \`prepareTransactionRequest\` first.
 
         Version: viem@x.y.z]
       `)
@@ -751,10 +738,25 @@ describe('Frame.sign', () => {
       await expect(
         Frame.sign(prepared.frames[0]!, { transaction: prepared }),
       ).rejects.toThrow(
-        'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and execution/state gas budgets for every frame. Call `prepareTransactionRequest` first.',
+        'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and gas budgets for every frame and proof. Call `prepareTransactionRequest` first.',
       )
     },
   )
+
+  test('requires proof executionGas', async () => {
+    const prepared = transaction([
+      Frame.from(() => ({
+        frame: { ...gas },
+        proofs: [proof({ placeholder: '0x00', verifier: contract })],
+      })),
+    ])
+
+    await expect(
+      Frame.sign(prepared.frames[0]!, { transaction: prepared }),
+    ).rejects.toThrow(
+      'Frame.sign: transaction hashing requires `chainId`, `nonce`, fee parameters, and gas budgets for every frame and proof. Call `prepareTransactionRequest` first.',
+    )
+  })
 
   test('proof bytes do not change the signature hash', async () => {
     const hashes: Hex[] = []
@@ -772,12 +774,12 @@ describe('Frame.sign', () => {
       })),
     ])
 
-    const signed = await Frame.sign(prepared.frames[1]!, {
+    const signed = await Frame.sign(prepared.frames[0]!, {
       transaction: prepared,
     })
     const result = FrameTransaction.resolve({
       ...prepared,
-      frames: [prepared.frames[0]!, signed],
+      frames: [signed],
     })
 
     expect(hashes).toEqual([
@@ -787,10 +789,10 @@ describe('Frame.sign', () => {
       }),
     ])
     expect(signed.hash).toBe(hashes[0])
-    expect(Frame_ox.toProof(result.frames[0]!).proof).toBe(secp256k1Proof)
+    expect(result.proofs![0]!.proof).toBe(secp256k1Proof)
     expect(
-      await Frame.sign(result.frames[1]!, { transaction: result }),
-    ).toEqual({ ...signed, frame: result.frames[1] })
+      await Frame.sign(result.frames[0]!, { transaction: result }),
+    ).toEqual({ ...signed, frame: result.frames[0] })
     expect(hashes).toHaveLength(1)
     expect(() =>
       FrameTransaction.resolve({ ...result, nonce: 1 }),
@@ -815,7 +817,7 @@ describe('Frame.sign', () => {
     ])
 
     await expect(
-      Frame.sign(prepared.frames[1]!, { transaction: prepared }),
+      Frame.sign(prepared.frames[0]!, { transaction: prepared }),
     ).rejects.toThrowErrorMatchingInlineSnapshot(`
       [BaseError: Frame.sign: a proof callback returned no proof.
 
@@ -845,7 +847,7 @@ describe('Frame.sign', () => {
       ])
 
       await expect(
-        Frame.sign(prepared.frames[1]!, { transaction: prepared }),
+        Frame.sign(prepared.frames[0]!, { transaction: prepared }),
       ).rejects.toThrowErrorMatchingInlineSnapshot(`
         [BaseError: Frame.sign: a proof must have the byte length of its placeholder, which the signing hash and maxFee account for.
 
@@ -860,9 +862,9 @@ describe('Frame.sign', () => {
       Frame.from(() => ({ frame: { ...gas }, proofs: [proof()] })),
     ])
 
-    for (const index of [0, 1])
+    for (const frame of [prepared.frames[0]!, { ...gas }])
       await expect(
-        Frame.sign(prepared.frames[index]!, { transaction: prepared }),
+        Frame.sign(frame, { transaction: prepared }),
       ).rejects.toThrow(
         'Frame.sign: `frame` must reference a prepared transaction frame with allocated signing callbacks.',
       )
@@ -870,63 +872,67 @@ describe('Frame.sign', () => {
 })
 
 describe('isUnsigned', () => {
-  test('detects placeholders of generated proof frames', () => {
+  test('detects placeholders of declared proofs', () => {
     const prepared = transaction([
       Frame.from(() => ({ frame: { ...gas }, proofs: [proof()] })),
     ])
-    const [entry, owner] = prepared.frameContext!.entries
+    const declaration = prepared.frameContext!.proofs![0]!
 
-    expect(FrameTransaction.isUnsigned(entry!)).toBe(true)
-    expect(FrameTransaction.isUnsigned(owner!)).toBe(false)
+    expect(FrameTransaction.isUnsigned(declaration, prepared.proofs![0]!)).toBe(
+      true,
+    )
     expect(
-      FrameTransaction.isUnsigned({
-        ...entry!,
-        frame: FrameTransaction.toProofFrame(entry!.proof!, secp256k1Proof),
-      }),
+      FrameTransaction.isUnsigned(
+        declaration,
+        FrameTransaction.toProof(declaration, secp256k1Proof),
+      ),
     ).toBe(false)
   })
 })
 
-describe('getSimulationFrames', () => {
+describe('getSimulationProofs', () => {
   test('strips unsigned protocol-verifier proofs to their claim', () => {
-    const prepared = transaction([
-      Frame_ox.fromProof({ key, verifier: 'p256', executionGas: 1n }),
-      Frame_ox.fromProof({
-        key,
-        proof: `0x${'00'.repeat(64)}01`,
-        verifier: 'secp256k1',
-        executionGas: 1n,
-      }),
-      Frame.from(() => ({
-        frame: { ...gas, data: `0x${'00'.repeat(100)}` },
-        proofs: [
-          proof(),
-          proof({ verifier: 'leanSphincs' }),
-          proof({
-            executionGas: 1n,
-            placeholder: `0x${'00'.repeat(8)}`,
-            verifier: contract,
-          }),
-        ],
-      })),
-    ])
+    const prepared = transaction(
+      [
+        Frame.from(() => ({
+          frame: { ...gas, data: `0x${'00'.repeat(100)}` },
+          proofs: [
+            proof(),
+            proof({ verifier: 'leanSphincs' }),
+            proof({
+              executionGas: 1n,
+              placeholder: `0x${'00'.repeat(8)}`,
+              verifier: contract,
+            }),
+          ],
+        })),
+      ],
+      [
+        FrameProof_ox.from({ key, verifier: 'p256', executionGas: 1n }),
+        FrameProof_ox.from({
+          key,
+          proof: `0x${'00'.repeat(64)}01`,
+          verifier: 'secp256k1',
+          executionGas: 1n,
+        }),
+      ],
+    )
 
-    const frames = FrameTransaction.getSimulationFrames(prepared.frames)
+    const proofs = FrameTransaction.getSimulationProofs(prepared.proofs!)
 
     expect(
-      frames.map((frame) => Hex_ox.size(frame.data ?? '0x')),
+      proofs.map((proof) => Hex_ox.size(proof.proof)),
     ).toMatchInlineSnapshot(`
       [
-        64,
-        129,
-        64,
-        64,
-        72,
-        100,
+        0,
+        65,
+        0,
+        0,
+        8,
       ]
     `)
     expect(
-      frames.map((frame, index) => frame === prepared.frames[index]),
+      proofs.map((proof, index) => proof === prepared.proofs![index]),
     ).toMatchInlineSnapshot(`
       [
         false,
@@ -934,51 +940,55 @@ describe('getSimulationFrames', () => {
         false,
         false,
         true,
-        true,
       ]
     `)
-    expect(frames[2]).toEqual({
-      ...prepared.frames[2],
-      data: Hex_ox.slice(prepared.frames[2]!.data!, 0, 64),
-    })
-    expect(prepared.frames[2]!.data).toHaveLength(2 + 2 * (64 + 65))
+    expect(proofs[2]).toEqual({ ...prepared.proofs![2], proof: '0x' })
+    expect(prepared.proofs![2]!.proof).toHaveLength(2 + 2 * 65)
+    expect(prepared.frames[0]!.data).toHaveLength(2 + 2 * 100)
   })
 
-  test('recognizes numeric modes and checksummed verifier addresses', () => {
-    const frame = {
-      ...Frame_ox.fromProof({ key, verifier: 'secp256k1' }),
-      mode: 3,
-      to: '0x00000000000000000000000000000000000081A1',
+  test('recognizes checksummed verifier addresses', () => {
+    const proof = {
+      ...FrameProof_ox.from({ key, verifier: 'secp256k1' }),
+      verifier: '0x00000000000000000000000000000000000081A1',
     } as const
 
     expect(
-      FrameTransaction.getSimulationFrames([frame])[0]?.data,
-    ).toMatchInlineSnapshot(
-      `"0x22222222222222222222222222222222222222222222222222222222222222220000000000000000000000000000000000000000000000000000000000000000"`,
-    )
+      FrameTransaction.getSimulationProofs([proof])[0],
+    ).toMatchInlineSnapshot(`
+      {
+        "commit": false,
+        "executionGas": 3100n,
+        "key": "0x2222222222222222222222222222222222222222222222222222222222222222",
+        "proof": "0x",
+        "verifier": "0x00000000000000000000000000000000000081A1",
+      }
+    `)
   })
 
   test('returns the same array when nothing changes', async () => {
     const prepared = transaction([
       Frame.from(() => ({ frame: { ...gas }, proofs: [proof()] })),
     ])
-    const signed = await Frame.sign(prepared.frames[1]!, {
+    const signed = await Frame.sign(prepared.frames[0]!, {
       transaction: prepared,
     })
     const result = FrameTransaction.resolve({
       ...prepared,
-      frames: [prepared.frames[0]!, signed],
+      frames: [signed],
     })
     const claim = [
-      Frame_ox.fromProof({ key, proof: '0x', verifier: 'secp256k1' }),
+      FrameProof_ox.from({ key, proof: '0x', verifier: 'secp256k1' }),
     ]
-    const inputs = [signed, Frame.calls([{ data: '0x00' }])]
+    const custom = [
+      FrameProof_ox.from({ key, proof: '0x00', verifier: contract }),
+    ]
 
-    expect(FrameTransaction.getSimulationFrames(result.frames)).toBe(
-      result.frames,
+    expect(FrameTransaction.getSimulationProofs(result.proofs!)).toBe(
+      result.proofs,
     )
-    expect(FrameTransaction.getSimulationFrames(claim)).toBe(claim)
-    expect(FrameTransaction.getSimulationFrames(inputs)).toBe(inputs)
+    expect(FrameTransaction.getSimulationProofs(claim)).toBe(claim)
+    expect(FrameTransaction.getSimulationProofs(custom)).toBe(custom)
   })
 })
 
@@ -1039,24 +1049,21 @@ describe('getMaxGas', () => {
     const declaration = proof({ key: publicKey, verifier: 'leanSphincs' })
     const leanSphincs = {
       chainId: 8141,
-      frames: [
-        FrameTransaction.toProofFrame(declaration),
-        { ...base.frames[0], to: sender },
-      ],
+      frames: [{ ...base.frames[0], to: sender }],
       nonce: 0,
       nonceKeys: [],
+      proofs: [FrameTransaction.toProof(declaration)],
       sender,
     } satisfies FrameTransaction.Transaction
 
     test('prices proof bytes as non-zero calldata', () => {
       const signed = {
         ...leanSphincs,
-        frames: [
-          FrameTransaction.toProofFrame(
+        proofs: [
+          FrameTransaction.toProof(
             declaration,
-            Hex_ox.padLeft('0x01', Frame_ox.verifierProofSize.leanSphincs),
+            Hex_ox.padLeft('0x01', FrameProof_ox.verifierProofSize.leanSphincs),
           ),
-          leanSphincs.frames[1],
         ],
       }
 
@@ -1077,17 +1084,11 @@ describe('getMaxGas', () => {
       const executionGas = limit - 150_862n + 100n
       const at = {
         ...leanSphincs,
-        frames: [
-          leanSphincs.frames[0],
-          { ...leanSphincs.frames[1], executionGas },
-        ],
+        frames: [{ ...leanSphincs.frames[0], executionGas }],
       }
       const over = {
         ...at,
-        frames: [
-          at.frames[0],
-          { ...at.frames[1], executionGas: executionGas + 1n },
-        ],
+        frames: [{ ...at.frames[0], executionGas: executionGas + 1n }],
       }
 
       expect(FrameTransaction.getMaxGas(at)).toBe(limit)
@@ -1172,10 +1173,9 @@ describe('applyDataSuffix', () => {
     expect(FrameTransaction.applyDataSuffix(request, undefined)).toBe(request)
   })
 
-  test('appends to frames after proof frames without changing proofs', () => {
+  test('appends to frames without changing proofs', () => {
     const request = FrameTransaction.resolve({
       frames: [
-        Frame_ox.fromProof({ key, proof: '0x', verifier: contract }),
         Frame.from(() => ({
           frames: [{ mode: 'verify' }, { mode: 'sender' }],
           proofs: [proof({ placeholder: '0x', verifier: contract })],
@@ -1184,14 +1184,14 @@ describe('applyDataSuffix', () => {
           },
         })),
       ],
+      proofs: [FrameProof_ox.from({ key, proof: '0x', verifier: contract })],
     })
 
     const result = FrameTransaction.applyDataSuffix(request, '0xbeef')
 
-    expect(result.frames.slice(0, 2)).toEqual(request.frames.slice(0, 2))
-    expect(
-      result.frames.slice(2).map((frame) => frame.data),
-    ).toMatchInlineSnapshot(`
+    expect(result.proofs).toBe(request.proofs)
+    expect(request.proofs).toHaveLength(2)
+    expect(result.frames.map((frame) => frame.data)).toMatchInlineSnapshot(`
       [
         undefined,
         "0xbeef",
@@ -1243,10 +1243,10 @@ describe('applyDataSuffix', () => {
     ])
     request.sender = account.address
 
-    const frame = await Frame.sign(request.frames[1]!, { transaction: request })
+    const frame = await Frame.sign(request.frames[0]!, { transaction: request })
     const signed = FrameTransaction.resolve({
       ...request,
-      frames: [request.frames[0]!, frame, request.frames[2]!],
+      frames: [frame, request.frames[1]!],
     })
 
     expect(FrameTransaction.applyDataSuffix(signed, '0xbeef')).toBe(signed)
@@ -1300,14 +1300,14 @@ describe('hasSigningFrames', () => {
     const plain = FrameTransaction.resolve({
       frames: [Frame.from(() => ({ frame: { mode: 'sender' } }))],
     })
+    const supplied = FrameTransaction.resolve({
+      frames: [{ mode: 'sender' }],
+      proofs: [FrameProof_ox.from({ key, verifier: 'secp256k1' })],
+    })
 
     expect(FrameTransaction.hasSigningFrames(hooked)).toBe(true)
     expect(FrameTransaction.hasSigningFrames(proved)).toBe(true)
     expect(FrameTransaction.hasSigningFrames(plain)).toBe(false)
-    expect(
-      FrameTransaction.hasSigningFrames({
-        frames: [Frame_ox.fromProof({ key, verifier: 'secp256k1' })],
-      }),
-    ).toBe(false)
+    expect(FrameTransaction.hasSigningFrames(supplied)).toBe(false)
   })
 })

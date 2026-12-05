@@ -64,7 +64,7 @@ const signed = await Frame.sign(request.frames[index]!, { transaction: request }
 
 - **Type:** `Frame`
 
-Select the frame object that declares proofs from the prepared transaction's `frames` array, such as the `VERIFY` frame. Proof frames themselves are not valid, and neither is the original unresolved helper or a cloned object.
+Select the frame object that declares proofs from the prepared transaction's `frames` array, such as the `VERIFY` frame. Entries from the transaction's `proofs` are not valid, and neither is the original unresolved helper or a cloned object.
 
 :::code-group
 
@@ -112,7 +112,7 @@ const signed = await Frame.sign(request.frames[index]!, { transaction: request }
 
 `Promise<Frame.Signed>`
 
-A signed result containing `frame`, its completed `proofs` in declaration order, and the signature `hash` when a proof claims it. Replace the original frame at the same position in the prepared transaction; Viem writes the proofs into their proof frames. Completed proofs are reused. Later changes to the signed transaction are rejected; other proof frames may still be populated.
+A signed result containing `frame`, its completed `proofs` in declaration order, and the signature `hash` when a proof claims it. Replace the original frame at the same position in the prepared transaction; Viem writes the proofs into the transaction's `proofs`. Completed proofs are reused. Later changes to the signed transaction are rejected; other proofs may still be populated.
 
 ### Errors
 

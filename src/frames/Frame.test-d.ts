@@ -1,5 +1,5 @@
 import type { Address } from 'abitype'
-import type * as Frame_ox from 'ox/Frame'
+import type * as FrameProof_ox from 'ox/FrameProof'
 import { createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { mainnet } from 'viem/chains'
@@ -82,7 +82,7 @@ test('proofs prove claims and sign the claimed hash', () => {
   }))
 
   expectTypeOf<Frame.Proof['verifier']>().toEqualTypeOf<
-    Frame_ox.Verifier | Address
+    FrameProof_ox.Verifier | Address
   >()
   expectTypeOf<Frame.Proof>().not.toHaveProperty('scheme')
   Frame.from(() => ({

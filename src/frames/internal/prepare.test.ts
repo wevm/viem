@@ -1,10 +1,13 @@
-import * as Frame_ox from 'ox/Frame'
+import * as FrameProof_ox from 'ox/FrameProof'
 import * as Hex_ox from 'ox/Hex'
 import { privateKeyToAccount } from 'viem/accounts'
 import { Account, Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
-import type { Frame as FrameType } from '../../types/frame.js'
+import type {
+  FrameProof as FrameProofType,
+  Frame as FrameType,
+} from '../../types/frame.js'
 import * as FramePrepare from './prepare.js'
 
 const account = privateKeyToAccount(accounts[0].privateKey)
@@ -23,91 +26,95 @@ const sponsorFrame = Frame.from(() => ({
   ],
 }))
 
-function summarize(frames: readonly FrameType[]) {
-  return frames.map((frame) => {
-    const { data, flags, mode, to } = frame
-    return {
-      mode,
-      flags,
-      to,
-      ...(data ? { size: Hex_ox.size(data) } : {}),
-      ...(Number(mode) === Frame_ox.modes.proof
-        ? { key: Frame_ox.toProof(frame).key }
-        : {}),
-    }
-  })
+function summarize(transaction: {
+  frames: readonly FrameType[]
+  proofs?: readonly FrameProofType[] | undefined
+}) {
+  const { frames, proofs } = transaction
+  return {
+    frames: frames.map((frame) => {
+      const { data, flags, mode, to } = frame
+      return { mode, flags, to, ...(data ? { size: Hex_ox.size(data) } : {}) }
+    }),
+    proofs: proofs?.map((proof) => {
+      const { key, verifier } = proof
+      return { key, verifier, size: Hex_ox.size(proof.proof) }
+    }),
+  }
 }
 
-test('prepends execution and payment approval with its proof frame', () => {
+test('prepends execution and payment approval with its proof', () => {
   const transaction = {
     frames: [Frame.calls([{ to: sponsor.address, value: 1n }])],
   }
 
   const result = FramePrepare.prepare(transaction, account)
 
-  expect(summarize(result.frames)).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": "approveExecutionAndPayment",
-        "mode": "verify",
-        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-      },
-      {
-        "flags": undefined,
-        "mode": "sender",
-        "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-      },
-    ]
+  expect(summarize(result)).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "flags": "approveExecutionAndPayment",
+          "mode": "verify",
+          "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        },
+        {
+          "flags": undefined,
+          "mode": "sender",
+          "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
+    }
   `)
-  expect(result.frameContext?.entries[1]?.proofIndex).toBe(0)
+  expect(result.frameContext?.entries[0]?.proofIndex).toBe(0)
   expect(transaction.frames).toHaveLength(1)
-  expect(FramePrepare.prepare(result, account).frames).toEqual(result.frames)
+  expect(summarize(FramePrepare.prepare(result, account))).toEqual(
+    summarize(result),
+  )
 })
 
 test('payment approval does not suppress execution approval', () => {
   const result = FramePrepare.prepare({ frames: [sponsorFrame] }, account)
 
-  expect(summarize(result.frames)).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": undefined,
-        "key": "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": "approveExecution",
-        "mode": "verify",
-        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-      },
-      {
-        "flags": "approvePayment",
-        "mode": "verify",
-        "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-      },
-    ]
+  expect(summarize(result)).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "flags": "approveExecution",
+          "mode": "verify",
+          "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        },
+        {
+          "flags": "approvePayment",
+          "mode": "verify",
+          "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+        {
+          "key": "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
+    }
   `)
   expect(
     result.frameContext?.entries.map((entry) => entry.proofIndex),
   ).toMatchInlineSnapshot(`
     [
-      0,
-      1,
       0,
       1,
     ]
@@ -130,27 +137,29 @@ test('a verify frame without execution approval does not suppress it', () => {
   const transaction = { frames: [{ mode: 'verify' as const }] }
 
   expect(
-    summarize(FramePrepare.prepare(transaction, account).frames),
+    summarize(FramePrepare.prepare(transaction, account)),
   ).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": "approveExecutionAndPayment",
-        "mode": "verify",
-        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-      },
-      {
-        "flags": undefined,
-        "mode": "verify",
-        "to": undefined,
-      },
-    ]
+    {
+      "frames": [
+        {
+          "flags": "approveExecutionAndPayment",
+          "mode": "verify",
+          "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        },
+        {
+          "flags": undefined,
+          "mode": "verify",
+          "to": undefined,
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
+    }
   `)
 })
 
@@ -175,10 +184,12 @@ test('requires explicit verification for an account address', () => {
   `)
 })
 
-test('preserves raw frames with supplied proof frames and explicit approval', () => {
+test('preserves raw frames with supplied proofs and explicit approval', () => {
   const transaction = {
+    proofs: [
+      FrameProof_ox.from({ key: account.address, verifier: 'secp256k1' }),
+    ],
     frames: [
-      Frame_ox.fromProof({ key: account.address, verifier: 'secp256k1' }),
       { flags: 'approveExecutionAndPayment' as const, mode: 'verify' as const },
       { mode: 'sender' as const, to: sponsor.address },
     ],
@@ -202,7 +213,7 @@ test('recognizes custom verification before inserting default verification', () 
       frame: {
         mode: 'verify',
         flags: 'approveExecutionAndPayment',
-        data: entries.some((entry) => entry.proof) ? '0x01' : '0x00',
+        data: entries.some((entry) => entry.proofs.length) ? '0x01' : '0x00',
       },
       proofs: [
         {
@@ -218,22 +229,24 @@ test('recognizes custom verification before inserting default verification', () 
 
   const prepared = FramePrepare.prepare({ frames: [frame] }, account.address)
 
-  expect(summarize(prepared.frames)).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": "approveExecutionAndPayment",
-        "mode": "verify",
-        "size": 1,
-        "to": undefined,
-      },
-    ]
+  expect(summarize(prepared)).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "flags": "approveExecutionAndPayment",
+          "mode": "verify",
+          "size": 1,
+          "to": undefined,
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
+    }
   `)
 })
 
@@ -241,7 +254,10 @@ test('reallocates custom proofs after automatic verification is inserted', () =>
   const frame = Frame.from((options) => {
     const { entries } = options
 
-    const proofs = entries.filter((entry) => entry.proof).length
+    const proofs = entries.reduce(
+      (count, entry) => count + entry.proofs.length,
+      0,
+    )
     return {
       frame: { mode: 'sender', data: Hex_ox.fromNumber(proofs, { size: 1 }) },
       proofs: [
@@ -260,41 +276,39 @@ test('reallocates custom proofs after automatic verification is inserted', () =>
 
   const prepared = FramePrepare.prepare({ frames: [frame] }, account)
 
-  expect(summarize(prepared.frames)).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": undefined,
-        "key": "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
-        "mode": 3,
-        "size": 65,
-        "to": "0x00000000000000000000000000000000000000aa",
-      },
-      {
-        "flags": "approveExecutionAndPayment",
-        "mode": "verify",
-        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-      },
-      {
-        "flags": undefined,
-        "mode": "sender",
-        "size": 1,
-        "to": undefined,
-      },
-    ]
+  expect(summarize(prepared)).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "flags": "approveExecutionAndPayment",
+          "mode": "verify",
+          "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        },
+        {
+          "flags": undefined,
+          "mode": "sender",
+          "size": 1,
+          "to": undefined,
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+        {
+          "key": "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "size": 1,
+          "verifier": "0x00000000000000000000000000000000000000aa",
+        },
+      ],
+    }
   `)
   expect(
     prepared.frameContext?.entries.map((entry) => entry.proofIndex),
   ).toMatchInlineSnapshot(`
     [
-      0,
-      1,
       0,
       1,
     ]
@@ -314,7 +328,6 @@ test('detects payment approval declared only during custom preparation', () => {
   expect(payer).not.toHaveProperty('flags')
   expect(prepared.frames.map((frame) => frame.flags)).toMatchInlineSnapshot(`
     [
-      undefined,
       "approveExecution",
       "approvePayment",
     ]
@@ -322,10 +335,10 @@ test('detects payment approval declared only during custom preparation', () => {
   expect(automatic.frames).toEqual(prepared.frames)
 })
 
-test('inserts automatic verification after supplied proof frames and expiry', () => {
+test('inserts automatic verification after supplied proofs and expiry', () => {
   const transaction = {
+    proofs: [FrameProof_ox.from({ key: sponsor.address, verifier: 'p256' })],
     frames: [
-      Frame_ox.fromProof({ key: sponsor.address, verifier: 'p256' }),
       Frame.expiry(1_800_000_000),
       sponsorFrame,
       Frame.calls([{ to: sponsor.address, value: 1n }]),
@@ -334,56 +347,55 @@ test('inserts automatic verification after supplied proof frames and expiry', ()
 
   const prepared = FramePrepare.prepare(transaction, account)
 
-  expect(summarize(prepared.frames)).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0x00000000000000000000000070997970C51812dc3A010C7d01b50e0d17dc79C8",
-        "mode": 3,
-        "size": 192,
-        "to": "0x00000000000000000000000000000000000081a2",
-      },
-      {
-        "flags": undefined,
-        "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": undefined,
-        "key": "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
-        "mode": 3,
-        "size": 129,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "flags": "none",
-        "mode": "verify",
-        "size": 8,
-        "to": "0x81413f0cf12e9b6a49b1d0439e081c577d57ffff",
-      },
-      {
-        "flags": "approveExecution",
-        "mode": "verify",
-        "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-      },
-      {
-        "flags": "approvePayment",
-        "mode": "verify",
-        "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-      },
-      {
-        "flags": undefined,
-        "mode": "sender",
-        "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-      },
-    ]
+  expect(summarize(prepared)).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "flags": "none",
+          "mode": "verify",
+          "size": 8,
+          "to": "0x81413f0cf12e9b6a49b1d0439e081c577d57ffff",
+        },
+        {
+          "flags": "approveExecution",
+          "mode": "verify",
+          "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        },
+        {
+          "flags": "approvePayment",
+          "mode": "verify",
+          "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        },
+        {
+          "flags": undefined,
+          "mode": "sender",
+          "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0x00000000000000000000000070997970C51812dc3A010C7d01b50e0d17dc79C8",
+          "size": 128,
+          "verifier": "0x00000000000000000000000000000000000081a2",
+        },
+        {
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+        {
+          "key": "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "size": 65,
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
+    }
   `)
-  expect(FramePrepare.prepare(prepared, account).frames).toEqual(
-    prepared.frames,
+  expect(summarize(FramePrepare.prepare(prepared, account))).toEqual(
+    summarize(prepared),
   )
-  expect(transaction.frames).toHaveLength(4)
+  expect(transaction.frames).toHaveLength(3)
+  expect(transaction.proofs).toHaveLength(1)
 })
 
 test('inserts leanSPHINCS verification for a leanSPHINCS account', async () => {
@@ -401,43 +413,44 @@ test('inserts leanSPHINCS verification for a leanSPHINCS account', async () => {
     leanSphincs,
   )
 
-  expect(summarize(prepared.frames)).toMatchInlineSnapshot(`
-    [
-      {
-        "flags": undefined,
-        "key": "0xba8bc144f41d1577acecbe3a3c16aaf471b490ab8596240a003f3f153145d0fa",
-        "mode": 3,
-        "size": 7804,
-        "to": "0x00000000000000000000000000000000000081a3",
-      },
-      {
-        "flags": "none",
-        "mode": "verify",
-        "size": 8,
-        "to": "0x81413f0cf12e9b6a49b1d0439e081c577d57ffff",
-      },
-      {
-        "flags": "approveExecutionAndPayment",
-        "mode": "verify",
-        "to": "0x00000000000000000000000000000000000000bb",
-      },
-      {
-        "flags": undefined,
-        "mode": "sender",
-        "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-      },
-    ]
+  expect(summarize(prepared)).toMatchInlineSnapshot(`
+    {
+      "frames": [
+        {
+          "flags": "none",
+          "mode": "verify",
+          "size": 8,
+          "to": "0x81413f0cf12e9b6a49b1d0439e081c577d57ffff",
+        },
+        {
+          "flags": "approveExecutionAndPayment",
+          "mode": "verify",
+          "to": "0x00000000000000000000000000000000000000bb",
+        },
+        {
+          "flags": undefined,
+          "mode": "sender",
+          "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        },
+      ],
+      "proofs": [
+        {
+          "key": "0xba8bc144f41d1577acecbe3a3c16aaf471b490ab8596240a003f3f153145d0fa",
+          "size": 7740,
+          "verifier": "0x00000000000000000000000000000000000081a3",
+        },
+      ],
+    }
   `)
-  expect(Frame_ox.toProof(prepared.frames[0]!)).toEqual({
-    commit: false,
-    key: leanSphincs.publicKey,
-    message: undefined,
-    proof: Hex_ox.fromBytes(
-      new Uint8Array(Frame_ox.verifierProofSize.leanSphincs),
-    ),
-    verifier: Frame_ox.verifiers.leanSphincs,
-  })
-  expect(prepared.frames[0]?.executionGas).toBe(
-    Frame_ox.verifierGas.leanSphincs,
-  )
+  expect(prepared.proofs).toStrictEqual([
+    {
+      commit: false,
+      executionGas: FrameProof_ox.verifierGas.leanSphincs,
+      key: leanSphincs.publicKey,
+      proof: Hex_ox.fromBytes(
+        new Uint8Array(FrameProof_ox.verifierProofSize.leanSphincs),
+      ),
+      verifier: FrameProof_ox.verifiers.leanSphincs,
+    },
+  ])
 })

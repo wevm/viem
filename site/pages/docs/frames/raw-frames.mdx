@@ -1,5 +1,5 @@
 ---
-description: Understand EIP-8141 frame fields, modes, flags, and proof frames.
+description: Understand EIP-8141 frame fields, modes, flags, and proofs.
 ---
 
 import { Card, Cards } from 'vocs'
@@ -14,17 +14,19 @@ Raw frames expose the EIP-8141 protocol fields. Use them when you already have e
 
 ### Prepare Explicit Frames
 
-[`prepareTransactionRequest`](/docs/actions/wallet/prepareTransactionRequest) accepts explicit proof, verification, and sender frames. Default-account verification approves only when a proof frame proves that the sender signed the signature hash with secp256k1, so lead with an unsigned one built by Ox's `Frame.fromProof`.
+[`prepareTransactionRequest`](/docs/actions/wallet/prepareTransactionRequest) accepts explicit `proofs` alongside verification and sender frames. Default-account verification approves only when a proof shows that the sender signed the signature hash with secp256k1, so pass an unsigned one built by Ox's `FrameProof.from`.
 
 :::code-group
 
 ```ts twoslash [example.ts]
-import { Frame } from 'ox'
+import { FrameProof } from 'ox'
 import { client } from './viem.config'
 
 const request = await client.prepareTransactionRequest({
+  proofs: [ // [!code focus]
+    FrameProof.from({ key: client.account.address, verifier: 'secp256k1' }), // [!code focus]
+  ], // [!code focus]
   frames: [ // [!code focus]
-    Frame.fromProof({ key: client.account.address, verifier: 'secp256k1' }), // [!code focus]
     { mode: 'verify', flags: 'approveExecutionAndPayment' }, // [!code focus]
     { mode: 'sender', to: client.account.address, value: 1n }, // [!code focus]
   ], // [!code focus]
@@ -49,7 +51,6 @@ The `Frame` type is exported from `viem`. Frame quantities use bigint. Omit `to`
 | `default` / `0` | Executes with the protocol entry point as caller. |
 | `verify` / `1` | Runs transaction verification; failure invalidates the transaction. |
 | `sender` / `2` | Executes with the transaction sender as caller. |
-| `proof` / `3` | Proves a claim with the verifier at `to`; proof frames lead the frame list. |
 
 ### Flags
 
@@ -60,19 +61,26 @@ The `Frame` type is exported from `viem`. Frame quantities use bigint. Omit `to`
 | `approveExecution` | `2` | Permits execution approval. |
 | `approveExecutionAndPayment` | `3` | Permits both approvals. |
 | `atomicBatch` | `4` | Groups this frame with the next frame. |
-| `commitProof` | `8` | Commits the signature hash to a proof frame's proof digest. Requires an explicit message. |
 
 Approval flags are permissions, not proof that approval occurred. Execution approval must target the transaction sender. Atomic groups cannot contain verification frames or approval flags, and an atomic flag requires a following frame. [`calls`](/docs/frames/calls) assigns these boundaries for you.
 
-## Proof Frames and Serialization
+## Proofs and Serialization
 
-A proof frame asserts the claim `(verifier, key, message)`. It targets a protocol verifier (`secp256k1`, `p256`, or `leanSphincs`) or a contract verifier, and its `data` is `key (32 bytes) || message (32 bytes) || proof`. A zero message stands for the transaction's signature hash. `VERIFY` code checks claims with `HASCLAIM`.
+Each entry in a transaction's `proofs` asserts the claim `(verifier, key, message)`. Build one with Ox's `FrameProof.from`. `verifier` is a protocol verifier (`secp256k1`, `p256`, or `leanSphincs`) or a contract verifier address. `key` is left-padded to 32 bytes. An omitted `message` stands for the signature hash.
 
-The signature hash elides each uncommitted proof and commits only to its length, so sign with a zero placeholder of the final length, then replace it. A secp256k1 proof is the 65-byte encoding `yParity || r || s`. Omit proof bytes for preparation or simulation; real signing must complete them before submission.
+`VERIFY` code checks claims with `HASCLAIM`. When a private-key account signs a raw frame transaction, it fills the sender's unsigned secp256k1 proof in `proofs`, inserting one if the transaction has no proofs. Use [`Frame.from`](/docs/frames/from) proofs for other signers.
 
-When a private-key account signs a raw frame transaction, it fills the sender's unsigned secp256k1 proof frame, inserting a leading one if the transaction has no proof frames. Use [`Frame.from`](/docs/frames/from) proofs for other signers.
+### Proof Placeholders
 
-[`serializeTransaction`](/docs/utilities/serializeTransaction) uses an explicit outer `sender`, `chainId`, `nonce`, `frames`, `maxFee`, and `maxPriorityFeePerGas`. Do not put execution `to`, `data`, or `value` on the outer envelope, or pass the separate legacy `signature` argument. [`parseTransaction`](/docs/utilities/parseTransaction) returns those envelope fields.
+The signature hash elides each uncommitted proof and commits only to its length, so sign with a zero placeholder of the final length, then replace it. A secp256k1 proof is the 65-byte encoding `yParity || r || s`.
+
+For protocol verifiers, `FrameProof.from` fills an omitted `proof` with a zero placeholder (65, 128, or 7,740 bytes) and an omitted `executionGas` with the verifier's cost. Set `commit: true` to commit the signature hash to the proof's digest; it requires an explicit `message`.
+
+### Wire Encoding
+
+On the wire, `proofs` encode as leading proof frames ahead of `frames`. Transactions read from RPC split those frames back into `proofs`. On-chain frame indexes, such as per-frame receipts, count the proof frames first, so `frames[i]` is on-chain frame `proofs.length + i`.
+
+[`serializeTransaction`](/docs/utilities/serializeTransaction) uses an explicit outer `sender`, `chainId`, `nonce`, `proofs`, `frames`, `maxFee`, and `maxPriorityFeePerGas`. Do not put execution `to`, `data`, or `value` on the outer envelope, or pass the separate legacy `signature` argument. [`parseTransaction`](/docs/utilities/parseTransaction) returns those envelope fields.
 
 ## See More
 

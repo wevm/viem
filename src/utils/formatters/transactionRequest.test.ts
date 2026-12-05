@@ -1,4 +1,4 @@
-import { Frame } from 'ox'
+import { FrameProof } from 'ox'
 import { formatTransactionRequest } from 'viem'
 import { expect, test } from 'vitest'
 
@@ -439,8 +439,8 @@ test('eip8141 transaction', () => {
 
 test('eip8141 placeholder proofs', () => {
   const request = {
-    frames: [
-      Frame.fromProof({
+    proofs: [
+      FrameProof.from({
         key: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
         verifier: 'secp256k1',
       }),
@@ -454,7 +454,7 @@ test('eip8141 placeholder proofs', () => {
   expect(filled.frames?.[0]?.data).toMatchInlineSnapshot(
     `"0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb922660000000000000000000000000000000000000000000000000000000000000000"`,
   )
-  expect(sent.frames?.[0]?.data).toBe(request.frames[0].data)
+  expect(sent.frames?.[0]?.data).toBe(FrameProof.toRpc(request.proofs[0]).data)
 })
 
 test('eip8141 defaults', () => {

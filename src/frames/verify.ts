@@ -9,7 +9,7 @@ import * as Frame from './Frame.js'
 /**
  * Creates execution approval for a default account, including payment unless another frame approves payment.
  *
- * The account's code-free default code approves when a leading proof frame proves the account signed the transaction's signature hash with secp256k1.
+ * The account's code-free default code approves when the transaction proves the account signed its signature hash with secp256k1.
  *
  * - Docs: https://viem.sh/docs/frames/verify
  * @param options - The private-key account and optional frame gas budgets.

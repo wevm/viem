@@ -3,6 +3,7 @@ import * as Frame_ox from 'ox/Frame'
 import * as Hex from 'ox/Hex'
 import type { Account, PrivateKeyAccount } from '../../accounts/types.js'
 import { BaseError } from '../../errors/base.js'
+import type { FrameProof } from '../../types/frame.js'
 import type { LeanSphincsAccount } from '../Account.js'
 import * as Frame from '../Frame.js'
 import * as FrameTransaction from './transaction.js'
@@ -12,6 +13,7 @@ export function prepare<
     nonceKeys?: readonly (bigint | 'random')[] | undefined
     frameContext?: Frame.Context | undefined
     frames?: readonly Frame.Input[] | undefined
+    proofs?: readonly FrameProof[] | undefined
   },
 >(
   transaction: transaction,
@@ -51,25 +53,22 @@ export function prepare<
     )
   const leanSphincs = account.source === 'leanSphincs'
 
-  // Declared proofs are allocated again; supplied proof frames and the expiry
+  // Declared proofs are allocated again; supplied proofs and the expiry
   // verifier stay ahead of the approval.
   const inputs: Frame.Input[] = []
   let offset = 0
   for (let index = 0; index < prepared.frames!.length; index++) {
     const frame = prepared.frames![index]!
     const entry = prepared.frameContext?.entries[index]
-    if (entry?.proof) continue
     if (
       inputs.length === offset &&
-      (FrameTransaction.isProof(frame) ||
-        frame.to?.toLowerCase() === FrameTransaction.expiryVerifier)
+      frame.to?.toLowerCase() === FrameTransaction.expiryVerifier
     )
       offset++
     if (entry?.prepare) {
       inputs.push(entry.prepare)
       index += (entry.frameCount ?? 1) - 1
-    } else if (FrameTransaction.isProof(frame)) inputs.push(frame)
-    else
+    } else
       inputs.push(() => ({
         frame,
         dataSuffix: entry?.dataSuffix
@@ -81,11 +80,14 @@ export function prepare<
           : undefined,
       }))
   }
+  const declarations = prepared.frameContext?.proofs ?? []
+  const proofs = prepared.proofs?.filter((_, index) => !declarations[index])
 
   return FrameTransaction.resolve(
     {
       ...transaction,
       frameContext: undefined,
+      proofs,
       frames: [
         ...inputs.slice(0, offset),
         leanSphincs

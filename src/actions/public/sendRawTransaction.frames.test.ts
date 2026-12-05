@@ -38,9 +38,9 @@ describe('frames: Frame', () => {
     const transaction = await getTransaction(client, { hash })
 
     expect(receipt.status).toBe('success')
-    // The leading proof frame carries the signature: a 64-byte claim and a 65-byte proof.
-    expect(size(transaction.frames![0]!.data!)).toBe(129)
-    expect(transaction.frames!.slice(1)).toMatchInlineSnapshot(`
+    // The proof carries the 65-byte signature.
+    expect(transaction.proofs!.map((proof) => size(proof.proof))).toEqual([65])
+    expect(transaction.frames).toMatchInlineSnapshot(`
       [
         {
           "data": "0x",
@@ -128,10 +128,11 @@ describe('frames: explicit', () => {
       blockTimestamp: _blockTimestamp,
       gasPrice: _gasPrice,
       hash: _hash,
+      proofs,
       ...rest
     } = result
-    expect(size(rest.frames![0]!.data!)).toBe(129)
-    expect({ ...rest, frames: rest.frames!.slice(1) }).toMatchInlineSnapshot(`
+    expect(proofs!.map((proof) => size(proof.proof))).toEqual([65])
+    expect(rest).toMatchInlineSnapshot(`
       {
         "blobVersionedHashes": [],
         "chainId": 8141,

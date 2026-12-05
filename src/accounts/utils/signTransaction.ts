@@ -1,4 +1,4 @@
-import * as Frame_ox from 'ox/Frame'
+import * as FrameProof_ox from 'ox/FrameProof'
 import * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
 import { BaseError, type BaseErrorType } from '../../errors/base.js'
 import type { ErrorType } from '../../errors/utils.js'
@@ -87,28 +87,20 @@ export async function signTransaction<
     }
     const address = privateKeyToAddress(privateKey).toLowerCase() as Hex
     const key = padHex(address, { size: 32 })
-    const isProof = (frame: (typeof envelope.frames)[number]) =>
-      frame.mode === 'proof' || frame.mode === Frame_ox.modes.proof
-    // Without proof frames, the sender proves the signature hash in a leading one.
-    const frames = envelope.frames.some(isProof)
-      ? envelope.frames
-      : [
-          Frame_ox.fromProof({ key: address, verifier: 'secp256k1' }),
-          ...envelope.frames,
-        ]
-    const index = frames.findIndex((frame) => {
-      if (!isProof(frame)) return false
-      const proof = Frame_ox.toProof(frame)
-      return (
-        proof.verifier.toLowerCase() === Frame_ox.verifiers.secp256k1 &&
+    // Without proofs, the sender proves the signature hash with secp256k1.
+    const supplied = envelope.proofs?.length
+      ? envelope.proofs
+      : [FrameProof_ox.from({ key: address, verifier: 'secp256k1' })]
+    const index = supplied.findIndex(
+      (proof) =>
+        proof.verifier.toLowerCase() === FrameProof_ox.verifiers.secp256k1 &&
         proof.key.toLowerCase() === key &&
         proof.message === undefined &&
-        /^0x0*$/.test(proof.proof)
-      )
-    })
+        /^0x0*$/.test(proof.proof),
+    )
     if (envelope.sender.toLowerCase() !== address.toLowerCase() || index === -1)
       throw new BaseError(
-        'Expected an unsigned secp256k1 proof frame for the transaction sender.',
+        'Expected an unsigned secp256k1 proof for the transaction sender.',
       )
     if (
       envelope.frames.some(
@@ -124,34 +116,36 @@ export async function signTransaction<
         'Execution approval must target the transaction sender.',
       )
 
-    const proof = (proof?: Hex | undefined) =>
-      frames.map((frame, i) =>
-        i === index
-          ? Frame_ox.fromProof({
-              executionGas: frame.executionGas,
-              key: address,
-              proof,
-              verifier: 'secp256k1',
-            })
-          : frame,
-      )
+    // The signature hash commits to the proof's length, so a claim-only proof is hashed as the 65-byte placeholder it becomes.
+    const proofs = supplied.map((entry, i) =>
+      i === index
+        ? {
+            ...entry,
+            proof: padHex('0x', {
+              size: FrameProof_ox.verifierProofSize.secp256k1,
+            }),
+          }
+        : entry,
+    )
+
     const signature = await sign({
       hash: TxEnvelopeEip8141.getSignPayload({
         ...envelope,
-        frames: proof(),
+        proofs,
         nonceKeys: envelope.nonceKeys ?? [],
         nonce: BigInt(envelope.nonce ?? 0),
       }),
       privateKey,
     })
+    const proof = concat([
+      signature.v === 28n ? '0x01' : '0x00',
+      signature.r,
+      signature.s,
+    ])
     return (await serializer({
       ...envelope,
-      frames: proof(
-        concat([
-          signature.v === 28n ? '0x01' : '0x00',
-          signature.r,
-          signature.s,
-        ]),
+      proofs: proofs.map((entry, i) =>
+        i === index ? { ...entry, proof } : entry,
       ),
     })) as SignTransactionReturnType<serializer, transaction>
   }

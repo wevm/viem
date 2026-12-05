@@ -17,6 +17,7 @@ import type {
   DeriveChain,
   GetChainParameter,
 } from '../../types/chain.js'
+import type { FrameProof } from '../../types/frame.js'
 import type { Hex } from '../../types/misc.js'
 import type { TransactionRequest } from '../../types/transaction.js'
 import type { UnionOmit } from '../../types/utils.js'
@@ -137,6 +138,7 @@ export async function fillTransaction<
     nonce: nonce_,
     nonceManager,
     nonceKeys,
+    proofs,
     to,
     type,
     value,
@@ -174,8 +176,9 @@ export async function fillTransaction<
     ? frameTransaction.resolve(
         parameters as frameTransaction.Prepared<{
           frames: readonly Frames.Input[]
+          proofs?: readonly FrameProof[] | undefined
         }>,
-      ).frames
+      ).proofs
     : undefined
   const request = format(
     {
@@ -197,6 +200,7 @@ export async function fillTransaction<
       maxPriorityFeePerGas,
       nonce,
       nonceKeys,
+      proofs,
       to,
       type,
       value,
@@ -328,28 +332,23 @@ export async function fillTransaction<
     let raw = response.raw
     if (
       placeholders &&
-      frameTransaction.getSimulationFrames(placeholders) !== placeholders
+      frameTransaction.getSimulationProofs(placeholders) !== placeholders
     ) {
-      if (!raw.startsWith('0x06') || !transaction.frames)
+      if (!raw.startsWith('0x06') || !transaction.proofs)
         throw new BaseError('Expected a filled frame transaction.')
-      const restore = <frame extends { data?: Hex | undefined }>(
-        frames: readonly frame[],
-      ) =>
-        frames.map((frame, index) => {
+      const restore = (proofs: readonly FrameProof[]) =>
+        proofs.map((proof, index) => {
           const placeholder = placeholders[index]
-          return placeholder?.data &&
-            frameTransaction.isProof(placeholder) &&
-            frame.data !== undefined &&
-            placeholder.data.startsWith(frame.data)
-            ? { ...frame, data: placeholder.data }
-            : frame
+          return placeholder && proof.proof === '0x'
+            ? { ...proof, proof: placeholder.proof }
+            : proof
         })
       const envelope = TxEnvelopeEip8141.deserialize(
         raw as TxEnvelopeEip8141.Serialized,
       )
-      envelope.frames = restore(envelope.frames)
+      envelope.proofs = restore(envelope.proofs ?? [])
       raw = TxEnvelopeEip8141.serialize(envelope)
-      transaction.frames = restore(transaction.frames)
+      transaction.proofs = restore(transaction.proofs)
       transaction.hash = TxEnvelopeEip8141.hash(envelope)
     }
 

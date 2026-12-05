@@ -1,4 +1,4 @@
-import { Frame as Frame_ox } from 'ox'
+import { FrameProof as FrameProof_ox } from 'ox'
 import { type Hex, http, size } from 'viem'
 import { createAccessList } from 'viem/actions'
 import { Frame } from 'viem/frames'
@@ -47,7 +47,7 @@ describe('frames: Frame', () => {
         64,
       ]
     `)
-    expect(size(prepared.frames[0]!.data!)).toMatchInlineSnapshot(`129`)
+    expect(size(prepared.proofs![0]!.proof)).toMatchInlineSnapshot(`65`)
   })
 
   test('resolves call builders', async () => {
@@ -66,16 +66,12 @@ describe('frames: Frame', () => {
       stateGas: 0n,
     }
     const explicit = await createAccessList(client, {
-      frames: [
-        {
-          ...Frame_ox.fromProof({
-            key: accounts[0].address,
-            verifier: 'secp256k1',
-          }),
-          stateGas: 0n,
-        },
-        verify,
-        frame,
+      frames: [verify, frame],
+      proofs: [
+        FrameProof_ox.from({
+          key: accounts[0].address,
+          verifier: 'secp256k1',
+        }),
       ],
     })
     expect(

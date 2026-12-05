@@ -1,4 +1,4 @@
-import { Frame as Frame_ox } from 'ox'
+import { FrameProof as FrameProof_ox } from 'ox'
 import {
   http,
   type RpcTransactionRequest,
@@ -26,9 +26,11 @@ import { rpcUrl } from '~test/frames/prool.js'
 const client = getClient({ account: accounts[0] })
 const request = {
   frames: [
-    Frame_ox.fromProof({ key: accounts[0].address, verifier: 'secp256k1' }),
     { flags: 'approveExecutionAndPayment', mode: 'verify' },
     { mode: 'sender', to: accounts[1].address, value: 1n },
+  ],
+  proofs: [
+    FrameProof_ox.from({ key: accounts[0].address, verifier: 'secp256k1' }),
   ],
 } as const
 
@@ -211,7 +213,7 @@ describe('frames: Frame', () => {
         hash: receipt.transactionHash,
       })
       expect(
-        transaction.frames?.slice(1).map((frame) => frame.data),
+        transaction.frames?.map((frame) => frame.data),
       ).toMatchInlineSnapshot(`
         [
           "0x",
@@ -274,9 +276,9 @@ describe('frames: Frame', () => {
         Frame.calls([{ to: accounts[1].address, value: 1n }]),
       ],
     })
-    const [proof, verify, call] = prepared.frames
+    const [verify, call] = prepared.frames
     const signed = await Frame.sign(verify!, { transaction: prepared })
-    const request = { ...prepared, frames: [proof!, signed, call!] }
+    const request = { ...prepared, frames: [signed, call!] }
 
     await expect(
       sendTransactionSync(client, { ...request, nonce: prepared.nonce + 1 }),
@@ -294,7 +296,7 @@ describe('frames: Frame', () => {
     await expect(
       sendTransactionSync(client, {
         ...request,
-        frames: [proof!, signed, { ...call!, value: 2n }],
+        frames: [signed, { ...call!, value: 2n }],
       }),
     ).rejects.toThrow(
       'Frame.sign: transaction hash differs from the signed frame hash. Prepare and sign the modified transaction again.',
@@ -302,7 +304,7 @@ describe('frames: Frame', () => {
     await expect(
       sendTransactionSync(client, {
         ...request,
-        frames: [proof!, call!, signed],
+        frames: [call!, signed],
       }),
     ).rejects.toThrow(
       'Frame.sign: signed frame index or proof count differs from its prepared allocation.',

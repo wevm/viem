@@ -1,4 +1,4 @@
-import { Frame as Frame_ox } from 'ox'
+import { FrameProof as FrameProof_ox } from 'ox'
 import {
   http,
   parseTransaction,
@@ -12,13 +12,13 @@ import { accounts, chain, getClient } from '~test/frames/config.js'
 import { rpcUrl } from '~test/frames/prool.js'
 
 const client = getClient({ account: accounts[0].address })
-const proof = Frame_ox.fromProof({
+const proof = FrameProof_ox.from({
   key: accounts[0].address,
   verifier: 'secp256k1',
 })
 
 describe('frames: Frame', () => {
-  test('allocates the automatic verification proof frame', async () => {
+  test('allocates the automatic verification proof', async () => {
     const frames: unknown[] = []
     const client = getClient({
       account: accounts[0],
@@ -85,7 +85,8 @@ describe('frames: Frame', () => {
 describe('frames: explicit', () => {
   test('default', async () => {
     const result = await estimateGas(client, {
-      frames: [proof, { flags: 'approveExecutionAndPayment', mode: 'verify' }],
+      frames: [{ flags: 'approveExecutionAndPayment', mode: 'verify' }],
+      proofs: [proof],
     })
 
     expect(result).toMatchInlineSnapshot(`17238n`)
@@ -102,7 +103,6 @@ describe('frames: explicit', () => {
       blobVersionedHashes: [],
       chainId: chain.id,
       frames: [
-        proof,
         {
           flags: 'approveExecutionAndPayment',
           executionGas: 50_000n,
@@ -127,6 +127,7 @@ describe('frames: explicit', () => {
       maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce,
+      proofs: [proof],
       sender: accounts[0].address,
     } satisfies TransactionSerializableEIP8141
 
@@ -139,6 +140,7 @@ describe('frames: explicit', () => {
       ...request,
       account: sender,
       frames: parsed.frames,
+      proofs: parsed.proofs,
     } as const
 
     expect(await estimateGas(client, parameters)).toMatchInlineSnapshot(
@@ -149,7 +151,7 @@ describe('frames: explicit', () => {
       estimateGas(client, {
         ...parameters,
         frames: [
-          ...parsed.frames.slice(0, 2),
+          ...parsed.frames.slice(0, 1),
           { executionGas: 50_000n, stateGas: 0n, mode: 255 },
         ],
       }),

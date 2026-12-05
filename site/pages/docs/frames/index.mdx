@@ -14,7 +14,7 @@ This supports custom wallet permissions and sponsored transactions within Ethere
 transaction format.
 
 A frame is one step in a transaction. Frames run in order to verify authorization, approve
-gas payment, and execute calls. Leading proof frames carry the transaction's signatures. You can combine several contract interactions in one
+gas payment, and execute calls. The transaction's `proofs` carry its signatures. You can combine several contract interactions in one
 transaction and group dependent calls so they either all succeed or revert together.
 
 The following transaction expires after one day and groups two transfers atomically.

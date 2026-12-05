@@ -1,4 +1,3 @@
-import { Frame as Frame_ox } from 'ox'
 import {
   prepareTransactionRequest,
   sendRawTransactionSync,
@@ -41,9 +40,7 @@ describe('frames: Frame', () => {
       )
       // Proofs stay zero placeholders until signing.
       expect(
-        prepared.frames
-          .filter((frame) => frame.mode === Frame_ox.modes.proof)
-          .every((frame) => /^0*$/.test(frame.data!.slice(130))),
+        prepared.proofs?.every((proof) => /^0x0*$/.test(proof.proof)),
       ).toBe(true)
     },
   )
@@ -100,13 +97,13 @@ describe('frames: Frame', () => {
     const prepared = await prepareTransactionRequest(client, {
       frames: [Frame.verify({ account: accounts[0] })],
     })
-    const [proof, verify] = prepared.frames
+    const [verify] = prepared.frames
     const signed = await Frame.sign(verify!, { transaction: prepared })
 
     await expect(
       signTransaction(client, {
         ...prepared,
-        frames: [proof!, signed],
+        frames: [signed],
         nonce: prepared.nonce + 1,
       }),
     ).rejects.toThrow(

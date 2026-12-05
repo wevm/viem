@@ -1,4 +1,5 @@
 import * as Frame from 'ox/Frame'
+import * as FrameProof from 'ox/FrameProof'
 import * as TransactionRequest_ox from 'ox/TransactionRequest'
 import type { ErrorType } from '../../errors/utils.js'
 import * as FrameTransaction from '../../frames/internal/transaction.js'
@@ -50,6 +51,7 @@ export const rpcTransactionType = {
 export type FormatTransactionRequestErrorType =
   | TransactionRequest_ox.toRpc.ErrorType
   | Frame.toRpc.ErrorType
+  | FrameProof.toRpc.ErrorType
   | ErrorType
 
 export function formatTransactionRequest(
@@ -82,20 +84,32 @@ export function formatTransactionRequest(
   )
     rpcRequest.chainId = numberToHex(request.chainId)
   if (typeof request.data !== 'undefined') rpcRequest.data = request.data
-  if (typeof request.frames !== 'undefined') {
+  if (
+    typeof request.frames !== 'undefined' ||
+    typeof request.proofs !== 'undefined'
+  ) {
     // Nodes fill and simulate unsigned protocol-verifier claims without their placeholder proofs.
-    const frames =
+    const proofs =
       action === 'sendTransaction'
-        ? request.frames
-        : FrameTransaction.getSimulationFrames(request.frames)
-    rpcRequest.frames = frames.map((frame) => {
-      const { executionGas, stateGas, ...rest } = Frame.toRpc(frame)
-      return {
-        ...rest,
-        ...(frame.executionGas === undefined ? {} : { executionGas }),
-        ...(frame.stateGas === undefined ? {} : { stateGas }),
-      }
-    })
+        ? (request.proofs ?? [])
+        : FrameTransaction.getSimulationProofs(request.proofs ?? [])
+    rpcRequest.frames = [
+      // Proofs travel as the leading proof frames.
+      ...proofs.map((proof) => {
+        const { executionGas, ...rest } = FrameProof.toRpc(proof)
+        return proof.executionGas === undefined
+          ? rest
+          : { ...rest, executionGas }
+      }),
+      ...(request.frames ?? []).map((frame) => {
+        const { executionGas, stateGas, ...rest } = Frame.toRpc(frame)
+        return {
+          ...rest,
+          ...(frame.executionGas === undefined ? {} : { executionGas }),
+          ...(frame.stateGas === undefined ? {} : { stateGas }),
+        }
+      }),
+    ]
     rpcRequest.type = rpcTransactionType.eip8141
   }
   if (request.account) rpcRequest.from = request.account.address
@@ -116,6 +130,7 @@ export function formatTransactionRequest(
     rpcRequest.nonce = numberToHex(request.nonce)
   if (
     request.frames ||
+    request.proofs ||
     request.type === 'eip8141' ||
     request.nonceKeys !== undefined
   )

@@ -1,4 +1,3 @@
-import * as Frame_ox from 'ox/Frame'
 import { erc20Abi, parseTransaction } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { Frame } from 'viem/frames'
@@ -85,8 +84,16 @@ test('expands calls before allocating following proofs', async () => {
   })
 
   const serialized = await account.signTransaction(prepared)
-  const { frames } = parseTransaction(serialized)
+  const { proofs } = parseTransaction(serialized)
 
+  expect(
+    prepared.proofs!.map((proof) => proof.verifier),
+  ).toMatchInlineSnapshot(`
+      [
+        "0x00000000000000000000000000000000000081a1",
+        "0x00000000000000000000000000000000000000cc",
+      ]
+    `)
   expect(
     prepared.frames.map((frame) => {
       const { mode, to } = frame
@@ -94,14 +101,6 @@ test('expands calls before allocating following proofs', async () => {
     }),
   ).toMatchInlineSnapshot(`
     [
-      {
-        "mode": 3,
-        "to": "0x00000000000000000000000000000000000081a1",
-      },
-      {
-        "mode": 3,
-        "to": "0x00000000000000000000000000000000000000cc",
-      },
       {
         "mode": "verify",
         "to": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
@@ -120,7 +119,7 @@ test('expands calls before allocating following proofs', async () => {
       },
     ]
   `)
-  expect(Frame_ox.toProof(frames![1]!).proof).toMatchInlineSnapshot(`"0x01"`)
+  expect(proofs![1]!.proof).toMatchInlineSnapshot(`"0x01"`)
 })
 
 test('encodes ABI calls alongside raw calldata without leaking ABI fields', () => {

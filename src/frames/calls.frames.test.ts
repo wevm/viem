@@ -37,7 +37,7 @@ describe('calls', () => {
       hash: receipt.transactionHash,
     })
     expect(
-      transaction.frames?.slice(1).map((frame) => frame.data),
+      transaction.frames?.map((frame) => frame.data),
     ).toMatchInlineSnapshot(`
       [
         "0x",

@@ -868,15 +868,6 @@ test('eip8141 transaction', () => {
       "chainId": 8141,
       "frames": [
         {
-          "data": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb922660000000000000000000000000000000000000000000000000000000000000000aa",
-          "executionGas": 3100n,
-          "flags": 0,
-          "mode": 3,
-          "stateGas": 0n,
-          "to": "0x00000000000000000000000000000000000081a1",
-          "value": 0n,
-        },
-        {
           "data": "0x",
           "executionGas": 50000n,
           "flags": 3,
@@ -902,6 +893,15 @@ test('eip8141 transaction', () => {
       "maxFee": 10n,
       "maxPriorityFeePerGas": 1n,
       "nonce": 0,
+      "proofs": [
+        {
+          "commit": false,
+          "executionGas": 3100n,
+          "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "proof": "0xaa",
+          "verifier": "0x00000000000000000000000000000000000081a1",
+        },
+      ],
       "to": null,
       "transactionIndex": 0,
       "type": "eip8141",

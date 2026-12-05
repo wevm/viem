@@ -1,4 +1,4 @@
-import { Frame as Frame_ox } from 'ox'
+import { FrameProof as FrameProof_ox } from 'ox'
 import { parseTransaction, type TransactionSerializableEIP8141 } from 'viem'
 import { call, getBalance, getTransactionCount } from 'viem/actions'
 import { Frame } from 'viem/frames'
@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import { accounts, chain, getClient } from '~test/frames/config.js'
 
 const client = getClient({ account: accounts[0].address })
-const proof = Frame_ox.fromProof({
+const proof = FrameProof_ox.from({
   key: accounts[0].address,
   verifier: 'secp256k1',
 })
@@ -31,7 +31,6 @@ describe('frames: explicit', () => {
   test('default', async () => {
     const result = await call(client, {
       frames: [
-        proof,
         {
           flags: 'approveExecutionAndPayment',
           executionGas: 50_000n,
@@ -39,6 +38,7 @@ describe('frames: explicit', () => {
           mode: 'verify',
         },
       ],
+      proofs: [proof],
     })
 
     expect(result).toMatchInlineSnapshot(`
@@ -59,7 +59,6 @@ describe('frames: explicit', () => {
       blobVersionedHashes: [],
       chainId: chain.id,
       frames: [
-        proof,
         {
           flags: 'approveExecutionAndPayment',
           executionGas: 50_000n,
@@ -84,6 +83,7 @@ describe('frames: explicit', () => {
       maxFee: 10_000_000_000_000_000n,
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce,
+      proofs: [proof],
       sender: accounts[0].address,
     } satisfies TransactionSerializableEIP8141
 
@@ -96,6 +96,7 @@ describe('frames: explicit', () => {
       ...request,
       account: sender,
       frames: parsed.frames,
+      proofs: parsed.proofs,
     } as const
 
     expect(await call(client, parameters)).toMatchInlineSnapshot(`
@@ -119,7 +120,7 @@ describe('frames: explicit', () => {
     ).toBe(nonce)
   })
 
-  test('rejects EOA verification without a proof frame', async () => {
+  test('rejects EOA verification without a proof', async () => {
     await expect(
       call(client, {
         frames: [

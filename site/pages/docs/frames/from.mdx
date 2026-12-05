@@ -22,7 +22,7 @@ const frame = Frame.from(() => ({ // [!code focus]
 
 ### Declare a Proof
 
-Return `proofs` to claim that a key signed the transaction. Viem places a proof frame for each claim at the front of the transaction, and the `VERIFY` frame's code checks the claim with `HASCLAIM`.
+Return `proofs` to claim that a key signed the transaction. Viem appends each claim to the transaction's `proofs`, and the `VERIFY` frame's code checks the claim with `HASCLAIM`.
 
 The example assumes a deployed smart account approves when the transaction proves that `owner` signed its signature hash with secp256k1. Use the smart account's address as the transaction account. A secp256k1 proof is the 65-byte encoding `yParity || r || s`.
 
@@ -126,7 +126,7 @@ const frame = Frame.from(() => ({ // [!code focus]
 
 - **Type:** `Frame.Frame`
 
-A synchronous callback receiving `{ account, entries }`. `account` is the transaction account when available. `entries` contains peer definitions with their names, resolved frames, frame indexes, proofs, and `proofIndex`, the index of the proof frame carrying each definition's first proof. Return `{ name?, frame, proofs?, dataSuffix?, afterFill? }` or `{ name?, frames, proofs?, dataSuffix?, afterFill? }`. For a group, proofs belong to its first frame.
+A synchronous callback receiving `{ account, entries }`. `account` is the transaction account when available. `entries` contains peer definitions with their names, resolved frames, frame indexes, proofs, and `proofIndex`, the index of each definition's first proof in the transaction's `proofs`. Return `{ name?, frame, proofs?, dataSuffix?, afterFill? }` or `{ name?, frames, proofs?, dataSuffix?, afterFill? }`. For a group, proofs belong to its first frame.
 
 ```ts twoslash
 import { Frame } from 'viem/frames'
@@ -136,9 +136,9 @@ const frame = Frame.from(() => ({
 }))
 ```
 
-Preparation may invoke the callback again after expanding peers. Keep it free of signing and other side effects. Its frame count and each proof's claim and placeholder must remain stable between passes. Returned frames use the [raw frame fields](/docs/frames/raw-frames), including `mode` and `flags`, but cannot be proof frames; declare those through `proofs`.
+Preparation may invoke the callback again after expanding peers. Keep it free of signing and other side effects. Its frame count and each proof's claim and placeholder must remain stable between passes. Returned frames use the [raw frame fields](/docs/frames/raw-frames), including `mode` and `flags`; declare proofs through `proofs`.
 
-Viem allocates proof frames for declared proofs in definition order, after any proof frames the request supplies itself. An [`expiry`](/docs/frames/expiry) frame must come first after the proof frames.
+Viem appends declared proofs to the transaction's `proofs` in definition order, after any proofs the request supplies itself. An [`expiry`](/docs/frames/expiry) frame must be the first frame.
 
 ### Return Value
 
@@ -150,7 +150,7 @@ The definition callback itself. Transaction actions invoke it during preparation
 
 | Error | Description |
 | --- | --- |
-| `BaseError` | The definition returns both `frame` and `frames`, no frames, or a proof frame; a proof has no `sign` callback; preparation passes change the frame count or a proof's claim or placeholder; or a supplied proof frame follows a non-proof frame. |
+| `BaseError` | The definition returns both `frame` and `frames` or no frames; a proof has no `sign` callback; or preparation passes change the frame count or a proof's claim or placeholder. |
 
 ## `Frame.Frame`
 
@@ -162,15 +162,15 @@ A synchronous suffix hook receiving `{ frame, index, suffix }`. `index` starts a
 
 ## `Frame.Proof`
 
-A claim proved by a leading proof frame, paired with a `sign` callback. `verifier` is a protocol verifier name (`secp256k1`, `p256`, or `leanSphincs`) or a contract verifier address. `key` is the 32-byte public key or the address that authorizes the message. `VERIFY` code checks the claim `(verifier, key, message)` with `HASCLAIM`.
+A claim added to the transaction's `proofs`, paired with a `sign` callback. `verifier` is a protocol verifier name (`secp256k1`, `p256`, or `leanSphincs`) or a contract verifier address. `key` is the 32-byte public key or the address that authorizes the message. `VERIFY` code checks the claim `(verifier, key, message)` with `HASCLAIM`.
 
 Omit `message` to claim the transaction's signature hash. `executionGas` defaults to the protocol verifier's cost, and `commit` commits the signature hash to the proof's digest; it requires `message`.
 
-`sign({ hash, transaction })` returns a promise of the proof bytes. `hash` is the explicit `message`, or the transaction's signature hash when `message` is omitted. Viem signs explicit-message proofs before signature-hash proofs. `transaction` contains finalized transaction fields; other proof frames may still be unsigned when this callback runs. Signing and preparation errors propagate to the caller.
+`sign({ hash, transaction })` returns a promise of the proof bytes. `hash` is the explicit `message`, or the transaction's signature hash when `message` is omitted. Viem signs explicit-message proofs before signature-hash proofs. `transaction` contains finalized transaction fields; other proofs may still be unsigned when this callback runs. Signing and preparation errors propagate to the caller.
 
 ### Proof Placeholders
 
-The signature hash commits to each uncommitted proof's byte length, not its bytes. Before signing, a proof frame carries `placeholder`, which defaults to zero bytes of a protocol verifier's proof length. Supply it for a contract verifier.
+The signature hash commits to each uncommitted proof's byte length, not its bytes. Before signing, the proof carries `placeholder`, which defaults to zero bytes of a protocol verifier's proof length. Supply it for a contract verifier.
 
 ```ts twoslash
 import { type Address, type Hex, pad } from 'viem'
@@ -194,7 +194,7 @@ const frame = Frame.from(() => ({
 
 A signature-hash `sign` callback must return exactly as many bytes as its placeholder, so pad variable-length proofs to a fixed length.
 
-For `call`, `estimateGas`, and `fillTransaction`, including gas filling during `prepareTransactionRequest`, Viem sends an unsigned protocol-verifier proof frame as its 64-byte claim only, which nodes accept without a proof. Contract-verifier placeholders are sent as they are, so the verifier must accept them during simulation. `fillTransaction` returns the proof frames with their placeholders.
+For `call`, `estimateGas`, and `fillTransaction`, including gas filling during `prepareTransactionRequest`, Viem sends an unsigned protocol-verifier proof as its claim only, with empty proof bytes, which nodes accept without a proof. Contract-verifier placeholders are sent as they are, so the verifier must accept them during simulation. `fillTransaction` returns `proofs` with their placeholders.
 
 ### Explicit Messages
 

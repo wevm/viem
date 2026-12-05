@@ -1,3 +1,4 @@
+import type { FrameProof } from 'ox'
 import type {
   Address,
   CallParameters,
@@ -27,12 +28,6 @@ test('frame transaction requests compose with public actions', () => {
     chainId: 8141,
     frames: [
       {
-        data: '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb922660000000000000000000000000000000000000000000000000000000000000000',
-        executionGas: 3_100n,
-        mode: 'proof',
-        to: '0x00000000000000000000000000000000000081a1',
-      },
-      {
         flags: 'approveExecutionAndPayment',
         executionGas: 50_000n,
         mode: 'verify',
@@ -40,6 +35,14 @@ test('frame transaction requests compose with public actions', () => {
     ],
     nonce: 0,
     nonceKeys: [123n, 456n],
+    proofs: [
+      {
+        executionGas: 3_100n,
+        key: '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+        proof: '0x',
+        verifier: '0x00000000000000000000000000000000000081a1',
+      },
+    ],
     type: 'eip8141',
   } as const satisfies TransactionRequest
   expectTypeOf(request).toExtend<CallParameters>()
@@ -67,6 +70,9 @@ test('frame transaction response narrows by type', () => {
   expectTypeOf<FrameTransaction['nonce']>().toEqualTypeOf<number>()
   expectTypeOf<FrameTransaction['nonceKeys']>().toEqualTypeOf<
     readonly bigint[] | undefined
+  >()
+  expectTypeOf<FrameTransaction['proofs']>().toEqualTypeOf<
+    readonly FrameProof.FrameProof[] | undefined
   >()
   expectTypeOf<FrameTransaction>().not.toHaveProperty('signatures')
   expectTypeOf<FrameTransaction['r']>().toEqualTypeOf<undefined>()

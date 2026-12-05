@@ -65,7 +65,7 @@ describe('frames: Frame', () => {
           64,
         ]
       `)
-      expect(size(prepared.frames[0]!.data!)).toMatchInlineSnapshot(`129`)
+      expect(size(prepared.proofs![0]!.proof)).toMatchInlineSnapshot(`65`)
     },
   )
 })

@@ -8,9 +8,9 @@ description: Approve a smart account's transactions with a leanSPHINCS signature
 
 `leanSphincs` approves a transaction for a smart account that verifies an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS signature. leanSPHINCS is a hash-based signature scheme, so the account stays secure against quantum attackers.
 
-Frame transactions sent from a [`Account.fromLeanSphincs`](/docs/frames/account) Account get this frame automatically. A leading proof frame proves that the account's public key signed the transaction's signature hash, evaluated by the protocol's leanSPHINCS verifier with a 7,740-byte proof.
+Frame transactions sent from a [`Account.fromLeanSphincs`](/docs/frames/account) Account get this frame automatically. A proof in the transaction's `proofs` shows that the account's public key signed the transaction's signature hash, evaluated by the protocol's leanSPHINCS verifier with a 7,740-byte proof.
 
-The `VERIFY` frame calls the smart account at `account.address`, whose code must check `HASCLAIM(leanSphincs verifier, publicKey, sigHash)` and approve. Preparation fills gas through `eth_fillTransaction` without signing, sending the unsigned proof frame as its claim only.
+The `VERIFY` frame calls the smart account at `account.address`, whose code must check `HASCLAIM(leanSphincs verifier, publicKey, sigHash)` and approve. Preparation fills gas through `eth_fillTransaction` without signing, sending the unsigned proof as its claim only.
 
 :::warning
 leanSPHINCS is experimental. Do not use it in production yet.
@@ -20,7 +20,7 @@ leanSPHINCS is experimental. Do not use it in production yet.
 
 ### Send from a leanSPHINCS Account
 
-Pass the Account as the transaction account. Viem adds the verification frame and its proof frame, and fills every frame's gas.
+Pass the Account as the transaction account. Viem adds the verification frame and its proof, and fills the gas of every frame.
 
 ```ts twoslash
 import { createClient, http } from 'viem'
@@ -93,7 +93,7 @@ const frame = leanSphincs({ account }) // [!code focus]
 
 - **Type:** `bigint`
 
-Execution gas for the `VERIFY` frame. Preparation fills it when omitted. The proof frame's execution gas is the protocol verifier's cost.
+Execution gas for the `VERIFY` frame. Preparation fills it when omitted. The proof's execution gas is the protocol verifier's cost.
 
 ```ts twoslash
 import { type Account, leanSphincs } from 'viem/frames'

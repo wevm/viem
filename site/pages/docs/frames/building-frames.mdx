@@ -8,7 +8,7 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-Use [`Frame.from`](/docs/frames/from) when the built-in helpers do not express your execution or verification logic. Its callback returns one frame or a group of frames, with optional proofs that Viem places in leading proof frames.
+Use [`Frame.from`](/docs/frames/from) when the built-in helpers do not express your execution or verification logic. Its callback returns one frame or a group of frames, with optional proofs that Viem adds to the transaction's `proofs`.
 
 ## Recipes
 
@@ -75,7 +75,7 @@ These frames are independent unless you set atomic grouping flags; use [`calls`]
 
 ### Declare a Proof
 
-Return `proofs` to claim that a key signed the transaction. Viem places a proof frame for each claim ahead of every other frame, and the `VERIFY` frame's code checks the claim with `HASCLAIM`.
+Return `proofs` to claim that a key signed the transaction. Viem appends each claim to the transaction's `proofs`, and the `VERIFY` frame's code checks the claim with `HASCLAIM`.
 
 The example assumes a deployed smart account approves when the transaction proves that `owner` signed its signature hash with secp256k1. Use the smart account's address as the transaction account. A secp256k1 proof is the 65-byte encoding `yParity || r || s`.
 
@@ -314,7 +314,7 @@ const verification = Frame.from(() => ({
 }))
 ```
 
-[`call`](/docs/actions/public/call), [`estimateGas`](/docs/actions/public/estimateGas), and [`fillTransaction`](/docs/actions/public/fillTransaction) send the placeholder during simulation. Prepared proof frames keep the placeholder, and signing replaces it with the callback's result. Protocol verifiers (`secp256k1`, `p256`, and `leanSphincs`) default to zero placeholders, which Viem omits from simulations.
+[`call`](/docs/actions/public/call), [`estimateGas`](/docs/actions/public/estimateGas), and [`fillTransaction`](/docs/actions/public/fillTransaction) send the placeholder during simulation. Prepared proofs keep the placeholder, and signing replaces it with the callback's result. Protocol verifiers (`secp256k1`, `p256`, and `leanSphincs`) default to zero placeholders, which Viem omits from simulations.
 
 The signature hash commits to the byte length of every proof without `commit`. A signature-hash `sign` callback must return exactly as many bytes as its `placeholder`, so pad variable-length witnesses to a fixed length.
 
@@ -322,7 +322,7 @@ The signature hash commits to the byte length of every proof without `commit`. A
 
 Preparation may invoke the definition more than once. Keep it free of side effects and keep its frame count and each proof's claim and placeholder stable. Put signing inside each proof's `sign` callback.
 
-Viem allocates proof frames in definition order, after any proof frames the request supplies itself, and an [`expiry`](/docs/frames/expiry) frame must come first after them. Each entry's `proofIndex` locates its first proof frame. For a multi-frame definition, declared proofs belong to its first frame. Keep the prepared request intact when passing it to a signing action.
+Viem appends declared proofs to the transaction's `proofs` in definition order, after any proofs the request supplies itself, and an [`expiry`](/docs/frames/expiry) frame must be the first frame. Each entry's `proofIndex` is the index of its first proof in the transaction's `proofs`. For a multi-frame definition, declared proofs belong to its first frame. Keep the prepared request intact when passing it to a signing action.
 
 ## See More
 

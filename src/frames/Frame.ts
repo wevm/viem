@@ -1,5 +1,5 @@
 import type { Address } from 'abitype'
-import * as Frame_ox from 'ox/Frame'
+import type * as FrameProof_ox from 'ox/FrameProof'
 import * as Hex_ox from 'ox/Hex'
 import type * as TxEnvelopeEip8141 from 'ox/TxEnvelopeEip8141'
 import type { Account } from '../accounts/types.js'
@@ -25,14 +25,14 @@ export type Input<quantity = bigint> =
 type Transaction = internal.Transaction
 
 /**
- * A claim proved by a leading proof frame, with the callback that produces its proof.
+ * A claim the transaction proves in `proofs`, with the callback that produces its proof.
  *
  * Verification code checks the claim `(verifier, key, message)` with `HASCLAIM`.
  */
 export type Proof = {
   /** Commits the signing hash to the proof's digest. Requires `message`. */
   commit?: boolean | undefined
-  /** Execution gas for the proof frame. Defaults to the cost of a protocol verifier. */
+  /** Execution gas for the verifier. Defaults to the cost of a protocol verifier. */
   executionGas?: bigint | undefined
   /** The key that authorizes the message: a 32-byte public key, or an address. */
   key: Hex
@@ -44,7 +44,7 @@ export type Proof = {
    */
   placeholder?: Hex | undefined
   /** A protocol verifier name, or a contract verifier address. */
-  verifier: Frame_ox.Verifier | Address
+  verifier: FrameProof_ox.Verifier | Address
   /** Returns the proof after transaction preparation is complete. */
   sign: (parameters: {
     /** The claimed message: `message`, or the transaction's signature hash. */
@@ -62,7 +62,7 @@ export type Frame = (parameters: {
   afterFill?: AfterFill | undefined
   /** Returns the suffix to append before gas filling; undefined leaves calldata unchanged. */
   dataSuffix?: DataSuffix | undefined
-  /** Claims to prove in leading proof frames. */
+  /** Claims to prove in the transaction's `proofs`. */
   proofs?: readonly Proof[] | undefined
 } & (
   | {
@@ -105,11 +105,9 @@ export type Entry = {
   frameIndex: number
   /** Number of protocol frames produced by this definition. */
   frameCount?: number | undefined
-  /** Index of the proof frame of this definition's first proof. */
+  /** Index in the transaction's `proofs` of this definition's first proof. */
   proofIndex: number
   proofs: readonly Proof[]
-  /** The declared proof a generated proof frame carries. */
-  proof?: Proof | undefined
   prepare?: Frame | undefined
   afterFill?: AfterFill | undefined
   hash?: Hex | undefined
@@ -127,6 +125,8 @@ export type Signed = {
 /** Local preparation and signing state, excluded from transaction serialization. */
 export type Context = {
   entries: readonly Entry[]
+  /** The declared proof each transaction proof carries, aligned with `proofs`; supplied proofs have none. */
+  proofs?: readonly (Proof | undefined)[] | undefined
   suffixes?: readonly number[] | undefined
   afterFillHash?: Hex | undefined
 }
@@ -171,6 +171,7 @@ export async function sign(
   const frameIndex = transaction.frames.indexOf(frame)
   const resolved = internal.resolve(transaction)
   const entries = resolved.frameContext?.entries ?? []
+  const declarations = resolved.frameContext?.proofs ?? []
   const entry = entries.find((entry) => entry.frameIndex === frameIndex)
   if (frameIndex === -1 || !entry?.prepare)
     throw new BaseError(
@@ -178,18 +179,19 @@ export async function sign(
     )
   internal.getHash(resolved)
 
-  const frames = [...resolved.frames]
+  const proofs = [...(resolved.proofs ?? [])]
   const slots = entry.proofs.map((_, offset) => entry.proofIndex + offset)
-  const proofs = () =>
-    slots.map((slot) => Frame_ox.toProof(frames[slot]!).proof)
-  const unsigned = (slot: number) =>
-    internal.isUnsigned({ ...entries[slot]!, frame: frames[slot]! })
+  const signedProofs = () => slots.map((slot) => proofs[slot]!.proof)
+  const unsigned = (slot: number) => {
+    const declaration = declarations[slot]
+    return !!declaration && internal.isUnsigned(declaration, proofs[slot]!)
+  }
   if (entry.hash && !slots.some(unsigned)) {
     if ('frame' in frame) return frame as Signed
-    return { frame: entry.frame, proofs: proofs(), hash: entry.hash }
+    return { frame: entry.frame, proofs: signedProofs(), hash: entry.hash }
   }
 
-  const request = { ...resolved, frames }
+  const request = { ...resolved, proofs }
   const apply = async (hash: Hex, offset: number) => {
     const declaration = entry.proofs[offset]!
     const slot = slots[offset]!
@@ -197,32 +199,24 @@ export async function sign(
     if (typeof proof !== 'string')
       throw new BaseError('Frame.sign: a proof callback returned no proof.')
     // The placeholder fixes each proof's length, which the signing hash and `maxFee` already account for.
-    if (
-      Hex_ox.size(proof) !== Hex_ox.size(Frame_ox.toProof(frames[slot]!).proof)
-    )
+    if (Hex_ox.size(proof) !== Hex_ox.size(proofs[slot]!.proof))
       throw new BaseError(
         'Frame.sign: a proof must have the byte length of its placeholder, which the signing hash and maxFee account for.',
       )
-    frames[slot] = {
-      ...frames[slot]!,
-      ...internal.toProofFrame(declaration, proof),
-      executionGas: frames[slot]!.executionGas,
-    }
+    proofs[slot] = { ...proofs[slot]!, proof }
   }
 
   for (const [offset, declaration] of entry.proofs.entries())
     if (declaration.message && unsigned(slots[offset]!))
       await apply(declaration.message, offset)
-  if (payloadsOnly) return { frame: entry.frame, proofs: proofs() }
+  if (payloadsOnly) return { frame: entry.frame, proofs: signedProofs() }
 
   const canonical = entry.proofs.some((declaration) => !declaration.message)
   if (
     canonical &&
-    entries.some(
-      (candidate, slot) =>
-        candidate.proof?.commit &&
-        slots.includes(slot) === false &&
-        unsigned(slot),
+    declarations.some(
+      (declaration, slot) =>
+        declaration?.commit && !slots.includes(slot) && unsigned(slot),
     )
   )
     throw new BaseError(
@@ -236,7 +230,7 @@ export async function sign(
 
   return {
     frame: entry.frame,
-    proofs: proofs(),
+    proofs: signedProofs(),
     ...(canonical ? { hash } : {}),
   }
 }
@@ -252,7 +246,7 @@ export declare namespace sign {
   /** Errors from preparation validation, proof conversion, or the signing callback. */
   type ErrorType =
     | BaseErrorType
-    | Frame_ox.fromProof.ErrorType
+    | FrameProof_ox.from.ErrorType
     | TxEnvelopeEip8141.getSignPayload.ErrorType
     | ErrorType_
 }

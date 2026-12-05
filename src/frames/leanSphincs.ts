@@ -8,7 +8,7 @@ import * as Frame from './Frame.js'
  *
  * Frame transactions sent from a leanSPHINCS account get this frame automatically; add it yourself to place it among other frames.
  *
- * A leading proof frame proves the account's public key signed the transaction's signature hash, evaluated by the protocol's leanSPHINCS verifier. The `VERIFY` frame calls `account.address`, whose code must check the claim with `HASCLAIM` and approve.
+ * A transaction proof shows the account's public key signed the transaction's signature hash, evaluated by the protocol's leanSPHINCS verifier. The `VERIFY` frame calls `account.address`, whose code must check the claim with `HASCLAIM` and approve.
  *
  * - Docs: https://viem.sh/docs/frames/leanSphincs
  *

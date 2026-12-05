@@ -89,7 +89,7 @@ Omitting `nonceKeys` defaults to `[]`, which selects the sender's ordinary accou
 
 ### Set an Expiry
 
-Place [`expiry`](/docs/frames/expiry) first. Use `'1d'` for a deadline one day from now, inclusive. Viem inserts automatic account verification after this frame, and its proof frame before it.
+Place [`expiry`](/docs/frames/expiry) first. Use `'1d'` for a deadline one day from now, inclusive. Viem inserts automatic account verification after this frame and adds its proof to the transaction's `proofs`.
 
 :::code-group
 
@@ -137,6 +137,8 @@ console.log(receipt.frameReceipts) // [!code focus]
 :::info
 A receipt's outer status alone does not establish that every call succeeded.
 :::
+
+On-chain frame indexes count the transaction's proof frames first, so the receipt for `frames[i]` is at `frameReceipts[proofs.length + i]`.
 
 For Frame Transactions, action-level or client-level `dataSuffix` is appended to each
 sender frame before gas filling and signing. A per-call `dataSuffix` overrides

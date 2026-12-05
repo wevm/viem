@@ -8,13 +8,13 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-Prepare the transaction before signing. Preparation resolves helpers, places a proof frame for each declared proof ahead of the other frames, and fills gas budgets, nonce, and fees without invoking signing callbacks. Signing callbacks then receive the transaction's signature hash and return proofs.
+Prepare the transaction before signing. Preparation resolves helpers, appends each declared proof to the transaction's `proofs`, and fills gas budgets, nonce, and fees without invoking signing callbacks. Signing callbacks then receive the transaction's signature hash and return proofs.
 
 ## Recipes
 
 ### Sign and Submit
 
-[`signTransaction`](/docs/actions/wallet/signTransaction) invokes each frame's proof callbacks, writes the proofs into their proof frames, and returns the serialized transaction. Submit it with [`sendRawTransactionSync`](/docs/actions/wallet/sendRawTransactionSync).
+[`signTransaction`](/docs/actions/wallet/signTransaction) invokes each frame's proof callbacks, writes the results into the transaction's `proofs`, and returns the serialized transaction. Submit it with [`sendRawTransactionSync`](/docs/actions/wallet/sendRawTransactionSync).
 
 :::code-group
 

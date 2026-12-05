@@ -17,8 +17,10 @@ export async function afterFill(
   const hash = getPreparedHash(request)
   if (request.frameContext.afterFillHash === hash) return request
   if (
-    request.frameContext.entries.some(
-      (entry) => entry.proof && !FrameTransaction.isUnsigned(entry),
+    request.frameContext.proofs?.some(
+      (declaration, index) =>
+        declaration &&
+        !FrameTransaction.isUnsigned(declaration, request.proofs![index]!),
     )
   )
     throw new BaseError(

@@ -14,9 +14,9 @@ Prepare a Frame Transaction to populate missing gas budgets through simulation w
 
 ### Prepare and Inspect
 
-[`prepareTransactionRequest`](/docs/actions/wallet/prepareTransactionRequest) uses `eth_fillTransaction` to simulate execution when populating missing frame gas. It places unsigned proof frames for declared proofs without invoking signing callbacks, and sends unsigned protocol-verifier proofs as their 64-byte claim only.
+[`prepareTransactionRequest`](/docs/actions/wallet/prepareTransactionRequest) uses `eth_fillTransaction` to simulate execution when populating missing frame gas. It adds unsigned proofs to the transaction's `proofs` without invoking signing callbacks, and sends unsigned protocol-verifier proofs as their claim only, with empty proof bytes.
 
-Viem preserves the supplied frame contents and takes only missing `executionGas` and `stateGas` from the corresponding RPC response frames. Inspect `frames`, including the leading proof frames, on the prepared request before signing.
+Viem preserves the supplied frame contents and takes only missing `executionGas` and `stateGas` from the corresponding RPC response frames. Inspect `proofs` and `frames` on the prepared request before signing.
 
 :::code-group
 

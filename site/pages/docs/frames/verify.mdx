@@ -6,7 +6,7 @@ description: Verify a default account with verify.
 
 ## Overview
 
-`verify` approves a transaction for a private-key account using EIP-8141 default-account verification. It declares a secp256k1 proof keyed by the account address; the account's code-free default code approves when that proof frame proves the account signed the signature hash.
+`verify` approves a transaction for a private-key account using EIP-8141 default-account verification. It declares a secp256k1 proof keyed by the account address; the account's code-free default code approves when that proof shows the account signed the signature hash.
 
 Wallet preparation inserts it automatically when no frame grants execution approval. For a smart account with its own verification code, declare its proofs with [`Frame.from`](/docs/frames/from).
 
@@ -84,4 +84,4 @@ const verification = verify({ account, stateGas: 0n }) // [!code focus]
 
 `Frame.Frame`
 
-A verification helper targeting `account.address` with empty data and one secp256k1 proof keyed by the account address. Signing uses `account.sign` with the transaction's signature hash and encodes the proof as `yParity || r || s`. Viem places the proof frame ahead of every other frame, including an [`expiry`](/docs/frames/expiry) frame.
+A verification helper targeting `account.address` with empty data and one secp256k1 proof keyed by the account address. Signing uses `account.sign` with the transaction's signature hash and encodes the proof as `yParity || r || s`. Viem adds the proof to the transaction's `proofs`, which encode ahead of every frame, including an [`expiry`](/docs/frames/expiry) frame.
