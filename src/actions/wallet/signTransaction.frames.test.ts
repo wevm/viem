@@ -1,3 +1,4 @@
+import { Frame as Frame_ox } from 'ox'
 import {
   prepareTransactionRequest,
   sendRawTransactionSync,
@@ -5,7 +6,7 @@ import {
 } from 'viem/actions'
 import { Frame } from 'viem/frames'
 import { describe, expect, test } from 'vitest'
-import { accounts, getClient } from '~test/frames/config.js'
+import { accounts, getClient, secp256k1Proof } from '~test/frames/config.js'
 
 describe('frames: Frame', () => {
   test.each(['local', 'json-rpc'] as const)(
@@ -23,15 +24,7 @@ describe('frames: Frame', () => {
               mode: 'verify',
               to: accounts[1].address,
             },
-            signatures: [
-              {
-                scheme: 'secp256k1',
-                signer: accounts[1].address,
-                async sign({ hash }) {
-                  return accounts[1].sign({ hash })
-                },
-              },
-            ],
+            proofs: [secp256k1Proof(accounts[1])],
           })),
           Frame.calls([{ to: accounts[1].address, value: 1n }]),
         ],
@@ -46,9 +39,12 @@ describe('frames: Frame', () => {
       expect(receipt.payer?.toLowerCase()).toBe(
         accounts[1].address.toLowerCase(),
       )
-      expect(prepared.signatures?.every(({ signature }) => !signature)).toBe(
-        true,
-      )
+      // Proofs stay zero placeholders until signing.
+      expect(
+        prepared.frames
+          .filter((frame) => frame.mode === Frame_ox.modes.proof)
+          .every((frame) => /^0*$/.test(frame.data!.slice(130))),
+      ).toBe(true)
     },
   )
 
@@ -64,26 +60,19 @@ describe('frames: Frame', () => {
             mode: 'verify',
             to: accounts[1].address,
           },
-          signatures: [
-            {
-              scheme: 'secp256k1',
-              signer: accounts[1].address,
-              async sign({ hash }) {
-                return accounts[1].sign({ hash })
-              },
-            },
-          ],
+          proofs: [secp256k1Proof(accounts[1])],
         })),
       ],
     })
     const automatic = await signTransaction(client, prepared)
-    const signed = await Frame.sign(prepared.frames[0]!, {
+    const index = prepared.frames.findIndex((frame) => frame.mode === 'verify')
+    const signed = await Frame.sign(prepared.frames[index]!, {
       transaction: prepared,
     })
 
     const explicit = await signTransaction(client, {
       ...prepared,
-      frames: [signed, prepared.frames[1]!],
+      frames: prepared.frames.map((frame, i) => (i === index ? signed : frame)),
     })
 
     expect(explicit).toBe(automatic)
@@ -111,14 +100,13 @@ describe('frames: Frame', () => {
     const prepared = await prepareTransactionRequest(client, {
       frames: [Frame.verify({ account: accounts[0] })],
     })
-    const signed = await Frame.sign(prepared.frames[0]!, {
-      transaction: prepared,
-    })
+    const [proof, verify] = prepared.frames
+    const signed = await Frame.sign(verify!, { transaction: prepared })
 
     await expect(
       signTransaction(client, {
         ...prepared,
-        frames: [signed],
+        frames: [proof!, signed],
         nonce: prepared.nonce + 1,
       }),
     ).rejects.toThrow(

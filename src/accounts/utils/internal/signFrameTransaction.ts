@@ -34,7 +34,7 @@ export async function signFrames(transaction: TransactionSerializableEIP8141) {
     for (const frame of request.frames)
       if (
         request.frameContext?.entries.some(
-          (entry) => entry.frame === frame && entry.signatures.length,
+          (entry) => entry.frame === frame && entry.proofs.length,
         )
       ) {
         const signed = await Frame.sign(frame, {

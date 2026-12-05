@@ -21,10 +21,11 @@ import { client } from './viem.config'
 const request = await client.prepareTransactionRequest({
   frames: [calls([{ to: client.account.address, value: 1n }])],
 })
-const signed = await Frame.sign(request.frames[0]!, { transaction: request }) // [!code focus]
+const index = request.frames.findIndex((frame) => frame.mode === 'verify')
+const signed = await Frame.sign(request.frames[index]!, { transaction: request }) // [!code focus]
 const receipt = await client.sendTransactionSync({ // [!code focus]
   ...request, // [!code focus]
-  frames: [signed, ...request.frames.slice(1)], // [!code focus]
+  frames: request.frames.map((frame, i) => (i === index ? signed : frame)), // [!code focus]
 }) // [!code focus]
 ```
 
@@ -35,7 +36,7 @@ const receipt = await client.sendTransactionSync({ // [!code focus]
 :::
 ## `Frame.sign`
 
-Returns a signed frame containing the protocol frame and its completed signature entries, without mutating the input.
+Returns a signed frame containing the protocol frame and the completed proofs it declares, without mutating the input.
 
 ### Usage
 
@@ -48,7 +49,8 @@ import { client } from './viem.config'
 const request = await client.prepareTransactionRequest({
   frames: [calls([{ to: client.account.address, value: 1n }])],
 })
-const signed = await Frame.sign(request.frames[0]!, { transaction: request })
+const index = request.frames.findIndex((frame) => frame.mode === 'verify')
+const signed = await Frame.sign(request.frames[index]!, { transaction: request })
 ```
 
 ```ts twoslash [viem.config.ts] filename="viem.config.ts"
@@ -62,7 +64,7 @@ const signed = await Frame.sign(request.frames[0]!, { transaction: request })
 
 - **Type:** `Frame`
 
-Select the frame object from the prepared transaction's `frames` array. The original unresolved helper or a cloned object is not a valid substitute.
+Select the frame object that declares proofs from the prepared transaction's `frames` array, such as the `VERIFY` frame. Proof frames themselves are not valid, and neither is the original unresolved helper or a cloned object.
 
 :::code-group
 
@@ -73,7 +75,8 @@ import { client } from './viem.config'
 const request = await client.prepareTransactionRequest({
   frames: [calls([{ to: client.account.address, value: 1n }])],
 })
-const signed = await Frame.sign(request.frames[0]!, { transaction: request }) // [!code focus]
+const index = request.frames.findIndex((frame) => frame.mode === 'verify')
+const signed = await Frame.sign(request.frames[index]!, { transaction: request }) // [!code focus]
 ```
 
 ```ts twoslash [viem.config.ts] filename="viem.config.ts"
@@ -85,7 +88,7 @@ const signed = await Frame.sign(request.frames[0]!, { transaction: request }) //
 
 - **Type:** `TransactionSerializableEIP8141`
 
-The complete transaction containing the frame. It must include chain ID, nonce, `maxFee`, `maxPriorityFeePerGas`, and both gas budgets for every frame. Prepare every participant and the final frame order before any signature.
+The complete transaction containing the frame. It must include chain ID, nonce, `maxFee`, `maxPriorityFeePerGas`, and both gas budgets for every frame. Prepare every participant and the final frame order before signing any proof.
 
 :::code-group
 
@@ -96,7 +99,8 @@ import { client } from './viem.config'
 const request = await client.prepareTransactionRequest({
   frames: [calls([{ to: client.account.address, value: 1n }])],
 })
-const signed = await Frame.sign(request.frames[0]!, { transaction: request }) // [!code focus]
+const index = request.frames.findIndex((frame) => frame.mode === 'verify')
+const signed = await Frame.sign(request.frames[index]!, { transaction: request }) // [!code focus]
 ```
 
 ```ts twoslash [viem.config.ts] filename="viem.config.ts"
@@ -108,10 +112,10 @@ const signed = await Frame.sign(request.frames[0]!, { transaction: request }) //
 
 `Promise<Frame.Signed>`
 
-A signed result containing `frame`, completed `signatures`, their allocated `signatureIndex`, and the canonical `hash` when applicable. Replace the original frame at the same position in the prepared transaction. Completed signatures are reused. Later changes to the signed transaction are rejected; signature bytes for other entries may still be populated.
+A signed result containing `frame`, its completed `proofs` in declaration order, and the signature `hash` when a proof claims it. Replace the original frame at the same position in the prepared transaction; Viem writes the proofs into their proof frames. Completed proofs are reused. Later changes to the signed transaction are rejected; other proof frames may still be populated.
 
 ### Errors
 
 | Error | Description |
 | --- | --- |
-| `BaseError` | The frame is not a signing frame from the supplied transaction, preparation is incomplete, the transaction changed after signing, or a callback returns no signature. |
+| `BaseError` | The frame does not declare proofs in the supplied transaction, preparation is incomplete, the transaction changed after signing, a callback returns no proof, a signature-hash proof differs in length from its placeholder, or a committed proof elsewhere is still unsigned. |

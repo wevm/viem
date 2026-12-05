@@ -248,10 +248,9 @@ export async function simulateBlocks<
         ) as Parameters<typeof formatTransactionRequest>[0]
         const resolved = FrameTransaction.resolve(request)
         assertRequest(resolved)
-        return formatTransactionRequest({
-          ...resolved,
-          signatures: FrameTransaction.getSimulationSignatures(resolved),
-        } as Parameters<typeof formatTransactionRequest>[0])
+        return formatTransactionRequest(
+          resolved as Parameters<typeof formatTransactionRequest>[0],
+        )
       })
       const stateOverrides = block.stateOverrides
         ? serializeStateOverride(block.stateOverrides)

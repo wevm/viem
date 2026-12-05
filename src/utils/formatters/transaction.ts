@@ -1,5 +1,4 @@
 import * as Frame from 'ox/Frame'
-import * as FrameSignature from 'ox/FrameSignature'
 import type { ErrorType } from '../../errors/utils.js'
 import type { SignedAuthorizationList } from '../../types/authorization.js'
 import type { BlockTag } from '../../types/block.js'
@@ -46,10 +45,7 @@ export const transactionType = {
   '0x6': 'eip8141',
 } as const satisfies Record<Hex, TransactionType>
 
-export type FormatTransactionErrorType =
-  | Frame.fromRpc.ErrorType
-  | FrameSignature.fromRpc.ErrorType
-  | ErrorType
+export type FormatTransactionErrorType = Frame.fromRpc.ErrorType | ErrorType
 
 export function formatTransaction(
   transaction: ExactPartial<RpcTransaction>,
@@ -157,8 +153,6 @@ export function formatTransaction(
     transaction_.frames = transaction.frames.map(Frame.fromRpc)
   if (transaction.nonceKeys)
     transaction_.nonceKeys = transaction.nonceKeys.map((key) => BigInt(key))
-  if (transaction.signatures)
-    transaction_.signatures = transaction.signatures.map(FrameSignature.fromRpc)
 
   const yParity = (() => {
     // If `yParity` is provided, we will use it.

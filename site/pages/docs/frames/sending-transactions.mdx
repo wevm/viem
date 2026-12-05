@@ -59,7 +59,7 @@ const receipt = await client.sendTransactionSync({
 
 :::
 
-When omitted, the node fills `maxFee` through `eth_fillTransaction`. Without that method, Viem multiplies its estimated fee per gas by the transaction's maximum gas. The budget must cover the maximum gas at the including block's base fee.
+When omitted, Viem multiplies its estimated fee per gas by the transaction's maximum gas, computed locally because nodes fill without proof bytes and underprice their calldata. The budget must cover the maximum gas at the including block's base fee.
 
 ### Use Keyed Nonces
 
@@ -89,7 +89,7 @@ Omitting `nonceKeys` defaults to `[]`, which selects the sender's ordinary accou
 
 ### Set an Expiry
 
-Place [`expiry`](/docs/frames/expiry) first. Use `'1d'` for a deadline one day from now, inclusive. Viem inserts automatic account verification after this frame.
+Place [`expiry`](/docs/frames/expiry) first. Use `'1d'` for a deadline one day from now, inclusive. Viem inserts automatic account verification after this frame, and its proof frame before it.
 
 :::code-group
 
@@ -139,7 +139,7 @@ A receipt's outer status alone does not establish that every call succeeded.
 :::
 
 For Frame Transactions, action-level or client-level `dataSuffix` is appended to each
-sender frame before gas estimation and signing. A per-call `dataSuffix` overrides
+sender frame before gas filling and signing. A per-call `dataSuffix` overrides
 that default, including `'0x'` to disable it. Custom helpers can [customize the suffix with a `dataSuffix` hook](/docs/frames/from#customize-a-data-suffix). Without a hook, verification frames are unchanged. Already-signed transactions are unchanged.
 
 ## Best Practices

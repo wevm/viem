@@ -1,3 +1,4 @@
+import { Frame as Frame_ox } from 'ox'
 import { http, numberToHex } from 'viem'
 import {
   prepareTransactionRequest,
@@ -58,10 +59,10 @@ describe('from: afterFill', () => {
       ),
     ).toBe(true)
     expect(prepared.frames!.every((frame) => !('prepare' in frame))).toBe(true)
-    expect(prepared.frames![1]!.data).toBe('0x2386f26fc10000')
+    expect(prepared.frames![2]!.data).toBe('0x2386f26fc10000')
     expect(
       (prepared as FrameTransaction.Prepared<typeof prepared>).frameContext
-        ?.entries[1]!.name,
+        ?.entries[2]!.name,
     ).toBe('custom')
 
     methods.length = 0
@@ -88,8 +89,8 @@ describe('from: afterFill', () => {
       ],
     })
     expect(calls).toBe(1)
-    expect(prepared.frames.length).toBe(3)
-    expect(prepared.frames[1]!.data).toMatchInlineSnapshot('"0xabcd"')
+    expect(prepared.frames.length).toBe(4)
+    expect(prepared.frames[2]!.data).toMatchInlineSnapshot('"0xabcd"')
     expect((await sendTransactionSync(client, prepared)).status).toBe('success')
   })
 
@@ -99,6 +100,10 @@ describe('from: afterFill', () => {
       const client = getClient({ account: accounts[0].address })
       const resolved = FrameTransaction.resolve({
         frames: [
+          Frame_ox.fromProof({
+            key: accounts[0].address,
+            verifier: 'secp256k1',
+          }),
           {
             mode: 'verify',
             flags: 'approveExecutionAndPayment',
@@ -111,7 +116,6 @@ describe('from: afterFill', () => {
             },
           })),
         ],
-        signatures: [{ scheme: 'secp256k1', signer: accounts[0].address }],
       })
       await expect(send(client, resolved)).rejects.toThrow(
         'Post-fill validation rejected the transaction.',
@@ -146,8 +150,8 @@ describe('from: afterFill', () => {
         }),
       ),
     )
-    expect(first!.frames![1]!.data).toBe('0x01')
-    expect(second!.frames![1]!.data).toBe('0x02')
+    expect(first!.frames![2]!.data).toBe('0x01')
+    expect(second!.frames![2]!.data).toBe('0x02')
     expect(
       (first! as FrameTransaction.Prepared<typeof first>).frameContext,
     ).not.toBe(

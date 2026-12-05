@@ -1,5 +1,6 @@
 import type { Address } from 'abitype'
 import * as AbiParameters from 'ox/AbiParameters'
+import * as Frame_ox from 'ox/Frame'
 import * as Hash from 'ox/Hash'
 import * as Hex from 'ox/Hex'
 import * as TransactionRequest_ox from 'ox/TransactionRequest'
@@ -42,7 +43,6 @@ import {
 import { FeePayerNonceMismatchError } from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
 import * as FrameAfterFill from '../../frames/internal/afterFill.js'
-import * as FrameEstimate from '../../frames/internal/estimate.js'
 import * as FramePrepare from '../../frames/internal/prepare.js'
 import * as FrameTransaction from '../../frames/internal/transaction.js'
 import type { DeriveAccount, GetAccountParameter } from '../../types/account.js'
@@ -463,35 +463,13 @@ export async function prepareTransactionRequest<
     }
   }
 
-  // Verifiers that reject placeholders need gas estimated from signed simulations.
-  if (parameters.includes('gas') && account) {
-    const resolved = FrameTransaction.resolve(request)
-    if (FrameEstimate.isRequired(resolved)) {
-      const estimated = await FrameEstimate.estimate(client, {
-        ...resolved,
-        chainId: await getChainId(),
-        nonce,
-        nonceKeys: FrameTransaction.resolveNonceKeys(request.nonceKeys),
-        sender: account.address,
-        type: 'eip8141',
-      } as FrameTransaction.Transaction)
-      request = {
-        ...request,
-        frames: estimated.frames,
-        frameContext: estimated.frameContext,
-      } as typeof request
-    }
-  }
-
   const frames = FrameTransaction.resolve(request).frames
-  const signed =
-    frames &&
-    request.signatures?.some(
-      (entry) =>
-        (!entry.payload || entry.payload === '0x') &&
-        entry.signature !== undefined &&
-        entry.signature !== '0x',
-    )
+  // A proof over the signature hash no longer holds once filling changes it.
+  const signed = frames?.some((frame) => {
+    if (!FrameTransaction.isProof(frame)) return false
+    const { message, proof } = Frame_ox.toProof(frame)
+    return message === undefined && !/^0x0*$/.test(proof)
+  })
   if (
     signed &&
     parameters.some((parameter) => {
@@ -683,9 +661,8 @@ export async function prepareTransactionRequest<
         ...(typeof gas !== 'undefined' ? { gas } : {}),
         ...(typeof gasPrice !== 'undefined' && !frames ? { gasPrice } : {}),
         ...(typeof nonce !== 'undefined' ? { nonce } : {}),
-        ...(frames && 'maxFee' in rest && typeof rest.maxFee !== 'undefined'
-          ? { maxFee: rest.maxFee }
-          : {}),
+        // Frame `maxFee` is derived locally: nodes fill without the proofs,
+        // which still add calldata cost.
         ...(typeof maxFeePerBlobGas !== 'undefined' &&
         !frames &&
         request.type !== 'legacy' &&

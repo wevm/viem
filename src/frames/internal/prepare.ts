@@ -12,7 +12,6 @@ export function prepare<
     nonceKeys?: readonly (bigint | 'random')[] | undefined
     frameContext?: Frame.Context | undefined
     frames?: readonly Frame.Input[] | undefined
-    signatures?: FrameTransaction.Transaction['signatures'] | undefined
   },
 >(
   transaction: transaction,
@@ -25,12 +24,6 @@ export function prepare<
     ...transaction,
     nonceKeys: FrameTransaction.resolveNonceKeys(transaction.nonceKeys),
   }
-
-  if (
-    transaction.signatures?.length &&
-    !FrameTransaction.hasSigningFrames(transaction)
-  )
-    return FrameTransaction.resolve(transaction, { account })
 
   const prepared = FrameTransaction.resolve(transaction, { account })
   const hasApproval = prepared.frames!.some(
@@ -58,21 +51,25 @@ export function prepare<
     )
   const leanSphincs = account.source === 'leanSphincs'
 
-  const first = prepared.frames![0]
-  const offset =
-    (first?.mode === 'verify' || first?.mode === 1) &&
-    first.to?.toLowerCase() === FrameTransaction.expiryVerifier
-      ? 1
-      : 0
-
+  // Declared proofs are allocated again; supplied proof frames and the expiry
+  // verifier stay ahead of the approval.
   const inputs: Frame.Input[] = []
+  let offset = 0
   for (let index = 0; index < prepared.frames!.length; index++) {
     const frame = prepared.frames![index]!
     const entry = prepared.frameContext?.entries[index]
+    if (entry?.proof) continue
+    if (
+      inputs.length === offset &&
+      (FrameTransaction.isProof(frame) ||
+        frame.to?.toLowerCase() === FrameTransaction.expiryVerifier)
+    )
+      offset++
     if (entry?.prepare) {
       inputs.push(entry.prepare)
       index += (entry.frameCount ?? 1) - 1
-    } else
+    } else if (FrameTransaction.isProof(frame)) inputs.push(frame)
+    else
       inputs.push(() => ({
         frame,
         dataSuffix: entry?.dataSuffix
@@ -89,14 +86,6 @@ export function prepare<
     {
       ...transaction,
       frameContext: undefined,
-      signatures: prepared.signatures
-        ? [
-            leanSphincs
-              ? { scheme: 'arbitrary', signature: '0x' }
-              : { scheme: 'secp256k1', signer: account.address },
-            ...prepared.signatures,
-          ]
-        : undefined,
       frames: [
         ...inputs.slice(0, offset),
         leanSphincs

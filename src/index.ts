@@ -1233,7 +1233,7 @@ export type {
   FeeValuesType,
 } from './types/fee.js'
 export type { Filter, FilterType } from './types/filter.js'
-export type { Frame, FrameReceipt, FrameSignature } from './types/frame.js'
+export type { Frame, FrameReceipt } from './types/frame.js'
 export type { GetTransactionRequestKzgParameter, Kzg } from './types/kzg.js'
 export type { Log } from './types/log.js'
 export type {
@@ -1264,7 +1264,6 @@ export type {
   RpcFeeValues,
   RpcFrame,
   RpcFrameReceipt,
-  RpcFrameSignature,
   RpcLog,
   RpcProof,
   RpcStateMapping,

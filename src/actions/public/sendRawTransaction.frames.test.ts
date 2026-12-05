@@ -1,4 +1,4 @@
-import type { TransactionSerializableEIP8141 } from 'viem'
+import { size, type TransactionSerializableEIP8141 } from 'viem'
 import {
   getBalance,
   getBlock,
@@ -38,7 +38,9 @@ describe('frames: Frame', () => {
     const transaction = await getTransaction(client, { hash })
 
     expect(receipt.status).toBe('success')
-    expect(transaction.frames).toMatchInlineSnapshot(`
+    // The leading proof frame carries the signature: a 64-byte claim and a 65-byte proof.
+    expect(size(transaction.frames![0]!.data!)).toBe(129)
+    expect(transaction.frames!.slice(1)).toMatchInlineSnapshot(`
       [
         {
           "data": "0x",
@@ -100,7 +102,6 @@ describe('frames: explicit', () => {
         address: accounts[0].address,
       }),
       sender: accounts[0].address,
-      signatures: [{ scheme: 'secp256k1' }],
     } satisfies TransactionSerializableEIP8141
 
     const serializedTransaction = await accounts[0].signTransaction(transaction)
@@ -126,9 +127,11 @@ describe('frames: explicit', () => {
       blockNumber: _blockNumber,
       blockTimestamp: _blockTimestamp,
       gasPrice: _gasPrice,
+      hash: _hash,
       ...rest
     } = result
-    expect(rest).toMatchInlineSnapshot(`
+    expect(size(rest.frames![0]!.data!)).toBe(129)
+    expect({ ...rest, frames: rest.frames!.slice(1) }).toMatchInlineSnapshot(`
       {
         "blobVersionedHashes": [],
         "chainId": 8141,
@@ -153,22 +156,10 @@ describe('frames: explicit', () => {
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "gas": undefined,
-        "hash": "0xd107732ed83963c11e4562af1557eec5e12b17d798807bfad3f634eec46ff3c1",
         "maxFee": 10000000000000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
         "nonceKeys": [],
-        "signatures": [
-          {
-            "payload": "0x",
-            "scheme": "secp256k1",
-            "signature": {
-              "r": 108370541970570802349174454080650687950246397275117999689003354276724501439953n,
-              "s": 13333023693601569896662911586572021529768415351166259665128290921712720469863n,
-              "yParity": 0,
-            },
-          },
-        ],
         "to": null,
         "transactionIndex": 0,
         "type": "eip8141",
@@ -206,8 +197,15 @@ describe('frames: explicit', () => {
         "blobGasPrice": 1n,
         "blobGasUsed": 0n,
         "contractAddress": null,
-        "cumulativeGasUsed": 26038n,
+        "cumulativeGasUsed": 27873n,
         "frameReceipts": [
+          {
+            "executionGasUsed": 3100n,
+            "gasUsed": 3100n,
+            "logs": [],
+            "stateGasUsed": 0n,
+            "status": "success",
+          },
           {
             "executionGasUsed": 100n,
             "gasUsed": 100n,
@@ -234,7 +232,7 @@ describe('frames: explicit', () => {
           },
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "gasUsed": 26038n,
+        "gasUsed": 27873n,
         "logs": [
           {
             "address": "0xfffffffffffffffffffffffffffffffffffffffe",
@@ -246,7 +244,7 @@ describe('frames: explicit', () => {
               "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
               "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
             ],
-            "transactionHash": "0xd107732ed83963c11e4562af1557eec5e12b17d798807bfad3f634eec46ff3c1",
+            "transactionHash": "0x8b4986fa10943960c3ed9a033656c48f05bc43fc1c8395812487e8387e149e35",
             "transactionIndex": 0,
           },
         ],
@@ -254,7 +252,7 @@ describe('frames: explicit', () => {
         "payer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "status": "success",
         "to": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "transactionHash": "0xd107732ed83963c11e4562af1557eec5e12b17d798807bfad3f634eec46ff3c1",
+        "transactionHash": "0x8b4986fa10943960c3ed9a033656c48f05bc43fc1c8395812487e8387e149e35",
         "transactionIndex": 0,
         "type": "eip8141",
       }
@@ -300,7 +298,6 @@ describe('frames: explicit', () => {
         address: accounts[0].address,
       }),
       sender: accounts[0].address,
-      signatures: [{ scheme: 'secp256k1' }],
     } satisfies TransactionSerializableEIP8141
 
     const serializedTransaction = await accounts[0].signTransaction(transaction)
@@ -341,8 +338,15 @@ describe('frames: explicit', () => {
         "blobGasPrice": 1n,
         "blobGasUsed": 0n,
         "contractAddress": null,
-        "cumulativeGasUsed": 35960n,
+        "cumulativeGasUsed": 37235n,
         "frameReceipts": [
+          {
+            "executionGasUsed": 3100n,
+            "gasUsed": 3100n,
+            "logs": [],
+            "stateGasUsed": 0n,
+            "status": "success",
+          },
           {
             "executionGasUsed": 100n,
             "gasUsed": 100n,
@@ -373,13 +377,13 @@ describe('frames: explicit', () => {
           },
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "gasUsed": 35960n,
+        "gasUsed": 37235n,
         "logs": [],
         "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
         "payer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "status": "reverted",
         "to": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "transactionHash": "0xab89c04503d5956d8b43b46bdafa7c2ef09cb2308c45f39477a0005fbe2fa676",
+        "transactionHash": "0x689eb782eb6caae58c1ef983028f8ceb6719468a7f6eebf9e27dede3f66af4e3",
         "transactionIndex": 0,
         "type": "eip8141",
       }

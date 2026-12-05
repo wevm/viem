@@ -16,7 +16,7 @@ import * as internal from './internal/transaction.js'
  * ```
  *
  * @param deadline - A Unix timestamp in seconds, ISO date string, or duration relative to the current time.
- * @returns An expiry verifier that must be the first frame.
+ * @returns An expiry verifier that must be the first frame after any proof frames.
  */
 export function expiry(
   deadline:

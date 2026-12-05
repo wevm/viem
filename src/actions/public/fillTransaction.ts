@@ -7,6 +7,7 @@ import { BaseError } from '../../errors/base.js'
 import { BaseFeeScalarError } from '../../errors/fee.js'
 import { FeePayerNonceMismatchError } from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
+import type * as Frames from '../../frames/Frame.js'
 import * as frameTransaction from '../../frames/internal/transaction.js'
 import type { Account, GetAccountParameter } from '../../types/account.js'
 import type { ExtractCapabilities } from '../../types/capabilities.js'
@@ -136,7 +137,6 @@ export async function fillTransaction<
     nonce: nonce_,
     nonceManager,
     nonceKeys,
-    signatures,
     to,
     type,
     value,
@@ -168,10 +168,15 @@ export async function fillTransaction<
   const chainFormat = chain?.formatters?.transactionRequest?.format
   const format = chainFormat || formatTransactionRequest
 
-  const simulationSignatures = frameTransaction.getSimulationSignatures({
-    frameContext: parameters.frameContext,
-    signatures,
-  })
+  // The node fills unsigned protocol-verifier claims without their placeholder
+  // proofs, which the filled transaction carries again.
+  const placeholders = frames
+    ? frameTransaction.resolve(
+        parameters as frameTransaction.Prepared<{
+          frames: readonly Frames.Input[]
+        }>,
+      ).frames
+    : undefined
   const request = format(
     {
       // Pick out extra data that might exist on the chain's transaction request type.
@@ -192,7 +197,6 @@ export async function fillTransaction<
       maxPriorityFeePerGas,
       nonce,
       nonceKeys,
-      signatures: simulationSignatures,
       to,
       type,
       value,
@@ -322,15 +326,30 @@ export async function fillTransaction<
     }
 
     let raw = response.raw
-    if (simulationSignatures !== signatures) {
-      if (!raw.startsWith('0x06'))
+    if (
+      placeholders &&
+      frameTransaction.getSimulationFrames(placeholders) !== placeholders
+    ) {
+      if (!raw.startsWith('0x06') || !transaction.frames)
         throw new BaseError('Expected a filled frame transaction.')
-      const envelope = {
-        ...TxEnvelopeEip8141.deserialize(raw as TxEnvelopeEip8141.Serialized),
-        signatures,
-      }
+      const restore = <frame extends { data?: Hex | undefined }>(
+        frames: readonly frame[],
+      ) =>
+        frames.map((frame, index) => {
+          const placeholder = placeholders[index]
+          return placeholder?.data &&
+            frameTransaction.isProof(placeholder) &&
+            frame.data !== undefined &&
+            placeholder.data.startsWith(frame.data)
+            ? { ...frame, data: placeholder.data }
+            : frame
+        })
+      const envelope = TxEnvelopeEip8141.deserialize(
+        raw as TxEnvelopeEip8141.Serialized,
+      )
+      envelope.frames = restore(envelope.frames)
       raw = TxEnvelopeEip8141.serialize(envelope)
-      transaction.signatures = signatures
+      transaction.frames = restore(transaction.frames)
       transaction.hash = TxEnvelopeEip8141.hash(envelope)
     }
 

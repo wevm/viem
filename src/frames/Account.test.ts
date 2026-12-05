@@ -5,6 +5,7 @@ import { expect, test } from 'vitest'
 const privateKey = `0x${'11'.repeat(32)}` as const
 const address = '0x00000000000000000000000000000000000000aa'
 const hash = `0x${'22'.repeat(32)}` as const
+const leanSphincs = await LeanSphincs.wasm()
 
 test('default', async () => {
   expect(
@@ -30,12 +31,12 @@ test('sign', async () => {
 
   expect({
     size: (signature.length - 2) / 2,
-    valid: LeanSphincs.verify({
+    valid: leanSphincs.verify({
       payload: hash,
       publicKey: account.publicKey,
       signature,
     }),
-    validForOtherHash: LeanSphincs.verify({
+    validForOtherHash: leanSphincs.verify({
       payload: `0x${'33'.repeat(32)}`,
       publicKey: account.publicKey,
       signature,

@@ -1,3 +1,4 @@
+import { Frame as Frame_ox } from 'ox'
 import { parseTransaction, type TransactionSerializableEIP8141 } from 'viem'
 import { call, getBalance, getTransactionCount } from 'viem/actions'
 import { Frame } from 'viem/frames'
@@ -5,6 +6,10 @@ import { describe, expect, test } from 'vitest'
 import { accounts, chain, getClient } from '~test/frames/config.js'
 
 const client = getClient({ account: accounts[0].address })
+const proof = Frame_ox.fromProof({
+  key: accounts[0].address,
+  verifier: 'secp256k1',
+})
 
 describe('frames: Frame', () => {
   test('default', async () => {
@@ -25,8 +30,8 @@ describe('frames: Frame', () => {
 describe('frames: explicit', () => {
   test('default', async () => {
     const result = await call(client, {
-      signatures: [{ scheme: 'secp256k1' }],
       frames: [
+        proof,
         {
           flags: 'approveExecutionAndPayment',
           executionGas: 50_000n,
@@ -43,7 +48,7 @@ describe('frames: explicit', () => {
     `)
   })
 
-  test('args: signatures', async () => {
+  test('args: signed proof', async () => {
     const balance = await getBalance(client, { address: accounts[1].address })
 
     const nonce = await getTransactionCount(client, {
@@ -54,6 +59,7 @@ describe('frames: explicit', () => {
       blobVersionedHashes: [],
       chainId: chain.id,
       frames: [
+        proof,
         {
           flags: 'approveExecutionAndPayment',
           executionGas: 50_000n,
@@ -79,7 +85,6 @@ describe('frames: explicit', () => {
       maxPriorityFeePerGas: 1_000_000_000n,
       nonce,
       sender: accounts[0].address,
-      signatures: [{ scheme: 'secp256k1' }],
     } satisfies TransactionSerializableEIP8141
 
     const serialized = await accounts[0].signTransaction(transaction)
@@ -90,7 +95,7 @@ describe('frames: explicit', () => {
     const parameters = {
       ...request,
       account: sender,
-      signatures: parsed.signatures,
+      frames: parsed.frames,
     } as const
 
     expect(await call(client, parameters)).toMatchInlineSnapshot(`
@@ -114,7 +119,7 @@ describe('frames: explicit', () => {
     ).toBe(nonce)
   })
 
-  test('rejects EOA verification without a signature placeholder', async () => {
+  test('rejects EOA verification without a proof frame', async () => {
     await expect(
       call(client, {
         frames: [

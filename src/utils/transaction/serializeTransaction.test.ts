@@ -1,5 +1,5 @@
 import type { Address } from 'abitype'
-import { Secp256k1, TxEnvelopeEip8141 } from 'ox'
+import { Frame, Secp256k1, Signature, TxEnvelopeEip8141 } from 'ox'
 import {
   commitmentsToVersionedHashes,
   fromRlp,
@@ -45,6 +45,7 @@ describe('eip8141', () => {
   const transaction = {
     chainId: 1,
     frames: [
+      Frame.fromProof({ key: accounts[0].address, verifier: 'secp256k1' }),
       {
         flags: 'approveExecutionAndPayment',
         executionGas: 50_000n,
@@ -62,22 +63,16 @@ describe('eip8141', () => {
     nonce: 7,
     nonceKeys: [],
     sender: accounts[0].address,
-    signatures: [{ scheme: 'secp256k1' }],
   } satisfies TransactionSerializableEIP8141
 
   test.each(['eip8141', undefined] as const)(
-    'Tempo serialization preserves frame signatures: %s',
+    'Tempo serialization preserves proof frames: %s',
     async (type) => {
-      for (const signatures of [
-        transaction.signatures,
-        [{ scheme: 'arbitrary', signature: '0xaabb' }] as const,
-      ]) {
-        const envelope = { ...transaction, signatures, type }
-        expect(TempoTransaction.getType(envelope)).toBe('eip8141')
-        expect(await TempoTransaction.serialize(envelope)).toBe(
-          serializeTransaction(envelope),
-        )
-      }
+      const envelope = { ...transaction, type }
+      expect(TempoTransaction.getType(envelope)).toBe('eip8141')
+      expect(await TempoTransaction.serialize(envelope)).toBe(
+        serializeTransaction(envelope),
+      )
     },
   )
 
@@ -116,7 +111,7 @@ describe('eip8141', () => {
 
   test('unsigned', () => {
     expect(serializeTransaction(transaction)).toMatchInlineSnapshot(
-      `"0x06f84d01c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c5c401808080c21401c0"`,
+      `"0x06f8ea01c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266f8ccf8a003809400000000000000000000000000000000000081a1c4820c1c8080b881000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb9226600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c21401c0"`,
     )
   })
 
@@ -127,7 +122,7 @@ describe('eip8141', () => {
     })
     const payload = TxEnvelopeEip8141.getSignPayload(envelope)
     expect(payload).toMatchInlineSnapshot(
-      `"0xa60dd8581c2b97597bdbf5f073fe3b95809c77886422872e08aa7f7e15254e64"`,
+      `"0x426d30cffc62e7000ac9f8c4ed6a5f4fb2383eff8fcc58ed9c9b17b6835734ab"`,
     )
     const signature = Secp256k1.sign({
       payload,
@@ -135,12 +130,19 @@ describe('eip8141', () => {
     })
     const signed = {
       ...transaction,
-      signatures: [{ scheme: 'secp256k1', signature }],
+      frames: [
+        Frame.fromProof({
+          key: accounts[0].address,
+          proof: Signature.toHex(signature),
+          verifier: 'secp256k1',
+        }),
+        ...transaction.frames.slice(1),
+      ],
     } satisfies TransactionSerializableEIP8141
     const before = structuredClone(signed)
     const serialized = serializeTransaction(signed)
     expect(serialized).toMatchInlineSnapshot(
-      `"0x06f89101c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266eaca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180f848f846018080b841010d2321c13d12585b29fdccd7f5275658f802170cc44c3e3ba2e9addcd842041358fa424a4ab9e503d3f269f1368c82c07ffefa5a61bb29c598aac7f78e8faa77c21401c0"`,
+      `"0x06f8ea01c00794f39fd6e51aad88f6f4ce6ab8827279cfffb92266f8ccf8a003809400000000000000000000000000000000000081a1c4820c1c8080b881000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb922660000000000000000000000000000000000000000000000000000000000000000bbadde989e8525ab702b74d5a6f3a9181554c9d1d02b1530ebce979397399ef26e6594b5e678d9b36022aa4a1c5684fe117c18b9a7515d22309613833ba860571cca010380c482c350808080de02809470997970c51812dc3a010c7d01b50e0d17dc79c8c482c350800180c21401c0"`,
     )
     expect(
       TxEnvelopeEip8141.getSignPayload(TxEnvelopeEip8141.from(serialized)),
@@ -159,32 +161,35 @@ describe('eip8141', () => {
         sender: accounts[0].address,
       }),
     ).toMatchInlineSnapshot(
-      `"0x06e780c08094f39fd6e51aad88f6f4ce6ab8827279cfffb92266c9c8808080c280808080c0c28080c0"`,
+      `"0x06e680c08094f39fd6e51aad88f6f4ce6ab8827279cfffb92266c9c8808080c280808080c28080c0"`,
     )
   })
 
-  test('explicit payload witnesses remain in the signing hash', () => {
-    const signature = {
-      payload:
-        '0x063021765780860ccd7ce32ef36ca5df8518a9366e454d4224157610865eecac',
-      scheme: 'arbitrary',
-      signature: '0xaabb',
-    } as const
-    const serialized = serializeTransaction({
-      ...transaction,
-      signatures: [signature],
-    })
-    const decoded = TxEnvelopeEip8141.from(serialized)
-    expect(TxEnvelopeEip8141.getSignPayload(decoded)).toEqual(
-      keccak256(serialized),
-    )
-    expect(decoded.signatures).toEqual([signature])
+  test('committed proofs remain in the signing hash', () => {
+    const proof = (data: `0x${string}`) =>
+      Frame.fromProof({
+        commit: true,
+        key: accounts[0].address,
+        message: keccak256('0x01'),
+        proof: data,
+        verifier: accounts[1].address,
+      })
+    const payload = (data: `0x${string}`) =>
+      TxEnvelopeEip8141.getSignPayload(
+        TxEnvelopeEip8141.from(
+          serializeTransaction({
+            ...transaction,
+            frames: [proof(data), ...transaction.frames.slice(1)],
+          }),
+        ),
+      )
+    expect(payload('0xaa')).not.toEqual(payload('0xbb'))
   })
 
   test('outer signature', () => {
     expect(() =>
       serializeTransaction(transaction, { r: '0x01', s: '0x02', yParity: 0 }),
-    ).toThrow('EIP-8141 transactions use the signatures array')
+    ).toThrow('EIP-8141 transactions carry signatures in proof frames')
   })
 
   test('explicit incompatible type', () => {

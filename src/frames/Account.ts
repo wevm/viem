@@ -9,7 +9,7 @@ import type { TransactionSerializableEIP8141 } from '../types/transaction.js'
 import type { Prettify } from '../types/utils.js'
 import * as FrameTransaction from './internal/transaction.js'
 
-/** A smart account whose frame transactions a leanSPHINCS (EIP-8504) key approves. */
+/** A smart account whose frame transactions a leanSPHINCS key approves. */
 export type LeanSphincsAccount = Prettify<
   LocalAccount<'leanSphincs'> & {
     /** Signs a 32-byte hash, returning a 7,740-byte leanSPHINCS signature. */
@@ -18,9 +18,9 @@ export type LeanSphincsAccount = Prettify<
 >
 
 /**
- * Instantiates an Account for a smart account whose frame transactions a leanSPHINCS (EIP-8504) key approves, from the key's 32-byte private key (`SK.seed`).
+ * Instantiates an Account for a smart account whose frame transactions a leanSPHINCS key approves, from the key's 32-byte private key (`SK.seed`).
  *
- * Frame transactions sent from the Account get a `leanSphincs` verification frame automatically, with gas estimated from signed simulations. Key generation and signing run on WebAssembly.
+ * Frame transactions sent from the Account get a `leanSphincs` verification frame automatically, proved by the protocol's leanSPHINCS verifier. Key generation and signing run on WebAssembly.
  *
  * :::warning
  * leanSPHINCS is experimental. Do not use it in production yet.
@@ -79,7 +79,7 @@ export async function fromLeanSphincs(
 export declare namespace fromLeanSphincs {
   /** Options for `Account.fromLeanSphincs`. */
   type Options = {
-    /** Address of the smart account that verifies the key's signatures. */
+    /** Address of the smart account whose code checks the key's leanSPHINCS claim with `HASCLAIM`. */
     address: Address
   }
 

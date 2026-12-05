@@ -1,13 +1,10 @@
 import * as LeanSphincs from 'ox/LeanSphincs'
-import { concat, padHex, parseEther } from 'viem'
+import { concat, parseEther } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
 import { getBalance, sendTransactionSync } from 'viem/actions'
 import { Account, Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
-import {
-  LeanSphincsAccount,
-  LeanSphincsVerifier,
-} from '~contracts/generated.js'
+import { LeanSphincsAccount } from '~contracts/generated.js'
 import { accounts, getClient } from '~test/frames/config.js'
 
 const client = getClient({ account: accounts[0] })
@@ -23,13 +20,8 @@ async function deploy(data: `0x${string}`) {
 async function setup() {
   const privateKey = generatePrivateKey()
   const { getPublicKey } = await LeanSphincs.wasm()
-  const verifier = await deploy(LeanSphincsVerifier.bytecode.object)
   const address = await deploy(
-    concat([
-      LeanSphincsAccount.bytecode.object,
-      getPublicKey({ privateKey }),
-      padHex(verifier, { size: 32 }),
-    ]),
+    concat([LeanSphincsAccount.bytecode.object, getPublicKey({ privateKey })]),
   )
   await sendTransactionSync(client, { to: address, value: parseEther('1') })
   return Account.fromLeanSphincs(privateKey, { address })
@@ -45,7 +37,9 @@ test('sends a transaction approved by a leanSPHINCS signature', async () => {
   })
 
   expect(receipt.status).toBe('success')
+  // Proof, verification, and sender frames.
   expect(receipt.frameReceipts?.map((frame) => frame.status)).toEqual([
+    'success',
     'success',
     'success',
   ])

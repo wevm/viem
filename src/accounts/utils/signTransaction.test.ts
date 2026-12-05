@@ -1,5 +1,12 @@
-import { Signature, TxEnvelopeEip8141 } from 'ox'
-import { parseTransaction, recoverAddress } from 'viem'
+import { Frame, Signature, TxEnvelopeEip8141 } from 'ox'
+import {
+  type Hex,
+  keccak256,
+  pad,
+  parseTransaction,
+  recoverAddress,
+  sliceHex,
+} from 'viem'
 import { signTransaction } from 'viem/accounts'
 import { assertType, describe, expect, test, vi } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
@@ -555,9 +562,11 @@ describe('legacy', () => {
 
 describe('eip8141', () => {
   const account = privateKeyToAccount(accounts[0].privateKey)
+  const proof = Frame.fromProof({ key: account.address, verifier: 'secp256k1' })
   const transaction = {
     chainId: 8141,
     frames: [
+      proof,
       {
         flags: 'approveExecutionAndPayment',
         executionGas: 50_000n,
@@ -565,113 +574,125 @@ describe('eip8141', () => {
       },
     ],
     sender: account.address,
-    signatures: [{ scheme: 'secp256k1' }],
   } as const
 
-  test.each(
-    (['eip8141', undefined] as const).flatMap((type) =>
-      ([undefined, '0x'] as const).flatMap((signature) =>
-        [undefined, serializeTransactionOpStack].map((serializer) => ({
-          type,
-          signature,
-          serializer,
-        })),
-      ),
-    ),
-  )('signs: %j', async ({ type, signature, serializer }) => {
-    const serialized = await account.signTransaction(
-      {
-        ...transaction,
-        type,
-        signatures: [{ scheme: 'secp256k1', signature }] as const,
-      },
-      { serializer },
-    )
+  async function recover(serialized: Hex) {
     const parsed = parseTransaction(serialized)
     if (parsed.type !== 'eip8141')
       throw new Error('Expected a frame transaction.')
-    const [entry] = parsed.signatures!
-    if (entry?.scheme !== 'secp256k1' || !entry.signature)
-      throw new Error('Expected a secp256k1 signature.')
-
-    expect(
-      await recoverAddress({
-        hash: TxEnvelopeEip8141.getSignPayload({
-          ...parsed,
-          nonce: BigInt(parsed.nonce ?? 0),
-        }),
-        signature:
-          typeof entry.signature === 'string'
-            ? entry.signature
-            : Signature.toHex(entry.signature),
+    const frame = parsed.frames.find(
+      (frame) => frame.to === Frame.verifiers.secp256k1,
+    )
+    const { key, proof } = Frame.toProof(frame!)
+    expect(key).toBe(pad(account.address.toLowerCase() as Hex))
+    return recoverAddress({
+      hash: TxEnvelopeEip8141.getSignPayload({
+        ...parsed,
+        nonce: BigInt(parsed.nonce ?? 0),
       }),
-    ).toBe(account.address)
-    expect(transaction.signatures[0]).not.toHaveProperty('signature')
+      // Protocol secp256k1 proofs are `yParity || r || s`.
+      signature: Signature.toHex(
+        Signature.from({
+          r: BigInt(sliceHex(proof, 1, 33)),
+          s: BigInt(sliceHex(proof, 33, 65)),
+          yParity: Number(sliceHex(proof, 0, 1)),
+        }),
+      ),
+    })
+  }
+
+  test.each(
+    (['eip8141', undefined] as const).flatMap((type) =>
+      [undefined, serializeTransactionOpStack].map((serializer) => ({
+        type,
+        serializer,
+      })),
+    ),
+  )('signs: %j', async ({ type, serializer }) => {
+    const serialized = await account.signTransaction(
+      { ...transaction, type },
+      { serializer },
+    )
+
+    expect(await recover(serialized)).toBe(account.address)
+    expect(transaction.frames[0]).toBe(proof)
+  })
+
+  test('signs a claim-only proof frame', async () => {
+    const serialized = await account.signTransaction({
+      ...transaction,
+      frames: [
+        { ...proof, data: sliceHex(proof.data!, 0, 64) },
+        transaction.frames[1],
+      ],
+    })
+
+    expect(await recover(serialized)).toBe(account.address)
   })
 
   test.each(['eip8141', undefined] as const)(
-    'synthesizes the sender signature: %s',
+    'synthesizes the sender proof frame: %s',
     async (type) => {
-      const { signatures: _, ...request } = transaction
-      const serialized = await account.signTransaction({ ...request, type })
-      const parsed = parseTransaction(serialized)
-      const entry = parsed.signatures?.[0]
-      if (
-        parsed.type !== 'eip8141' ||
-        entry?.scheme !== 'secp256k1' ||
-        !entry.signature
-      )
-        throw new Error('Expected a signed frame transaction.')
-      expect(
-        await recoverAddress({
-          hash: TxEnvelopeEip8141.getSignPayload({
-            ...parsed,
-            nonce: BigInt(parsed.nonce ?? 0),
-          }),
-          signature:
-            typeof entry.signature === 'string'
-              ? entry.signature
-              : Signature.toHex(entry.signature),
-        }),
-      ).toBe(account.address)
-      expect(request).not.toHaveProperty('signatures')
+      const serialized = await account.signTransaction({
+        ...transaction,
+        frames: [transaction.frames[1]],
+        type,
+      })
+
+      expect(parseTransaction(serialized).frames?.length).toBe(2)
+      expect(await recover(serialized)).toBe(account.address)
     },
   )
 
-  test('preserves other entries', async () => {
-    const entry = {
-      scheme: 'arbitrary',
-      signature: '0xdeadbeef',
-      payload: `0x${'11'.repeat(32)}`,
-    } as const
+  test('preserves other proof frames', async () => {
+    const other = Frame.fromProof({
+      key: accounts[1].address,
+      message: keccak256('0x01'),
+      proof: '0xdeadbeef',
+      verifier: accounts[2].address,
+    })
     const serialized = await account.signTransaction({
       ...transaction,
-      signatures: [...transaction.signatures, entry],
+      frames: [other, ...transaction.frames],
     })
 
-    expect(parseTransaction(serialized).signatures?.[1]).toEqual(entry)
+    expect(parseTransaction(serialized).frames?.[0]?.data).toBe(other.data)
+    expect(await recover(serialized)).toBe(account.address)
   })
 
   test.each([
-    { signatures: [] },
     { sender: accounts[1].address },
-    { signatures: [{ scheme: 'p256' }] },
-    { signatures: [{ scheme: 'arbitrary', signature: '0x' }] },
-    { signatures: [{ scheme: 'secp256k1', signer: accounts[1].address }] },
-    { signatures: [{ scheme: 'secp256k1', payload: `0x${'11'.repeat(32)}` }] },
     {
-      signatures: [
-        { scheme: 'secp256k1', signature: { r: 1n, s: 1n, yParity: 0 } },
+      frames: [
+        Frame.fromProof({ key: accounts[1].address, verifier: 'secp256k1' }),
       ],
     },
-  ] as const)(
-    'rejects incompatible signature metadata: %#',
-    async (overrides) => {
-      await expect(
-        account.signTransaction({ ...transaction, ...overrides }),
-      ).rejects.toThrow('Expected an unsigned secp256k1 entry')
+    {
+      frames: [Frame.fromProof({ key: account.address, verifier: 'p256' })],
     },
-  )
+    {
+      frames: [
+        Frame.fromProof({
+          key: account.address,
+          message: keccak256('0x01'),
+          verifier: 'secp256k1',
+        }),
+      ],
+    },
+    {
+      frames: [
+        Frame.fromProof({
+          key: account.address,
+          proof: `0x${'11'.repeat(65)}`,
+          verifier: 'secp256k1',
+        }),
+      ],
+    },
+  ] as const)('rejects incompatible proof frames: %#', async (overrides) => {
+    await expect(
+      account.signTransaction({ ...transaction, ...overrides }),
+    ).rejects.toThrow('Expected an unsigned secp256k1 proof frame')
+  })
 
   test.each([2, 3, 'approveExecution', 'approveExecutionAndPayment'] as const)(
     'rejects another execution approver: %s',
@@ -680,7 +701,8 @@ describe('eip8141', () => {
         account.signTransaction({
           ...transaction,
           frames: [
-            { ...transaction.frames[0], flags, to: accounts[1].address },
+            proof,
+            { ...transaction.frames[1], flags, to: accounts[1].address },
           ],
         }),
       ).rejects.toThrow(
@@ -693,23 +715,12 @@ describe('eip8141', () => {
     const serialized = await account.signTransaction({
       ...transaction,
       frames: [
-        transaction.frames[0],
+        ...transaction.frames,
         { mode: 'verify' as const, flags: 1, to: accounts[1].address },
       ],
     })
     expect(
-      parseTransaction(serialized).frames?.[1]?.flags,
+      parseTransaction(serialized).frames?.[2]?.flags,
     ).toMatchInlineSnapshot(`1`)
-  })
-
-  test('accepts numeric scheme and explicit signer', async () => {
-    const serialized = await account.signTransaction({
-      ...transaction,
-      signatures: [{ scheme: 1 as const, signer: account.address }],
-    })
-
-    expect(
-      parseTransaction(serialized).signatures?.[0]?.signer?.toLowerCase(),
-    ).toBe(account.address.toLowerCase())
   })
 })

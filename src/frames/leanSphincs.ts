@@ -1,20 +1,14 @@
 import * as Frame_ox from 'ox/Frame'
-import * as Hex from 'ox/Hex'
 import type { Frame as Frame_ } from '../types/frame.js'
 import type { LeanSphincsAccount } from './Account.js'
 import * as Frame from './Frame.js'
-
-/** Byte length of a leanSPHINCS signature. */
-const signatureSize = 7740
 
 /**
  * Creates execution approval for a leanSPHINCS smart account, including payment unless another frame approves payment.
  *
  * Frame transactions sent from a leanSPHINCS account get this frame automatically; add it yourself to place it among other frames.
  *
- * The account's signature is an `arbitrary` entry that signs the transaction's signature hash. The `VERIFY` frame calls `account.address` with the entry's signature index as 32 bytes of data; the smart account must read the entry, verify it against the account's public key, and approve.
- *
- * The smart account rejects placeholder signatures, so preparation estimates gas by signing and simulating the transaction.
+ * A leading proof frame proves the account's public key signed the transaction's signature hash, evaluated by the protocol's leanSPHINCS verifier. The `VERIFY` frame calls `account.address`, whose code must check the claim with `HASCLAIM` and approve.
  *
  * - Docs: https://viem.sh/docs/frames/leanSphincs
  *
@@ -36,7 +30,7 @@ export function leanSphincs(options: leanSphincs.Options) {
   const { account, ...frame } = options
 
   return Frame.from(function prepare(context) {
-    const { entries, signatureIndex } = context
+    const { entries } = context
     const hasPayer = entries.some(
       (candidate) =>
         candidate.prepare !== prepare &&
@@ -49,16 +43,14 @@ export function leanSphincs(options: leanSphincs.Options) {
     return {
       frame: {
         ...frame,
-        data: Hex.fromNumber(signatureIndex, { size: 32 }),
         flags: hasPayer ? 'approveExecution' : 'approveExecutionAndPayment',
         mode: 'verify',
         to: account.address,
       },
-      signatures: [
+      proofs: [
         {
-          placeholder: Hex.padLeft('0x', signatureSize),
-          scheme: 'arbitrary',
-          simulation: 'signature',
+          key: account.publicKey,
+          verifier: 'leanSphincs',
           sign(parameters) {
             return account.sign({ hash: parameters.hash })
           },
@@ -71,7 +63,7 @@ export function leanSphincs(options: leanSphincs.Options) {
 export declare namespace leanSphincs {
   /** Account and gas budgets for execution approval. */
   type Options = {
-    /** leanSPHINCS account that signs, and whose smart account verifies and approves. */
+    /** leanSPHINCS account that signs, and whose smart account checks the claim and approves. */
     account: LeanSphincsAccount
   } & Pick<Frame_, 'executionGas' | 'stateGas'>
 }

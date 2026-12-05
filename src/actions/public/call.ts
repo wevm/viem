@@ -211,7 +211,6 @@ export async function call<chain extends Chain | undefined>(
     nonce,
     requestOptions,
     nonceKeys,
-    signatures,
     to,
     type,
     value,
@@ -287,10 +286,6 @@ export async function call<chain extends Chain | undefined>(
         maxPriorityFeePerGas,
         nonce,
         nonceKeys,
-        signatures: frameTransaction.getSimulationSignatures({
-          frameContext: args.frameContext,
-          signatures,
-        }),
         to: deploylessCall ? undefined : to,
         type,
         value,

@@ -1,4 +1,4 @@
-import { Signature } from 'ox'
+import { Frame as Frame_ox } from 'ox'
 import {
   http,
   type RpcTransactionRequest,
@@ -20,16 +20,16 @@ import {
 import { Frame } from 'viem/frames'
 import { describe, expect, test } from 'vitest'
 import { accounts as constants } from '~test/constants.js'
-import { accounts, getClient } from '~test/frames/config.js'
+import { accounts, getClient, secp256k1Proof } from '~test/frames/config.js'
 import { rpcUrl } from '~test/frames/prool.js'
 
 const client = getClient({ account: accounts[0] })
 const request = {
   frames: [
+    Frame_ox.fromProof({ key: accounts[0].address, verifier: 'secp256k1' }),
     { flags: 'approveExecutionAndPayment', mode: 'verify' },
     { mode: 'sender', to: accounts[1].address, value: 1n },
   ],
-  signatures: [{ scheme: 'secp256k1' }],
 } as const
 
 describe('frames: Frame', () => {
@@ -211,7 +211,7 @@ describe('frames: Frame', () => {
         hash: receipt.transactionHash,
       })
       expect(
-        transaction.frames?.map((frame) => frame.data),
+        transaction.frames?.slice(1).map((frame) => frame.data),
       ).toMatchInlineSnapshot(`
         [
           "0x",
@@ -233,26 +233,23 @@ describe('frames: Frame', () => {
             mode: 'verify',
             to: accounts[1].address,
           },
-          signatures: [
-            {
-              scheme: 'secp256k1',
-              signer: accounts[1].address,
-              async sign({ hash }) {
-                return accounts[1].sign({ hash })
-              },
-            },
-          ],
+          proofs: [secp256k1Proof(accounts[1])],
         })),
         Frame.calls([{ to: accounts[1].address, value: 1n }]),
       ],
     })
-    const signedOwner = await Frame.sign(prepared.frames[0]!, {
+    const index = prepared.frames.findIndex(
+      (frame) => frame.to === accounts[0].address,
+    )
+    const signedOwner = await Frame.sign(prepared.frames[index]!, {
       transaction: prepared,
     })
 
     const receipt = await sendTransactionSync(client, {
       ...prepared,
-      frames: [signedOwner, ...prepared.frames.slice(1)],
+      frames: prepared.frames.map((frame, i) =>
+        i === index ? signedOwner : frame,
+      ),
     })
 
     expect(receipt.status).toBe('success')
@@ -277,13 +274,9 @@ describe('frames: Frame', () => {
         Frame.calls([{ to: accounts[1].address, value: 1n }]),
       ],
     })
-    const signed = await Frame.sign(prepared.frames[0]!, {
-      transaction: prepared,
-    })
-    const request = {
-      ...prepared,
-      frames: [signed, ...prepared.frames.slice(1)],
-    }
+    const [proof, verify, call] = prepared.frames
+    const signed = await Frame.sign(verify!, { transaction: prepared })
+    const request = { ...prepared, frames: [proof!, signed, call!] }
 
     await expect(
       sendTransactionSync(client, { ...request, nonce: prepared.nonce + 1 }),
@@ -301,7 +294,7 @@ describe('frames: Frame', () => {
     await expect(
       sendTransactionSync(client, {
         ...request,
-        frames: [signed, { ...prepared.frames[1]!, value: 2n }],
+        frames: [proof!, signed, { ...call!, value: 2n }],
       }),
     ).rejects.toThrow(
       'Frame.sign: transaction hash differs from the signed frame hash. Prepare and sign the modified transaction again.',
@@ -309,39 +302,27 @@ describe('frames: Frame', () => {
     await expect(
       sendTransactionSync(client, {
         ...request,
-        frames: [...request.frames].reverse(),
+        frames: [proof!, call!, signed],
       }),
     ).rejects.toThrow(
-      'Frame.sign: signed frame index, signature index, or signature count differs from its prepared allocation.',
+      'Frame.sign: signed frame index or proof count differs from its prepared allocation.',
     )
 
     const receipt = await sendTransactionSync(client, request)
     expect(receipt.status).toBe('success')
   })
 
-  test('automatic signing supports custom frames with multiple signatures', async () => {
-    const custom = Frame.from(({ signatureIndex }) => {
-      expect(signatureIndex).toBe(1)
-      return {
-        frame: { mode: 'default', to: accounts[1].address, data: '0x0102' },
-        signatures: accounts.map((account, index) => ({
-          scheme: 'secp256k1' as const,
-          signer: account.address,
-          async sign({
-            hash,
-            signatureIndex,
-          }: Parameters<Frame.Signature['sign']>[0]) {
-            expect(signatureIndex).toBe(index + 1)
-            return Signature.fromHex(await account.sign({ hash }))
-          },
-        })),
-      }
-    })
+  test('automatic signing supports custom frames with multiple proofs', async () => {
+    const custom = Frame.from(() => ({
+      frame: { mode: 'default', to: accounts[1].address, data: '0x0102' },
+      proofs: accounts.map(secp256k1Proof),
+    }))
     const receipt = await sendTransactionSync(client, {
       frames: [Frame.verify({ account: accounts[0] }), custom],
     })
 
     expect(receipt.status).toBe('success')
+    expect(receipt.frameReceipts?.length).toBe(5)
   })
 
   test('signing frames with an account address', async () => {

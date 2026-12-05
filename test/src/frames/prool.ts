@@ -3,8 +3,8 @@ import { Server } from 'prool'
 import * as TestContainers from 'prool/testcontainers'
 import { GenericContainer, Wait } from 'testcontainers'
 
-export const image = 'ethpandaops/reth:bogota-devnet-2-9886f25'
-export const revision = '9886f25201af45c6cc157952a7853592acb0f8bc'
+export const image = 'ethpandaops/reth:bogota-devnet-3-4c84617'
+export const revision = '4c8461746d5168a52796917493a267edcfb70b72'
 
 export const port = Number(import.meta.env.VITE_FRAMES_PORT ?? 10545)
 export const rpcUrl = `http://localhost:${port}/${Number(import.meta.env.VITEST_POOL_ID ?? 1)}`
@@ -33,9 +33,6 @@ export function createServer() {
             '--http.api',
             'eth,net,web3',
             '--ipcdisable',
-            // The leanSPHINCS test verifier spends ~1.4M gas, above the public mempool's 100,000.
-            '--txpool.max-verify-gas',
-            '2000000',
           ])
           .withLogConsumer((stream) => {
             if (import.meta.env.VITE_FRAMES_LOG)

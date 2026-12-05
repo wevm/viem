@@ -6,7 +6,7 @@ description: Create an Account whose frame transactions a leanSPHINCS key approv
 
 A leanSPHINCS Account is a smart account whose [frame transactions](/docs/frames/leanSphincs) an [EIP-8504](https://eips.ethereum.org/EIPS/eip-8504) leanSPHINCS key approves. leanSPHINCS is a hash-based signature scheme, so its signatures stay secure against quantum attackers.
 
-Frame transactions sent from the Account get a leanSPHINCS verification frame automatically, and their gas is estimated by signing and simulating the transaction. The Account signs only frame transactions.
+Frame transactions sent from the Account get a leanSPHINCS verification frame automatically, with a leading proof frame that proves the key signed the transaction's signature hash. The Account signs only frame transactions.
 
 :::warning
 leanSPHINCS is experimental. Do not use it in production yet.
@@ -54,7 +54,7 @@ const hash = await client.sendTransaction({
 
 ### Deploying the Smart Account
 
-The smart account holds the key's 32-byte public key (`PK.seed ‖ PK.root`). Compute it with Ox before you deploy the account.
+The smart account holds the key's 32-byte public key (`PK.seed ‖ PK.root`). Its `VERIFY` code must approve when `HASCLAIM` confirms that the protocol's leanSPHINCS verifier (`0x00000000000000000000000000000000000081a3`) accepted a proof for that public key over the signature hash. Compute the public key with Ox before you deploy the account.
 
 ```ts twoslash
 import { LeanSphincs } from 'ox'
@@ -92,7 +92,7 @@ const account = await Account.fromLeanSphincs(
 
 - **Type:** `Address`
 
-The address of the smart account that verifies the key's signatures and approves its transactions.
+The address of the smart account that checks the key's leanSPHINCS claim with `HASCLAIM` and approves its transactions.
 
 ```ts twoslash
 import { Account } from 'viem/frames'
