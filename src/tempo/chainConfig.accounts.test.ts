@@ -369,6 +369,9 @@ describe('verifyHash', () => {
         signature: hexToBytes(signature),
       }),
       eoa: await verifyHash(client, { address, hash, mode: 'eoa', signature }),
+      isRootKeyRetired: await Actions.accounts.isRootKeyRetired(client, {
+        account: address,
+      }),
       object: await verifyHash(client, {
         address,
         hash,
@@ -396,6 +399,7 @@ describe('verifyHash', () => {
           "auto": true,
           "bytes": true,
           "eoa": true,
+          "isRootKeyRetired": false,
           "object": true,
           "verifyMessage": true,
           "verifySiweMessage": true,
@@ -405,6 +409,7 @@ describe('verifyHash', () => {
           "auto": false,
           "bytes": false,
           "eoa": false,
+          "isRootKeyRetired": true,
           "object": false,
           "verifyMessage": false,
           "verifySiweMessage": false,
@@ -434,6 +439,9 @@ describe('verifyHash', () => {
       }),
       auto: await verifyHash(client, { address, hash, signature }),
       eoa: await verifyHash(client, { address, hash, mode: 'eoa', signature }),
+      isRootKeyRetired: await Actions.accounts.isRootKeyRetired(client, {
+        account: address,
+      }),
     })
 
     const active = await verify()
@@ -446,11 +454,13 @@ describe('verifyHash', () => {
           "allowAccessKey": true,
           "auto": true,
           "eoa": true,
+          "isRootKeyRetired": false,
         },
         "retired": {
           "allowAccessKey": false,
           "auto": false,
           "eoa": false,
+          "isRootKeyRetired": true,
         },
       }
     `)

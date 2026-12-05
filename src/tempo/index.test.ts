@@ -6,6 +6,7 @@ test('exports tempo', () => {
   expect(Object.keys(tempo)).toMatchInlineSnapshot(`
     [
       "Bytes",
+      "MlDsa87",
       "PublicKey",
       "Secp256k1",
       "SlhDsaShake128s",

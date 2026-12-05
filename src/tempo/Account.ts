@@ -1,6 +1,8 @@
+import { sha512 } from '@noble/hashes/sha2'
 import * as Address from 'ox/Address'
 import type * as Bytes from 'ox/Bytes'
 import * as Hex from 'ox/Hex'
+import * as MlDsa87 from 'ox/MlDsa87'
 import * as P256 from 'ox/P256'
 import * as PublicKey from 'ox/PublicKey'
 import * as Secp256k1 from 'ox/Secp256k1'
@@ -882,7 +884,7 @@ type SlhDsaConfigurableRole =
     }
 
 type SlhDsaSignerAccount = LocalAccount & {
-  keyType: 'slhDsa128'
+  keyType: 'mlDsa87' | 'slhDsa128'
   signSlhDsaPayload: (parameters: {
     context: Bytes.Bytes
     payload: Hex.Hex
@@ -1461,6 +1463,277 @@ export declare namespace fromSlhDsa128 {
     from.ReturnValue<options>
 }
 
+/**
+ * Instantiates an Account from an ML-DSA-87 (`0x0a`, TIP-1193) 32-byte FIPS 204
+ * private key seed.
+ *
+ * Supports standalone transactions, Keychain V2 direct access keys (`access`),
+ * `configV0` configurable account owner approvals, key authorizations, and
+ * `verify` message signing. Every signing role signs `SHA-512(X)` with pure
+ * ML-DSA-87 under the TIP-1190 role context.
+ */
+export function fromMlDsa87<const options extends fromMlDsa87.Options = {}>(
+  privateKey: Hex.Hex,
+  options: options | fromMlDsa87.Options = {},
+): fromMlDsa87.ReturnValue<options> {
+  const {
+    access,
+    keyAuthorization,
+    keyAuthorizationManager,
+    internal_version = 'v2',
+  } = options
+  const publicKey = MlDsa87.getPublicKey({ privateKey })
+  const signerAddress = Address.checksum(
+    SignatureEnvelope.deriveMlDsa87Address(publicKey),
+  )
+
+  // Signs a TIP-1190 role payload `X` under its context as `SHA-512(X)`.
+  async function signSlhDsaPayload(parameters: {
+    context: Bytes.Bytes
+    payload: Hex.Hex
+  }): Promise<Hex.Hex> {
+    const signature = MlDsa87.sign({
+      context: parameters.context,
+      payload: sha512(Hex.toBytes(parameters.payload)),
+      privateKey,
+    })
+    return SignatureEnvelope.serialize({
+      publicKey,
+      signature,
+      type: 'mlDsa87',
+    })
+  }
+
+  if (access) {
+    if (internal_version === 'v1')
+      throw new Error('ML-DSA-87 access keys require keychain V2 (TIP-1193).')
+    const { address: parentAddress } = parseAccount(access)
+    if (
+      keyAuthorization &&
+      !Address.isEqual(keyAuthorization.address, signerAddress)
+    )
+      throw new Error('Key authorization does not authorize this access key.')
+    const manager =
+      keyAuthorizationManager ??
+      (keyAuthorization ? pending(keyAuthorization) : undefined)
+
+    async function preAuthorize(signature: Hex.Hex) {
+      if (!keyAuthorization || !manager) return signature
+      const pendingAuth = await manager.get({
+        address: Address.checksum(parentAddress),
+        accessKey: signerAddress,
+        chainId: Number(keyAuthorization.chainId),
+      })
+      if (!pendingAuth) return signature
+      return SignaturePreAuthorized.wrap({
+        keyAuthorization: pendingAuth,
+        signature: SignatureEnvelope.from(
+          signature,
+        ) as SignatureEnvelope.Keychain,
+      })
+    }
+
+    async function signAccessKey({
+      hash,
+      raw,
+    }: {
+      hash: Hex.Hex
+      raw?: boolean | undefined
+    }): Promise<Hex.Hex> {
+      if (raw)
+        return await signSlhDsaPayload(
+          SignatureEnvelope.getSlhDsaSignPayload({ hash, role: 'message' }),
+        )
+      const innerHex = await signSlhDsaPayload(
+        SignatureEnvelope.getSlhDsaSignPayload({
+          account: parentAddress,
+          hash,
+          role: 'keychainMessage',
+        }),
+      )
+      const wrapped = SignatureEnvelope.serialize(
+        SignatureEnvelope.from({
+          inner: SignatureEnvelope.from(innerHex),
+          type: 'keychain',
+          userAddress: parentAddress,
+          version: 'v2',
+        }),
+      )
+      return await preAuthorize(wrapped)
+    }
+
+    return {
+      accessKeyAddress: signerAddress,
+      address: Address.checksum(parentAddress),
+      keyAuthorizationManager: manager,
+      keyType: 'mlDsa87',
+      publicKey,
+      sign: signAccessKey,
+      async signAuthorization() {
+        throw new Error(
+          'ML-DSA-87 signatures are not allowed in tempo_authorization_list (TIP-1193).',
+        )
+      },
+      async signMessage({ message }) {
+        return await signAccessKey({ hash: hashMessage(message) })
+      },
+      async signTransaction(transaction, options) {
+        const { serializer = Transaction.serialize } = options ?? {}
+        const presign =
+          'feePayerSignature' in transaction && transaction.feePayerSignature
+            ? { ...transaction, feePayerSignature: null }
+            : transaction
+        const serializedPresign = (await serializer(
+          presign as never,
+        )) as Hex.Hex
+        const innerHex = await signSlhDsaPayload(
+          SignatureEnvelope.getSlhDsaSignPayload({
+            role: 'keychainTx',
+            transaction: serializedPresign,
+            userAddress: parentAddress,
+          }),
+        )
+        const envelope = SignatureEnvelope.from({
+          inner: SignatureEnvelope.from(innerHex),
+          type: 'keychain',
+          userAddress: parentAddress,
+          version: 'v2',
+        })
+        return await serializer(transaction, envelope as never)
+      },
+      async signTypedData(typedData) {
+        return await signAccessKey({ hash: hashTypedData(typedData) })
+      },
+      async signVoucher() {
+        throw new Error(
+          'ML-DSA-87 signatures are not supported for payment-channel vouchers (TIP-1193).',
+        )
+      },
+      source: 'accessKey',
+      type: 'local',
+    } satisfies AccessKeyAccount as never
+  }
+
+  async function signRoot({ hash }: { hash: Hex.Hex }): Promise<Hex.Hex> {
+    return await signSlhDsaPayload(
+      SignatureEnvelope.getSlhDsaSignPayload({ hash, role: 'message' }),
+    )
+  }
+
+  const rootAccount: RootAccount & {
+    signSlhDsaPayload: typeof signSlhDsaPayload
+  } = {
+    address: signerAddress,
+    keyType: 'mlDsa87',
+    publicKey,
+    sign: signRoot,
+    signSlhDsaPayload,
+    async signAuthorization() {
+      throw new Error(
+        'ML-DSA-87 signatures are not allowed in tempo_authorization_list (TIP-1193).',
+      )
+    },
+    async signKeyAuthorization(key, parameters) {
+      const { chainId, expiry, limits, scopes, witness } = parameters
+      const { accessKeyAddress, keyType: type } = resolveAccessKey(key)
+      const unsigned = {
+        address: accessKeyAddress,
+        chainId,
+        expiry,
+        limits,
+        scopes,
+        type,
+        ...(witness ? { witness } : {}),
+      } as KeyAuthorization.KeyAuthorization
+      const signatureHex = await signSlhDsaPayload(
+        SignatureEnvelope.getSlhDsaSignPayload({
+          keyAuthorization: KeyAuthorization.getSignBytes(unsigned),
+          role: 'keyAuthorization',
+        }),
+      )
+      return KeyAuthorization.from({
+        ...unsigned,
+        signature: SignatureEnvelope.from(signatureHex),
+      } as never)
+    },
+    async signMessage({ message }) {
+      return await signRoot({ hash: hashMessage(message) })
+    },
+    async signTransaction(transaction, options) {
+      const { serializer = Transaction.serialize } = options ?? {}
+      const presign =
+        'feePayerSignature' in transaction && transaction.feePayerSignature
+          ? { ...transaction, feePayerSignature: null }
+          : transaction
+      const serializedPresign = (await serializer(presign as never)) as Hex.Hex
+
+      const { accountSimulation, from } = transaction as {
+        from?: Address.Address
+        accountSimulation?: {
+          config: AccountConfig.Config
+          signer?: Address.Address | undefined
+        }
+      }
+      if (accountSimulation) {
+        if (!from)
+          throw new Error(
+            'A configurable account sender is required for signing.',
+          )
+        const config = AccountConfig.from(accountSimulation.config)
+        const { signer = from } = accountSimulation
+        const roleSign = Address.isEqual(signer, from)
+          ? SignatureEnvelope.getSlhDsaSignPayload({
+              account: signer,
+              role: 'configurableTx',
+              transaction: serializedPresign,
+              version: config.version,
+            })
+          : SignatureEnvelope.getSlhDsaSignPayload({
+              delegateAccount: signer,
+              role: 'configurableKeychainTx',
+              transaction: serializedPresign,
+              userAddress: from,
+              version: config.version,
+            })
+        return await signSlhDsaPayload(roleSign)
+      }
+
+      const signatureHex = await signSlhDsaPayload(
+        SignatureEnvelope.getSlhDsaSignPayload({
+          role: 'tx',
+          transaction: serializedPresign,
+        }),
+      )
+      const envelope = SignatureEnvelope.from(signatureHex)
+      return await serializer(transaction, envelope as never)
+    },
+    async signTypedData(typedData) {
+      return await signRoot({ hash: hashTypedData(typedData) })
+    },
+    async signVoucher() {
+      throw new Error(
+        'ML-DSA-87 signatures are not supported for payment-channel vouchers (TIP-1193).',
+      )
+    },
+    source: 'root',
+    type: 'local',
+  }
+  return rootAccount as never
+}
+
+export declare namespace fromMlDsa87 {
+  export type Options = Pick<
+    from.Parameters,
+    | 'access'
+    | 'internal_version'
+    | 'keyAuthorization'
+    | 'keyAuthorizationManager'
+  >
+
+  export type ReturnValue<options extends Options = Options> =
+    from.ReturnValue<options>
+}
+
 export async function signVoucher(
   account: LocalAccount,
   parameters: signVoucher.Parameters,
@@ -1468,6 +1741,10 @@ export async function signVoucher(
   if ('keyType' in account && account.keyType === 'slhDsa128')
     throw new Error(
       'SLH-DSA signatures are not supported for payment-channel vouchers (TIP-1190).',
+    )
+  if ('keyType' in account && account.keyType === 'mlDsa87')
+    throw new Error(
+      'ML-DSA-87 signatures are not supported for payment-channel vouchers (TIP-1193).',
     )
   if ('signVoucher' in account && typeof account.signVoucher === 'function')
     return account.signVoucher(parameters)
@@ -1929,6 +2206,13 @@ export function resolveAccessKey(
           accessKey.publicKey,
         ),
         keyType: 'slhDsa128',
+      }
+    if (accessKey.type === 'mlDsa87')
+      return {
+        accessKeyAddress: SignatureEnvelope.deriveMlDsa87Address(
+          accessKey.publicKey,
+        ),
+        keyType: 'mlDsa87',
       }
     return {
       accessKeyAddress: Address.fromPublicKey(
