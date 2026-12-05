@@ -30,3 +30,23 @@ test('transfer actions accept sponsorship opt-out and external relay URLs', () =
     Parameters<typeof client.token.transferSync>[0]['feePayer']
   >()
 })
+
+test('serialize and formatTransactionRequest support Tempo authorizations as aaAuthorizationList', () => {
+  const authorization = {} as SignedAuthorization
+  Transaction.serialize({
+    authorizationList: [authorization],
+    calls: [],
+    chainId: 1337,
+    type: 'tempo',
+  })
+
+  const rpc = Formatters.formatTransactionRequest({
+    authorizationList: [authorization],
+    calls: [],
+    keyType: 'slhDsa128',
+    type: 'tempo',
+  })
+  expectTypeOf(rpc).toMatchTypeOf<{
+    aaAuthorizationList?: readonly unknown[] | undefined
+  }>()
+})
