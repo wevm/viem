@@ -9,7 +9,12 @@ import {
 } from 'ox/tempo'
 import { keccak256, toHex } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
-import { getBlock, prepareTransactionRequest, verifyHash } from 'viem/actions'
+import {
+  estimateGas,
+  getBlock,
+  prepareTransactionRequest,
+  verifyHash,
+} from 'viem/actions'
 import {
   Account,
   Actions,
@@ -465,6 +470,17 @@ describe.skipIf(!Tempo.configurableAccounts)(
         }),
       ).toBe(true)
     }, 180_000)
+
+    test.skipIf(!Tempo.slhDsa)(
+      'estimateGas succeeds for standalone SLH-DSA-128s sender',
+      async () => {
+        const slhClient = Tempo.getClient({ account: slh128Owner })
+        const gas = await estimateGas(slhClient, {
+          to: '0x0000000000000000000000000000000000000000',
+        })
+        expect(gas).toBeGreaterThan(0n)
+      },
+    )
 
     test.skipIf(!Tempo.slhDsa)(
       'verifyHash verifies on-chain authorized configurable SLH-DSA delegate signatures',

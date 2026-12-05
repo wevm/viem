@@ -104,7 +104,13 @@ export const chainConfig = {
         from?: Address | undefined
         hash?: Hex.Hex | undefined
         keyData?: Hex.Hex | undefined
-        keyType?: 'configurable' | 'p256' | 'secp256k1' | 'webAuthn' | undefined
+        keyType?:
+          | 'configurable'
+          | 'p256'
+          | 'secp256k1'
+          | 'slhDsa128'
+          | 'webAuthn'
+          | undefined
         accountSimulation?: AccountSimulation.Spec | undefined
         keyAuthorizationSimulation?: AccountSimulation.Spec | undefined
         owner?: Account | ConfigurableAccount | Address | undefined
