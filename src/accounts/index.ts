@@ -41,6 +41,7 @@ export {
 } from './privateKeyToAccount.js'
 export {
   type PrivateKeyToLeanSphincsAccountErrorType,
+  type PrivateKeyToLeanSphincsAccountOptions,
   privateKeyToLeanSphincsAccount,
 } from './privateKeyToLeanSphincsAccount.js'
 export { type ToAccountErrorType, toAccount } from './toAccount.js'

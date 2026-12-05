@@ -42,6 +42,7 @@ import {
 import { FeePayerNonceMismatchError } from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
 import * as FrameAfterFill from '../../frames/internal/afterFill.js'
+import * as FrameEstimate from '../../frames/internal/estimate.js'
 import * as FramePrepare from '../../frames/internal/prepare.js'
 import * as FrameTransaction from '../../frames/internal/transaction.js'
 import type { DeriveAccount, GetAccountParameter } from '../../types/account.js'
@@ -459,6 +460,26 @@ export async function prepareTransactionRequest<
       )
         throw new BaseError('Nonce keys must share the same sequence.')
       nonce = sequences[0]
+    }
+  }
+
+  // Verifiers that reject placeholders need gas estimated from signed simulations.
+  if (parameters.includes('gas') && account) {
+    const resolved = FrameTransaction.resolve(request)
+    if (FrameEstimate.isRequired(resolved)) {
+      const estimated = await FrameEstimate.estimate(client, {
+        ...resolved,
+        chainId: await getChainId(),
+        nonce,
+        nonceKeys: FrameTransaction.resolveNonceKeys(request.nonceKeys),
+        sender: account.address,
+        type: 'eip8141',
+      } as FrameTransaction.Transaction)
+      request = {
+        ...request,
+        frames: estimated.frames,
+        frameContext: estimated.frameContext,
+      } as typeof request
     }
   }
 

@@ -1,7 +1,11 @@
 import type { Address } from 'abitype'
 import * as Frame_ox from 'ox/Frame'
 import * as Hex from 'ox/Hex'
-import type { Account, PrivateKeyAccount } from '../../accounts/types.js'
+import type {
+  Account,
+  LeanSphincsAccount,
+  PrivateKeyAccount,
+} from '../../accounts/types.js'
 import { BaseError } from '../../errors/base.js'
 import * as Frame from '../Frame.js'
 import * as FrameTransaction from './transaction.js'
@@ -44,17 +48,18 @@ export function prepare<
     !account ||
     typeof account === 'string' ||
     account.type !== 'local' ||
-    account.source !== 'privateKey' ||
+    (account.source !== 'privateKey' && account.source !== 'leanSphincs') ||
     !account.sign
   )
     throw new BaseError(
-      'Frame.verify: automatic execution approval requires a local private-key account.',
+      'Frame.verify: automatic execution approval requires a local private-key or leanSPHINCS account.',
       {
         metaMessages: [
-          "Pass an account created with `privateKeyToAccount` as the transaction account, or add a verification frame with `mode: 'verify'` and `flags: 'approveExecution'` or `'approveExecutionAndPayment'`.",
+          "Pass an account created with `privateKeyToAccount` or `privateKeyToLeanSphincsAccount` as the transaction account, or add a verification frame with `mode: 'verify'` and `flags: 'approveExecution'` or `'approveExecutionAndPayment'`.",
         ],
       },
     )
+  const leanSphincs = account.source === 'leanSphincs'
 
   const first = prepared.frames![0]
   const offset =
@@ -89,13 +94,17 @@ export function prepare<
       frameContext: undefined,
       signatures: prepared.signatures
         ? [
-            { scheme: 'secp256k1', signer: account.address },
+            leanSphincs
+              ? { scheme: 'arbitrary', signature: '0x' }
+              : { scheme: 'secp256k1', signer: account.address },
             ...prepared.signatures,
           ]
         : undefined,
       frames: [
         ...inputs.slice(0, offset),
-        Frame.verify({ account: account as PrivateKeyAccount }),
+        leanSphincs
+          ? Frame.leanSphincs({ account: account as LeanSphincsAccount })
+          : Frame.verify({ account: account as PrivateKeyAccount }),
         ...inputs.slice(offset),
       ],
     },

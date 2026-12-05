@@ -1,18 +1,20 @@
-import type { Address } from 'abitype'
 import * as Frame_ox from 'ox/Frame'
 import * as Hex from 'ox/Hex'
 import type { LeanSphincsAccount } from '../accounts/types.js'
+import type { Frame as Frame_ } from '../types/frame.js'
 import * as Frame from './Frame.js'
 
 /** Byte length of a leanSPHINCS signature. */
 const signatureSize = 7740
 
 /**
- * Creates execution approval for a smart account that checks a leanSPHINCS signature, including payment unless another frame approves payment.
+ * Creates execution approval for a leanSPHINCS smart account, including payment unless another frame approves payment.
  *
- * The owner's signature is an `arbitrary` entry that signs the transaction's signature hash. The `VERIFY` frame calls `account` with the entry's signature index as 32 bytes of data; the account must read the entry, verify it against the owner's public key, and approve.
+ * Frame transactions sent from a leanSPHINCS account get this frame automatically; add it yourself to place it among other frames.
  *
- * Node gas filling runs the `VERIFY` frame with a zero placeholder signature, which the account rejects, so give every frame of the transaction explicit `executionGas` and `stateGas`.
+ * The account's signature is an `arbitrary` entry that signs the transaction's signature hash. The `VERIFY` frame calls `account.address` with the entry's signature index as 32 bytes of data; the smart account must read the entry, verify it against the account's public key, and approve.
+ *
+ * The smart account rejects placeholder signatures, so preparation estimates gas by signing and simulating the transaction.
  *
  * - Docs: https://viem.sh/docs/frames/leanSphincs
  *
@@ -21,19 +23,18 @@ const signatureSize = 7740
  * import { privateKeyToLeanSphincsAccount } from 'viem/accounts'
  * import { calls, leanSphincs } from 'viem/frames'
  *
- * const owner = await privateKeyToLeanSphincsAccount(privateKey)
+ * const account = await privateKeyToLeanSphincsAccount(privateKey, {
+ *   address: '0x...',
+ * })
  *
- * frames: [
- *   leanSphincs({ account, owner, executionGas: 99_900n, stateGas: 0n }),
- *   calls([{ to, value: 1n, executionGas: 21_000n, stateGas: 0n }]),
- * ]
+ * frames: [sponsor, leanSphincs({ account }), calls([{ to, value: 1n }])]
  * ```
  *
- * @param options - The smart account, its owner, and the frame gas budgets.
+ * @param options - The leanSPHINCS account and optional frame gas budgets.
  * @returns A verification helper that signs the finalized transaction.
  */
 export function leanSphincs(options: leanSphincs.Options) {
-  const { account, owner, ...frame } = options
+  const { account, ...frame } = options
 
   return Frame.from(function prepare(context) {
     const { entries, signatureIndex } = context
@@ -52,14 +53,15 @@ export function leanSphincs(options: leanSphincs.Options) {
         data: Hex.fromNumber(signatureIndex, { size: 32 }),
         flags: hasPayer ? 'approveExecution' : 'approveExecutionAndPayment',
         mode: 'verify',
-        to: account,
+        to: account.address,
       },
       signatures: [
         {
           placeholder: Hex.padLeft('0x', signatureSize),
           scheme: 'arbitrary',
+          simulation: 'signature',
           sign(parameters) {
-            return owner.sign({ hash: parameters.hash })
+            return account.sign({ hash: parameters.hash })
           },
         },
       ],
@@ -68,18 +70,9 @@ export function leanSphincs(options: leanSphincs.Options) {
 }
 
 export declare namespace leanSphincs {
-  /** Smart account, owner and gas budgets for execution approval. */
+  /** Account and gas budgets for execution approval. */
   type Options = {
-    /** Smart account that verifies the owner's signature and approves. */
-    account: Address
-    /**
-     * Execution gas for the account's verification. The node cannot estimate it, because the placeholder signature does not verify.
-     * Public mempools admit at most 100,000 gas of validation, including the signature's intrinsic cost.
-     */
-    executionGas: bigint
-    /** leanSPHINCS Account that signs for the smart account. */
-    owner: LeanSphincsAccount
-    /** State gas for the account's verification, such as account creation when approval increments a new sender's nonce. */
-    stateGas: bigint
-  }
+    /** leanSPHINCS account that signs, and whose smart account verifies and approves. */
+    account: LeanSphincsAccount
+  } & Pick<Frame_, 'executionGas' | 'stateGas'>
 }

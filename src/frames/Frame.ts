@@ -36,12 +36,18 @@ export type Signature = (
        * Without a `payload`, the signing hash commits to its byte length, so the signed witness must have the same length.
        */
       placeholder?: Hex | undefined
+      /**
+       * How gas estimation simulates this entry. `'placeholder'` (default) simulates with `placeholder`.
+       * `'signature'` is for verifiers that reject placeholders: preparation signs a transaction with provisional frame gas, simulates it, and sets each frame's gas from what it used.
+       */
+      simulation?: 'placeholder' | 'signature' | undefined
     })
   | (UnionOmit<
       Exclude<FrameSignature, { scheme: 0 | 'arbitrary' }>,
       'signature'
     > & {
       placeholder?: never
+      simulation?: never
     })
 ) & {
   /** Signs this entry after transaction preparation is complete. */

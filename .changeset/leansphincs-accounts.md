@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-Added experimental `privateKeyToLeanSphincsAccount`, which creates a leanSPHINCS (EIP-8504) owner for `Frame.leanSphincs`.
+Added experimental `privateKeyToLeanSphincsAccount`, whose frame transactions get a `Frame.leanSphincs` verification frame and gas estimated from signed simulations.

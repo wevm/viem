@@ -486,7 +486,12 @@ function toRlpInteger(value: bigint): Hex {
 }
 
 function toSignature(signature: Frames.Signature): FrameSignature {
-  const { sign: _sign, placeholder: _placeholder, ...entry } = signature
+  const {
+    sign: _sign,
+    placeholder: _placeholder,
+    simulation: _simulation,
+    ...entry
+  } = signature
 
   return {
     ...(entry.scheme === 'arbitrary' || entry.scheme === 0
