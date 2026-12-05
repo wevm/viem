@@ -695,6 +695,75 @@ describe('validateTypedData', () => {
     `)
   })
 
+  test('string: non-string value', () => {
+    const validate = (contents: unknown) =>
+      validateTypedData({
+        primaryType: 'Mail',
+        types: { Mail: [{ name: 'contents', type: 'string' }] },
+        // @ts-expect-error
+        message: { contents },
+      })
+
+    expect(validate('')).toBeUndefined()
+    expect(validate('5')).toBeUndefined()
+    expect(() => validate(5)).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got number \`5\`.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() => validate(5n)).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got bigint \`5n\`.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() => validate(true)).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got boolean \`true\`.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() => validate({})).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got object \`{}\`.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() => validate([1, 2])).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got array \`[1,2]\`.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('string: non-string array element', () => {
+    expect(() =>
+      validateTypedData({
+        primaryType: 'Mail',
+        types: { Mail: [{ name: 'tags', type: 'string[]' }] },
+        // @ts-expect-error
+        message: { tags: ['a', 1] },
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got number \`1\`.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('string: missing or null value is left to the encoder', () => {
+    expect(
+      validateTypedData({
+        primaryType: 'Mail',
+        types: {
+          Mail: [
+            { name: 'a', type: 'string' },
+            { name: 'b', type: 'string' },
+          ],
+        },
+        // @ts-expect-error
+        message: { b: null },
+      }),
+    ).toBeUndefined()
+  })
+
   test('missing array and null struct array element: left to the encoder', () => {
     expect(
       validateTypedData({

@@ -34,6 +34,19 @@ export class InvalidPrimaryTypeError extends BaseError {
   }
 }
 
+export type InvalidStringValueErrorType = InvalidStringValueError & {
+  name: 'InvalidStringValueError'
+}
+export class InvalidStringValueError extends BaseError {
+  constructor({ value }: { value: unknown }) {
+    const kind = Array.isArray(value) ? 'array' : typeof value
+    const shown = typeof value === 'bigint' ? `${value}n` : stringify(value)
+    super(`Expected a string, got ${kind} \`${shown}\`.`, {
+      name: 'InvalidStringValueError',
+    })
+  }
+}
+
 export type InvalidStructTypeErrorType = InvalidStructTypeError & {
   name: 'InvalidStructTypeError'
 }

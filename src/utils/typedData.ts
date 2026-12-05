@@ -8,6 +8,8 @@ import { InvalidAddressError } from '../errors/address.js'
 import {
   InvalidDomainError,
   InvalidPrimaryTypeError,
+  InvalidStringValueError,
+  type InvalidStringValueErrorType,
   InvalidStructTypeError,
   InvalidTypedDataTypeError,
 } from '../errors/typedData.js'
@@ -70,6 +72,7 @@ export function serializeTypedData<
 
 export type ValidateTypedDataErrorType =
   | HashDomainErrorType
+  | InvalidStringValueErrorType
   | IsAddressErrorType
   | NumberToHexErrorType
   | SizeErrorType
@@ -106,6 +109,15 @@ export function validateTypedData<
 
       if (type === 'address' && typeof value === 'string' && !isAddress(value))
         throw new InvalidAddressError({ address: value })
+
+      // A missing value is left to the encoder.
+      if (
+        type === 'string' &&
+        value !== undefined &&
+        value !== null &&
+        typeof value !== 'string'
+      )
+        throw new InvalidStringValueError({ value })
 
       const bytesMatch = type.match(bytesRegex)
       if (bytesMatch) {
