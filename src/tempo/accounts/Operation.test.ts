@@ -474,39 +474,51 @@ describe('submission', () => {
 })
 
 describe('pending index', () => {
-  const hash = (value: number) =>
-    `0x${value.toString(16).padStart(64, '0')}` as const
+  const options = { account, chainId: 4217 }
+  const pending = (index: number) => {
+    const transaction = TxEnvelopeTempo.serialize(
+      TxEnvelopeTempo.from({
+        calls: [
+          {
+            data: `0x${index.toString(16).padStart(8, '0')}`,
+            to: owners[0]!.address,
+          },
+        ],
+        chainId: 4217,
+      }),
+    )
+    return AccountOperation.from({
+      ...base,
+      createdAt: index,
+      hash: AccountConfig.getSignPayload({
+        account,
+        config,
+        payload: TxEnvelopeTempo.getSignPayload(
+          TxEnvelopeTempo.deserialize(transaction),
+        ),
+      }),
+      status: 'pending',
+      transaction,
+      type: 'transaction',
+      updatedAt: index,
+    })
+  }
+  const createdAts = async (store: Store.Store) =>
+    (await Operation.readPending(store, options)).map(
+      ([, createdAt]) => createdAt,
+    )
 
   test('behavior: orders by creation time regardless of write order', async () => {
     const store = Store.memory()
-    const options = { account, chainId: 4217 }
 
-    await Operation.addPending(store, {
-      ...options,
-      createdAt: 2,
-      hash: hash(2),
-    })
-    await Operation.addPending(store, {
-      ...options,
-      createdAt: 1,
-      hash: hash(1),
-    })
-    await Operation.addPending(store, {
-      ...options,
-      createdAt: 3,
-      hash: hash(3),
-    })
-    await Operation.addPending(store, {
-      ...options,
-      createdAt: 1,
-      hash: hash(1),
-    })
+    for (const index of [2, 1, 3, 1])
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: pending(index).hash,
+      })
 
-    expect(
-      (await Operation.readPending(store, options)).map((value) =>
-        Number(BigInt(value)),
-      ),
-    ).toMatchInlineSnapshot(`
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
       [
         1,
         2,
@@ -515,52 +527,72 @@ describe('pending index', () => {
     `)
   })
 
+  test('behavior: keeps a recreated operation indexed after a stale removal', async () => {
+    const store = Store.memory()
+    const { hash } = pending(1)
+
+    await Operation.addPending(store, { ...options, createdAt: 1, hash })
+    await Operation.addPending(store, { ...options, createdAt: 5, hash })
+    await Operation.removePending(store, { ...options, entries: [[hash, 1]] })
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        5,
+      ]
+    `)
+  })
+
   test('behavior: keeps the most recently created live operations at the bound', async () => {
     const store = Store.memory()
-    const options = { account, chainId: 4217 }
-    const add = async (index: number) => {
-      // The index only checks that an operation is still stored.
-      await store.setItem(`configurableAccount:operation:${hash(index)}`, '{}')
+    const add = async (operation: AccountOperation.Operation) => {
+      await Operation.update(store, operation.hash, () => operation)
       await Operation.addPending(store, {
         ...options,
-        createdAt: index,
-        hash: hash(index),
+        createdAt: operation.createdAt,
+        hash: operation.hash,
       })
     }
-    const read = async () => {
-      const hashes = await Operation.readPending(store, options)
-      return hashes.length > 3
-        ? [
-            hashes.length,
-            Number(BigInt(hashes[0]!)),
-            Number(BigInt(hashes.at(-1)!)),
-          ]
-        : hashes.map((value) => Number(BigInt(value)))
+    const summarize = async () => {
+      const values = await createdAts(store)
+      return values.length > 3
+        ? [values.length, values[0], values.at(-1)]
+        : values
     }
-    for (let index = 1; index <= 257; index++) await add(index)
+    for (let index = 1; index <= 257; index++) await add(pending(index))
 
-    const full = await read()
+    const full = await summarize()
     await Operation.addPending(store, {
       ...options,
       createdAt: 1,
-      hash: hash(1),
+      hash: pending(1).hash,
     })
-    const readded = await read()
-    for (let index = 3; index <= 256; index++)
-      await store.removeItem(`configurableAccount:operation:${hash(index)}`)
-    await add(258)
+    const readded = await summarize()
+    // 3 to 255 expire, and 256 reaches quorum without leaving the index.
+    for (let index = 3; index <= 255; index++)
+      await store.removeItem(
+        `configurableAccount:operation:${pending(index).hash.toLowerCase()}`,
+      )
+    await Operation.update(store, pending(256).hash, (current) =>
+      AccountOperation.from({
+        ...current!,
+        approvals: owners.map((owner) => owner.signature),
+        signatureCount: 2,
+        weight: 2,
+      }),
+    )
+    await add(pending(258))
 
-    expect({ full, readded, expired: await read() }).toMatchInlineSnapshot(`
+    expect({ full, readded, live: await summarize() }).toMatchInlineSnapshot(`
       {
-        "expired": [
-          2,
-          257,
-          258,
-        ],
         "full": [
           256,
           2,
           257,
+        ],
+        "live": [
+          2,
+          257,
+          258,
         ],
         "readded": [
           256,

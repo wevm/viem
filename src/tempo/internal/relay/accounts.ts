@@ -149,12 +149,12 @@ export function create(
         }).catch((error) => {
           throw Utils.toRpcError(error)
         })
-        const hashes = await OperationStore.readPending(options.store, {
+        const entries = await OperationStore.readPending(options.store, {
           account: address,
           chainId,
         })
         const operations = await Promise.all(
-          hashes.map((hash) => OperationStore.read(options.store, hash)),
+          entries.map(([hash]) => OperationStore.read(options.store, hash)),
         )
         // An operation signed under a replaced config can never reach quorum.
         const current = (operation: AccountOperation.Operation) => {
@@ -176,7 +176,7 @@ export function create(
           chainId,
           commitment,
         })
-        const settled = hashes.filter((_, index) => {
+        const settled = entries.filter((_, index) => {
           const operation = operations[index]
           return (
             !operation ||
@@ -189,7 +189,7 @@ export function create(
           await OperationStore.removePending(options.store, {
             account: address,
             chainId,
-            hashes: settled,
+            entries: settled,
           }).catch(() => {})
         return operations
           .filter(
@@ -444,20 +444,22 @@ async function submit(options: submit.Options) {
     commitment: configCommitment,
     config,
   })
-  if (operation.status === 'pending' && operation.weight < operation.threshold)
-    await OperationStore.addPending(options.store, {
-      account: signature.account,
-      chainId: transaction.chainId,
-      createdAt: operation.createdAt,
-      hash: operationHash,
-    })
-  // Settled entries would count against the index bound. Listing still filters them if this fails.
-  else
-    await OperationStore.removePending(options.store, {
-      account: signature.account,
-      chainId: transaction.chainId,
-      hashes: [operationHash],
-    }).catch(() => {})
+  // Indexing is best-effort: the approval is already stored, and settled entries
+  // would otherwise count against the index bound until a listing prunes them.
+  await (operation.status === 'pending' &&
+  operation.weight < operation.threshold
+    ? OperationStore.addPending(options.store, {
+        account: signature.account,
+        chainId: transaction.chainId,
+        createdAt: operation.createdAt,
+        hash: operationHash,
+      })
+    : OperationStore.removePending(options.store, {
+        account: signature.account,
+        chainId: transaction.chainId,
+        entries: [[operationHash, operation.createdAt]],
+      })
+  ).catch(() => {})
   // Calls of an access key transaction run as the parent, not the configurable account.
   if (!userAddress)
     await cacheNextConfigs({
@@ -864,20 +866,21 @@ async function approveKeyAuthorization(
     commitment,
     config: approval.config,
   })
-  if (operation.status === 'pending')
-    await OperationStore.addPending(options.store, {
-      account: approval.account,
-      chainId,
-      createdAt: operation.createdAt,
-      hash: approval.hash,
-    })
-  // Settled entries would count against the index bound. Listing still filters them if this fails.
-  else
-    await OperationStore.removePending(options.store, {
-      account: approval.account,
-      chainId,
-      hashes: [approval.hash],
-    }).catch(() => {})
+  // Indexing is best-effort: the approval is already stored, and settled entries
+  // would otherwise count against the index bound until a listing prunes them.
+  await (operation.status === 'pending'
+    ? OperationStore.addPending(options.store, {
+        account: approval.account,
+        chainId,
+        createdAt: operation.createdAt,
+        hash: approval.hash,
+      })
+    : OperationStore.removePending(options.store, {
+        account: approval.account,
+        chainId,
+        entries: [[approval.hash, operation.createdAt]],
+      })
+  ).catch(() => {})
   if (operation.type !== 'keyAuthorization')
     throw new OperationStore.InvalidStoreValueError()
   return AccountOperation.toRpc(operation)

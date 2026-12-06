@@ -66,51 +66,65 @@ export async function update(
 
 /**
  * Indexes a pending operation under its account by creation time, keeping the
- * most recently created operations within the bound.
+ * most recently created operations within the bound. A recreated operation
+ * replaces its earlier entry.
  */
 export async function addPending(
   store: Store.Atomic,
   options: pendingKey.Options & { createdAt: number; hash: Hex.Hex },
 ): Promise<void> {
+  const { createdAt } = options
   const hash = options.hash.toLowerCase() as Hex.Hex
-  await updatePending(store, options, async (entries) => {
-    if (entries.some(([value]) => value === hash)) return entries
-    // Operations that expired from the store must not displace live ones at the bound.
+  await updatePending(store, options, async (current) => {
+    if (current.some((entry) => entry[0] === hash && entry[1] === createdAt))
+      return current
+    const entries = current.filter((entry) => entry[0] !== hash)
+    // Only operations still waiting on approvals may claim a slot at the bound.
     const live =
       entries.length < maxPendingOperations
         ? entries
         : (
             await Promise.all(
-              entries.map(async (entry) =>
-                (await store.getItem(operationKey(entry[0]))) == null
-                  ? undefined
-                  : entry,
-              ),
+              entries.map(async (entry) => {
+                const operation = await read(store, entry[0]).catch(() => null)
+                return operation?.status === 'pending' &&
+                  operation.weight < operation.threshold
+                  ? entry
+                  : undefined
+              }),
             )
           ).filter((entry) => entry !== undefined)
-    return [...live, [hash, options.createdAt] as const]
+    return [...live, [hash, createdAt] as const]
       .sort((a, b) => a[1] - b[1])
       .slice(-maxPendingOperations)
   })
 }
 
-/** Reads the operation hashes indexed as pending for an account, oldest first. */
+/** Reads the entries indexed as pending for an account, oldest first. */
 export async function readPending(
   store: Store.Store,
   options: pendingKey.Options,
-): Promise<readonly Hex.Hex[]> {
-  const value = (await store.getItem(pendingKey(options))) ?? null
-  return deserializePending(value).map(([hash]) => hash)
+): Promise<readonly PendingEntry[]> {
+  return deserializePending((await store.getItem(pendingKey(options))) ?? null)
 }
 
-/** Removes settled operations from an account's pending index. */
+/**
+ * Removes settled entries from an account's pending index. An entry is removed
+ * only when its creation time matches, so a recreated operation stays indexed.
+ */
 export async function removePending(
   store: Store.Atomic,
-  options: pendingKey.Options & { hashes: readonly Hex.Hex[] },
+  options: pendingKey.Options & { entries: readonly PendingEntry[] },
 ): Promise<void> {
-  const hashes = new Set(options.hashes.map((hash) => hash.toLowerCase()))
+  const keys = new Set(
+    options.entries.map(
+      ([hash, createdAt]) => `${hash.toLowerCase()}:${createdAt}`,
+    ),
+  )
   await updatePending(store, options, (current) => {
-    const next = current.filter(([hash]) => !hashes.has(hash))
+    const next = current.filter(
+      ([hash, createdAt]) => !keys.has(`${hash}:${createdAt}`),
+    )
     // Skips the write when nothing is indexed, such as for a first approval at quorum.
     return next.length === current.length ? undefined : next
   })
@@ -288,7 +302,7 @@ function deserializePending(value: string | null): readonly PendingEntry[] {
 }
 
 /** Pending index entry: an operation hash and its creation time. */
-type PendingEntry = readonly [hash: Hex.Hex, createdAt: number]
+export type PendingEntry = readonly [hash: Hex.Hex, createdAt: number]
 
 /** Returns the store key for an account's pending operation index. */
 // biome-ignore lint/correctness/noUnusedVariables: declaration merge
