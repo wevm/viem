@@ -179,14 +179,12 @@ export function create(
         }
         // Pruning uses only facts that hold on every chain, never the commitment
         // read here, which can lag or come from a downstream for another chain.
+        // A deadline is judged by this relay's clock, so it only hides an
+        // operation; the index bound frees its slot later.
         const settled = entries.filter((_, index) => {
           const operation = operations[index]
           if (operation === undefined) return false
-          return (
-            operation === null ||
-            operation.status === 'success' ||
-            OperationStore.isExpired(operation)
-          )
+          return operation === null || operation.status === 'success'
         })
         // Pruning is best-effort: the listing stays correct without it.
         if (settled.length > 0)
@@ -452,7 +450,8 @@ async function submit(options: submit.Options) {
   // Indexing is best-effort: the approval is already stored, and settled entries
   // would otherwise count against the index bound until a listing prunes them.
   await (operation.status === 'pending' &&
-  operation.weight < operation.threshold
+  operation.weight < operation.threshold &&
+  !OperationStore.isExpired(operation)
     ? OperationStore.addPending(options.store, {
         account: signature.account,
         chainId: transaction.chainId,
@@ -875,7 +874,13 @@ async function approveKeyAuthorization(
   })
   // Indexing is best-effort: the approval is already stored, and settled entries
   // would otherwise count against the index bound until a listing prunes them.
-  await (operation.status === 'pending'
+  // Only a key authorization this chain can accept is listed on it.
+  const { chainId: authorizationChainId } = KeyAuthorization.deserialize(
+    approval.keyAuthorization,
+  )
+  await (operation.status === 'pending' &&
+  !OperationStore.isExpired(operation) &&
+  (authorizationChainId === 0n || authorizationChainId === BigInt(chainId))
     ? OperationStore.addPending(options.store, {
         account: approval.account,
         chainId,
