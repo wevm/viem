@@ -475,6 +475,8 @@ describe('submission', () => {
 
 describe('pending index', () => {
   const options = { account, chainId: 4217 }
+  const alice = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  const bob = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
   const pending = (index: number) => {
     const transaction = TxEnvelopeTempo.serialize(
       TxEnvelopeTempo.from({
@@ -516,6 +518,7 @@ describe('pending index', () => {
         ...options,
         createdAt: index,
         hash: pending(index).hash,
+        proposer: alice,
       })
 
     expect(await createdAts(store)).toMatchInlineSnapshot(`
@@ -531,9 +534,22 @@ describe('pending index', () => {
     const store = Store.memory()
     const { hash } = pending(1)
 
-    await Operation.addPending(store, { ...options, createdAt: 1, hash })
-    await Operation.addPending(store, { ...options, createdAt: 5, hash })
-    await Operation.removePending(store, { ...options, entries: [[hash, 1]] })
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash,
+      proposer: alice,
+    })
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 5,
+      hash,
+      proposer: alice,
+    })
+    await Operation.removePending(store, {
+      ...options,
+      entries: [{ createdAt: 1, hash }],
+    })
 
     expect(await createdAts(store)).toMatchInlineSnapshot(`
       [
@@ -544,12 +560,14 @@ describe('pending index', () => {
 
   test('behavior: keeps the most recently created live operations at the bound', async () => {
     const store = Store.memory()
-    const add = async (operation: AccountOperation.Operation) => {
+    const add = async (index: number) => {
+      const operation = pending(index)
       await Operation.update(store, operation.hash, () => operation)
       await Operation.addPending(store, {
         ...options,
-        createdAt: operation.createdAt,
+        createdAt: index,
         hash: operation.hash,
+        proposer: alice,
       })
     }
     const summarize = async () => {
@@ -558,26 +576,23 @@ describe('pending index', () => {
         ? [values.length, values[0], values.at(-1)]
         : values
     }
-    for (let index = 1; index <= 257; index++) await add(pending(index))
+    for (let index = 1; index <= 33; index++) await add(index)
 
     const full = await summarize()
     await Operation.addPending(store, {
       ...options,
       createdAt: 1,
       hash: pending(1).hash,
+      proposer: alice,
     })
     const readded = await summarize()
-    // 3 to 255 expire, 256 reaches quorum without leaving the index, and 257
+    // 3 to 31 expire, 32 reaches quorum without leaving the index, and 33
     // cannot be read.
-    for (let index = 3; index <= 255; index++)
+    for (let index = 3; index <= 31; index++)
       await store.removeItem(
         `configurableAccount:operation:${pending(index).hash.toLowerCase()}`,
       )
-    await store.setItem(
-      `configurableAccount:operation:${pending(257).hash.toLowerCase()}`,
-      'invalid',
-    )
-    await Operation.update(store, pending(256).hash, (current) =>
+    await Operation.update(store, pending(32).hash, (current) =>
       AccountOperation.from({
         ...current!,
         approvals: owners.map((owner) => owner.signature),
@@ -585,26 +600,69 @@ describe('pending index', () => {
         weight: 2,
       }),
     )
-    await add(pending(258))
+    await store.setItem(
+      `configurableAccount:operation:${pending(33).hash.toLowerCase()}`,
+      'invalid',
+    )
+    await add(34)
 
     expect({ full, readded, live: await summarize() }).toMatchInlineSnapshot(`
       {
         "full": [
-          256,
+          32,
           2,
-          257,
+          33,
         ],
         "live": [
           2,
-          257,
-          258,
+          33,
+          34,
         ],
         "readded": [
-          256,
+          32,
           2,
-          257,
+          33,
         ],
       }
+    `)
+  })
+
+  test('behavior: evicts from the owner with the most proposals at the bound', async () => {
+    const store = Store.memory()
+    const add = async (index: number, proposer: `0x${string}`) => {
+      const operation = pending(index)
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer,
+      })
+    }
+
+    await add(1, bob)
+    for (let index = 2; index <= 40; index++) await add(index, alice)
+    const entries = await Operation.readPending(store, options)
+
+    expect([
+      entries.length,
+      entries
+        .slice(0, 2)
+        .map(([, createdAt, proposer]) => [createdAt, proposer]),
+    ]).toMatchInlineSnapshot(`
+      [
+        32,
+        [
+          [
+            1,
+            "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          ],
+          [
+            10,
+            "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          ],
+        ],
+      ]
     `)
   })
 })

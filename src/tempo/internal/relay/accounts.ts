@@ -189,7 +189,7 @@ export function create(
           await OperationStore.removePending(options.store, {
             account: address,
             chainId,
-            entries: settled,
+            entries: settled.map(([hash, createdAt]) => ({ createdAt, hash })),
           }).catch(() => {})
         return operations
           .filter(
@@ -453,11 +453,12 @@ async function submit(options: submit.Options) {
         chainId: transaction.chainId,
         createdAt: operation.createdAt,
         hash: operationHash,
+        proposer: getApprover(operationHash, incoming[0]!),
       })
     : OperationStore.removePending(options.store, {
         account: signature.account,
         chainId: transaction.chainId,
-        entries: [[operationHash, operation.createdAt]],
+        entries: [{ createdAt: operation.createdAt, hash: operationHash }],
       })
   ).catch(() => {})
   // Calls of an access key transaction run as the parent, not the configurable account.
@@ -874,11 +875,12 @@ async function approveKeyAuthorization(
         chainId,
         createdAt: operation.createdAt,
         hash: approval.hash,
+        proposer: getApprover(approval.hash, approval.approvals[0]!),
       })
     : OperationStore.removePending(options.store, {
         account: approval.account,
         chainId,
-        entries: [[approval.hash, operation.createdAt]],
+        entries: [{ createdAt: operation.createdAt, hash: approval.hash }],
       })
   ).catch(() => {})
   if (operation.type !== 'keyAuthorization')
@@ -898,6 +900,14 @@ declare namespace approveKeyAuthorization {
     /** Shared account store. */
     store: Store.Atomic
   }
+}
+
+/** Returns the owner who signed an approval that `selectApprovals` already verified. */
+function getApprover(hash: Hex.Hex, approval: SignatureEnvelope.Serialized) {
+  return SignatureEnvelope.extractAddress({
+    payload: hash,
+    signature: SignatureEnvelope.from(approval),
+  })
 }
 
 /** Deserializes a Tempo transaction or throws an RPC parameter error. */

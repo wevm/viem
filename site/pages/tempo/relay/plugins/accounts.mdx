@@ -159,7 +159,9 @@ cached owner lists.
 
 Takes `{ address }` and returns the account's operations on the request's chain that are waiting on
 more owner approvals, oldest first. The plugin indexes each operation under its account when an
-approval leaves it below quorum, and keeps the most recent 256 per account and chain.
+approval leaves it below quorum, and keeps up to 32 per account and chain. When the index is full,
+the owner who proposed the most indexed operations loses their oldest, so one owner cannot push out
+the proposals of others.
 
 Operations that reached quorum, expired from the store, or were signed under a replaced config are
 omitted and pruned from the index. The response includes each operation's transaction or key

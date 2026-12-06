@@ -16,7 +16,7 @@ const maxUpdateAttempts = 32
 const pendingOperationTtl = 30 * 24 * 60 * 60 * 1_000
 
 /** Bounds the pending operations indexed for one account on one chain. */
-const maxPendingOperations = 256
+const maxPendingOperations = 32
 
 /** Reads a persisted account operation. */
 export async function read(
@@ -65,16 +65,22 @@ export async function update(
 }
 
 /**
- * Indexes a pending operation under its account by creation time, keeping the
- * most recently created operations within the bound. A recreated operation
- * replaces its earlier entry.
+ * Indexes a pending operation under its account by creation time. A recreated
+ * operation replaces its earlier entry. Past the bound, the owner who proposed
+ * the most indexed operations loses their oldest, so one owner cannot push
+ * out the proposals of others.
  */
 export async function addPending(
   store: Store.Atomic,
-  options: pendingKey.Options & { createdAt: number; hash: Hex.Hex },
+  options: pendingKey.Options & {
+    createdAt: number
+    hash: Hex.Hex
+    proposer: Address
+  },
 ): Promise<void> {
   const { createdAt } = options
   const hash = options.hash.toLowerCase() as Hex.Hex
+  const proposer = options.proposer.toLowerCase() as Address
   await updatePending(store, options, async (current) => {
     if (current.some((entry) => entry[0] === hash && entry[1] === createdAt))
       return current
@@ -98,9 +104,20 @@ export async function addPending(
               }),
             )
           ).filter((entry) => entry !== undefined)
-    return [...live, [hash, createdAt] as const]
-      .sort((a, b) => a[1] - b[1])
-      .slice(-maxPendingOperations)
+    const next = [...live, [hash, createdAt, proposer] as const].sort(
+      (a, b) => a[1] - b[1],
+    )
+    while (next.length > maxPendingOperations) {
+      const counts = new Map<string, number>()
+      for (const [, , owner] of next)
+        counts.set(owner, (counts.get(owner) ?? 0) + 1)
+      const most = Math.max(...counts.values())
+      next.splice(
+        next.findIndex(([, , owner]) => counts.get(owner) === most),
+        1,
+      )
+    }
+    return next
   })
 }
 
@@ -118,11 +135,13 @@ export async function readPending(
  */
 export async function removePending(
   store: Store.Atomic,
-  options: pendingKey.Options & { entries: readonly PendingEntry[] },
+  options: pendingKey.Options & {
+    entries: readonly { createdAt: number; hash: Hex.Hex }[]
+  },
 ): Promise<void> {
   const keys = new Set(
     options.entries.map(
-      ([hash, createdAt]) => `${hash.toLowerCase()}:${createdAt}`,
+      ({ createdAt, hash }) => `${hash.toLowerCase()}:${createdAt}`,
     ),
   )
   await updatePending(store, options, (current) => {
@@ -291,10 +310,12 @@ function deserializePending(value: string | null): readonly PendingEntry[] {
       !entries.every(
         (entry) =>
           Array.isArray(entry) &&
-          entry.length === 2 &&
+          entry.length === 3 &&
           typeof entry[0] === 'string' &&
           /^0x[0-9a-f]{64}$/.test(entry[0]) &&
-          Number.isSafeInteger(entry[1]),
+          Number.isSafeInteger(entry[1]) &&
+          typeof entry[2] === 'string' &&
+          /^0x[0-9a-f]{40}$/.test(entry[2]),
       )
     )
       throw new InvalidStoreValueError()
@@ -305,8 +326,12 @@ function deserializePending(value: string | null): readonly PendingEntry[] {
   }
 }
 
-/** Pending index entry: an operation hash and its creation time. */
-export type PendingEntry = readonly [hash: Hex.Hex, createdAt: number]
+/** Pending index entry: an operation hash, its creation time, and its proposing owner. */
+export type PendingEntry = readonly [
+  hash: Hex.Hex,
+  createdAt: number,
+  proposer: Address,
+]
 
 /** Returns the store key for an account's pending operation index. */
 // biome-ignore lint/correctness/noUnusedVariables: declaration merge
