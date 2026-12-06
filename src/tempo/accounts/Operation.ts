@@ -105,6 +105,10 @@ export async function addPending(
     const existing = current.find((entry) => entry[0] === hash)
     if (existing && existing[1] >= createdAt) return current
     const entries = current.filter((entry) => entry[0] !== hash)
+    // At the bound, the incoming operation must still be waiting on approvals
+    // too, because a concurrent approval may have settled it since.
+    if (entries.length >= maxPendingOperations && !(await isLive(hash)))
+      return undefined
     // Only operations still waiting on approvals may claim a slot at the bound.
     const live =
       entries.length < maxPendingOperations

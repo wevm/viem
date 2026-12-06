@@ -477,7 +477,11 @@ describe('pending index', () => {
   const options = { account, chainId: 4217 }
   const alice = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
   const bob = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
-  const pending = (index: number, validBefore?: number | undefined) => {
+  const pending = (
+    index: number,
+    validBefore?: number | undefined,
+    config_: AccountConfig.Config = config,
+  ) => {
     const transaction = TxEnvelopeTempo.serialize(
       TxEnvelopeTempo.from({
         calls: [
@@ -492,10 +496,11 @@ describe('pending index', () => {
     )
     return AccountOperation.from({
       ...base,
+      config: config_,
       createdAt: index,
       hash: AccountConfig.getSignPayload({
         account,
-        config,
+        config: config_,
         payload: TxEnvelopeTempo.getSignPayload(
           TxEnvelopeTempo.deserialize(transaction),
         ),
@@ -709,7 +714,15 @@ describe('pending index', () => {
   test('behavior: frees slots held under a replaced config at the bound', async () => {
     const store = Store.memory()
     for (let index = 1; index <= 33; index++) {
-      const operation = pending(index)
+      // 33 is signed under the next config version.
+      const operation =
+        index === 33
+          ? pending(
+              index,
+              undefined,
+              AccountConfig.from({ ...config, version: 2n }),
+            )
+          : pending(index)
       await Operation.update(store, operation.hash, () => operation)
       await Operation.addPending(store, {
         ...options,
@@ -749,6 +762,40 @@ describe('pending index', () => {
       [
         1,
         33,
+      ]
+    `)
+  })
+
+  test('behavior: keeps a full index when the incoming operation already settled', async () => {
+    const store = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      const operation = pending(index)
+      // 33 reached quorum through a concurrent approval before it is indexed.
+      const stored =
+        index === 33
+          ? AccountOperation.from({
+              ...operation,
+              approvals: owners.map((owner) => owner.signature),
+              signatureCount: 2,
+              weight: 2,
+            })
+          : operation
+      await Operation.update(store, operation.hash, () => stored)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: 1n,
+      })
+    }
+    const values = await createdAts(store)
+
+    expect([values.length, values[0], values.at(-1)]).toMatchInlineSnapshot(`
+      [
+        32,
+        1,
+        32,
       ]
     `)
   })
