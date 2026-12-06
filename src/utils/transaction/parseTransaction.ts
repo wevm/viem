@@ -667,6 +667,16 @@ function parseAuthorizationList(
 ): SignedAuthorizationList {
   const authorizationList: Mutable<SignedAuthorizationList> = []
   for (let i = 0; i < serializedAuthorizationList.length; i++) {
+    const entry = serializedAuthorizationList[i] as unknown
+    // EIP-7702: each tuple is exactly `[chain_id, address, nonce, y_parity, r, s]`.
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 6 ||
+      entry.some((item) => typeof item !== 'string')
+    )
+      throw new BaseError(
+        `Authorization list entry at index ${i} is invalid. Expected a list of \`chainId\`, \`address\`, \`nonce\`, \`yParity\`, \`r\` and \`s\`.`,
+      )
     const [chainId, address, nonce, yParity, r, s] =
       serializedAuthorizationList[i]
 
