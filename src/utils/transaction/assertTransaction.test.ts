@@ -197,6 +197,29 @@ describe('eip1559', () => {
     `)
   })
 
+  test('value or gas above 2^256-1', () => {
+    expect(() =>
+      assertTransactionEIP1559({
+        chainId: 1,
+        value: maxUint256 + 1n,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+    expect(() =>
+      assertTransactionEIP1559({
+        chainId: 1,
+        gas: maxUint256 + 1n,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+  })
+
   test('tip higher than fee cap', () => {
     expect(() =>
       assertTransactionEIP1559({
@@ -260,6 +283,29 @@ describe('eip1559', () => {
 })
 
 describe('eip2930', () => {
+  test('value or gas above 2^256-1', () => {
+    expect(() =>
+      assertTransactionEIP2930({
+        chainId: 1,
+        value: maxUint256 + 1n,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+    expect(() =>
+      assertTransactionEIP2930({
+        chainId: 1,
+        gas: maxUint256 + 1n,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+  })
+
   test('fee cap too high', () => {
     expect(() =>
       assertTransactionEIP2930({
@@ -311,6 +357,27 @@ describe('eip2930', () => {
 })
 
 describe('legacy', () => {
+  test('value or gas above 2^256-1', () => {
+    expect(() =>
+      assertTransactionLegacy({
+        value: maxUint256 + 1n,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+    expect(() =>
+      assertTransactionLegacy({
+        gas: maxUint256 + 1n,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+  })
+
   test('fee cap too high', () => {
     expect(() =>
       assertTransactionLegacy({

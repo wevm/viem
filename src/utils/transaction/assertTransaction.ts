@@ -18,6 +18,10 @@ import {
   type InvalidChainIdErrorType,
 } from '../../errors/chain.js'
 import {
+  IntegerOutOfRangeError,
+  type IntegerOutOfRangeErrorType,
+} from '../../errors/encoding.js'
+import {
   FeeCapTooHighError,
   type FeeCapTooHighErrorType,
   TipAboveFeeCapError,
@@ -91,6 +95,7 @@ export type AssertTransactionEIP1559ErrorType =
   | InvalidAddressErrorType
   | InvalidChainIdErrorType
   | FeeCapTooHighErrorType
+  | IntegerOutOfRangeErrorType
   | TipAboveFeeCapErrorType
   | ErrorType
 
@@ -102,6 +107,8 @@ export function assertTransactionEIP1559(
   if (to && !isAddress(to)) throw new InvalidAddressError({ address: to })
   if (maxFeePerGas && maxFeePerGas > maxUint256)
     throw new FeeCapTooHighError({ maxFeePerGas })
+  assertUint256(transaction.gas)
+  assertUint256(transaction.value)
   if (
     typeof maxPriorityFeePerGas === 'bigint' &&
     typeof maxFeePerGas === 'bigint' &&
@@ -116,6 +123,7 @@ export type AssertTransactionEIP2930ErrorType =
   | InvalidAddressErrorType
   | InvalidChainIdErrorType
   | FeeCapTooHighErrorType
+  | IntegerOutOfRangeErrorType
   | ErrorType
 
 export function assertTransactionEIP2930(
@@ -131,6 +139,8 @@ export function assertTransactionEIP2930(
     )
   if (gasPrice && gasPrice > maxUint256)
     throw new FeeCapTooHighError({ maxFeePerGas: gasPrice })
+  assertUint256(transaction.gas)
+  assertUint256(transaction.value)
 }
 
 export type AssertTransactionLegacyErrorType =
@@ -139,6 +149,7 @@ export type AssertTransactionLegacyErrorType =
   | InvalidAddressErrorType
   | InvalidChainIdErrorType
   | FeeCapTooHighErrorType
+  | IntegerOutOfRangeErrorType
   | ErrorType
 
 export function assertTransactionLegacy(
@@ -155,4 +166,17 @@ export function assertTransactionLegacy(
     )
   if (gasPrice && gasPrice > maxUint256)
     throw new FeeCapTooHighError({ maxFeePerGas: gasPrice })
+  assertUint256(transaction.gas)
+  assertUint256(transaction.value)
+}
+
+/** Asserts that a transaction integer fits in 256 bits, as RLP-encoded transactions require. */
+function assertUint256(value: bigint | undefined) {
+  if (typeof value === 'bigint' && value > maxUint256)
+    throw new IntegerOutOfRangeError({
+      max: maxUint256.toString(),
+      min: '0',
+      size: 32,
+      value: value.toString(),
+    })
 }
