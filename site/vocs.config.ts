@@ -2714,6 +2714,11 @@ export default defineConfig({
                 },
                 {
                   badge: { text: 'EXP', variant: 'warning' },
+                  text: 'isRootKeyRetired',
+                  link: '/tempo/actions/accounts.isRootKeyRetired',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
                   text: 'updateConfig',
                   link: '/tempo/actions/accounts.updateConfig',
                 },

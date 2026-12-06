@@ -692,7 +692,7 @@ async function recoverSender(
       return recoverSigner(
         payload,
         signature,
-        signature.type === 'slhDsa128'
+        signature.type === 'slhDsa128' || signature.type === 'mlDsa87'
           ? SignatureEnvelope.getSlhDsaSignPayload({
               role: 'tx',
               transaction: signBytes,
@@ -733,7 +733,7 @@ async function recoverSender(
       : recoverSigner(
           payload_keychain,
           inner,
-          inner.type === 'slhDsa128'
+          inner.type === 'slhDsa128' || inner.type === 'mlDsa87'
             ? SignatureEnvelope.getSlhDsaSignPayload({
                 role: 'keychainTx',
                 transaction: signBytes,
@@ -777,7 +777,8 @@ async function recoverSender(
           : recoverSigner(
               payload_authorization,
               signature_authorization,
-              signature_authorization.type === 'slhDsa128'
+              signature_authorization.type === 'slhDsa128' ||
+                signature_authorization.type === 'mlDsa87'
                 ? SignatureEnvelope.getSlhDsaSignPayload({
                     keyAuthorization:
                       KeyAuthorization.getSignBytes(keyAuthorization),
@@ -903,11 +904,12 @@ function recoverSigner(
   try {
     if (signature.type === 'secp256k1')
       return SignatureEnvelope.extractAddress({ payload, signature })
-    if (signature.type === 'slhDsa128') {
+    if (signature.type === 'slhDsa128' || signature.type === 'mlDsa87') {
       if (!slhDsa) return undefined
-      const address = SignatureEnvelope.deriveSlhDsa128Address(
-        signature.publicKey,
-      )
+      const address =
+        signature.type === 'mlDsa87'
+          ? SignatureEnvelope.deriveMlDsa87Address(signature.publicKey)
+          : SignatureEnvelope.deriveSlhDsa128Address(signature.publicKey)
       if (
         !SignatureEnvelope.verify(signature, {
           address,
@@ -932,6 +934,7 @@ function recoverSigner(
 /** AccountKeychain signature type ids keyed by inner signature type. */
 const keyTypes = {
   configurable: 3,
+  mlDsa87: 5,
   p256: 1,
   secp256k1: 0,
   slhDsa128: 4,

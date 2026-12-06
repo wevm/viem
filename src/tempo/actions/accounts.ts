@@ -3,6 +3,7 @@ import type * as Hex from 'ox/Hex'
 import type * as RpcSchema from 'ox/RpcSchema'
 import { AccountConfig, AccountOperation, type RpcSchemaTempo } from 'ox/tempo'
 import type { Account } from '../../accounts/types.js'
+import { type GetCodeErrorType, getCode } from '../../actions/public/getCode.js'
 import type {
   ReadContractErrorType,
   ReadContractReturnType,
@@ -24,6 +25,7 @@ import { type ConfigurableAccount, fromConfig } from '../Account.js'
 import * as Addresses from '../Addresses.js'
 import type * as Errors from '../errors.js'
 import { withExecutionError } from '../internal/errors.js'
+import { isRetiredCode } from '../internal/retirement.js'
 import type { ReadParameters, WriteParameters } from '../internal/types.js'
 import { defineCall } from '../internal/utils.js'
 import type * as Transaction from '../Transaction.js'
@@ -241,6 +243,69 @@ export namespace getConfigCommitment {
   }
 
   export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
+}
+
+/**
+ * Returns whether an account's original key is retired, so that signatures
+ * recovering to the account's address no longer authorize it.
+ *
+ * The key is retired once the account has a configuration commitment
+ * (TIP-1113), which Tempo marks with the `0xef` code marker, or when the
+ * account holds code other than an EIP-7702 delegation indicator (EIP-8151).
+ * EIP-7702 delegated accounts keep their key.
+ *
+ * @example
+ * ```ts
+ * import { createClient, http } from 'viem'
+ * import { tempo } from 'viem/chains'
+ * import { Actions } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   chain: tempo,
+ *   transport: http(),
+ * })
+ *
+ * const retired = await Actions.accounts.isRootKeyRetired(client, {
+ *   account: '0x...',
+ * })
+ * ```
+ *
+ * @param client - Client.
+ * @param parameters - Parameters.
+ * @returns Whether the account's original key is retired.
+ */
+export async function isRootKeyRetired<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: isRootKeyRetired.Parameters,
+): Promise<isRootKeyRetired.ReturnValue> {
+  const { account, blockNumber, blockTag } = parameters
+  // A config commitment alone retires the key, so code is read only without one.
+  const commitment = await getConfigCommitment(client, parameters)
+  if (BigInt(commitment) !== 0n) return true
+  const code = await getCode(client, {
+    address: account,
+    ...(blockNumber !== undefined ? { blockNumber } : { blockTag }),
+  } as never)
+  return isRetiredCode(code)
+}
+
+export namespace isRootKeyRetired {
+  export type Parameters = ReadParameters & Args
+
+  export type Args = {
+    /** Account address. */
+    account: Address
+  }
+
+  export type ReturnValue = boolean
+
+  export type ErrorType =
+    | getConfigCommitment.ErrorType
+    | GetCodeErrorType
+    | BaseErrorType
 }
 
 /**

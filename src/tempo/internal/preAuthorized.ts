@@ -105,7 +105,7 @@ export async function verify(
   if (inner.type !== keyAuthorization.type) return false
   const signed = (() => {
     try {
-      if (inner.type === 'slhDsa128') {
+      if (inner.type === 'slhDsa128' || inner.type === 'mlDsa87') {
         const { context, payload } = SignatureEnvelope.getSlhDsaSignPayload({
           account,
           hash,
@@ -139,7 +139,7 @@ export async function verify(
     await Promise.all([
       chainId_ ?? getAction(client, getChainId, 'getChainId')({}),
       getAction(client, getBlock, 'getBlock')(getBlockParameters(block)),
-      root.type === 'slhDsa128'
+      root.type === 'slhDsa128' || root.type === 'mlDsa87'
         ? (() => {
             try {
               const { context, payload } =
@@ -158,7 +158,9 @@ export async function verify(
             }
           })()
         : root.type === 'configurable'
-          ? root.signatures.some((s) => s.type === 'slhDsa128')
+          ? root.signatures.some(
+              (s) => s.type === 'slhDsa128' || s.type === 'mlDsa87',
+            )
             ? (async () => {
                 try {
                   if (!isAddressEqual(root.account, account)) return false

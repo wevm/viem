@@ -1,0 +1,76 @@
+---
+description: Returns whether an account's original key is retired.
+---
+
+import ReadParameters from '../../../snippets/tempo/read-parameters.mdx'
+
+# `accounts.isRootKeyRetired`
+
+Returns whether an account's original key is retired, so that signatures recovering to the account's
+address no longer authorize it.
+
+The key is retired once the account has a configuration commitment, which Tempo marks with the
+one-byte `0xef` code marker after registration or an [upgrade](/tempo/actions/accounts.upgrade), or when
+the account holds code other than an EIP-7702 delegation indicator. EIP-7702 delegated accounts keep
+their key.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { client } from './viem.config'
+
+const retired = await client.accounts.isRootKeyRetired({
+  account: '0x7b378778e4b0dfd068bc74979508219e2ba2074c',
+})
+// @log: false
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/viem.config.ts:setup]
+```
+
+:::
+
+### Standalone Action
+
+```ts twoslash
+import { Actions } from 'viem/tempo'
+import { client } from './viem.config'
+
+const retired = await Actions.accounts.isRootKeyRetired(client, {
+  account: '0x7b378778e4b0dfd068bc74979508219e2ba2074c',
+})
+```
+
+:::tip
+Tempo's `verifyHash`, `verifyMessage`, and `verifyTypedData` never accept a signature that recovers to a
+retired key. A retired account only verifies through ERC-1271.
+:::
+
+## Return Value
+
+`boolean`
+
+Whether the account's original key is retired.
+
+## Parameters
+
+### account
+
+- **Type:** `Address`
+
+The account address.
+
+```ts twoslash
+import { Account, createClient } from 'viem/tempo'
+
+const client = createClient({ account: Account.fromSecp256k1('0x...') })
+// ---cut---
+await client.accounts.isRootKeyRetired({
+  account: '0x7b378778e4b0dfd068bc74979508219e2ba2074c', // [!code focus]
+})
+```
+
+<ReadParameters />

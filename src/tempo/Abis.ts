@@ -787,6 +787,11 @@ export const signatureVerifier = [
   },
   { name: 'InvalidFormat', type: 'error', inputs: [] },
   { name: 'InvalidSignature', type: 'error', inputs: [] },
+  {
+    name: 'RootKeyRetired',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
 ] as const
 
 export const stablecoinDex = [
