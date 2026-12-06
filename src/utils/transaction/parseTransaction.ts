@@ -658,6 +658,7 @@ export function parseAccessList(accessList_: RecursiveArray<Hex>): AccessList {
 
 type ParseAuthorizationListErrorType =
   | AssertCanonicalIntegersErrorType
+  | BaseErrorType
   | HexToNumberErrorType
   | ParseEIP155SignatureErrorType
   | ErrorType
