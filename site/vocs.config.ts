@@ -2714,6 +2714,11 @@ export default defineConfig({
                 },
                 {
                   badge: { text: 'EXP', variant: 'warning' },
+                  text: 'getPendingOperations',
+                  link: '/tempo/actions/accounts.getPendingOperations',
+                },
+                {
+                  badge: { text: 'EXP', variant: 'warning' },
                   text: 'updateConfig',
                   link: '/tempo/actions/accounts.updateConfig',
                 },

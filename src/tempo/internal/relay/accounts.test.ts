@@ -431,6 +431,15 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       threshold: 2,
       weight: 1,
     })
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toStrictEqual([
+      await Actions.accounts.getOperation(client, {
+        hash: pending.transactionHash,
+      }),
+    ])
 
     expect(
       (
@@ -468,6 +477,88 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
         hash: pending.transactionHash,
       }),
     ).toMatchObject({ status: 'success' })
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+  })
+
+  test('behavior: omits pending operations after a config rotation', async () => {
+    const relay = Relay.create({
+      client: caller,
+      plugins: [Relay.accounts({ store: Store.memory() })],
+    })
+    const client = Tempo.getClient({
+      chain: Tempo.chain,
+      transport: custom(relay),
+    })
+    const owner_1 = Tempo.accounts[1]!
+    const owner_2 = Tempo.accounts[2]!
+    const account = Account.fromConfig({
+      address: 'infer',
+      owners: [owner_1.address, owner_2.address],
+      salt: toHex(0x109710, { size: 32 }),
+      threshold: 2,
+    })
+    const token = Tempo.addresses.alphaUsd
+    await Actions.token.transferSync(caller, {
+      account: feePayerAccount,
+      token,
+      to: account.address,
+      amount: parseUnits('1', 6),
+    })
+
+    const transfer = await sendTransactionSync(client, {
+      account,
+      owner: owner_1,
+      feeToken: token,
+      calls: [
+        Actions.token.transfer.call(client, {
+          token,
+          to: recipient.address,
+          amount: 1n,
+        }),
+      ],
+    })
+    const { receipt: update } = await Actions.accounts.updateConfigSync(
+      client,
+      {
+        account,
+        feeToken: token,
+        nextConfig: {
+          owners: [{ owner: owner_1.address, weight: 1 }],
+          threshold: 1,
+        },
+        owner: owner_1,
+      },
+    )
+
+    expect(
+      (
+        await Actions.accounts.getPendingOperations(client, {
+          address: account.address,
+        })
+      ).map(({ hash }) => hash),
+    ).toStrictEqual([transfer.transactionHash, update.transactionHash])
+
+    const receipt = await sendTransactionSync(client, {
+      account,
+      hash: update.transactionHash,
+      owner: owner_2,
+    })
+
+    expect(receipt.status).toMatchInlineSnapshot(`"success"`)
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+    expect(
+      await Actions.accounts.getOperation(client, {
+        hash: transfer.transactionHash,
+      }),
+    ).toMatchObject({ status: 'pending' })
   })
 
   test('behavior: serves a pending config only on its chain', async () => {
@@ -542,6 +633,27 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
           "version": 0n,
         },
         null,
+      ]
+    `)
+    expect([
+      (
+        await Actions.accounts.getPendingOperations(client, {
+          address: account.address,
+        })
+      ).length,
+      (
+        await Actions.accounts.getPendingOperations(
+          Tempo.getClient({
+            chain: { ...Tempo.chain, id: Tempo.chain.id + 1 },
+            transport: custom(other),
+          }),
+          { address: account.address },
+        )
+      ).length,
+    ]).toMatchInlineSnapshot(`
+      [
+        1,
+        0,
       ]
     `)
   })
@@ -743,6 +855,13 @@ describe.runIf(Tempo.configurableAccounts)('plugin: keyAuthorization', () => {
     })
 
     expect(pending.status).toMatchInlineSnapshot(`"pending"`)
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toStrictEqual([
+      await Actions.accounts.getOperation(client, { hash: pending.hash }),
+    ])
 
     await Actions.accessKey.signAuthorization(client, {
       hash: pending.hash,

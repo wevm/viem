@@ -155,6 +155,17 @@ shared store, or from `resolveConfig`. It returns `null` when neither holds that
 stored per chain. The response includes the owner addresses and weights, so public handlers expose
 cached owner lists.
 
+### `account_getPendingOperations`
+
+Takes `{ address }` and returns the account's operations on the request's chain that are waiting on
+more owner approvals, oldest first. The plugin indexes each operation under its account when an
+approval leaves it below quorum, and keeps the most recent 256 per account and chain.
+
+Operations that reached quorum, expired from the store, or were signed under a replaced config are
+omitted and pruned from the index. The response includes each operation's transaction or key
+authorization and its approvals, so public handlers expose pending operations to anyone who knows
+the account address.
+
 ### `eth_sendRawTransaction`
 
 A partially approved transaction returns its operation hash. Once quorum is reached, the handler

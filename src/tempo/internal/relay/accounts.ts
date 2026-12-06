@@ -125,6 +125,71 @@ export function create(
         return operation ? AccountOperation.toRpc(operation) : null
       }
 
+      if (request.method === 'account_getPendingOperations') {
+        const value = request.params?.[0]
+        const address =
+          value && typeof value === 'object' && 'address' in value
+            ? value.address
+            : undefined
+        if (
+          typeof address !== 'string' ||
+          !Address_.validate(address) ||
+          Hex.toBigInt(address) === 0n
+        )
+          throw new RpcResponse.InvalidParamsError({
+            message: 'Expected a configurable account address.',
+          })
+        const chainId = requestOptions?.chainId
+        if (chainId === undefined)
+          throw new RpcResponse.InvalidParamsError({
+            message: 'A chain ID is required to resolve the downstream client.',
+          })
+        const commitment = await getConfigCommitment(client, {
+          account: address,
+        }).catch((error) => {
+          throw Utils.toRpcError(error)
+        })
+        const hashes = await OperationStore.readPending(options.store, {
+          account: address,
+          chainId,
+        })
+        const operations = await Promise.all(
+          hashes.map((hash) => OperationStore.read(options.store, hash)),
+        )
+        // An operation signed under a replaced config can never reach quorum.
+        const current = (operation: AccountOperation.Operation) => {
+          try {
+            assertConfig({
+              account: address,
+              commitment,
+              config: operation.config,
+            })
+            return true
+          } catch {
+            return false
+          }
+        }
+        const settled = hashes.filter((_, index) => {
+          const operation = operations[index]
+          return (
+            !operation || operation.status === 'success' || !current(operation)
+          )
+        })
+        // Pruning is best-effort: the listing stays correct without it.
+        if (settled.length > 0)
+          await OperationStore.removePending(options.store, {
+            account: address,
+            chainId,
+            hashes: settled,
+          }).catch(() => {})
+        return operations
+          .filter(
+            (operation): operation is AccountOperation.Operation =>
+              operation?.status === 'pending' && current(operation),
+          )
+          .map((operation) => AccountOperation.toRpc(operation))
+      }
+
       if (request.method === 'account_approveKeyAuthorization')
         return await approveKeyAuthorization({
           chainId: requestOptions?.chainId,
@@ -368,6 +433,12 @@ async function submit(options: submit.Options) {
     commitment: configCommitment,
     config,
   })
+  if (operation.status === 'pending')
+    await OperationStore.addPending(options.store, {
+      account: signature.account,
+      chainId: transaction.chainId,
+      hash: operationHash,
+    })
   // Calls of an access key transaction run as the parent, not the configurable account.
   if (!userAddress)
     await cacheNextConfigs({
@@ -774,6 +845,12 @@ async function approveKeyAuthorization(
     commitment,
     config: approval.config,
   })
+  if (operation.status === 'pending')
+    await OperationStore.addPending(options.store, {
+      account: approval.account,
+      chainId,
+      hash: approval.hash,
+    })
   if (operation.type !== 'keyAuthorization')
     throw new OperationStore.InvalidStoreValueError()
   return AccountOperation.toRpc(operation)

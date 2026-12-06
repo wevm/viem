@@ -280,6 +280,54 @@ export declare namespace getOperation {
 }
 
 /**
+ * Gets the coordinated operations of a configurable account that are waiting
+ * on more owner approvals, oldest first.
+ *
+ * The coordinator returns pending transactions and key authorizations signed
+ * under the account's current config on the client's chain. Operations that
+ * reached quorum, or whose config was replaced, are omitted.
+ *
+ * @example
+ * ```ts
+ * const operations = await client.accounts.getPendingOperations({
+ *   address: '0x...',
+ * })
+ * ```
+ *
+ * @param client - Client.
+ * @param parameters - Parameters.
+ * @returns The pending operations.
+ */
+export async function getPendingOperations(
+  client: Client,
+  parameters: getPendingOperations.Parameters,
+): Promise<getPendingOperations.ReturnValue> {
+  const operations = await client.request<{
+    Method: 'account_getPendingOperations'
+    Parameters: [{ address: Address }]
+    ReturnType: readonly AccountOperation.Rpc[]
+  }>({
+    method: 'account_getPendingOperations',
+    params: [{ address: parameters.address }],
+  })
+  return operations.map((operation) => AccountOperation.fromRpc(operation))
+}
+
+export declare namespace getPendingOperations {
+  /** Parameters for {@link getPendingOperations}. */
+  export type Parameters = {
+    /** Configurable account address. */
+    address: Address
+  }
+
+  /** Return value for {@link getPendingOperations}. */
+  export type ReturnValue = readonly AccountOperation.Operation[]
+
+  /** Error type for {@link getPendingOperations}. */
+  export type ErrorType = BaseErrorType
+}
+
+/**
  * Replaces the current configuration for a configurable account.
  *
  * The transaction must be authorized directly by the account's current owner

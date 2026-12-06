@@ -1,3 +1,4 @@
+import type { Address } from 'abitype'
 import type * as Hex from 'ox/Hex'
 import * as Json from 'ox/Json'
 import { AccountOperation, SignatureEnvelope, TxEnvelopeTempo } from 'ox/tempo'
@@ -12,6 +13,9 @@ const maxUpdateAttempts = 32
 
 /** Bounds abandoned operation state while allowing long-lived approval ceremonies. */
 const pendingOperationTtl = 30 * 24 * 60 * 60 * 1_000
+
+/** Bounds the pending operations indexed for one account on one chain. */
+const maxPendingOperations = 256
 
 /** Reads a persisted account operation. */
 export async function read(
@@ -57,6 +61,38 @@ export async function update(
     if (await store.compareAndSet(key, value, serialized, options)) return next
   }
   throw new StoreConflictError()
+}
+
+/** Indexes a pending operation under its account, dropping the oldest entries past the bound. */
+export async function addPending(
+  store: Store.Atomic,
+  options: pendingKey.Options & { hash: Hex.Hex },
+): Promise<void> {
+  const hash = options.hash.toLowerCase() as Hex.Hex
+  await updatePending(store, options, (hashes) =>
+    [...hashes.filter((value) => value !== hash), hash].slice(
+      -maxPendingOperations,
+    ),
+  )
+}
+
+/** Reads the operation hashes indexed as pending for an account, oldest first. */
+export async function readPending(
+  store: Store.Store,
+  options: pendingKey.Options,
+): Promise<readonly Hex.Hex[]> {
+  return deserializePending((await store.getItem(pendingKey(options))) ?? null)
+}
+
+/** Removes settled operations from an account's pending index. */
+export async function removePending(
+  store: Store.Atomic,
+  options: pendingKey.Options & { hashes: readonly Hex.Hex[] },
+): Promise<void> {
+  const hashes = new Set(options.hashes.map((hash) => hash.toLowerCase()))
+  await updatePending(store, options, (current) =>
+    current.filter((hash) => !hashes.has(hash)),
+  )
 }
 
 /** Reads a submission hash without rebuilding its envelope from mutable configurations. */
@@ -178,6 +214,63 @@ function assertHash(operation: AccountOperation.Operation) {
 /** Returns the store key for an operation hash. */
 function operationKey(hash: Hex.Hex) {
   return `configurableAccount:operation:${hash.toLowerCase()}`
+}
+
+/** Atomically rewrites an account's pending index. */
+async function updatePending(
+  store: Store.Atomic,
+  options: pendingKey.Options,
+  update: (hashes: readonly Hex.Hex[]) => readonly Hex.Hex[],
+) {
+  const key = pendingKey(options)
+  for (let attempt = 0; attempt < maxUpdateAttempts; attempt++) {
+    const value = (await store.getItem(key)) ?? null
+    const next = Json.stringify(update(deserializePending(value)))
+    if (
+      await store.compareAndSet(key, value, next, {
+        expiresAt: Date.now() + pendingOperationTtl,
+      })
+    )
+      return
+  }
+  throw new StoreConflictError()
+}
+
+/** Deserializes a pending index from storage. */
+function deserializePending(value: string | null): readonly Hex.Hex[] {
+  if (value === null) return []
+  try {
+    if (value.length > maxStoredValueLength) throw new InvalidStoreValueError()
+    const hashes = Json.parse(value)
+    if (
+      !Array.isArray(hashes) ||
+      hashes.length > maxPendingOperations ||
+      !hashes.every(
+        (hash) => typeof hash === 'string' && /^0x[0-9a-f]{64}$/.test(hash),
+      )
+    )
+      throw new InvalidStoreValueError()
+    return hashes
+  } catch (cause) {
+    if (cause instanceof InvalidStoreValueError) throw cause
+    throw new InvalidStoreValueError({ cause })
+  }
+}
+
+/** Returns the store key for an account's pending operation index. */
+// biome-ignore lint/correctness/noUnusedVariables: declaration merge
+function pendingKey(options: pendingKey.Options) {
+  return `configurableAccount:pending:${options.chainId}:${options.account.toLowerCase()}`
+}
+
+declare namespace pendingKey {
+  /** Account whose pending operations are indexed. */
+  type Options = {
+    /** Configurable account whose owners approve the operations. */
+    account: Address
+    /** Chain the operations execute on. */
+    chainId: number
+  }
 }
 
 /** Returns the store key for a submission attempt. */
