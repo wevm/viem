@@ -515,33 +515,59 @@ describe('pending index', () => {
     `)
   })
 
-  test('behavior: keeps the most recently created operations at the bound', async () => {
+  test('behavior: keeps the most recently created live operations at the bound', async () => {
     const store = Store.memory()
     const options = { account, chainId: 4217 }
-    for (let index = 1; index <= 257; index++)
+    const add = async (index: number) => {
+      // The index only checks that an operation is still stored.
+      await store.setItem(`configurableAccount:operation:${hash(index)}`, '{}')
       await Operation.addPending(store, {
         ...options,
         createdAt: index,
         hash: hash(index),
       })
+    }
+    const read = async () => {
+      const hashes = await Operation.readPending(store, options)
+      return hashes.length > 3
+        ? [
+            hashes.length,
+            Number(BigInt(hashes[0]!)),
+            Number(BigInt(hashes.at(-1)!)),
+          ]
+        : hashes.map((value) => Number(BigInt(value)))
+    }
+    for (let index = 1; index <= 257; index++) await add(index)
 
+    const full = await read()
     await Operation.addPending(store, {
       ...options,
       createdAt: 1,
       hash: hash(1),
     })
-    const hashes = await Operation.readPending(store, options)
+    const readded = await read()
+    for (let index = 3; index <= 256; index++)
+      await store.removeItem(`configurableAccount:operation:${hash(index)}`)
+    await add(258)
 
-    expect([
-      hashes.length,
-      Number(BigInt(hashes[0]!)),
-      Number(BigInt(hashes.at(-1)!)),
-    ]).toMatchInlineSnapshot(`
-      [
-        256,
-        2,
-        257,
-      ]
+    expect({ full, readded, expired: await read() }).toMatchInlineSnapshot(`
+      {
+        "expired": [
+          2,
+          257,
+          258,
+        ],
+        "full": [
+          256,
+          2,
+          257,
+        ],
+        "readded": [
+          256,
+          2,
+          257,
+        ],
+      }
     `)
   })
 })

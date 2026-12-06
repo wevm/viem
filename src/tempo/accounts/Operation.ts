@@ -3,6 +3,7 @@ import type * as Hex from 'ox/Hex'
 import * as Json from 'ox/Json'
 import { AccountOperation, SignatureEnvelope, TxEnvelopeTempo } from 'ox/tempo'
 import { BaseError } from '../../errors/base.js'
+import type { MaybePromise } from '../../types/utils.js'
 import type * as Store from '../Store.js'
 
 /** Bounds parsing and serialization work if a store returns unexpectedly large data. */
@@ -72,13 +73,25 @@ export async function addPending(
   options: pendingKey.Options & { createdAt: number; hash: Hex.Hex },
 ): Promise<void> {
   const hash = options.hash.toLowerCase() as Hex.Hex
-  await updatePending(store, options, (entries) =>
-    entries.some(([value]) => value === hash)
-      ? entries
-      : [...entries, [hash, options.createdAt] as const]
-          .sort((a, b) => a[1] - b[1])
-          .slice(-maxPendingOperations),
-  )
+  await updatePending(store, options, async (entries) => {
+    if (entries.some(([value]) => value === hash)) return entries
+    // Operations that expired from the store must not displace live ones at the bound.
+    const live =
+      entries.length < maxPendingOperations
+        ? entries
+        : (
+            await Promise.all(
+              entries.map(async (entry) =>
+                (await store.getItem(operationKey(entry[0]))) == null
+                  ? undefined
+                  : entry,
+              ),
+            )
+          ).filter((entry) => entry !== undefined)
+    return [...live, [hash, options.createdAt] as const]
+      .sort((a, b) => a[1] - b[1])
+      .slice(-maxPendingOperations)
+  })
 }
 
 /** Reads the operation hashes indexed as pending for an account, oldest first. */
@@ -230,12 +243,12 @@ async function updatePending(
   options: pendingKey.Options,
   update: (
     entries: readonly PendingEntry[],
-  ) => readonly PendingEntry[] | undefined,
+  ) => MaybePromise<readonly PendingEntry[] | undefined>,
 ) {
   const key = pendingKey(options)
   for (let attempt = 0; attempt < maxUpdateAttempts; attempt++) {
     const value = (await store.getItem(key)) ?? null
-    const entries = update(deserializePending(value))
+    const entries = await update(deserializePending(value))
     if (!entries) return
     const next = Json.stringify(entries)
     if (
