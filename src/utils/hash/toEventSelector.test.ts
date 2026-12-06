@@ -256,3 +256,14 @@ test('creates event signature for `AbiEvent`', () => {
     }),
   ).toBe('0x2cc6298312f9877815b420162c5268cf83c13ba43ac9ac9af8ac68611ce6752e')
 })
+
+test('drops the `tuple` keyword', () => {
+  expect(
+    toEventSelector('event E(tuple(address a, uint256 b) indexed x)'),
+  ).toMatchInlineSnapshot(
+    `"0x6bbd8a18989f8fd51c1e840249e345b6fe2d629188ebb9965434a960a2e2fe1e"`,
+  )
+  expect(
+    toEventSelector('event E(tuple(address a, uint256 b) indexed x)'),
+  ).toBe(toEventSelector('event E((address a, uint256 b) indexed x)'))
+})
