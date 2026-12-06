@@ -610,7 +610,7 @@ describe('local account block and state context', () => {
       chain: {
         ...foundry,
         async prepareTransactionRequest(request) {
-          return { ...request, data: '0xff' }
+          return { ...request, data: '0xff' } as typeof request
         },
       },
       transport: http(url),

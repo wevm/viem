@@ -1,4 +1,5 @@
 import type { Address } from 'abitype'
+import { BaseError } from '../../errors/base.js'
 import {
   InvalidSValueError,
   type InvalidSValueErrorType,
@@ -29,6 +30,7 @@ export type RecoverTransactionAddressParameters = {
 export type RecoverTransactionAddressReturnType = Address
 
 export type RecoverTransactionAddressErrorType =
+  | UnsupportedTransactionTypeError
   | InvalidSValueErrorType
   | SerializeTransactionErrorType
   | RecoverAddressErrorType
@@ -42,6 +44,8 @@ export async function recoverTransactionAddress(
   const { serializedTransaction, signature: signature_ } = parameters
 
   const transaction = parseTransaction(serializedTransaction)
+
+  if ('frames' in transaction) throw new UnsupportedTransactionTypeError()
 
   const signature = signature_ ?? {
     r: transaction.r!,
@@ -81,6 +85,15 @@ export async function recoverTransactionAddress(
   return address
 }
 
+/** Cannot recover a single signer from an EIP-8141 transaction. */
+class UnsupportedTransactionTypeError extends BaseError {
+  override readonly name =
+    'RecoverTransactionAddress.UnsupportedTransactionTypeError'
+
+  constructor() {
+    super('Cannot recover a single signer from an EIP-8141 transaction.')
+  }
+}
 /** `secp256k1n / 2`, the largest `s` that EIP-2 allows. */
 const secp256k1HalfN =
   0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n

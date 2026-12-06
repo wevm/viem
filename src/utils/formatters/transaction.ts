@@ -1,3 +1,5 @@
+import * as Frame from 'ox/Frame'
+import * as FrameSignature from 'ox/FrameSignature'
 import type { ErrorType } from '../../errors/utils.js'
 import type { SignedAuthorizationList } from '../../types/authorization.js'
 import type { BlockTag } from '../../types/block.js'
@@ -41,9 +43,13 @@ export const transactionType = {
   '0x2': 'eip1559',
   '0x3': 'eip4844',
   '0x4': 'eip7702',
+  '0x6': 'eip8141',
 } as const satisfies Record<Hex, TransactionType>
 
-export type FormatTransactionErrorType = ErrorType
+export type FormatTransactionErrorType =
+  | Frame.fromRpc.ErrorType
+  | FrameSignature.fromRpc.ErrorType
+  | ErrorType
 
 export function formatTransaction(
   transaction: ExactPartial<RpcTransaction>,
@@ -80,6 +86,20 @@ export function formatTransaction(
       const { maxFeePerBlobGas: _maxFeePerBlobGas, ...rest } = value
       return rest as typeof transaction
     }
+    if (type === 'eip8141') {
+      const {
+        accessList: _accessList,
+        authorizationList: _authorizationList,
+        maxFeePerBlobGas: _maxFeePerBlobGas,
+        maxFeePerGas: _maxFeePerGas,
+        r: _r,
+        s: _s,
+        v: _v,
+        yParity: _yParity,
+        ...rest
+      } = value
+      return rest as typeof transaction
+    }
     return transaction
   })()
 
@@ -108,6 +128,11 @@ export function formatTransaction(
         : undefined
       if (type === 'legacy' || type === 'eip2930') return {}
       if (type === 'eip1559') return { maxFeePerGas, maxPriorityFeePerGas }
+      if (type === 'eip8141')
+        return {
+          maxFee: transaction.maxFee ? BigInt(transaction.maxFee) : undefined,
+          maxPriorityFeePerGas,
+        }
       return { maxFeePerBlobGas, maxFeePerGas, maxPriorityFeePerGas }
     })(),
     nonce: transaction.nonce ? hexToNumber(transaction.nonce) : undefined,
@@ -118,13 +143,22 @@ export function formatTransaction(
     type,
     typeHex: transaction.type ? transaction.type : undefined,
     value: transaction.value ? BigInt(transaction.value) : undefined,
-    v: transaction.v ? BigInt(transaction.v) : undefined,
+    ...(type !== 'eip8141' && {
+      v: transaction.v ? BigInt(transaction.v) : undefined,
+    }),
   } as Transaction
 
-  if (transaction.authorizationList)
+  if (transaction.authorizationList && type !== 'eip8141')
     transaction_.authorizationList = formatAuthorizationList(
       transaction.authorizationList,
     )
+
+  if (transaction.frames)
+    transaction_.frames = transaction.frames.map(Frame.fromRpc)
+  if (transaction.nonceKeys)
+    transaction_.nonceKeys = transaction.nonceKeys.map((key) => BigInt(key))
+  if (transaction.signatures)
+    transaction_.signatures = transaction.signatures.map(FrameSignature.fromRpc)
 
   const yParity = (() => {
     // If `yParity` is provided, we will use it.
@@ -139,7 +173,7 @@ export function formatTransaction(
 
     return undefined
   })()
-  if (type !== 'legacy') transaction_.yParity = yParity
+  if (type !== 'legacy' && type !== 'eip8141') transaction_.yParity = yParity
 
   return transaction_
 }
