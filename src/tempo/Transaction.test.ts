@@ -450,7 +450,7 @@ describe('serialize', () => {
         signature: SignatureEnvelope.from({
           r: BigInt(authorization.r),
           s: BigInt(authorization.s),
-          yParity: authorization.yParity,
+          yParity: authorization.yParity!,
         }),
       },
     ])

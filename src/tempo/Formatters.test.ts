@@ -593,7 +593,7 @@ describe('formatTransactionRequest', () => {
           r: viemAuth.r,
           s: viemAuth.s,
           type: 'secp256k1',
-          yParity: `0x${viemAuth.yParity.toString(16)}`,
+          yParity: `0x${viemAuth.yParity!.toString(16)}`,
         },
       },
     ])
@@ -608,7 +608,7 @@ describe('formatTransactionRequest', () => {
         signature: SignatureEnvelope.from({
           r: BigInt(viemAuth.r),
           s: BigInt(viemAuth.s),
-          yParity: viemAuth.yParity,
+          yParity: viemAuth.yParity!,
         }),
       },
     )

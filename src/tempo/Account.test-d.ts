@@ -101,7 +101,7 @@ test('fromConfig returns an access key account with access', () => {
 })
 
 test('fromSlhDsa128 returns root and access key accounts', () => {
-  const privateKey = `0x${'1'.repeat(128)}`
+  const privateKey = `0x${'1'.repeat(128)}` as const
   const root = Account.fromSlhDsa128(privateKey)
   const rootWithOptions = Account.fromSlhDsa128(privateKey, {})
   const accessKeyFromAccount = Account.fromSlhDsa128(privateKey, {

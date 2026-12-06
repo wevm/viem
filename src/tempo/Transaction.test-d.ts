@@ -1,4 +1,10 @@
-import { AccountConfig, createClient, Transaction } from 'viem/tempo'
+import type { SignedAuthorization } from 'viem'
+import {
+  AccountConfig,
+  createClient,
+  Formatters,
+  Transaction,
+} from 'viem/tempo'
 import { expectTypeOf, test } from 'vitest'
 
 const from = '0x0000000000000000000000000000000000000001'
@@ -43,7 +49,6 @@ test('serialize and formatTransactionRequest support Tempo authorizations as aaA
   const rpc = Formatters.formatTransactionRequest({
     authorizationList: [authorization],
     calls: [],
-    keyType: 'slhDsa128',
     type: 'tempo',
   })
   expectTypeOf(rpc).toMatchTypeOf<{

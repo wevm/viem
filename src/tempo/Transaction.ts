@@ -39,7 +39,12 @@ import type {
   TransactionSerialized as viem_TransactionSerialized,
   TransactionType as viem_TransactionType,
 } from '../types/transaction.js'
-import type { ExactPartial, OneOf, PartialBy } from '../types/utils.js'
+import type {
+  ExactPartial,
+  OneOf,
+  PartialBy,
+  UnionOmit,
+} from '../types/utils.js'
 import { getTransactionType as viem_getTransactionType } from '../utils/transaction/getTransactionType.js'
 import {
   type ParseTransactionReturnType,
@@ -307,7 +312,7 @@ export declare namespace deserialize {
 export async function serialize(
   transaction: OneOf<
     | viem_TransactionSerializable
-    | (Omit<TransactionSerializableTempo, 'authorizationList'> & {
+    | (UnionOmit<TransactionSerializableTempo, 'authorizationList'> & {
         authorizationList?:
           | readonly (AuthorizationTempo.Signed | SignedAuthorization)[]
           | undefined
