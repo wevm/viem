@@ -163,8 +163,9 @@ approval leaves it below quorum, and keeps up to 32 per account and chain. When 
 the owner who proposed the most indexed operations loses their oldest, so one owner cannot push out
 the proposals of others.
 
-Operations that reached quorum, expired from the store, or were signed under a replaced config are
-omitted and pruned from the index. The response includes each operation's transaction or key
+Operations that reached quorum, expired from the store, or passed their signed deadline are omitted
+and pruned from the index. Operations signed under a replaced config are omitted, and give up their
+slot when the index is full. The response includes each operation's transaction or key
 authorization and its approvals, so public handlers expose pending operations to anyone who knows
 the account address.
 

@@ -154,9 +154,14 @@ export function create(
           chainId,
         })
         const operations = await Promise.all(
-          // An unreadable operation is skipped and stays indexed.
+          // A malformed operation is skipped and stays indexed. Store failures
+          // fail the request, so a partial listing is never reported as complete.
           entries.map(([hash]) =>
-            OperationStore.read(options.store, hash).catch(() => undefined),
+            OperationStore.read(options.store, hash).catch((error) => {
+              if (error instanceof OperationStore.InvalidStoreValueError)
+                return undefined
+              throw error
+            }),
           ),
         )
         // An operation signed under a replaced config can never reach quorum.
@@ -172,20 +177,26 @@ export function create(
             return false
           }
         }
-        // A node behind a rotation reads an older commitment, so only versions
-        // before the config that commitment selects are pruned as replaced.
-        const config = await ConfigStore.read(options.store, {
-          address,
-          chainId,
-          commitment,
-        })
+        const now = Math.floor(Date.now() / 1_000)
+        // An operation past its signed deadline can never take effect.
+        const expired = (operation: AccountOperation.Operation) => {
+          const deadline =
+            operation.type === 'keyAuthorization'
+              ? KeyAuthorization.deserialize(operation.keyAuthorization).expiry
+              : TxEnvelopeTempo.deserialize(
+                  operation.transaction as TxEnvelopeTempo.Serialized,
+                ).validBefore
+          return typeof deadline === 'number' && deadline > 0 && deadline <= now
+        }
+        // Pruning uses only facts that hold on every chain, never the commitment
+        // read here, which can lag or come from a downstream for another chain.
         const settled = entries.filter((_, index) => {
           const operation = operations[index]
           if (operation === undefined) return false
           return (
             operation === null ||
             operation.status === 'success' ||
-            (config !== null && operation.config.version < config.version)
+            expired(operation)
           )
         })
         // Pruning is best-effort: the listing stays correct without it.
@@ -200,6 +211,7 @@ export function create(
             (operation): operation is AccountOperation.Operation =>
               operation?.status === 'pending' &&
               operation.weight < operation.threshold &&
+              !expired(operation) &&
               current(operation),
           )
           .map((operation) => AccountOperation.toRpc(operation))

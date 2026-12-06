@@ -285,7 +285,8 @@ export declare namespace getOperation {
  *
  * The coordinator returns pending transactions and key authorizations signed
  * under the account's current config on the client's chain. Operations that
- * reached quorum, or whose config was replaced, are omitted.
+ * reached quorum, passed their signed deadline, or whose config was replaced
+ * are omitted.
  *
  * @example
  * ```ts

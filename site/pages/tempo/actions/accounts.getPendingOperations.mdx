@@ -50,9 +50,9 @@ Each operation has a `pending` status and includes its retained `approvals`, `si
 `threshold`, and current `weight`. Use `type` to distinguish transaction and key-authorization
 operations.
 
-The list covers operations on the client's chain. It omits operations that reached quorum and
-operations signed under a config the account has since replaced, because those can no longer reach
-quorum.
+The list covers operations on the client's chain. It omits operations that reached quorum, passed
+their signed deadline (`validBefore` or key `expiry`), or were signed under a config the account has
+since replaced, because those can no longer take effect.
 
 ## Parameters
 

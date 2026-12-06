@@ -432,7 +432,7 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       threshold: 2,
       weight: 1,
     })
-    // An unreadable indexed operation is skipped instead of failing the listing.
+    // A malformed indexed operation is skipped instead of failing the listing.
     const unreadable = `0x${'ab'.repeat(32)}` as const
     await store.setItem(
       `configurableAccount:operation:${unreadable}`,
@@ -588,12 +588,73 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
         hash: transfer.transactionHash,
       }),
     ).toMatchObject({ status: 'pending' })
+    // The replaced operation stays indexed but hidden; only the settled update is pruned.
     expect(
-      await Operation.readPending(store, {
-        account: account.address,
-        chainId: Tempo.chain.id,
-      }),
-    ).toMatchInlineSnapshot(`[]`)
+      (
+        await Operation.readPending(store, {
+          account: account.address,
+          chainId: Tempo.chain.id,
+        })
+      ).map(([hash]) => hash),
+    ).toStrictEqual([transfer.transactionHash])
+  })
+
+  test('behavior: omits a transaction past its validBefore', async () => {
+    const relay = Relay.create({
+      client: caller,
+      plugins: [Relay.accounts({ store: Store.memory() })],
+    })
+    const client = Tempo.getClient({
+      chain: Tempo.chain,
+      transport: custom(relay),
+    })
+    const owner_1 = Tempo.accounts[1]!
+    const owner_2 = Tempo.accounts[2]!
+    const account = Account.fromConfig({
+      address: 'infer',
+      owners: [owner_1.address, owner_2.address],
+      salt: toHex(0x109711, { size: 32 }),
+      threshold: 2,
+    })
+    const token = Tempo.addresses.alphaUsd
+    await Actions.token.transferSync(caller, {
+      account: feePayerAccount,
+      token,
+      to: account.address,
+      amount: parseUnits('1', 6),
+    })
+
+    await sendTransactionSync(client, {
+      account,
+      owner: owner_1,
+      feeToken: token,
+      validBefore: Math.floor(Date.now() / 1_000) + 2,
+      calls: [
+        Actions.token.transfer.call(client, {
+          token,
+          to: recipient.address,
+          amount: 1n,
+        }),
+      ],
+    })
+    const before = await Actions.accounts.getPendingOperations(client, {
+      address: account.address,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 2_000))
+
+    expect([
+      before.length,
+      (
+        await Actions.accounts.getPendingOperations(client, {
+          address: account.address,
+        })
+      ).length,
+    ]).toMatchInlineSnapshot(`
+      [
+        1,
+        0,
+      ]
+    `)
   })
 
   test('behavior: serves a pending config only on its chain', async () => {
@@ -945,6 +1006,13 @@ describe.runIf(Tempo.configurableAccounts)('plugin: keyAuthorization', () => {
       owner: owners[0],
     })
     await new Promise((resolve) => setTimeout(resolve, 2_000))
+
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+
     const success = await Actions.accessKey.signAuthorization(client, {
       hash: pending.hash,
       owner: owners[1],
