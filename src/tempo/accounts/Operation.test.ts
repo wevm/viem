@@ -567,11 +567,16 @@ describe('pending index', () => {
       hash: pending(1).hash,
     })
     const readded = await summarize()
-    // 3 to 255 expire, and 256 reaches quorum without leaving the index.
+    // 3 to 255 expire, 256 reaches quorum without leaving the index, and 257
+    // cannot be read.
     for (let index = 3; index <= 255; index++)
       await store.removeItem(
         `configurableAccount:operation:${pending(index).hash.toLowerCase()}`,
       )
+    await store.setItem(
+      `configurableAccount:operation:${pending(257).hash.toLowerCase()}`,
+      'invalid',
+    )
     await Operation.update(store, pending(256).hash, (current) =>
       AccountOperation.from({
         ...current!,

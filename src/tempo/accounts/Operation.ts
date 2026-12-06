@@ -86,7 +86,11 @@ export async function addPending(
         : (
             await Promise.all(
               entries.map(async (entry) => {
-                const operation = await read(store, entry[0]).catch(() => null)
+                // An entry whose operation cannot be read keeps its slot.
+                const operation = await read(store, entry[0]).catch(
+                  () => undefined,
+                )
+                if (operation === undefined) return entry
                 return operation?.status === 'pending' &&
                   operation.weight < operation.threshold
                   ? entry
