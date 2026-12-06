@@ -177,17 +177,6 @@ export function create(
             return false
           }
         }
-        const now = Math.floor(Date.now() / 1_000)
-        // An operation past its signed deadline can never take effect.
-        const expired = (operation: AccountOperation.Operation) => {
-          const deadline =
-            operation.type === 'keyAuthorization'
-              ? KeyAuthorization.deserialize(operation.keyAuthorization).expiry
-              : TxEnvelopeTempo.deserialize(
-                  operation.transaction as TxEnvelopeTempo.Serialized,
-                ).validBefore
-          return typeof deadline === 'number' && deadline > 0 && deadline <= now
-        }
         // Pruning uses only facts that hold on every chain, never the commitment
         // read here, which can lag or come from a downstream for another chain.
         const settled = entries.filter((_, index) => {
@@ -196,7 +185,7 @@ export function create(
           return (
             operation === null ||
             operation.status === 'success' ||
-            expired(operation)
+            OperationStore.isExpired(operation)
           )
         })
         // Pruning is best-effort: the listing stays correct without it.
@@ -211,7 +200,7 @@ export function create(
             (operation): operation is AccountOperation.Operation =>
               operation?.status === 'pending' &&
               operation.weight < operation.threshold &&
-              !expired(operation) &&
+              !OperationStore.isExpired(operation) &&
               current(operation),
           )
           .map((operation) => AccountOperation.toRpc(operation))

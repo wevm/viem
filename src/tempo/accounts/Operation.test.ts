@@ -477,7 +477,7 @@ describe('pending index', () => {
   const options = { account, chainId: 4217 }
   const alice = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
   const bob = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
-  const pending = (index: number) => {
+  const pending = (index: number, validBefore?: number | undefined) => {
     const transaction = TxEnvelopeTempo.serialize(
       TxEnvelopeTempo.from({
         calls: [
@@ -487,6 +487,7 @@ describe('pending index', () => {
           },
         ],
         chainId: 4217,
+        validBefore,
       }),
     )
     return AccountOperation.from({
@@ -721,6 +722,32 @@ describe('pending index', () => {
 
     expect(await createdAts(store)).toMatchInlineSnapshot(`
       [
+        33,
+      ]
+    `)
+  })
+
+  test('behavior: frees slots held by operations past their signed deadline at the bound', async () => {
+    const store = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      // 2 to 32 expired at their signed validBefore.
+      const operation = pending(
+        index,
+        index >= 2 && index <= 32 ? 1 : undefined,
+      )
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: 1n,
+      })
+    }
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        1,
         33,
       ]
     `)

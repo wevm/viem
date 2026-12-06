@@ -1,7 +1,12 @@
 import type { Address } from 'abitype'
 import type * as Hex from 'ox/Hex'
 import * as Json from 'ox/Json'
-import { AccountOperation, SignatureEnvelope, TxEnvelopeTempo } from 'ox/tempo'
+import {
+  AccountOperation,
+  KeyAuthorization,
+  SignatureEnvelope,
+  TxEnvelopeTempo,
+} from 'ox/tempo'
 import { BaseError } from '../../errors/base.js'
 import type { MaybePromise } from '../../types/utils.js'
 import type * as Store from '../Store.js'
@@ -90,7 +95,8 @@ export async function addPending(
       (operation) =>
         operation?.status === 'pending' &&
         operation.weight < operation.threshold &&
-        operation.config.version >= version,
+        operation.config.version >= version &&
+        !isExpired(operation),
       // An entry whose operation cannot be read keeps its slot.
       () => true,
     )
@@ -130,6 +136,21 @@ export async function addPending(
     }
     return next
   })
+}
+
+/** Returns whether an operation is past its signed deadline, so it can never take effect. */
+export function isExpired(operation: AccountOperation.Operation): boolean {
+  const deadline =
+    operation.type === 'keyAuthorization'
+      ? KeyAuthorization.deserialize(operation.keyAuthorization).expiry
+      : TxEnvelopeTempo.deserialize(
+          operation.transaction as TxEnvelopeTempo.Serialized,
+        ).validBefore
+  return (
+    typeof deadline === 'number' &&
+    deadline > 0 &&
+    deadline <= Math.floor(Date.now() / 1_000)
+  )
 }
 
 /** Reads the entries indexed as pending for an account, oldest first. */
