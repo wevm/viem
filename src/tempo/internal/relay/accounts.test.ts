@@ -432,6 +432,20 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       threshold: 2,
       weight: 1,
     })
+    // An unreadable indexed operation is skipped instead of failing the listing.
+    const unreadable = `0x${'ab'.repeat(32)}` as const
+    await store.setItem(
+      `configurableAccount:operation:${unreadable}`,
+      'invalid',
+    )
+    await Operation.addPending(store, {
+      account: account.address,
+      chainId: Tempo.chain.id,
+      createdAt: 0,
+      hash: unreadable,
+      proposer: owner_1.address,
+      version: 0n,
+    })
     expect(
       await Actions.accounts.getPendingOperations(client, {
         address: account.address,
@@ -479,11 +493,13 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       }),
     ).toMatchObject({ status: 'success' })
     expect(
-      await Operation.readPending(store, {
-        account: account.address,
-        chainId: Tempo.chain.id,
-      }),
-    ).toMatchInlineSnapshot(`[]`)
+      (
+        await Operation.readPending(store, {
+          account: account.address,
+          chainId: Tempo.chain.id,
+        })
+      ).map(([hash]) => hash),
+    ).toStrictEqual([unreadable])
     expect(
       await Actions.accounts.getPendingOperations(client, {
         address: account.address,

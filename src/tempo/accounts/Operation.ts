@@ -76,14 +76,33 @@ export async function addPending(
     createdAt: number
     hash: Hex.Hex
     proposer: Address
+    /** Config version the operation was validated under. */
+    version: bigint
   },
 ): Promise<void> {
-  const { createdAt } = options
+  const { createdAt, version } = options
   const hash = options.hash.toLowerCase() as Hex.Hex
   const proposer = options.proposer.toLowerCase() as Address
+  // Reads once per entry across compare-and-set attempts.
+  const liveness = new Map<Hex.Hex, Promise<boolean>>()
+  const isLive = (hash: Hex.Hex) => {
+    const cached = liveness.get(hash)
+    if (cached) return cached
+    const live = read(store, hash).then(
+      (operation) =>
+        operation?.status === 'pending' &&
+        operation.weight < operation.threshold &&
+        operation.config.version >= version,
+      // An entry whose operation cannot be read keeps its slot.
+      () => true,
+    )
+    liveness.set(hash, live)
+    return live
+  }
   await updatePending(store, options, async (current) => {
-    if (current.some((entry) => entry[0] === hash && entry[1] === createdAt))
-      return current
+    // A writer holding an older generation of the operation leaves it as is.
+    const existing = current.find((entry) => entry[0] === hash)
+    if (existing && existing[1] >= createdAt) return current
     const entries = current.filter((entry) => entry[0] !== hash)
     // Only operations still waiting on approvals may claim a slot at the bound.
     const live =
@@ -91,17 +110,9 @@ export async function addPending(
         ? entries
         : (
             await Promise.all(
-              entries.map(async (entry) => {
-                // An entry whose operation cannot be read keeps its slot.
-                const operation = await read(store, entry[0]).catch(
-                  () => undefined,
-                )
-                if (operation === undefined) return entry
-                return operation?.status === 'pending' &&
-                  operation.weight < operation.threshold
-                  ? entry
-                  : undefined
-              }),
+              entries.map(async (entry) =>
+                (await isLive(entry[0])) ? entry : undefined,
+              ),
             )
           ).filter((entry) => entry !== undefined)
     const next = [...live, [hash, createdAt, proposer] as const].sort(
@@ -112,8 +123,13 @@ export async function addPending(
       for (const [, , owner] of next)
         counts.set(owner, (counts.get(owner) ?? 0) + 1)
       const most = Math.max(...counts.values())
+      // A tie resolves against the proposer, who cannot gain by proposing.
+      const victim =
+        counts.get(proposer) === most
+          ? proposer
+          : next.find(([, , owner]) => counts.get(owner) === most)![2]
       next.splice(
-        next.findIndex(([, , owner]) => counts.get(owner) === most),
+        next.findIndex(([, , owner]) => owner === victim),
         1,
       )
     }

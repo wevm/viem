@@ -519,6 +519,7 @@ describe('pending index', () => {
         createdAt: index,
         hash: pending(index).hash,
         proposer: alice,
+        version: 1n,
       })
 
     expect(await createdAts(store)).toMatchInlineSnapshot(`
@@ -539,16 +540,26 @@ describe('pending index', () => {
       createdAt: 1,
       hash,
       proposer: alice,
+      version: 1n,
     })
     await Operation.addPending(store, {
       ...options,
       createdAt: 5,
       hash,
       proposer: alice,
+      version: 1n,
     })
     await Operation.removePending(store, {
       ...options,
       entries: [{ createdAt: 1, hash }],
+    })
+    // A stalled writer from the expired generation resumes.
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash,
+      proposer: alice,
+      version: 1n,
     })
 
     expect(await createdAts(store)).toMatchInlineSnapshot(`
@@ -568,6 +579,7 @@ describe('pending index', () => {
         createdAt: index,
         hash: operation.hash,
         proposer: alice,
+        version: 1n,
       })
     }
     const summarize = async () => {
@@ -584,6 +596,7 @@ describe('pending index', () => {
       createdAt: 1,
       hash: pending(1).hash,
       proposer: alice,
+      version: 1n,
     })
     const readded = await summarize()
     // 3 to 31 expire, 32 reaches quorum without leaving the index, and 33
@@ -637,18 +650,40 @@ describe('pending index', () => {
         createdAt: index,
         hash: operation.hash,
         proposer,
+        version: 1n,
       })
     }
 
     await add(1, bob)
     for (let index = 2; index <= 40; index++) await add(index, alice)
     const entries = await Operation.readPending(store, options)
+    // Bob holds 1 to 16 and Alice 17 to 32, then Alice's next proposal ties them.
+    const tied = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      const operation = pending(index)
+      await Operation.update(tied, operation.hash, () => operation)
+      await Operation.addPending(tied, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: index <= 16 ? bob : alice,
+        version: 1n,
+      })
+    }
+    const tiedEntries = await Operation.readPending(tied, options)
+    const oldest = Object.fromEntries(
+      [alice, bob].map((owner) => [
+        owner,
+        tiedEntries.find(([, , proposer]) => proposer === owner)?.[1],
+      ]),
+    )
 
     expect([
       entries.length,
       entries
         .slice(0, 2)
         .map(([, createdAt, proposer]) => [createdAt, proposer]),
+      oldest,
     ]).toMatchInlineSnapshot(`
       [
         32,
@@ -662,6 +697,31 @@ describe('pending index', () => {
             "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           ],
         ],
+        {
+          "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 18,
+          "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+        },
+      ]
+    `)
+  })
+
+  test('behavior: frees slots held under a replaced config at the bound', async () => {
+    const store = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      const operation = pending(index)
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: index === 33 ? 2n : 1n,
+      })
+    }
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        33,
       ]
     `)
   })

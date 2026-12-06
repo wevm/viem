@@ -154,7 +154,10 @@ export function create(
           chainId,
         })
         const operations = await Promise.all(
-          entries.map(([hash]) => OperationStore.read(options.store, hash)),
+          // An unreadable operation is skipped and stays indexed.
+          entries.map(([hash]) =>
+            OperationStore.read(options.store, hash).catch(() => undefined),
+          ),
         )
         // An operation signed under a replaced config can never reach quorum.
         const current = (operation: AccountOperation.Operation) => {
@@ -178,8 +181,9 @@ export function create(
         })
         const settled = entries.filter((_, index) => {
           const operation = operations[index]
+          if (operation === undefined) return false
           return (
-            !operation ||
+            operation === null ||
             operation.status === 'success' ||
             (config !== null && operation.config.version < config.version)
           )
@@ -454,6 +458,7 @@ async function submit(options: submit.Options) {
         createdAt: operation.createdAt,
         hash: operationHash,
         proposer: getApprover(operationHash, incoming[0]!),
+        version: config.version,
       })
     : OperationStore.removePending(options.store, {
         account: signature.account,
@@ -876,6 +881,7 @@ async function approveKeyAuthorization(
         createdAt: operation.createdAt,
         hash: approval.hash,
         proposer: getApprover(approval.hash, approval.approvals[0]!),
+        version: approval.config.version,
       })
     : OperationStore.removePending(options.store, {
         account: approval.account,
