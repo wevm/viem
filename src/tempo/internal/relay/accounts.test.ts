@@ -374,9 +374,10 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
   )
 
   test('plain HTTP transport: collects approvals and broadcasts at quorum', async () => {
+    const store = Store.memory()
     const relay = Relay.create({
       client: caller,
-      plugins: [Relay.accounts({ store: Store.memory() })],
+      plugins: [Relay.accounts({ store })],
     })
 
     const server = await createHttpServer(createRequestListener(relay.fetch))
@@ -478,6 +479,12 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       }),
     ).toMatchObject({ status: 'success' })
     expect(
+      await Operation.readPending(store, {
+        account: account.address,
+        chainId: Tempo.chain.id,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+    expect(
       await Actions.accounts.getPendingOperations(client, {
         address: account.address,
       }),
@@ -533,6 +540,11 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
         owner: owner_1,
       },
     )
+    await sendTransactionSync(client, {
+      account,
+      hash: transfer.transactionHash,
+      owner: owner_1,
+    })
 
     expect(
       (

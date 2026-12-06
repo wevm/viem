@@ -63,16 +63,19 @@ export async function update(
   throw new StoreConflictError()
 }
 
-/** Indexes a pending operation under its account, dropping the oldest entries past the bound. */
+/**
+ * Indexes a pending operation under its account in proposal order, dropping
+ * the oldest entries past the bound. An indexed operation keeps its position.
+ */
 export async function addPending(
   store: Store.Atomic,
   options: pendingKey.Options & { hash: Hex.Hex },
 ): Promise<void> {
   const hash = options.hash.toLowerCase() as Hex.Hex
   await updatePending(store, options, (hashes) =>
-    [...hashes.filter((value) => value !== hash), hash].slice(
-      -maxPendingOperations,
-    ),
+    hashes.includes(hash)
+      ? hashes
+      : [...hashes, hash].slice(-maxPendingOperations),
   )
 }
 
@@ -90,9 +93,11 @@ export async function removePending(
   options: pendingKey.Options & { hashes: readonly Hex.Hex[] },
 ): Promise<void> {
   const hashes = new Set(options.hashes.map((hash) => hash.toLowerCase()))
-  await updatePending(store, options, (current) =>
-    current.filter((hash) => !hashes.has(hash)),
-  )
+  await updatePending(store, options, (current) => {
+    const next = current.filter((hash) => !hashes.has(hash))
+    // Skips the write when nothing is indexed, such as for a first approval at quorum.
+    return next.length === current.length ? undefined : next
+  })
 }
 
 /** Reads a submission hash without rebuilding its envelope from mutable configurations. */
@@ -220,12 +225,14 @@ function operationKey(hash: Hex.Hex) {
 async function updatePending(
   store: Store.Atomic,
   options: pendingKey.Options,
-  update: (hashes: readonly Hex.Hex[]) => readonly Hex.Hex[],
+  update: (hashes: readonly Hex.Hex[]) => readonly Hex.Hex[] | undefined,
 ) {
   const key = pendingKey(options)
   for (let attempt = 0; attempt < maxUpdateAttempts; attempt++) {
     const value = (await store.getItem(key)) ?? null
-    const next = Json.stringify(update(deserializePending(value)))
+    const hashes = update(deserializePending(value))
+    if (!hashes) return
+    const next = Json.stringify(hashes)
     if (
       await store.compareAndSet(key, value, next, {
         expiresAt: Date.now() + pendingOperationTtl,

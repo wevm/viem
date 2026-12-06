@@ -433,12 +433,19 @@ async function submit(options: submit.Options) {
     commitment: configCommitment,
     config,
   })
-  if (operation.status === 'pending')
+  if (operation.status === 'pending' && operation.weight < operation.threshold)
     await OperationStore.addPending(options.store, {
       account: signature.account,
       chainId: transaction.chainId,
       hash: operationHash,
     })
+  // Settled entries would count against the index bound. Listing still filters them if this fails.
+  else
+    await OperationStore.removePending(options.store, {
+      account: signature.account,
+      chainId: transaction.chainId,
+      hashes: [operationHash],
+    }).catch(() => {})
   // Calls of an access key transaction run as the parent, not the configurable account.
   if (!userAddress)
     await cacheNextConfigs({
@@ -851,6 +858,13 @@ async function approveKeyAuthorization(
       chainId,
       hash: approval.hash,
     })
+  // Settled entries would count against the index bound. Listing still filters them if this fails.
+  else
+    await OperationStore.removePending(options.store, {
+      account: approval.account,
+      chainId,
+      hashes: [approval.hash],
+    }).catch(() => {})
   if (operation.type !== 'keyAuthorization')
     throw new OperationStore.InvalidStoreValueError()
   return AccountOperation.toRpc(operation)
