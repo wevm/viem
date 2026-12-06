@@ -83,10 +83,11 @@ export async function addPending(
   const { createdAt, version } = options
   const hash = options.hash.toLowerCase() as Hex.Hex
   const proposer = options.proposer.toLowerCase() as Address
-  // Reads once per entry across compare-and-set attempts.
-  const liveness = new Map<Hex.Hex, Promise<boolean>>()
-  const isLive = (hash: Hex.Hex) => {
-    const cached = liveness.get(hash)
+  // Reads once per entry generation across compare-and-set attempts.
+  const liveness = new Map<string, Promise<boolean>>()
+  const isLive = ([hash, createdAt]: PendingEntry) => {
+    const key = `${hash}:${createdAt}`
+    const cached = liveness.get(key)
     if (cached) return cached
     const live = read(store, hash).then(
       (operation) =>
@@ -96,7 +97,7 @@ export async function addPending(
       // An entry whose operation cannot be read keeps its slot.
       () => true,
     )
-    liveness.set(hash, live)
+    liveness.set(key, live)
     return live
   }
   await updatePending(store, options, async (current) => {
@@ -111,7 +112,7 @@ export async function addPending(
         : (
             await Promise.all(
               entries.map(async (entry) =>
-                (await isLive(entry[0])) ? entry : undefined,
+                (await isLive(entry)) ? entry : undefined,
               ),
             )
           ).filter((entry) => entry !== undefined)
