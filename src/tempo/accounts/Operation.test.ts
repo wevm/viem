@@ -473,6 +473,79 @@ describe('submission', () => {
   )
 })
 
+describe('pending index', () => {
+  const hash = (value: number) =>
+    `0x${value.toString(16).padStart(64, '0')}` as const
+
+  test('behavior: orders by creation time regardless of write order', async () => {
+    const store = Store.memory()
+    const options = { account, chainId: 4217 }
+
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 2,
+      hash: hash(2),
+    })
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash: hash(1),
+    })
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 3,
+      hash: hash(3),
+    })
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash: hash(1),
+    })
+
+    expect(
+      (await Operation.readPending(store, options)).map((value) =>
+        Number(BigInt(value)),
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        1,
+        2,
+        3,
+      ]
+    `)
+  })
+
+  test('behavior: keeps the most recently created operations at the bound', async () => {
+    const store = Store.memory()
+    const options = { account, chainId: 4217 }
+    for (let index = 1; index <= 257; index++)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: hash(index),
+      })
+
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash: hash(1),
+    })
+    const hashes = await Operation.readPending(store, options)
+
+    expect([
+      hashes.length,
+      Number(BigInt(hashes[0]!)),
+      Number(BigInt(hashes.at(-1)!)),
+    ]).toMatchInlineSnapshot(`
+      [
+        256,
+        2,
+        257,
+      ]
+    `)
+  })
+})
+
 describe('storage serialization', () => {
   test('behavior: round trip', async () => {
     const store = Store.memory()

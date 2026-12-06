@@ -492,9 +492,10 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
   })
 
   test('behavior: omits pending operations after a config rotation', async () => {
+    const store = Store.memory()
     const relay = Relay.create({
       client: caller,
-      plugins: [Relay.accounts({ store: Store.memory() })],
+      plugins: [Relay.accounts({ store })],
     })
     const client = Tempo.getClient({
       chain: Tempo.chain,
@@ -571,6 +572,12 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
         hash: transfer.transactionHash,
       }),
     ).toMatchObject({ status: 'pending' })
+    expect(
+      await Operation.readPending(store, {
+        account: account.address,
+        chainId: Tempo.chain.id,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
   })
 
   test('behavior: serves a pending config only on its chain', async () => {

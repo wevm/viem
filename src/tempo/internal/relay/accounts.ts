@@ -169,10 +169,19 @@ export function create(
             return false
           }
         }
+        // A node behind a rotation reads an older commitment, so only versions
+        // before the config that commitment selects are pruned as replaced.
+        const config = await ConfigStore.read(options.store, {
+          address,
+          chainId,
+          commitment,
+        })
         const settled = hashes.filter((_, index) => {
           const operation = operations[index]
           return (
-            !operation || operation.status === 'success' || !current(operation)
+            !operation ||
+            operation.status === 'success' ||
+            (config !== null && operation.config.version < config.version)
           )
         })
         // Pruning is best-effort: the listing stays correct without it.
@@ -185,7 +194,9 @@ export function create(
         return operations
           .filter(
             (operation): operation is AccountOperation.Operation =>
-              operation?.status === 'pending' && current(operation),
+              operation?.status === 'pending' &&
+              operation.weight < operation.threshold &&
+              current(operation),
           )
           .map((operation) => AccountOperation.toRpc(operation))
       }
@@ -437,6 +448,7 @@ async function submit(options: submit.Options) {
     await OperationStore.addPending(options.store, {
       account: signature.account,
       chainId: transaction.chainId,
+      createdAt: operation.createdAt,
       hash: operationHash,
     })
   // Settled entries would count against the index bound. Listing still filters them if this fails.
@@ -856,6 +868,7 @@ async function approveKeyAuthorization(
     await OperationStore.addPending(options.store, {
       account: approval.account,
       chainId,
+      createdAt: operation.createdAt,
       hash: approval.hash,
     })
   // Settled entries would count against the index bound. Listing still filters them if this fails.

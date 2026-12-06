@@ -64,18 +64,20 @@ export async function update(
 }
 
 /**
- * Indexes a pending operation under its account in proposal order, dropping
- * the oldest entries past the bound. An indexed operation keeps its position.
+ * Indexes a pending operation under its account by creation time, keeping the
+ * most recently created operations within the bound.
  */
 export async function addPending(
   store: Store.Atomic,
-  options: pendingKey.Options & { hash: Hex.Hex },
+  options: pendingKey.Options & { createdAt: number; hash: Hex.Hex },
 ): Promise<void> {
   const hash = options.hash.toLowerCase() as Hex.Hex
-  await updatePending(store, options, (hashes) =>
-    hashes.includes(hash)
-      ? hashes
-      : [...hashes, hash].slice(-maxPendingOperations),
+  await updatePending(store, options, (entries) =>
+    entries.some(([value]) => value === hash)
+      ? entries
+      : [...entries, [hash, options.createdAt] as const]
+          .sort((a, b) => a[1] - b[1])
+          .slice(-maxPendingOperations),
   )
 }
 
@@ -84,7 +86,8 @@ export async function readPending(
   store: Store.Store,
   options: pendingKey.Options,
 ): Promise<readonly Hex.Hex[]> {
-  return deserializePending((await store.getItem(pendingKey(options))) ?? null)
+  const value = (await store.getItem(pendingKey(options))) ?? null
+  return deserializePending(value).map(([hash]) => hash)
 }
 
 /** Removes settled operations from an account's pending index. */
@@ -94,7 +97,7 @@ export async function removePending(
 ): Promise<void> {
   const hashes = new Set(options.hashes.map((hash) => hash.toLowerCase()))
   await updatePending(store, options, (current) => {
-    const next = current.filter((hash) => !hashes.has(hash))
+    const next = current.filter(([hash]) => !hashes.has(hash))
     // Skips the write when nothing is indexed, such as for a first approval at quorum.
     return next.length === current.length ? undefined : next
   })
@@ -225,14 +228,16 @@ function operationKey(hash: Hex.Hex) {
 async function updatePending(
   store: Store.Atomic,
   options: pendingKey.Options,
-  update: (hashes: readonly Hex.Hex[]) => readonly Hex.Hex[] | undefined,
+  update: (
+    entries: readonly PendingEntry[],
+  ) => readonly PendingEntry[] | undefined,
 ) {
   const key = pendingKey(options)
   for (let attempt = 0; attempt < maxUpdateAttempts; attempt++) {
     const value = (await store.getItem(key)) ?? null
-    const hashes = update(deserializePending(value))
-    if (!hashes) return
-    const next = Json.stringify(hashes)
+    const entries = update(deserializePending(value))
+    if (!entries) return
+    const next = Json.stringify(entries)
     if (
       await store.compareAndSet(key, value, next, {
         expiresAt: Date.now() + pendingOperationTtl,
@@ -244,25 +249,33 @@ async function updatePending(
 }
 
 /** Deserializes a pending index from storage. */
-function deserializePending(value: string | null): readonly Hex.Hex[] {
+function deserializePending(value: string | null): readonly PendingEntry[] {
   if (value === null) return []
   try {
     if (value.length > maxStoredValueLength) throw new InvalidStoreValueError()
-    const hashes = Json.parse(value)
+    const entries = Json.parse(value)
     if (
-      !Array.isArray(hashes) ||
-      hashes.length > maxPendingOperations ||
-      !hashes.every(
-        (hash) => typeof hash === 'string' && /^0x[0-9a-f]{64}$/.test(hash),
+      !Array.isArray(entries) ||
+      entries.length > maxPendingOperations ||
+      !entries.every(
+        (entry) =>
+          Array.isArray(entry) &&
+          entry.length === 2 &&
+          typeof entry[0] === 'string' &&
+          /^0x[0-9a-f]{64}$/.test(entry[0]) &&
+          Number.isSafeInteger(entry[1]),
       )
     )
       throw new InvalidStoreValueError()
-    return hashes
+    return entries
   } catch (cause) {
     if (cause instanceof InvalidStoreValueError) throw cause
     throw new InvalidStoreValueError({ cause })
   }
 }
+
+/** Pending index entry: an operation hash and its creation time. */
+type PendingEntry = readonly [hash: Hex.Hex, createdAt: number]
 
 /** Returns the store key for an account's pending operation index. */
 // biome-ignore lint/correctness/noUnusedVariables: declaration merge
