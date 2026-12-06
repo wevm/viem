@@ -447,25 +447,28 @@ async function submit(options: submit.Options) {
     commitment: configCommitment,
     config,
   })
-  // Indexing is best-effort: the approval is already stored, and settled entries
-  // would otherwise count against the index bound until a listing prunes them.
-  await (operation.status === 'pending' &&
-  operation.weight < operation.threshold &&
-  !OperationStore.isExpired(operation)
-    ? OperationStore.addPending(options.store, {
-        account: signature.account,
-        chainId: transaction.chainId,
-        createdAt: operation.createdAt,
-        hash: operationHash,
-        proposer: getApprover(operationHash, incoming[0]!),
-        version: config.version,
-      })
-    : OperationStore.removePending(options.store, {
+  // Indexing is best-effort: the approval is already stored. Only a settled
+  // operation leaves the index, because a deadline is judged by this relay's clock.
+  await (async () => {
+    if (
+      operation.status !== 'pending' ||
+      operation.weight >= operation.threshold
+    )
+      return await OperationStore.removePending(options.store, {
         account: signature.account,
         chainId: transaction.chainId,
         entries: [{ createdAt: operation.createdAt, hash: operationHash }],
       })
-  ).catch(() => {})
+    if (OperationStore.isExpired(operation)) return
+    await OperationStore.addPending(options.store, {
+      account: signature.account,
+      chainId: transaction.chainId,
+      createdAt: operation.createdAt,
+      hash: operationHash,
+      proposer: getApprover(operationHash, incoming[0]!),
+      version: config.version,
+    })
+  })().catch(() => {})
   // Calls of an access key transaction run as the parent, not the configurable account.
   if (!userAddress)
     await cacheNextConfigs({
@@ -872,29 +875,33 @@ async function approveKeyAuthorization(
     commitment,
     config: approval.config,
   })
-  // Indexing is best-effort: the approval is already stored, and settled entries
-  // would otherwise count against the index bound until a listing prunes them.
-  // Only a key authorization this chain can accept is listed on it.
-  const { chainId: authorizationChainId } = KeyAuthorization.deserialize(
-    approval.keyAuthorization,
-  )
-  await (operation.status === 'pending' &&
-  !OperationStore.isExpired(operation) &&
-  (authorizationChainId === 0n || authorizationChainId === BigInt(chainId))
-    ? OperationStore.addPending(options.store, {
-        account: approval.account,
-        chainId,
-        createdAt: operation.createdAt,
-        hash: approval.hash,
-        proposer: getApprover(approval.hash, approval.approvals[0]!),
-        version: approval.config.version,
-      })
-    : OperationStore.removePending(options.store, {
+  // Indexing is best-effort: the approval is already stored. Only a settled
+  // operation leaves the index, because a deadline is judged by this relay's clock.
+  await (async () => {
+    if (operation.status !== 'pending')
+      return await OperationStore.removePending(options.store, {
         account: approval.account,
         chainId,
         entries: [{ createdAt: operation.createdAt, hash: approval.hash }],
       })
-  ).catch(() => {})
+    // Only a key authorization this chain can accept is listed on it.
+    const { chainId: authorizationChainId } = KeyAuthorization.deserialize(
+      approval.keyAuthorization,
+    )
+    if (
+      OperationStore.isExpired(operation) ||
+      (authorizationChainId !== 0n && authorizationChainId !== BigInt(chainId))
+    )
+      return
+    await OperationStore.addPending(options.store, {
+      account: approval.account,
+      chainId,
+      createdAt: operation.createdAt,
+      hash: approval.hash,
+      proposer: getApprover(approval.hash, approval.approvals[0]!),
+      version: approval.config.version,
+    })
+  })().catch(() => {})
   if (operation.type !== 'keyAuthorization')
     throw new OperationStore.InvalidStoreValueError()
   return AccountOperation.toRpc(operation)
