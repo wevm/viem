@@ -574,13 +574,6 @@ export const chainConfig = {
                       config,
                       payload: keccak256(Hex.concat('0x04', hash, address)),
                     }),
-                    slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
-                      account: address,
-                      delegateAccount: inner.account,
-                      hash,
-                      role: 'configurableKeychainMessage',
-                      version: config.version,
-                    }),
                   })
                 return weight >= threshold
               } catch {
