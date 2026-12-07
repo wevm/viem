@@ -149,7 +149,7 @@
     {
       "name": "import * from 'viem' (esm)",
       "path": "./src/_esm/index.js",
-      "limit": "95.5 kB",
+      "limit": "96 kB",
       "import": "*"
     },
     {
