@@ -248,6 +248,7 @@ export function watchBlocks<
               if (!active) return
               if (!emitFetched) return
               onBlock(block as any, undefined)
+              prevBlock = block as any
               emitFetched = false
             })
             .catch(onError)
@@ -266,8 +267,10 @@ export function watchBlocks<
             )({
               blockNumber: data.result?.number,
               includeTransactions,
-            }).catch(() => {})) as GetBlockReturnType<chain>
-            if (!active) return
+            }).catch((error) => {
+              if (active) onError?.(error)
+            })) as GetBlockReturnType<chain> | undefined
+            if (!active || !block) return
             onBlock(block as any, prevBlock as any)
             emitFetched = false
             prevBlock = block
@@ -282,7 +285,10 @@ export function watchBlocks<
         onError?.(err as Error)
       }
     })()
-    return () => unsubscribe()
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }
 
   return enablePolling ? pollBlocks() : subscribeBlocks()
