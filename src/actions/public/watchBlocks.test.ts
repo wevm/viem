@@ -849,7 +849,8 @@ describe('subscribe', () => {
         },
       })
       onTestFinished(unwatch)
-      await expect.poll(() => blocks.length).toBe(1)
+      // The first read on a fresh socket can take over a second.
+      await expect.poll(() => blocks.length, { timeout: 10_000 }).toBe(1)
       await wait(200)
 
       await mine(client, { blocks: 1 })
@@ -864,6 +865,7 @@ describe('subscribe', () => {
           0,
         ]
       `)
+      expect(prevBlocks[1]).toBe(blocks[0])
     })
   })
 
@@ -920,6 +922,48 @@ describe('subscribe', () => {
       expect(errors.map((error) => error.name)).toMatchInlineSnapshot(`
         [
           "BlockNotFoundError",
+        ]
+      `)
+      expect(blocks[1]![1]).toBe(blocks[0]![0])
+    })
+
+    test('does not report a block fetch that fails after unwatch', async () => {
+      // Block reads go over HTTP and fail only once the test releases them.
+      const { promise: requested, resolve: request } = Promise.withResolvers()
+      const { promise: released, resolve: release } = Promise.withResolvers()
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        async (request_) => {
+          if (request_.method !== 'eth_getBlockByNumber') return
+          request(undefined)
+          await released
+          return { result: null }
+        },
+      )
+      const client_2 = createClient({
+        chain: anvilMainnet.chain,
+        transport: fallback([http(url), webSocket()]),
+      })
+      const blocks: OnBlockParameter[] = []
+      const errors: Error[] = []
+      const unwatch = watchBlocks(client_2, {
+        onBlock: (block) => blocks.push(block),
+        onError: (error) => errors.push(error),
+        poll: false,
+      })
+      onTestFinished(unwatch)
+      await wait(200)
+
+      await mine(client, { blocks: 1 })
+      await requested
+      unwatch()
+      release(undefined)
+      await wait(500)
+
+      expect([blocks, errors]).toMatchInlineSnapshot(`
+        [
+          [],
+          [],
         ]
       `)
     })

@@ -285,7 +285,10 @@ export function watchBlocks<
         onError?.(err as Error)
       }
     })()
-    return () => unsubscribe()
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }
 
   return enablePolling ? pollBlocks() : subscribeBlocks()
