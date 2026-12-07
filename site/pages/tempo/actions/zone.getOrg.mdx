@@ -1,0 +1,44 @@
+import ReadParameters from '../../../snippets/tempo/read-parameters.mdx'
+
+# `zone.getOrg`
+
+Gets the ZoneIdentity org an account belongs to. Returns `0n` when the account is in no org or the client's account can't read it. This action uses a zone client.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { client } from './zones.config'
+
+await client.zone.signAuthorizationToken()
+
+const orgId = await client.zone.getOrg({
+  address: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8',
+})
+
+console.log('Org ID:', orgId)
+// @log: Org ID: 1n
+```
+
+```ts twoslash [zones.config.ts] filename="zones.config.ts"
+// [!include ~/snippets/tempo/zones.config.ts:setup]
+```
+
+:::
+
+## Return Type
+
+```ts
+type ReturnType = bigint
+```
+
+## Parameters
+
+### address
+
+- **Type:** `Address`
+
+Account to look up.
+
+<ReadParameters />

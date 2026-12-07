@@ -1,0 +1,46 @@
+# `webSocket`
+
+Creates a WebSocket transport that authenticates to a zone with the authorization token from `zone.signAuthorizationToken`.
+
+Browsers can't set headers on a WebSocket upgrade, so the transport appends the token to the URL as the `token` query parameter. Viem redacts it from error messages. Without a token, it connects like the core [`webSocket`](/docs/clients/transports/websocket) transport.
+
+A new token opens a new socket. The zone closes a socket when its token expires, which ends its subscriptions: sign a new token and subscribe again.
+
+## Usage
+
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, webSocket, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: webSocket('wss://...'),
+})
+
+await client.zone.signAuthorizationToken()
+
+const unwatch = client.watchBlocks({
+  onBlock: (block) => console.log(block.number),
+})
+```
+
+## Parameters
+
+### url (optional)
+
+- **Type:** `string`
+- **Default:** `chain.rpcUrls.default.webSocket[0]`
+
+URL of the zone RPC.
+
+### store (optional)
+
+- **Type:** `Store`
+- **Default:** `sessionStorage` (web) or memory (server)
+
+Store the authorization token is read from. Use the same store as `zone.signAuthorizationToken`.
+
+### keepAlive, reconnect, retryCount, retryDelay, timeout (optional)
+
+Same as the core [`webSocket`](/docs/clients/transports/websocket#parameters) transport.

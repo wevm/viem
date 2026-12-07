@@ -1,0 +1,84 @@
+import WriteParameters from '../../../snippets/tempo/write-parameters.mdx'
+
+# `zone.setReader`
+
+Allows or revokes readers of a ZoneIdentity org. A reader can read every member of the org through the zone RPC. Only the org's admin can set readers. This action uses a zone client.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { client } from './zones.config'
+
+await client.zone.signAuthorizationToken()
+
+const { readers, receipt } = await client.zone.setReaderSync({
+  orgId: 1n,
+  readers: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'],
+})
+
+console.log('Transaction hash:', receipt.transactionHash)
+console.log('Readers:', readers)
+// @log: Readers: [{ orgId: 1n, reader: '0x7099...79C8', allowed: true }]
+```
+
+```ts twoslash [zones.config.ts] filename="zones.config.ts"
+// [!include ~/snippets/tempo/zones.config.ts:setup]
+```
+
+:::
+
+### Asynchronous Usage
+
+The example above uses a `*Sync` variant of the action, that will wait for the transaction to be included before returning.
+
+If you are optimizing for performance, you should use the non-sync `zone.setReader` action and wait for inclusion manually:
+
+```ts twoslash
+import { client } from './zones.config'
+
+const hash = await client.zone.setReader({
+  orgId: 1n,
+  readers: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'],
+})
+const receipt = await client.waitForTransactionReceipt({ hash })
+```
+
+## Return Type
+
+```ts
+type ReturnType = {
+  /** One entry per `ReaderUpdated` event. */
+  readers: readonly {
+    allowed: boolean
+    orgId: bigint
+    reader: Address
+  }[]
+  /** Transaction receipt. */
+  receipt: TransactionReceipt
+}
+```
+
+## Parameters
+
+### orgId
+
+- **Type:** `bigint`
+
+Org ID. The client's account must be its admin.
+
+### readers
+
+- **Type:** `readonly Address[]`
+
+Reader addresses.
+
+### allowed (optional)
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Whether to allow or revoke the readers.
+
+<WriteParameters />

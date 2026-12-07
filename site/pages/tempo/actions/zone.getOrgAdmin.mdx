@@ -1,0 +1,44 @@
+import ReadParameters from '../../../snippets/tempo/read-parameters.mdx'
+
+# `zone.getOrgAdmin`
+
+Gets the admin of a ZoneIdentity org. This action uses a zone client.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { client } from './zones.config'
+
+await client.zone.signAuthorizationToken()
+
+const admin = await client.zone.getOrgAdmin({
+  orgId: 1n,
+})
+
+console.log('Admin:', admin)
+// @log: Admin: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+```
+
+```ts twoslash [zones.config.ts] filename="zones.config.ts"
+// [!include ~/snippets/tempo/zones.config.ts:setup]
+```
+
+:::
+
+## Return Type
+
+```ts
+type ReturnType = Address
+```
+
+## Parameters
+
+### orgId
+
+- **Type:** `bigint`
+
+Org ID.
+
+<ReadParameters />

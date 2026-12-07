@@ -1,0 +1,44 @@
+import ReadParameters from '../../../snippets/tempo/read-parameters.mdx'
+
+# `zone.canRead`
+
+Checks whether the client's account can read an account's state on a zone, using the ZoneIdentity precompile. This action uses a zone client authenticated as the reader.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { client } from './zones.config'
+
+await client.zone.signAuthorizationToken()
+
+const canRead = await client.zone.canRead({
+  address: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8',
+})
+
+console.log('Can read:', canRead)
+// @log: Can read: true
+```
+
+```ts twoslash [zones.config.ts] filename="zones.config.ts"
+// [!include ~/snippets/tempo/zones.config.ts:setup]
+```
+
+:::
+
+## Return Type
+
+```ts
+type ReturnType = boolean
+```
+
+## Parameters
+
+### address
+
+- **Type:** `Address`
+
+Account to check read access to.
+
+<ReadParameters />
