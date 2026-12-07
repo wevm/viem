@@ -12,6 +12,10 @@ export type ValidateSiweMessageParameters = {
    */
   address?: Address | undefined
   /**
+   * [EIP-155](https://eips.ethereum.org/EIPS/eip-155) Chain ID to check against.
+   */
+  chainId?: number | undefined
+  /**
    * [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) authority to check against.
    */
   domain?: string | undefined
@@ -47,6 +51,7 @@ export function validateSiweMessage(
 ): ValidateSiweMessageReturnType {
   const {
     address,
+    chainId,
     domain,
     message,
     nonce,
@@ -54,6 +59,8 @@ export function validateSiweMessage(
     time = new Date(),
   } = parameters
 
+  // `0` is a valid chain ID, so compare against `undefined`.
+  if (chainId !== undefined && message.chainId !== chainId) return false
   if (domain && message.domain !== domain) return false
   if (nonce && message.nonce !== nonce) return false
   // EIP-4361: if `scheme` is not specified, HTTPS is assumed by default.
