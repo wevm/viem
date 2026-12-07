@@ -792,6 +792,58 @@ describe('poll', () => {
 })
 
 describe('subscribe', () => {
+  test('reports failed block fetches without emitting undefined', async () => {
+    const error = new Error('getBlock failed')
+    const block = { number: 2n } as Block
+    const onBlock = vi.fn()
+    const onError = vi.fn()
+    const fetch = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(block)
+    const done = vi.fn()
+    const client = {
+      ...webSocketClient,
+      getBlock: fetch,
+      transport: {
+        ...webSocketClient.transport,
+        async subscribe({ onData }: any) {
+          await onData({ result: { number: '0x1' } })
+          await onData({ result: { number: '0x2' } })
+          done()
+          return { unsubscribe: vi.fn() }
+        },
+      },
+    }
+    const unwatch = watchBlocks(client, { onBlock, onError })
+    onTestFinished(unwatch)
+    await expect.poll(() => done.mock.calls.length).toBe(1)
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error)
+    expect(onBlock).toHaveBeenCalledExactlyOnceWith(block, undefined)
+  })
+
+  test('retains the initially emitted block as the previous block', async () => {
+    const initial = { number: 1n } as Block
+    const next = { number: 2n } as Block
+    const onBlock = vi.fn()
+    const onError = vi.fn()
+    let emitHead: (() => Promise<void>) | undefined
+    const client = {
+      ...webSocketClient,
+      getBlock: vi.fn().mockResolvedValueOnce(initial).mockResolvedValueOnce(next),
+      transport: {
+        ...webSocketClient.transport,
+        async subscribe({ onData }: any) {
+          emitHead = () => onData({ result: { number: '0x2' } })
+          return { unsubscribe: vi.fn() }
+        },
+      },
+    }
+    const unwatch = watchBlocks(client, { emitOnBegin: true, onBlock, onError })
+    onTestFinished(unwatch)
+    await expect.poll(() => onBlock.mock.calls.length).toBe(1)
+    await emitHead!()
+    expect(onBlock.mock.calls).toEqual([[initial, undefined], [next, initial]])
+    expect(onError).not.toHaveBeenCalled()
+  })
+
   test('watches for new blocks', async () => {
     const blocks: OnBlockParameter[] = []
     const prevBlocks: OnBlockParameter[] = []
