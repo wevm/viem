@@ -574,6 +574,9 @@ export const chainConfig = {
                       config,
                       payload: keccak256(Hex.concat('0x04', hash, address)),
                     }),
+                    // SLH-DSA owners sign the message hash for this parent account.
+                    message: hash,
+                    userAddress: address,
                   })
                 return weight >= threshold
               } catch {

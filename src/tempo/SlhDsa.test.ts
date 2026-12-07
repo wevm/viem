@@ -557,6 +557,40 @@ describe.skipIf(!Tempo.configurableAccounts)(
             signature: delegateSig,
           }),
         ).toBe(false)
+
+        // An SLH-DSA owner approval for another message does not reach the quorum.
+        const swapSlhDsaApproval = (signature: Hex.Hex, from: Hex.Hex) => {
+          const envelope = SignatureEnvelope.deserialize(signature)
+          const other = SignatureEnvelope.deserialize(from)
+          if (
+            envelope.type !== 'keychain' ||
+            envelope.inner.type !== 'configurable' ||
+            other.type !== 'keychain' ||
+            other.inner.type !== 'configurable'
+          )
+            throw new Error('expected a configurable keychain signature')
+          const approval = other.inner.signatures.find(
+            (s) => s.type === 'slhDsa128',
+          )!
+          return SignatureEnvelope.serialize({
+            ...envelope,
+            inner: {
+              ...envelope.inner,
+              signatures: envelope.inner.signatures.map((s) =>
+                s.type === 'slhDsa128' ? approval : s,
+              ),
+            },
+          })
+        }
+        const otherSig = await delegate.sign({ hash: keccak256('0xdeadbeef') })
+        expect(
+          await verifyHash(caller, {
+            address: parent.address,
+            hash: testHash,
+            mode: 'allowAccessKey',
+            signature: swapSlhDsaApproval(delegateSig, otherSig),
+          }),
+        ).toBe(false)
       },
       180_000,
     )
