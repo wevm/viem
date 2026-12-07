@@ -1190,7 +1190,9 @@ export declare namespace fromWebCryptoP256 {
 
 /**
  * Instantiates an Account from an SLH-DSA-SHAKE-128s (`0x06`, TIP-1190)
- * 64-byte FIPS 205 private key.
+ * 64-byte FIPS 205 private key, or from a signer created with
+ * `SlhDsaShake128s.createSigner` (reuses one loaded key across signatures;
+ * the caller owns it and closes it when done).
  *
  * Supports standalone transactions, Keychain V2 direct access keys (`access`),
  * `configV0` configurable account owner approvals, key
@@ -1198,7 +1200,7 @@ export declare namespace fromWebCryptoP256 {
  * HashSLH-DSA-SHAKE-128s with the TIP-1190 domain-separated contexts.
  */
 export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
-  privateKey: Hex.Hex,
+  privateKey: Hex.Hex | SlhDsaShake128s.Signer,
   options: options | fromSlhDsa128.Options = {},
 ): fromSlhDsa128.ReturnValue<options> {
   const {
@@ -1207,7 +1209,10 @@ export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
     keyAuthorizationManager,
     internal_version = 'v2',
   } = options
-  const publicKey = SlhDsaShake128s.getPublicKey({ privateKey })
+  const signer = typeof privateKey === 'string' ? undefined : privateKey
+  const publicKey = signer
+    ? signer.publicKey
+    : SlhDsaShake128s.getPublicKey({ privateKey: privateKey as Hex.Hex })
   const signerAddress = Address.checksum(
     SignatureEnvelope.deriveSlhDsa128Address(publicKey),
   )
@@ -1216,12 +1221,14 @@ export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
     context: Bytes.Bytes
     payload: Hex.Hex
   }): Promise<Hex.Hex> {
-    const signature = SlhDsaShake128s.sign({
+    const options = {
       context: parameters.context,
       payload: parameters.payload,
       prehash: 'shake256',
-      privateKey,
-    })
+    } as const
+    const signature = signer
+      ? signer.sign(options)
+      : SlhDsaShake128s.sign({ ...options, privateKey: privateKey as Hex.Hex })
     return SignatureEnvelope.serialize({
       publicKey,
       signature,

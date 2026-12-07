@@ -194,13 +194,8 @@ export async function verify(
                         config,
                         payload: digest,
                       }),
-                      slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
-                        account,
-                        keyAuthorization:
-                          KeyAuthorization.getSignBytes(keyAuthorization),
-                        role: 'configurableKeyAuthorization',
-                        version: config.version,
-                      }),
+                      keyAuthorization:
+                        KeyAuthorization.serialize(keyAuthorization),
                     })
                   return weight >= threshold
                 } catch {

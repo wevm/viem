@@ -51,6 +51,41 @@ const baseTx = {
   type: 'tempo' as const,
 }
 
+describe('fromSlhDsa128 with a signer', () => {
+  test('signs like the private key and owns no key lifetime', async () => {
+    const signer = SlhDsaShake128s.createSigner({ seed: seed128 })
+    try {
+      const account = Account.fromSlhDsa128(signer)
+      expect(account.address).toBe(slh128Owner.address)
+      expect(account.publicKey).toBe(slh128Owner.publicKey)
+
+      expect(await account.sign({ hash: testHash })).toBe(
+        await slh128Owner.sign({ hash: testHash }),
+      )
+      expect(await account.signTransaction(baseTx)).toBe(
+        await slh128Owner.signTransaction(baseTx),
+      )
+
+      const signerFromKey = SlhDsaShake128s.createSigner({ privateKey: sk128 })
+      try {
+        expect(
+          await Account.fromSlhDsa128(signerFromKey).signMessage({
+            message: 'hello',
+          }),
+        ).toBe(await slh128Owner.signMessage({ message: 'hello' }))
+      } finally {
+        signerFromKey.close()
+      }
+    } finally {
+      signer.close()
+    }
+
+    await expect(
+      Account.fromSlhDsa128(signer).sign({ hash: testHash }),
+    ).rejects.toThrow('Signer is closed.')
+  }, 300_000)
+})
+
 describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
   test('Role 1, 5, 7/8: standalone 0x06 tx, keyAuthorization, and message signing', async () => {
     // Role 7/8: message
@@ -520,6 +555,40 @@ describe.skipIf(!Tempo.configurableAccounts)(
             hash: keccak256('0xdeadbeef'),
             mode: 'allowAccessKey',
             signature: delegateSig,
+          }),
+        ).toBe(false)
+
+        // An SLH-DSA owner approval for another message does not reach the quorum.
+        const swapSlhDsaApproval = (signature: Hex.Hex, from: Hex.Hex) => {
+          const envelope = SignatureEnvelope.deserialize(signature)
+          const other = SignatureEnvelope.deserialize(from)
+          if (
+            envelope.type !== 'keychain' ||
+            envelope.inner.type !== 'configurable' ||
+            other.type !== 'keychain' ||
+            other.inner.type !== 'configurable'
+          )
+            throw new Error('expected a configurable keychain signature')
+          const approval = other.inner.signatures.find(
+            (s) => s.type === 'slhDsa128',
+          )!
+          return SignatureEnvelope.serialize({
+            ...envelope,
+            inner: {
+              ...envelope.inner,
+              signatures: envelope.inner.signatures.map((s) =>
+                s.type === 'slhDsa128' ? approval : s,
+              ),
+            },
+          })
+        }
+        const otherSig = await delegate.sign({ hash: keccak256('0xdeadbeef') })
+        expect(
+          await verifyHash(caller, {
+            address: parent.address,
+            hash: testHash,
+            mode: 'allowAccessKey',
+            signature: swapSlhDsaApproval(delegateSig, otherSig),
           }),
         ).toBe(false)
       },
