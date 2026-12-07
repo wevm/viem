@@ -51,6 +51,41 @@ const baseTx = {
   type: 'tempo' as const,
 }
 
+describe('fromSlhDsa128 with a signer', () => {
+  test('signs like the private key and owns no key lifetime', async () => {
+    const signer = SlhDsaShake128s.createSigner({ seed: seed128 })
+    try {
+      const account = Account.fromSlhDsa128(signer)
+      expect(account.address).toBe(slh128Owner.address)
+      expect(account.publicKey).toBe(slh128Owner.publicKey)
+
+      expect(await account.sign({ hash: testHash })).toBe(
+        await slh128Owner.sign({ hash: testHash }),
+      )
+      expect(await account.signTransaction(baseTx)).toBe(
+        await slh128Owner.signTransaction(baseTx),
+      )
+
+      const signerFromKey = SlhDsaShake128s.createSigner({ privateKey: sk128 })
+      try {
+        expect(
+          await Account.fromSlhDsa128(signerFromKey).signMessage({
+            message: 'hello',
+          }),
+        ).toBe(await slh128Owner.signMessage({ message: 'hello' }))
+      } finally {
+        signerFromKey.close()
+      }
+    } finally {
+      signer.close()
+    }
+
+    await expect(
+      Account.fromSlhDsa128(signer).sign({ hash: testHash }),
+    ).rejects.toThrow('Signer is closed.')
+  }, 300_000)
+})
+
 describe('TIP-1190 SLH-DSA Accounts & All 11 Signing Roles', () => {
   test('Role 1, 5, 7/8: standalone 0x06 tx, keyAuthorization, and message signing', async () => {
     // Role 7/8: message
