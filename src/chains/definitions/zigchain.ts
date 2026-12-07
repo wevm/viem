@@ -7,6 +7,7 @@ export const zigchain = /*#__PURE__*/ defineChain({
   rpcUrls: {
     default: {
       http: ['https://public-zigchain-evm-rpc.numia.xyz'],
+      webSocket: ['wss://public-zigchain-evm-rpc.numia.xyz/websocket'],
     },
   },
   blockExplorers: {
