@@ -18,6 +18,11 @@ import {
   http as http_,
 } from '../clients/transports/http.js'
 import {
+  type WebSocketTransport,
+  type WebSocketTransportConfig,
+  webSocket as webSocket_,
+} from '../clients/transports/webSocket.js'
+import {
   MethodNotFoundRpcError,
   MethodNotSupportedRpcError,
 } from '../errors/rpc.js'
@@ -78,6 +83,81 @@ export function http(
         return { ...next, headers }
       },
     })(config)
+}
+
+export type WebSocketConfig = WebSocketTransportConfig & {
+  /** Store for reading Zone authorization tokens. Defaults to sessionStorage (web) or memory (server). */
+  store?: Store | undefined
+}
+
+/**
+ * Creates a WebSocket transport with support for Zone authentication tokens.
+ *
+ * Reads the authorization token from the store and appends it to the URL as
+ * the `token` query parameter, since browsers can't set headers on a
+ * WebSocket upgrade. Without a token it connects like the core
+ * `webSocket` transport.
+ *
+ * A new token opens a new socket. The zone closes a socket when its token
+ * expires, so subscriptions end with it: sign a new token with
+ * `zone.signAuthorizationToken` and subscribe again.
+ *
+ * @example
+ * ```ts
+ * import { createPublicClient } from 'viem'
+ * import { webSocket, Zone } from 'viem/tempo'
+ *
+ * const client = createPublicClient({
+ *   chain: Zone.a,
+ *   transport: webSocket('wss://...'),
+ * })
+ * ```
+ */
+export function webSocket(
+  url?: string | undefined,
+  config: WebSocketConfig = {},
+): WebSocketTransport {
+  const { store: store_, ...rest } = config
+  const store = store_ ?? Store_.defaultStore()
+
+  return (parameters) => {
+    const chainId = parameters.chain?.id
+    const base = webSocket_(url, rest)(parameters)
+    const url_ = url || parameters.chain?.rpcUrls.default.webSocket?.[0]
+    const transports = new Map<string, ReturnType<WebSocketTransport>>()
+
+    async function get() {
+      const token = chainId
+        ? ((await store.getItem(`auth:token:${chainId}`)) ?? null)
+        : null
+      if (!token || !url_) return base
+      const cached = transports.get(token)
+      if (cached) return cached
+      const tokenUrl = new URL(url_)
+      tokenUrl.searchParams.set('token', token)
+      const transport = webSocket_(tokenUrl.toString(), rest)(parameters)
+      transports.set(token, transport)
+      return transport
+    }
+
+    return {
+      config: base.config,
+      async request(args, options) {
+        return (await get()).request(args as never, options)
+      },
+      value: {
+        async getSocket() {
+          return (await get()).value!.getSocket()
+        },
+        async getRpcClient() {
+          return (await get()).value!.getRpcClient()
+        },
+        async subscribe(args) {
+          return (await get()).value!.subscribe(args)
+        },
+      },
+    } as ReturnType<WebSocketTransport>
+  }
 }
 
 type RelayProxyParameters = {

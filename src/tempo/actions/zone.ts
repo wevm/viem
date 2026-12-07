@@ -30,12 +30,19 @@ import {
   sendTransaction,
 } from '../../actions/wallet/sendTransaction.js'
 import { sendTransactionSync } from '../../actions/wallet/sendTransactionSync.js'
+import {
+  type WriteContractReturnType,
+  writeContract,
+} from '../../actions/wallet/writeContract.js'
+import { writeContractSync } from '../../actions/wallet/writeContractSync.js'
 import type { Client } from '../../clients/createClient.js'
 import type { PublicClient } from '../../clients/createPublicClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import { zeroHash } from '../../constants/bytes.js'
 import type { BaseErrorType } from '../../errors/base.js'
 import type { Chain, GetChainParameter } from '../../types/chain.js'
+import type { GetEventArgs } from '../../types/contract.js'
+import type { Log } from '../../types/log.js'
 import type {
   Compute,
   IsUndefined,
@@ -130,6 +137,79 @@ export type PreparedEncryptedDepositRecipient = {
   sender: Address
   /** Zone ID (e.g. `7`). */
   zoneId: number
+}
+
+/**
+ * Checks whether the client's account can read an account's state on a zone.
+ *
+ * The client must be connected to the **zone chain** and authenticated as the
+ * reader, since `ZoneIdentity.canRead` checks the caller.
+ *
+ * @example
+ * ```ts
+ * import { createClient } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { Actions, http, Zone } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: Zone.a,
+ *   transport: http(),
+ * })
+ *
+ * const canRead = await Actions.zone.canRead(client, {
+ *   address: '0x...',
+ * })
+ * ```
+ *
+ * @param client - Zone client.
+ * @param parameters - Parameters.
+ * @returns Whether the client's account can read `address`.
+ */
+export async function canRead<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: canRead.Parameters,
+): Promise<canRead.ReturnValue> {
+  const { address, ...rest } = parameters
+  return withExecutionError(readContract)(client, {
+    ...rest,
+    ...canRead.call({ address }),
+  })
+}
+
+export namespace canRead {
+  export type Parameters = ReadParameters & Args
+
+  export type Args = {
+    /** Account to check read access to. */
+    address: Address
+  }
+
+  export type ReturnValue = boolean
+
+  /**
+   * Defines a call to the `canRead` function.
+   *
+   * @param args - Arguments.
+   * @returns The call.
+   */
+  export function call(args: Args) {
+    const { address } = args
+    return defineCall({
+      address: Addresses.zoneIdentity,
+      abi: Abis.zoneIdentity,
+      functionName: 'canRead',
+      args: [address],
+    })
+  }
+
+  export type ErrorType =
+    | Errors.ExecutionErrorType
+    | RequestErrorType
+    | BaseErrorType
 }
 
 /**
@@ -445,6 +525,151 @@ export namespace getEncryptionKey {
 }
 
 /**
+ * Gets the ZoneIdentity org an account belongs to.
+ *
+ * The client must be connected to the **zone chain**. Returns `0n` when the
+ * account is in no org, or when the client's account can't read it.
+ *
+ * @example
+ * ```ts
+ * import { createClient } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { Actions, http, Zone } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: Zone.a,
+ *   transport: http(),
+ * })
+ *
+ * const orgId = await Actions.zone.getOrg(client, {
+ *   address: '0x...',
+ * })
+ * ```
+ *
+ * @param client - Zone client.
+ * @param parameters - Parameters.
+ * @returns The org ID.
+ */
+export async function getOrg<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: getOrg.Parameters,
+): Promise<getOrg.ReturnValue> {
+  const { address, ...rest } = parameters
+  return withExecutionError(readContract)(client, {
+    ...rest,
+    ...getOrg.call({ address }),
+  })
+}
+
+export namespace getOrg {
+  export type Parameters = ReadParameters & Args
+
+  export type Args = {
+    /** Account to look up. */
+    address: Address
+  }
+
+  export type ReturnValue = bigint
+
+  /**
+   * Defines a call to the `orgOf` function.
+   *
+   * @param args - Arguments.
+   * @returns The call.
+   */
+  export function call(args: Args) {
+    const { address } = args
+    return defineCall({
+      address: Addresses.zoneIdentity,
+      abi: Abis.zoneIdentity,
+      functionName: 'orgOf',
+      args: [address],
+    })
+  }
+
+  export type ErrorType =
+    | Errors.ExecutionErrorType
+    | RequestErrorType
+    | BaseErrorType
+}
+
+/**
+ * Gets the admin of a ZoneIdentity org.
+ *
+ * The client must be connected to the **zone chain**.
+ *
+ * @example
+ * ```ts
+ * import { createClient } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { Actions, http, Zone } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: Zone.a,
+ *   transport: http(),
+ * })
+ *
+ * const admin = await Actions.zone.getOrgAdmin(client, {
+ *   orgId: 1n,
+ * })
+ * ```
+ *
+ * @param client - Zone client.
+ * @param parameters - Parameters.
+ * @returns The org admin address.
+ */
+export async function getOrgAdmin<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: getOrgAdmin.Parameters,
+): Promise<getOrgAdmin.ReturnValue> {
+  const { orgId, ...rest } = parameters
+  return withExecutionError(readContract)(client, {
+    ...rest,
+    ...getOrgAdmin.call({ orgId }),
+  })
+}
+
+export namespace getOrgAdmin {
+  export type Parameters = ReadParameters & Args
+
+  export type Args = {
+    /** Org ID. */
+    orgId: bigint
+  }
+
+  export type ReturnValue = Address
+
+  /**
+   * Defines a call to the `orgAdmin` function.
+   *
+   * @param args - Arguments.
+   * @returns The call.
+   */
+  export function call(args: Args) {
+    const { orgId } = args
+    return defineCall({
+      address: Addresses.zoneIdentity,
+      abi: Abis.zoneIdentity,
+      functionName: 'orgAdmin',
+      args: [orgId],
+    })
+  }
+
+  export type ErrorType =
+    | Errors.ExecutionErrorType
+    | RequestErrorType
+    | BaseErrorType
+}
+
+/**
  * Gets metadata and configuration for a zone portal.
  *
  * @example
@@ -564,6 +789,99 @@ export namespace getPortalInfo {
   }>
 
   export type ErrorType = ReadContractErrorType | BaseErrorType
+}
+
+/**
+ * Derives TIP-1094 deposit addresses for a master ID.
+ *
+ * The client must be connected to the **zone chain** and authenticated as the
+ * master ID's recipient or creator. Addresses are derived from the last
+ * settled zone block.
+ *
+ * @example
+ * ```ts
+ * import { createClient } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { Actions, http, Zone } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: Zone.a,
+ *   transport: http(),
+ * })
+ *
+ * const { addresses } = await Actions.zone.deriveDepositAddresses(client, {
+ *   masterId: '0x01020304',
+ *   userTags: [0, 1, 2],
+ * })
+ * ```
+ *
+ * @param client - Zone client.
+ * @param parameters - Master ID, user tags and optional key version.
+ * @returns One deposit address per user tag, in order, with the zone block they were derived from.
+ */
+export async function deriveDepositAddresses<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: deriveDepositAddresses.Parameters,
+): Promise<deriveDepositAddresses.ReturnValue> {
+  const { masterId, userTags, version } = parameters
+  return client.request<{
+    Method: 'zone_deriveDepositAddresses'
+    Parameters: [deriveDepositAddresses.RpcParameters]
+    ReturnType: deriveDepositAddresses.RpcReturnValue
+  }>({
+    method: 'zone_deriveDepositAddresses',
+    params: [
+      {
+        masterId,
+        userTags,
+        ...(version !== undefined ? { version } : {}),
+      },
+    ],
+  })
+}
+
+export namespace deriveDepositAddresses {
+  export type Parameters = {
+    /** TIP-1094 master ID whose recipient or creator is the authenticated account. */
+    masterId: Hex.Hex
+    /** User tags to derive addresses for (at most 1024). */
+    userTags: readonly number[]
+    /** Address key version. @default the highest settled version. */
+    version?: number | undefined
+  }
+
+  export type RpcParameters = {
+    masterId: Hex.Hex
+    userTags: readonly number[]
+    version?: number | undefined
+  }
+
+  export type RpcReturnValue = {
+    addresses: readonly Address[]
+    creator: Address
+    recipient: Address
+    version: number
+    zoneBlockHash: Hex.Hex
+  }
+
+  export type ReturnValue = {
+    /** One deposit address per user tag, in request order. */
+    addresses: readonly Address[]
+    /** Creator named at registration, or the zero address when it has none. */
+    creator: Address
+    /** Recipient the master ID credits. */
+    recipient: Address
+    /** Address key version used. */
+    version: number
+    /** Settled zone block the addresses were derived from. */
+    zoneBlockHash: Hex.Hex
+  }
+
+  export type ErrorType = RequestErrorType | BaseErrorType
 }
 
 /**
@@ -1928,6 +2246,181 @@ export namespace requestVerifiableWithdrawalSync {
   export type Args = requestVerifiableWithdrawal.Args
 
   export type ReturnValue = Compute<{
+    /** Transaction receipt. */
+    receipt: TransactionReceipt
+  }>
+
+  // TODO: exhaustive error type
+  export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
+}
+
+/**
+ * Allows or revokes readers of a ZoneIdentity org.
+ *
+ * A reader can read every member of the org through the zone RPC. Only the
+ * org's admin can set readers. The client must be connected to the **zone chain**.
+ *
+ * @example
+ * ```ts
+ * import { createClient } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { Actions, http, Zone } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: Zone.a,
+ *   transport: http(),
+ * })
+ *
+ * const hash = await Actions.zone.setReader(client, {
+ *   orgId: 1n,
+ *   readers: ['0x...'],
+ * })
+ * ```
+ *
+ * @param client - Zone wallet client.
+ * @param parameters - Parameters.
+ * @returns The transaction hash.
+ */
+export async function setReader<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: setReader.Parameters<chain, account>,
+): Promise<setReader.ReturnValue> {
+  return setReader.inner(writeContract, client, parameters)
+}
+
+export namespace setReader {
+  export type Parameters<
+    chain extends Chain | undefined = Chain | undefined,
+    account extends Account | undefined = Account | undefined,
+  > = WriteParameters<chain, account> & Args
+
+  export type Args = {
+    /** Whether to allow or revoke the readers. @default `true` */
+    allowed?: boolean | undefined
+    /** Org ID. */
+    orgId: bigint
+    /** Reader addresses. */
+    readers: readonly Address[]
+  }
+
+  export type ReturnValue = WriteContractReturnType
+
+  // TODO: exhaustive error type
+  export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
+
+  /** @internal */
+  export async function inner<
+    action extends typeof writeContract | typeof writeContractSync,
+    chain extends Chain | undefined,
+    account extends Account | undefined,
+  >(
+    action: action,
+    client: Client<Transport, chain, account>,
+    parameters: Parameters<chain, account>,
+  ): Promise<ReturnType<action>> {
+    const { allowed, orgId, readers, ...rest } = parameters
+    return withExecutionError(action)(client, {
+      ...rest,
+      ...setReader.call({ allowed, orgId, readers }),
+    } as never) as never
+  }
+
+  /**
+   * Defines a call to the `setReader` function.
+   *
+   * @param args - Arguments.
+   * @returns The call.
+   */
+  export function call(args: Args) {
+    const { allowed = true, orgId, readers } = args
+    return defineCall({
+      address: Addresses.zoneIdentity,
+      abi: Abis.zoneIdentity,
+      functionName: 'setReader',
+      args: [orgId, readers, allowed],
+    })
+  }
+
+  /**
+   * Extracts the `ReaderUpdated` events from logs.
+   *
+   * @param logs - The logs.
+   * @returns The `ReaderUpdated` events.
+   */
+  export function extractEvents(logs: Log[]) {
+    const events = parseEventLogs({
+      abi: Abis.zoneIdentity,
+      logs,
+      eventName: 'ReaderUpdated',
+      strict: true,
+    })
+    if (events.length === 0) throw new Error('`ReaderUpdated` event not found.')
+    return events
+  }
+}
+
+/**
+ * Allows or revokes readers of a ZoneIdentity org and waits for the receipt.
+ *
+ * @example
+ * ```ts
+ * import { createClient } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { Actions, http, Zone } from 'viem/tempo'
+ *
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: Zone.a,
+ *   transport: http(),
+ * })
+ *
+ * const { readers, receipt } = await Actions.zone.setReaderSync(client, {
+ *   orgId: 1n,
+ *   readers: ['0x...'],
+ * })
+ * ```
+ *
+ * @param client - Zone wallet client.
+ * @param parameters - Parameters.
+ * @returns The transaction receipt and the updated readers.
+ */
+export async function setReaderSync<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: setReaderSync.Parameters<chain, account>,
+): Promise<setReaderSync.ReturnValue> {
+  const { throwOnReceiptRevert = true, ...rest } = parameters
+  const receipt = await setReader.inner(writeContractSync, client, {
+    ...rest,
+    throwOnReceiptRevert,
+  } as never)
+  if ((receipt as TransactionReceipt).status === 'pending')
+    return { receipt } as never
+  const readers = setReader.extractEvents(receipt.logs).map(({ args }) => args)
+  return { readers, receipt }
+}
+
+export namespace setReaderSync {
+  export type Parameters<
+    chain extends Chain | undefined = Chain | undefined,
+    account extends Account | undefined = Account | undefined,
+  > = setReader.Parameters<chain, account> & WriteSyncParameters<chain, account>
+
+  export type Args = setReader.Args
+
+  export type ReturnValue = Compute<{
+    /** Updated readers, one per `ReaderUpdated` event. */
+    readers: readonly GetEventArgs<
+      typeof Abis.zoneIdentity,
+      'ReaderUpdated',
+      { IndexedOnly: false; Required: true }
+    >[]
     /** Transaction receipt. */
     receipt: TransactionReceipt
   }>
