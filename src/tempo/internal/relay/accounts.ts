@@ -125,6 +125,85 @@ export function create(
         return operation ? AccountOperation.toRpc(operation) : null
       }
 
+      if (request.method === 'account_getPendingOperations') {
+        const value = request.params?.[0]
+        const address =
+          value && typeof value === 'object' && 'address' in value
+            ? value.address
+            : undefined
+        if (
+          typeof address !== 'string' ||
+          !Address_.validate(address) ||
+          Hex.toBigInt(address) === 0n
+        )
+          throw new RpcResponse.InvalidParamsError({
+            message: 'Expected a configurable account address.',
+          })
+        const chainId = requestOptions?.chainId
+        if (chainId === undefined)
+          throw new RpcResponse.InvalidParamsError({
+            message: 'A chain ID is required to resolve the downstream client.',
+          })
+        const commitment = await getConfigCommitment(client, {
+          account: address,
+        }).catch((error) => {
+          throw Utils.toRpcError(error)
+        })
+        const entries = await OperationStore.readPending(options.store, {
+          account: address,
+          chainId,
+        })
+        const operations = await Promise.all(
+          // A malformed operation is skipped and stays indexed. Store failures
+          // fail the request, so a partial listing is never reported as complete.
+          entries.map(([hash]) =>
+            OperationStore.read(options.store, hash).catch((error) => {
+              if (error instanceof OperationStore.InvalidStoreValueError)
+                return undefined
+              throw error
+            }),
+          ),
+        )
+        // An operation signed under a replaced config can never reach quorum.
+        const current = (operation: AccountOperation.Operation) => {
+          try {
+            assertConfig({
+              account: address,
+              commitment,
+              config: operation.config,
+            })
+            return true
+          } catch {
+            return false
+          }
+        }
+        // Pruning uses only facts that hold on every chain, never the commitment
+        // read here, which can lag or come from a downstream for another chain.
+        // A deadline is judged by this relay's clock, so it only hides an
+        // operation; the index bound frees its slot later.
+        const settled = entries.filter((_, index) => {
+          const operation = operations[index]
+          if (operation === undefined) return false
+          return operation === null || operation.status === 'success'
+        })
+        // Pruning is best-effort: the listing stays correct without it.
+        if (settled.length > 0)
+          await OperationStore.removePending(options.store, {
+            account: address,
+            chainId,
+            entries: settled.map(([hash, createdAt]) => ({ createdAt, hash })),
+          }).catch(() => {})
+        return operations
+          .filter(
+            (operation): operation is AccountOperation.Operation =>
+              operation?.status === 'pending' &&
+              operation.weight < operation.threshold &&
+              !OperationStore.isExpired(operation) &&
+              current(operation),
+          )
+          .map((operation) => AccountOperation.toRpc(operation))
+      }
+
       if (request.method === 'account_approveKeyAuthorization')
         return await approveKeyAuthorization({
           chainId: requestOptions?.chainId,
@@ -368,6 +447,28 @@ async function submit(options: submit.Options) {
     commitment: configCommitment,
     config,
   })
+  // Indexing is best-effort: the approval is already stored. Only a settled
+  // operation leaves the index, because a deadline is judged by this relay's clock.
+  await (async () => {
+    if (
+      operation.status !== 'pending' ||
+      operation.weight >= operation.threshold
+    )
+      return await OperationStore.removePending(options.store, {
+        account: signature.account,
+        chainId: transaction.chainId,
+        entries: [{ createdAt: operation.createdAt, hash: operationHash }],
+      })
+    if (OperationStore.isExpired(operation)) return
+    await OperationStore.addPending(options.store, {
+      account: signature.account,
+      chainId: transaction.chainId,
+      createdAt: operation.createdAt,
+      hash: operationHash,
+      proposer: getApprover(operationHash, incoming[0]!),
+      version: config.version,
+    })
+  })().catch(() => {})
   // Calls of an access key transaction run as the parent, not the configurable account.
   if (!userAddress)
     await cacheNextConfigs({
@@ -774,6 +875,33 @@ async function approveKeyAuthorization(
     commitment,
     config: approval.config,
   })
+  // Indexing is best-effort: the approval is already stored. Only a settled
+  // operation leaves the index, because a deadline is judged by this relay's clock.
+  await (async () => {
+    if (operation.status !== 'pending')
+      return await OperationStore.removePending(options.store, {
+        account: approval.account,
+        chainId,
+        entries: [{ createdAt: operation.createdAt, hash: approval.hash }],
+      })
+    // Only a key authorization this chain can accept is listed on it.
+    const { chainId: authorizationChainId } = KeyAuthorization.deserialize(
+      approval.keyAuthorization,
+    )
+    if (
+      OperationStore.isExpired(operation) ||
+      (authorizationChainId !== 0n && authorizationChainId !== BigInt(chainId))
+    )
+      return
+    await OperationStore.addPending(options.store, {
+      account: approval.account,
+      chainId,
+      createdAt: operation.createdAt,
+      hash: approval.hash,
+      proposer: getApprover(approval.hash, approval.approvals[0]!),
+      version: approval.config.version,
+    })
+  })().catch(() => {})
   if (operation.type !== 'keyAuthorization')
     throw new OperationStore.InvalidStoreValueError()
   return AccountOperation.toRpc(operation)
@@ -791,6 +919,14 @@ declare namespace approveKeyAuthorization {
     /** Shared account store. */
     store: Store.Atomic
   }
+}
+
+/** Returns the owner who signed an approval that `selectApprovals` already verified. */
+function getApprover(hash: Hex.Hex, approval: SignatureEnvelope.Serialized) {
+  return SignatureEnvelope.extractAddress({
+    payload: hash,
+    signature: SignatureEnvelope.from(approval),
+  })
 }
 
 /** Deserializes a Tempo transaction or throws an RPC parameter error. */

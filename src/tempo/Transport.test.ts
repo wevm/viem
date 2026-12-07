@@ -150,6 +150,10 @@ describe('withRelay', () => {
         { method: 'account_approveRawTransactionSync', params: [serialized] },
         { method: 'account_getConfig', params: [{ address: owner.address }] },
         { method: 'account_getOperation', params: [hash] },
+        {
+          method: 'account_getPendingOperations',
+          params: [{ address: owner.address }],
+        },
       ].map((request) => transport.request(request as never)),
     )
 
@@ -167,6 +171,7 @@ describe('withRelay', () => {
         "account_approveRawTransactionSync",
         "account_getConfig",
         "account_getOperation",
+        "account_getPendingOperations",
       ]
     `)
     expect(defaultMethods).toMatchInlineSnapshot(`[]`)
