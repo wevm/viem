@@ -377,9 +377,10 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
   )
 
   test('plain HTTP transport: collects approvals and broadcasts at quorum', async () => {
+    const store = Store.memory()
     const relay = Relay.create({
       client: caller,
-      plugins: [Relay.accounts({ store: Store.memory() })],
+      plugins: [Relay.accounts({ store })],
     })
 
     const server = await createHttpServer(createRequestListener(relay.fetch))
@@ -434,6 +435,29 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
       threshold: 2,
       weight: 1,
     })
+    // A malformed indexed operation is skipped instead of failing the listing.
+    const unreadable = `0x${'ab'.repeat(32)}` as const
+    await store.setItem(
+      `configurableAccount:operation:${unreadable}`,
+      'invalid',
+    )
+    await Operation.addPending(store, {
+      account: account.address,
+      chainId: Tempo.chain.id,
+      createdAt: 0,
+      hash: unreadable,
+      proposer: owner_1.address,
+      version: 0n,
+    })
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toStrictEqual([
+      await Actions.accounts.getOperation(client, {
+        hash: pending.transactionHash,
+      }),
+    ])
 
     expect(
       (
@@ -471,6 +495,169 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
         hash: pending.transactionHash,
       }),
     ).toMatchObject({ status: 'success' })
+    expect(
+      (
+        await Operation.readPending(store, {
+          account: account.address,
+          chainId: Tempo.chain.id,
+        })
+      ).map(([hash]) => hash),
+    ).toStrictEqual([unreadable])
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+  })
+
+  test('behavior: omits pending operations after a config rotation', async () => {
+    const store = Store.memory()
+    const relay = Relay.create({
+      client: caller,
+      plugins: [Relay.accounts({ store })],
+    })
+    const client = Tempo.getClient({
+      chain: Tempo.chain,
+      transport: custom(relay),
+    })
+    const owner_1 = Tempo.accounts[1]!
+    const owner_2 = Tempo.accounts[2]!
+    const account = Account.fromConfig({
+      address: 'infer',
+      owners: [owner_1.address, owner_2.address],
+      salt: toHex(0x109710, { size: 32 }),
+      threshold: 2,
+    })
+    const token = Tempo.addresses.alphaUsd
+    await Actions.token.transferSync(caller, {
+      account: feePayerAccount,
+      token,
+      to: account.address,
+      amount: parseUnits('1', 6),
+    })
+
+    const transfer = await sendTransactionSync(client, {
+      account,
+      owner: owner_1,
+      feeToken: token,
+      calls: [
+        Actions.token.transfer.call(client, {
+          token,
+          to: recipient.address,
+          amount: 1n,
+        }),
+      ],
+    })
+    const { receipt: update } = await Actions.accounts.updateConfigSync(
+      client,
+      {
+        account,
+        feeToken: token,
+        nextConfig: {
+          owners: [{ owner: owner_1.address, weight: 1 }],
+          threshold: 1,
+        },
+        owner: owner_1,
+      },
+    )
+    await sendTransactionSync(client, {
+      account,
+      hash: transfer.transactionHash,
+      owner: owner_1,
+    })
+
+    expect(
+      (
+        await Actions.accounts.getPendingOperations(client, {
+          address: account.address,
+        })
+      ).map(({ hash }) => hash),
+    ).toStrictEqual([transfer.transactionHash, update.transactionHash])
+
+    const receipt = await sendTransactionSync(client, {
+      account,
+      hash: update.transactionHash,
+      owner: owner_2,
+    })
+
+    expect(receipt.status).toMatchInlineSnapshot(`"success"`)
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+    expect(
+      await Actions.accounts.getOperation(client, {
+        hash: transfer.transactionHash,
+      }),
+    ).toMatchObject({ status: 'pending' })
+    // The replaced operation stays indexed but hidden; only the settled update is pruned.
+    expect(
+      (
+        await Operation.readPending(store, {
+          account: account.address,
+          chainId: Tempo.chain.id,
+        })
+      ).map(([hash]) => hash),
+    ).toStrictEqual([transfer.transactionHash])
+  })
+
+  test('behavior: omits a transaction past its validBefore', async () => {
+    const relay = Relay.create({
+      client: caller,
+      plugins: [Relay.accounts({ store: Store.memory() })],
+    })
+    const client = Tempo.getClient({
+      chain: Tempo.chain,
+      transport: custom(relay),
+    })
+    const owner_1 = Tempo.accounts[1]!
+    const owner_2 = Tempo.accounts[2]!
+    const account = Account.fromConfig({
+      address: 'infer',
+      owners: [owner_1.address, owner_2.address],
+      salt: toHex(0x109711, { size: 32 }),
+      threshold: 2,
+    })
+    const token = Tempo.addresses.alphaUsd
+    await Actions.token.transferSync(caller, {
+      account: feePayerAccount,
+      token,
+      to: account.address,
+      amount: parseUnits('1', 6),
+    })
+
+    await sendTransactionSync(client, {
+      account,
+      owner: owner_1,
+      feeToken: token,
+      validBefore: Math.floor(Date.now() / 1_000) + 2,
+      calls: [
+        Actions.token.transfer.call(client, {
+          token,
+          to: recipient.address,
+          amount: 1n,
+        }),
+      ],
+    })
+    const before = await Actions.accounts.getPendingOperations(client, {
+      address: account.address,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 2_000))
+
+    expect([
+      before.length,
+      (
+        await Actions.accounts.getPendingOperations(client, {
+          address: account.address,
+        })
+      ).length,
+    ]).toMatchInlineSnapshot(`
+      [
+        1,
+        0,
+      ]
+    `)
   })
 
   test('plain HTTP transport: prepares a stored operation for an SLH-DSA-128s approver', async () => {
@@ -620,6 +807,27 @@ describe.runIf(Tempo.configurableAccounts)('plugin: accounts', () => {
           "version": 0n,
         },
         null,
+      ]
+    `)
+    expect([
+      (
+        await Actions.accounts.getPendingOperations(client, {
+          address: account.address,
+        })
+      ).length,
+      (
+        await Actions.accounts.getPendingOperations(
+          Tempo.getClient({
+            chain: { ...Tempo.chain, id: Tempo.chain.id + 1 },
+            transport: custom(other),
+          }),
+          { address: account.address },
+        )
+      ).length,
+    ]).toMatchInlineSnapshot(`
+      [
+        1,
+        0,
       ]
     `)
   })
@@ -821,6 +1029,13 @@ describe.runIf(Tempo.configurableAccounts)('plugin: keyAuthorization', () => {
     })
 
     expect(pending.status).toMatchInlineSnapshot(`"pending"`)
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toStrictEqual([
+      await Actions.accounts.getOperation(client, { hash: pending.hash }),
+    ])
 
     await Actions.accessKey.signAuthorization(client, {
       hash: pending.hash,
@@ -869,6 +1084,13 @@ describe.runIf(Tempo.configurableAccounts)('plugin: keyAuthorization', () => {
       owner: owners[0],
     })
     await new Promise((resolve) => setTimeout(resolve, 2_000))
+
+    expect(
+      await Actions.accounts.getPendingOperations(client, {
+        address: account.address,
+      }),
+    ).toMatchInlineSnapshot(`[]`)
+
     const success = await Actions.accessKey.signAuthorization(client, {
       hash: pending.hash,
       owner: owners[1],

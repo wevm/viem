@@ -501,6 +501,23 @@ type DecoratorBase<
       parameters: accountsActions.getOperation.Parameters,
     ) => Promise<accountsActions.getOperation.ReturnValue>
     /**
+     * Gets the coordinated operations of a configurable account that are
+     * waiting on more owner approvals, oldest first.
+     *
+     * @example
+     * ```ts
+     * const operations = await client.accounts.getPendingOperations({
+     *   address: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The pending operations.
+     */
+    getPendingOperations: (
+      parameters: accountsActions.getPendingOperations.Parameters,
+    ) => Promise<accountsActions.getPendingOperations.ReturnValue>
+    /**
      * Replaces the current configuration for a configurable account.
      *
      * @param parameters - New configuration and transaction parameters.
@@ -6340,6 +6357,7 @@ export function decorator() {
         'getConfig',
         'getConfigCommitment',
         'getOperation',
+        'getPendingOperations',
         'updateConfig',
         'updateConfigSync',
         'upgrade',
