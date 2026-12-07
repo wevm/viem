@@ -44,6 +44,7 @@ export type WatchBlocksParameters<
   | (HasTransportType<transport, 'webSocket' | 'ipc'> extends true
       ? {
           blockTag?: undefined
+          maxMissedBlocks?: undefined
           emitMissed?: undefined
           emitOnBegin?: undefined
           includeTransactions?: undefined
@@ -62,6 +63,8 @@ export type WatchBlocksParameters<
        * otherwise `false`. The default skips gaps of more than 100 blocks.
        */
       emitMissed?: boolean | undefined
+      /** Maximum missed blocks to replay per polling gap; larger gaps skip to latest. */
+      maxMissedBlocks?: number | undefined
       /** Whether or not to emit the block to the callback when the subscription opens. */
       emitOnBegin?: boolean | undefined
       /** Whether or not to include transaction data in the response. */
@@ -114,6 +117,7 @@ export function watchBlocks<
   {
     blockTag = client.experimental_blockTag ?? 'latest',
     emitMissed: emitMissed_,
+    maxMissedBlocks,
     emitOnBegin = false,
     onBlock,
     onError,
@@ -139,7 +143,9 @@ export function watchBlocks<
       pollingInterval > blockTime / 2)
   // The default catches up at most 100 blocks, so a long gap, such as a
   // device waking from sleep, skips to the latest block.
-  const maxMissed = emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY
+  if (enablePolling && maxMissedBlocks !== undefined && (!Number.isSafeInteger(maxMissedBlocks) || maxMissedBlocks < 0))
+    throw new RangeError('maxMissedBlocks must be a nonnegative safe integer')
+  const maxMissed = maxMissedBlocks ?? (emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY)
 
   let prevBlock:
     | GetBlockReturnType<chain, false | includeTransactions, 'latest'>
