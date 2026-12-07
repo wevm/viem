@@ -1607,6 +1607,50 @@ describe('errors', () => {
       Version: viem@x.y.z]
     `)
   })
+
+  test('integer wider than 32 bytes', () => {
+    expect(() =>
+      parseTransaction(
+        `0x02${toRlp([
+          toHex(1), // chainId
+          '0x', // nonce
+          '0x', // maxPriorityFeePerGas
+          toHex(1), // maxFeePerGas
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          `0x01${'00'.repeat(32)}`, // value
+          '0x', // data
+          [], // accessList
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('legacy `r` wider than 32 bytes', () => {
+    expect(() =>
+      parseTransaction(
+        toRlp([
+          '0x', // nonce
+          toHex(1), // gasPrice
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          '0x', // value
+          '0x', // data
+          toHex(27), // v
+          `0x01${'00'.repeat(32)}`, // r
+          toHex(420), // s
+        ]),
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+  })
 })
 
 test('toTransactionArray', () => {
