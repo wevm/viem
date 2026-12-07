@@ -67,7 +67,9 @@ export function normalizeSignature(
 
   if (!valid) throw new BaseError('Unable to normalize signature.')
 
-  // `uint` and `int` are aliases of `uint256` and `int256`, the canonical
-  // types that signatures and selectors use.
-  return result.replace(/[(,]u?int(?=[),[])/g, '$&256')
+  // `uint` and `int` are aliases of `uint256` and `int256`, and `tuple(...)` is
+  // the same type as `(...)`. Signatures and selectors use the canonical forms.
+  return result
+    .replace(/([(,])tuple(?=\()/g, '$1')
+    .replace(/[(,]u?int(?=[),[])/g, '$&256')
 }
