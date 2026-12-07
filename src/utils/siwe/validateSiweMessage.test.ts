@@ -60,6 +60,27 @@ test('behavior: invalid address', () => {
   ).toBeFalsy()
 })
 
+test('behavior: chainId', () => {
+  expect([
+    validateSiweMessage({ chainId: 1, message }),
+    validateSiweMessage({ chainId: 10, message }),
+    validateSiweMessage({ chainId: 0, message }),
+    validateSiweMessage({ chainId: 0, message: { ...message, chainId: 0 } }),
+    validateSiweMessage({
+      chainId: 1,
+      message: { ...message, chainId: undefined },
+    }),
+  ]).toMatchInlineSnapshot(`
+    [
+      true,
+      false,
+      false,
+      true,
+      false,
+    ]
+  `)
+})
+
 test('behavior: domain mismatch', () => {
   expect(
     validateSiweMessage({

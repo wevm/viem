@@ -85,10 +85,15 @@ export function parseSiweMessage(
     version: '1'
   }
   const resources = resources_?.split('\n- ').slice(1)
+  // A `Chain ID` above `Number.MAX_SAFE_INTEGER` would round to another number,
+  // so omit it instead of returning a chain the message does not name.
+  const chainIdNumber = Number(chainId)
   return {
     ...prefix,
     ...suffix,
-    ...(chainId ? { chainId: Number(chainId) } : {}),
+    ...(chainId && Number.isSafeInteger(chainIdNumber)
+      ? { chainId: chainIdNumber }
+      : {}),
     ...(expirationTime
       ? { expirationTime: parseSiweDateTime(expirationTime) }
       : {}),

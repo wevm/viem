@@ -85,6 +85,35 @@ Issued At: 2023-02-01T00:00:00.000Z`
   expect(parsed.domain).toMatchInlineSnapshot(`"example.com:8080"`)
 })
 
+test('behavior: chainId above Number.MAX_SAFE_INTEGER', () => {
+  // `9007199254740993` would round to `9007199254740992` as a JS number.
+  const chainIds = [
+    '9007199254740991',
+    '9007199254740993',
+    '18446744073709551616',
+  ]
+
+  const parsed = chainIds.map(
+    (chainId) =>
+      parseSiweMessage(`example.com wants you to sign in with your Ethereum account:
+0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+URI: https://example.com/path
+Version: 1
+Chain ID: ${chainId}
+Nonce: foobarbaz
+Issued At: 2023-02-01T00:00:00.000Z`).chainId,
+  )
+
+  expect(parsed).toMatchInlineSnapshot(`
+    [
+      9007199254740991,
+      undefined,
+      undefined,
+    ]
+  `)
+})
+
 test('behavior: RFC 3986 authority domains', () => {
   // EIP-4361 `domain = authority`, which allows userinfo and IP-literal hosts.
   // An empty domain is not an authority, so the prefix does not parse.
