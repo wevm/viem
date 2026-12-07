@@ -34,6 +34,33 @@ test('creates error selector', () => {
   expect(toFunctionSelector('error Panic(uint256 code)')).toEqual('0x4e487b71')
 })
 
+test('expands `uint` and `int` aliases', () => {
+  expect(
+    toFunctionSelector('function transfer(address to, uint amount)'),
+  ).toMatchInlineSnapshot(`"0xa9059cbb"`)
+  expect(
+    toFunctionSelector({
+      type: 'function',
+      name: 'transfer',
+      inputs: [
+        { name: 'to', type: 'address' },
+        { name: 'amount', type: 'uint' },
+      ],
+      outputs: [],
+      stateMutability: 'nonpayable',
+    }),
+  ).toMatchInlineSnapshot(`"0xa9059cbb"`)
+})
+
+test('drops the `tuple` keyword', () => {
+  expect(
+    toFunctionSelector('function f(tuple(uint256 a))'),
+  ).toMatchInlineSnapshot(`"0x3fc03eeb"`)
+  expect(toFunctionSelector('function f(tuple(uint256 a))')).toBe(
+    toFunctionSelector('function f((uint256 a))'),
+  )
+})
+
 test('creates function signature from `AbiFunction`', () => {
   expect(
     toFunctionSelector({

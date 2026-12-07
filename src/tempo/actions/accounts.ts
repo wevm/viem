@@ -3,13 +3,17 @@ import type * as Hex from 'ox/Hex'
 import type * as RpcSchema from 'ox/RpcSchema'
 import { AccountConfig, AccountOperation, type RpcSchemaTempo } from 'ox/tempo'
 import type { Account } from '../../accounts/types.js'
-import type { ReadContractReturnType } from '../../actions/public/readContract.js'
+import type {
+  ReadContractErrorType,
+  ReadContractReturnType,
+} from '../../actions/public/readContract.js'
 import { readContract } from '../../actions/public/readContract.js'
 import type { WriteContractReturnType } from '../../actions/wallet/writeContract.js'
 import { writeContract } from '../../actions/wallet/writeContract.js'
 import { writeContractSync } from '../../actions/wallet/writeContractSync.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { zeroHash } from '../../constants/bytes.js'
 import type { BaseErrorType } from '../../errors/base.js'
 import type { Chain } from '../../types/chain.js'
 import type { Log } from '../../types/log.js'
@@ -30,7 +34,7 @@ import type * as Transaction from '../Transaction.js'
  *
  * The precompile validates the config and derives the address from its hash.
  * To derive the address locally, use
- * `AccountConfig.getAddress` or `Account.fromConfig({ address: 'infer' })`.
+ * `AccountConfig.getAddress` or `Account.fromConfig` with an initial config.
  *
  * @example
  * ```ts
@@ -156,6 +160,9 @@ export declare namespace getConfig {
 /**
  * Gets the current configuration commitment for a configurable account.
  *
+ * A chain without the configurable account precompile holds no commitments,
+ * so the commitment of every account on it is zero.
+ *
  * @example
  * ```ts
  * import { createClient, http } from 'viem'
@@ -175,7 +182,7 @@ export declare namespace getConfig {
  * @param client - Client.
  * @param parameters - Parameters.
  * @returns The current configuration commitment, or zero when no config has
- * been committed.
+ * been committed or the chain has no configurable account precompile.
  */
 export async function getConfigCommitment<
   chain extends Chain | undefined,
@@ -185,10 +192,21 @@ export async function getConfigCommitment<
   parameters: getConfigCommitment.Parameters,
 ): Promise<getConfigCommitment.ReturnValue> {
   const { account, ...rest } = parameters
-  return withExecutionError(readContract)(client, {
-    ...rest,
-    ...getConfigCommitment.call({ account }),
-  })
+  try {
+    return await withExecutionError(readContract)(client, {
+      ...rest,
+      ...getConfigCommitment.call({ account }),
+    })
+  } catch (e) {
+    const error = e as ReadContractErrorType
+    // A chain without the precompile answers no data, and holds no commitments.
+    if (
+      error.name === 'ContractFunctionExecutionError' &&
+      error.cause.name === 'ContractFunctionZeroDataError'
+    )
+      return zeroHash
+    throw error
+  }
 }
 
 export namespace getConfigCommitment {
@@ -262,6 +280,55 @@ export declare namespace getOperation {
 }
 
 /**
+ * Gets the coordinated operations of a configurable account that are waiting
+ * on more owner approvals, oldest first.
+ *
+ * The coordinator returns pending transactions and key authorizations signed
+ * under the account's current config on the client's chain. Operations that
+ * reached quorum, passed their signed deadline, or whose config was replaced
+ * are omitted.
+ *
+ * @example
+ * ```ts
+ * const operations = await client.accounts.getPendingOperations({
+ *   address: '0x...',
+ * })
+ * ```
+ *
+ * @param client - Client.
+ * @param parameters - Parameters.
+ * @returns The pending operations.
+ */
+export async function getPendingOperations(
+  client: Client,
+  parameters: getPendingOperations.Parameters,
+): Promise<getPendingOperations.ReturnValue> {
+  const operations = await client.request<{
+    Method: 'account_getPendingOperations'
+    Parameters: [{ address: Address }]
+    ReturnType: readonly AccountOperation.Rpc[]
+  }>({
+    method: 'account_getPendingOperations',
+    params: [{ address: parameters.address }],
+  })
+  return operations.map((operation) => AccountOperation.fromRpc(operation))
+}
+
+export declare namespace getPendingOperations {
+  /** Parameters for {@link getPendingOperations}. */
+  export type Parameters = {
+    /** Configurable account address. */
+    address: Address
+  }
+
+  /** Return value for {@link getPendingOperations}. */
+  export type ReturnValue = readonly AccountOperation.Operation[]
+
+  /** Error type for {@link getPendingOperations}. */
+  export type ErrorType = BaseErrorType
+}
+
+/**
  * Replaces the current configuration for a configurable account.
  *
  * The transaction must be authorized directly by the account's current owner
@@ -279,7 +346,6 @@ export declare namespace getOperation {
  *   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
  * )
  * const account = Account.fromConfig({
- *   address: 'infer',
  *   owners: [owner],
  * })
  * const client = createClient({
@@ -354,11 +420,11 @@ export namespace updateConfig {
       nextConfig,
       ...rest
     } = parameters
-    const accountValue = account_ ?? client.account
+    const accountValue = account_ === undefined ? client.account : account_
     const account = (() => {
       if (
         typeof accountValue === 'object' &&
-        accountValue.source === 'configurable'
+        accountValue?.source === 'configurable'
       )
         return accountValue as ConfigurableAccount
       return undefined
@@ -395,7 +461,7 @@ export namespace updateConfig {
     })()
     return (await withExecutionError(action)(client, {
       ...rest,
-      ...(resolvedAccount ? { account: resolvedAccount } : {}),
+      account: resolvedAccount,
       ...updateConfig.call({ currentConfig, nextConfig }),
     } as never)) as never
   }
@@ -610,8 +676,8 @@ export namespace upgrade {
         throw new Error(
           `\`${key}\` is not supported: send \`upgrade.call\` in \`calls\` to batch the upgrade with other calls.`,
         )
-    const account = rest.account ?? client.account
-    if (typeof account === 'object') {
+    const account = rest.account === undefined ? client.account : rest.account
+    if (account && typeof account === 'object') {
       if (account.source === 'configurable')
         throw new Error('The account is already a configurable account.')
       if (account.source === 'accessKey')

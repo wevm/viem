@@ -501,6 +501,23 @@ type DecoratorBase<
       parameters: accountsActions.getOperation.Parameters,
     ) => Promise<accountsActions.getOperation.ReturnValue>
     /**
+     * Gets the coordinated operations of a configurable account that are
+     * waiting on more owner approvals, oldest first.
+     *
+     * @example
+     * ```ts
+     * const operations = await client.accounts.getPendingOperations({
+     *   address: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The pending operations.
+     */
+    getPendingOperations: (
+      parameters: accountsActions.getPendingOperations.Parameters,
+    ) => Promise<accountsActions.getPendingOperations.ReturnValue>
+    /**
      * Replaces the current configuration for a configurable account.
      *
      * @param parameters - New configuration and transaction parameters.
@@ -963,6 +980,38 @@ type DecoratorBase<
       parameters: channelActions.closeSync.Parameters<chain, account>,
     ) => Promise<channelActions.closeSync.ReturnValue>
     /**
+     * Gets the salt to open a TIP-20 channel reserve channel with for a voucher
+     * signer.
+     *
+     * From T15 (TIP-1166), a channel whose voucher signer is a configurable account
+     * (TIP-1107) with a nonzero configuration commitment must use that commitment as
+     * its salt. This returns the signer's commitment when it is nonzero, else a
+     * random 32-byte salt. Pass the result as `salt` to `client.channel.open` or
+     * `Actions.channel.open.call`.
+     *
+     * @example
+     * ```ts
+     * import { createClient, http } from 'viem'
+     * import { tempo } from 'viem/chains'
+     * import { tempoActions } from 'viem/tempo'
+     *
+     * const client = createClient({
+     *   chain: tempo,
+     *   transport: http(),
+     * }).extend(tempoActions())
+     *
+     * const salt = await client.channel.getOpenSalt({
+     *   signer: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The signer's nonzero configuration commitment, else a random 32-byte salt.
+     */
+    getOpenSalt: (
+      parameters: channelActions.getOpenSalt.Parameters,
+    ) => Promise<channelActions.getOpenSalt.ReturnValue>
+    /**
      * Gets TIP-20 channel reserve state for a channel ID or channel.
      *
      * @example
@@ -994,6 +1043,18 @@ type DecoratorBase<
     /**
      * Opens and funds a TIP-20 channel reserve channel.
      *
+     * When `salt` is omitted and the voucher signer (`authorizedSigner`, else the
+     * account) is a configurable account (TIP-1107), or an access key of one, with
+     * a nonzero configuration commitment, the salt defaults to that commitment, as
+     * the channel reserve requires from T15 (TIP-1166). Otherwise it defaults to a
+     * random salt. Pass `salt` from `client.channel.getOpenSalt` when the signer is
+     * a configurable account known only by address.
+     *
+     * An unregistered configurable account that sends the open and signs its own
+     * vouchers registers (TIP-1107) in the same transaction, before the channel
+     * reserve runs, so the salt then defaults to the commitment of its local
+     * version-zero config instead.
+     *
      * @example
      * ```ts
      * import { parseUnits } from 'viem'
@@ -1013,6 +1074,10 @@ type DecoratorBase<
     ) => Promise<channelActions.open.ReturnValue>
     /**
      * Opens and funds a TIP-20 channel reserve channel and waits for the transaction receipt.
+     *
+     * `salt` defaults as in `client.channel.open`: to the voucher signer's nonzero
+     * configuration commitment (TIP-1166) when the signer is a configurable
+     * account or an access key of one, else to a random salt.
      *
      * @example
      * ```ts
@@ -1160,6 +1225,31 @@ type DecoratorBase<
     topUpSync: (
       parameters: channelActions.topUpSync.Parameters<chain, account>,
     ) => Promise<channelActions.topUpSync.ReturnValue>
+    /**
+     * Verifies a TIP-20 channel reserve voucher signature.
+     *
+     * Returns whether `signature` is a valid voucher for `cumulativeAmount` from the
+     * channel's voucher signer (`authorizedSigner` if set, else the payer). It does
+     * not check `cumulativeAmount` against the channel's deposit or settled amount.
+     * Throws `ChannelNotFoundError` when the channel does not exist.
+     *
+     * @example
+     * ```ts
+     * import { parseUnits } from 'viem'
+     *
+     * const valid = await client.channel.verifyVoucher({
+     *   channel,
+     *   cumulativeAmount: parseUnits('40', 6),
+     *   signature: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns Whether the voucher signature is valid.
+     */
+    verifyVoucher: (
+      parameters: channelActions.verifyVoucher.Parameters,
+    ) => Promise<channelActions.verifyVoucher.ReturnValue>
     /**
      * Withdraws payer funds after the close grace period elapses.
      *
@@ -6267,6 +6357,7 @@ export function decorator() {
         'getConfig',
         'getConfigCommitment',
         'getOperation',
+        'getPendingOperations',
         'updateConfig',
         'updateConfigSync',
         'upgrade',
@@ -6289,6 +6380,7 @@ export function decorator() {
       channel: bindActions(client, channelActions, [
         'close',
         'closeSync',
+        'getOpenSalt',
         'getStates',
         'open',
         'openSync',
@@ -6299,6 +6391,7 @@ export function decorator() {
         'signVoucher',
         'topUp',
         'topUpSync',
+        'verifyVoucher',
         'withdraw',
         'withdrawSync',
       ]),

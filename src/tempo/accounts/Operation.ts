@@ -1,7 +1,14 @@
+import type { Address } from 'abitype'
 import type * as Hex from 'ox/Hex'
 import * as Json from 'ox/Json'
-import { AccountOperation, SignatureEnvelope, TxEnvelopeTempo } from 'ox/tempo'
+import {
+  AccountOperation,
+  KeyAuthorization,
+  SignatureEnvelope,
+  TxEnvelopeTempo,
+} from 'ox/tempo'
 import { BaseError } from '../../errors/base.js'
+import type { MaybePromise } from '../../types/utils.js'
 import type * as Store from '../Store.js'
 
 /** Bounds parsing and serialization work if a store returns unexpectedly large data. */
@@ -12,6 +19,9 @@ const maxUpdateAttempts = 32
 
 /** Bounds abandoned operation state while allowing long-lived approval ceremonies. */
 const pendingOperationTtl = 30 * 24 * 60 * 60 * 1_000
+
+/** Bounds the pending operations indexed for one account on one chain. */
+const maxPendingOperations = 32
 
 /** Reads a persisted account operation. */
 export async function read(
@@ -57,6 +67,126 @@ export async function update(
     if (await store.compareAndSet(key, value, serialized, options)) return next
   }
   throw new StoreConflictError()
+}
+
+/**
+ * Indexes a pending operation under its account by creation time. A recreated
+ * operation replaces its earlier entry. Past the bound, the owner who proposed
+ * the most indexed operations loses their oldest, so one owner cannot push
+ * out the proposals of others.
+ */
+export async function addPending(
+  store: Store.Atomic,
+  options: pendingKey.Options & {
+    createdAt: number
+    hash: Hex.Hex
+    proposer: Address
+    /** Config version the operation was validated under. */
+    version: bigint
+  },
+): Promise<void> {
+  const { createdAt, version } = options
+  const hash = options.hash.toLowerCase() as Hex.Hex
+  const proposer = options.proposer.toLowerCase() as Address
+  // Each compare-and-set attempt re-reads liveness, so a retry never acts on
+  // a stale observation.
+  const isLive = (hash: Hex.Hex) =>
+    read(store, hash).then(
+      (operation) =>
+        operation?.status === 'pending' &&
+        operation.weight < operation.threshold &&
+        operation.config.version >= version &&
+        !isExpired(operation),
+      // An entry whose operation cannot be read keeps its slot.
+      () => true,
+    )
+  await updatePending(store, options, async (current) => {
+    // A writer holding an older generation of the operation leaves it as is.
+    const existing = current.find((entry) => entry[0] === hash)
+    if (existing && existing[1] >= createdAt) return current
+    const entries = current.filter((entry) => entry[0] !== hash)
+    // At the bound, the incoming operation must still be waiting on approvals
+    // too, because a concurrent approval may have settled it since.
+    if (entries.length >= maxPendingOperations && !(await isLive(hash)))
+      return undefined
+    // Only operations still waiting on approvals may claim a slot at the bound.
+    const live =
+      entries.length < maxPendingOperations
+        ? entries
+        : (
+            await Promise.all(
+              entries.map(async (entry) =>
+                (await isLive(entry[0])) ? entry : undefined,
+              ),
+            )
+          ).filter((entry) => entry !== undefined)
+    const next = [...live, [hash, createdAt, proposer] as const].sort(
+      (a, b) => a[1] - b[1],
+    )
+    while (next.length > maxPendingOperations) {
+      const counts = new Map<string, number>()
+      for (const [, , owner] of next)
+        counts.set(owner, (counts.get(owner) ?? 0) + 1)
+      const most = Math.max(...counts.values())
+      // A tie resolves against the proposer, who cannot gain by proposing.
+      const victim =
+        counts.get(proposer) === most
+          ? proposer
+          : next.find(([, , owner]) => counts.get(owner) === most)![2]
+      next.splice(
+        next.findIndex(([, , owner]) => owner === victim),
+        1,
+      )
+    }
+    return next
+  })
+}
+
+/** Returns whether an operation is past its signed deadline, so it can never take effect. */
+export function isExpired(operation: AccountOperation.Operation): boolean {
+  const deadline =
+    operation.type === 'keyAuthorization'
+      ? KeyAuthorization.deserialize(operation.keyAuthorization).expiry
+      : TxEnvelopeTempo.deserialize(
+          operation.transaction as TxEnvelopeTempo.Serialized,
+        ).validBefore
+  return (
+    typeof deadline === 'number' &&
+    deadline > 0 &&
+    deadline <= Math.floor(Date.now() / 1_000)
+  )
+}
+
+/** Reads the entries indexed as pending for an account, oldest first. */
+export async function readPending(
+  store: Store.Store,
+  options: pendingKey.Options,
+): Promise<readonly PendingEntry[]> {
+  return deserializePending((await store.getItem(pendingKey(options))) ?? null)
+}
+
+/**
+ * Removes settled entries from an account's pending index. An entry is removed
+ * only when its creation time matches, so a recreated operation stays indexed.
+ */
+export async function removePending(
+  store: Store.Atomic,
+  options: pendingKey.Options & {
+    entries: readonly { createdAt: number; hash: Hex.Hex }[]
+  },
+): Promise<void> {
+  const keys = new Set(
+    options.entries.map(
+      ({ createdAt, hash }) => `${hash.toLowerCase()}:${createdAt}`,
+    ),
+  )
+  await updatePending(store, options, (current) => {
+    const next = current.filter(
+      ([hash, createdAt]) => !keys.has(`${hash}:${createdAt}`),
+    )
+    // Skips the write when nothing is indexed, such as for a first approval at quorum.
+    return next.length === current.length ? undefined : next
+  })
 }
 
 /** Reads a submission hash without rebuilding its envelope from mutable configurations. */
@@ -178,6 +308,81 @@ function assertHash(operation: AccountOperation.Operation) {
 /** Returns the store key for an operation hash. */
 function operationKey(hash: Hex.Hex) {
   return `configurableAccount:operation:${hash.toLowerCase()}`
+}
+
+/** Atomically rewrites an account's pending index. */
+async function updatePending(
+  store: Store.Atomic,
+  options: pendingKey.Options,
+  update: (
+    entries: readonly PendingEntry[],
+  ) => MaybePromise<readonly PendingEntry[] | undefined>,
+) {
+  const key = pendingKey(options)
+  for (let attempt = 0; attempt < maxUpdateAttempts; attempt++) {
+    const value = (await store.getItem(key)) ?? null
+    const entries = await update(deserializePending(value))
+    if (!entries) return
+    const next = Json.stringify(entries)
+    if (
+      await store.compareAndSet(key, value, next, {
+        expiresAt: Date.now() + pendingOperationTtl,
+      })
+    )
+      return
+  }
+  throw new StoreConflictError()
+}
+
+/** Deserializes a pending index from storage. */
+function deserializePending(value: string | null): readonly PendingEntry[] {
+  if (value === null) return []
+  try {
+    if (value.length > maxStoredValueLength) throw new InvalidStoreValueError()
+    const entries = Json.parse(value)
+    if (
+      !Array.isArray(entries) ||
+      entries.length > maxPendingOperations ||
+      !entries.every(
+        (entry) =>
+          Array.isArray(entry) &&
+          entry.length === 3 &&
+          typeof entry[0] === 'string' &&
+          /^0x[0-9a-f]{64}$/.test(entry[0]) &&
+          Number.isSafeInteger(entry[1]) &&
+          typeof entry[2] === 'string' &&
+          /^0x[0-9a-f]{40}$/.test(entry[2]),
+      )
+    )
+      throw new InvalidStoreValueError()
+    return entries
+  } catch (cause) {
+    if (cause instanceof InvalidStoreValueError) throw cause
+    throw new InvalidStoreValueError({ cause })
+  }
+}
+
+/** Pending index entry: an operation hash, its creation time, and its proposing owner. */
+type PendingEntry = readonly [
+  hash: Hex.Hex,
+  createdAt: number,
+  proposer: Address,
+]
+
+/** Returns the store key for an account's pending operation index. */
+// biome-ignore lint/correctness/noUnusedVariables: declaration merge
+function pendingKey(options: pendingKey.Options) {
+  return `configurableAccount:pending:${options.chainId}:${options.account.toLowerCase()}`
+}
+
+declare namespace pendingKey {
+  /** Account whose pending operations are indexed. */
+  type Options = {
+    /** Configurable account whose owners approve the operations. */
+    account: Address
+    /** Chain the operations execute on. */
+    chainId: number
+  }
 }
 
 /** Returns the store key for a submission attempt. */

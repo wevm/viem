@@ -473,6 +473,334 @@ describe('submission', () => {
   )
 })
 
+describe('pending index', () => {
+  const options = { account, chainId: 4217 }
+  const alice = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  const bob = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+  const pending = (
+    index: number,
+    validBefore?: number | undefined,
+    config_: AccountConfig.Config = config,
+  ) => {
+    const transaction = TxEnvelopeTempo.serialize(
+      TxEnvelopeTempo.from({
+        calls: [
+          {
+            data: `0x${index.toString(16).padStart(8, '0')}`,
+            to: owners[0]!.address,
+          },
+        ],
+        chainId: 4217,
+        validBefore,
+      }),
+    )
+    return AccountOperation.from({
+      ...base,
+      config: config_,
+      createdAt: index,
+      hash: AccountConfig.getSignPayload({
+        account,
+        config: config_,
+        payload: TxEnvelopeTempo.getSignPayload(
+          TxEnvelopeTempo.deserialize(transaction),
+        ),
+      }),
+      status: 'pending',
+      transaction,
+      type: 'transaction',
+      updatedAt: index,
+    })
+  }
+  const createdAts = async (store: Store.Store) =>
+    (await Operation.readPending(store, options)).map(
+      ([, createdAt]) => createdAt,
+    )
+
+  test('behavior: orders by creation time regardless of write order', async () => {
+    const store = Store.memory()
+
+    for (const index of [2, 1, 3, 1])
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: pending(index).hash,
+        proposer: alice,
+        version: 1n,
+      })
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        1,
+        2,
+        3,
+      ]
+    `)
+  })
+
+  test('behavior: keeps a recreated operation indexed after a stale removal', async () => {
+    const store = Store.memory()
+    const { hash } = pending(1)
+
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash,
+      proposer: alice,
+      version: 1n,
+    })
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 5,
+      hash,
+      proposer: alice,
+      version: 1n,
+    })
+    await Operation.removePending(store, {
+      ...options,
+      entries: [{ createdAt: 1, hash }],
+    })
+    // A stalled writer from the expired generation resumes.
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash,
+      proposer: alice,
+      version: 1n,
+    })
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        5,
+      ]
+    `)
+  })
+
+  test('behavior: keeps the most recently created live operations at the bound', async () => {
+    const store = Store.memory()
+    const add = async (index: number) => {
+      const operation = pending(index)
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: 1n,
+      })
+    }
+    const summarize = async () => {
+      const values = await createdAts(store)
+      return values.length > 3
+        ? [values.length, values[0], values.at(-1)]
+        : values
+    }
+    for (let index = 1; index <= 33; index++) await add(index)
+
+    const full = await summarize()
+    await Operation.addPending(store, {
+      ...options,
+      createdAt: 1,
+      hash: pending(1).hash,
+      proposer: alice,
+      version: 1n,
+    })
+    const readded = await summarize()
+    // 3 to 31 expire, 32 reaches quorum without leaving the index, and 33
+    // cannot be read.
+    for (let index = 3; index <= 31; index++)
+      await store.removeItem(
+        `configurableAccount:operation:${pending(index).hash.toLowerCase()}`,
+      )
+    await Operation.update(store, pending(32).hash, (current) =>
+      AccountOperation.from({
+        ...current!,
+        approvals: owners.map((owner) => owner.signature),
+        signatureCount: 2,
+        weight: 2,
+      }),
+    )
+    await store.setItem(
+      `configurableAccount:operation:${pending(33).hash.toLowerCase()}`,
+      'invalid',
+    )
+    await add(34)
+
+    expect({ full, readded, live: await summarize() }).toMatchInlineSnapshot(`
+      {
+        "full": [
+          32,
+          2,
+          33,
+        ],
+        "live": [
+          2,
+          33,
+          34,
+        ],
+        "readded": [
+          32,
+          2,
+          33,
+        ],
+      }
+    `)
+  })
+
+  test('behavior: evicts from the owner with the most proposals at the bound', async () => {
+    const store = Store.memory()
+    const add = async (index: number, proposer: `0x${string}`) => {
+      const operation = pending(index)
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer,
+        version: 1n,
+      })
+    }
+
+    await add(1, bob)
+    for (let index = 2; index <= 40; index++) await add(index, alice)
+    const entries = await Operation.readPending(store, options)
+    // Bob holds 1 to 16 and Alice 17 to 32, then Alice's next proposal ties them.
+    const tied = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      const operation = pending(index)
+      await Operation.update(tied, operation.hash, () => operation)
+      await Operation.addPending(tied, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: index <= 16 ? bob : alice,
+        version: 1n,
+      })
+    }
+    const tiedEntries = await Operation.readPending(tied, options)
+    const oldest = Object.fromEntries(
+      [alice, bob].map((owner) => [
+        owner,
+        tiedEntries.find(([, , proposer]) => proposer === owner)?.[1],
+      ]),
+    )
+
+    expect([
+      entries.length,
+      entries
+        .slice(0, 2)
+        .map(([, createdAt, proposer]) => [createdAt, proposer]),
+      oldest,
+    ]).toMatchInlineSnapshot(`
+      [
+        32,
+        [
+          [
+            1,
+            "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          ],
+          [
+            10,
+            "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          ],
+        ],
+        {
+          "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 18,
+          "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+        },
+      ]
+    `)
+  })
+
+  test('behavior: frees slots held under a replaced config at the bound', async () => {
+    const store = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      // 33 is signed under the next config version.
+      const operation =
+        index === 33
+          ? pending(
+              index,
+              undefined,
+              AccountConfig.from({ ...config, version: 2n }),
+            )
+          : pending(index)
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: index === 33 ? 2n : 1n,
+      })
+    }
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        33,
+      ]
+    `)
+  })
+
+  test('behavior: frees slots held by operations past their signed deadline at the bound', async () => {
+    const store = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      // 2 to 32 expired at their signed validBefore.
+      const operation = pending(
+        index,
+        index >= 2 && index <= 32 ? 1 : undefined,
+      )
+      await Operation.update(store, operation.hash, () => operation)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: 1n,
+      })
+    }
+
+    expect(await createdAts(store)).toMatchInlineSnapshot(`
+      [
+        1,
+        33,
+      ]
+    `)
+  })
+
+  test('behavior: keeps a full index when the incoming operation already settled', async () => {
+    const store = Store.memory()
+    for (let index = 1; index <= 33; index++) {
+      const operation = pending(index)
+      // 33 reached quorum through a concurrent approval before it is indexed.
+      const stored =
+        index === 33
+          ? AccountOperation.from({
+              ...operation,
+              approvals: owners.map((owner) => owner.signature),
+              signatureCount: 2,
+              weight: 2,
+            })
+          : operation
+      await Operation.update(store, operation.hash, () => stored)
+      await Operation.addPending(store, {
+        ...options,
+        createdAt: index,
+        hash: operation.hash,
+        proposer: alice,
+        version: 1n,
+      })
+    }
+    const values = await createdAts(store)
+
+    expect([values.length, values[0], values.at(-1)]).toMatchInlineSnapshot(`
+      [
+        32,
+        1,
+        32,
+      ]
+    `)
+  })
+})
+
 describe('storage serialization', () => {
   test('behavior: round trip', async () => {
     const store = Store.memory()

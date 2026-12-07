@@ -36,3 +36,15 @@ test('times out correctly w/ signal', async () => {
 
   server.close()
 })
+
+test('rejects on timeout when the operation ignores its abort signal', async () => {
+  await expect(
+    withTimeout(
+      async () => {
+        await wait(100)
+        return 'late result'
+      },
+      { errorInstance: new Error('timed out'), timeout: 10, signal: true },
+    ),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: timed out]`)
+})

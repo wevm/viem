@@ -1,5 +1,393 @@
 # viem
 
+## 2.58.10
+
+### Patch Changes
+
+- [#5727](https://github.com/wevm/viem/pull/5727) [`3c0353e1f0668b4f323fe6436915ef4fa1521a80`](https://github.com/wevm/viem/commit/3c0353e1f0668b4f323fe6436915ef4fa1521a80) Thanks [@tcoratger](https://github.com/tcoratger)! - Fixed `parseTransaction` and `parseAccessList` accepting an access list entry that is not exactly `[address, storageKeys]` (EIP-2930), such as an entry with a third item.
+
+- [#5723](https://github.com/wevm/viem/pull/5723) [`cfa474d2208a88a0c96f258947214e7fe7cd7082`](https://github.com/wevm/viem/commit/cfa474d2208a88a0c96f258947214e7fe7cd7082) Thanks [@jxom](https://github.com/jxom)! - Fixed `recoverAuthorizationAddress` to throw `InvalidSValueError`, and `verifyAuthorization` to return `false`, for an EIP-7702 authorization whose `s` is above `secp256k1n / 2`.
+
+- [#5726](https://github.com/wevm/viem/pull/5726) [`c93fc31f7d7c616080a3710e74507ba4d7b48c46`](https://github.com/wevm/viem/commit/c93fc31f7d7c616080a3710e74507ba4d7b48c46) Thanks [@tcoratger](https://github.com/tcoratger)! - Fixed `parseTransaction` accepting transaction integers with leading zero bytes (such as a nonce encoded as `0x0001` or zero encoded as `0x00`), which now throw `RlpNonCanonicalError`.
+
+- [#5725](https://github.com/wevm/viem/pull/5725) [`a04f4def2b71490ad6ac0bc24e1f79f78df56959`](https://github.com/wevm/viem/commit/a04f4def2b71490ad6ac0bc24e1f79f78df56959) Thanks [@tcoratger](https://github.com/tcoratger)! - Fixed `parseTransaction` accepting an EIP-7702 transaction with an empty `to`. EIP-7702 does not allow a null destination, so it now throws `InvalidAddressError`, like an EIP-4844 transaction.
+
+- [#5732](https://github.com/wevm/viem/pull/5732) [`7e421a3aa916fc4f752276b3b2f0d7069ae94287`](https://github.com/wevm/viem/commit/7e421a3aa916fc4f752276b3b2f0d7069ae94287) Thanks [@jxom](https://github.com/jxom)! - Fixed `recoverTransactionAddress` to throw `InvalidSValueError`, now also exported from `viem`, for a typed or EIP-155 transaction signature whose `s` is above `secp256k1n / 2`, which EIP-2 makes invalid.
+
+- [`b02201b4cffa04273e829b13ecc1793d376b59cb`](https://github.com/wevm/viem/commit/b02201b4cffa04273e829b13ecc1793d376b59cb) Thanks [@ampagent](https://github.com/ampagent)! - Updated `ws` to `8.23.1`.
+
+## 2.58.9
+
+### Patch Changes
+
+- [#5670](https://github.com/wevm/viem/pull/5670) [`f3755583bdd751bc86a956fefb89f74b11417a69`](https://github.com/wevm/viem/commit/f3755583bdd751bc86a956fefb89f74b11417a69) Thanks [@jxom](https://github.com/jxom)! - Added `erc165Abi` for ERC-165 `supportsInterface` checks.
+
+- [#5700](https://github.com/wevm/viem/pull/5700) [`ecd13623080a15876632858ca1b321b38a2d3aaf`](https://github.com/wevm/viem/commit/ecd13623080a15876632858ca1b321b38a2d3aaf) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Exported `erc1271Abi` for ERC-1271 `isValidSignature` calls.
+
+- [#5718](https://github.com/wevm/viem/pull/5718) [`e965fa53121977ebe8c79fd3928583da390c03c8`](https://github.com/wevm/viem/commit/e965fa53121977ebe8c79fd3928583da390c03c8) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc173Abi` for ERC-173 contract ownership.
+
+- [#5704](https://github.com/wevm/viem/pull/5704) [`fb4247e2149b39630341eb7924d2e61a257d6852`](https://github.com/wevm/viem/commit/fb4247e2149b39630341eb7924d2e61a257d6852) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc2981Abi` for ERC-2981 `royaltyInfo` calls.
+
+- [#5711](https://github.com/wevm/viem/pull/5711) [`f79638a28fd8ac3c6270b879c68644f6d1e76770`](https://github.com/wevm/viem/commit/f79638a28fd8ac3c6270b879c68644f6d1e76770) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `weth9Abi` for WETH9 `deposit` and `withdraw` calls.
+
+- [#5692](https://github.com/wevm/viem/pull/5692) [`3ae3aa16863715534ee5483398b07292c8c72f0a`](https://github.com/wevm/viem/commit/3ae3aa16863715534ee5483398b07292c8c72f0a) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `call` and `createAccessList` dropping `blobVersionedHashes`, and `createAccessList` dropping `authorizationList`, from the JSON-RPC request.
+
+- [#5697](https://github.com/wevm/viem/pull/5697) [`50a2216e26cfd755d160f61cb79fda445227066f`](https://github.com/wevm/viem/commit/50a2216e26cfd755d160f61cb79fda445227066f) Thanks [@jxom](https://github.com/jxom)! - Fixed `withTimeout` to reject at the deadline when `signal` is enabled and the operation ignores cancellation.
+
+- [#5688](https://github.com/wevm/viem/pull/5688) [`617c98e3561fc58d630b94377b7bdc0045676459`](https://github.com/wevm/viem/commit/617c98e3561fc58d630b94377b7bdc0045676459) Thanks [@jxom](https://github.com/jxom)! - Prevented cleared cache requests from replacing newer responses or clearing newer pending requests.
+
+- [#5701](https://github.com/wevm/viem/pull/5701) [`10b797f49e7434113e79112c5a470e90670b5c40`](https://github.com/wevm/viem/commit/10b797f49e7434113e79112c5a470e90670b5c40) Thanks [@klbrvik](https://github.com/klbrvik)! - Updated the RPC URL and block explorer of `gensyn`.
+
+- [#5674](https://github.com/wevm/viem/pull/5674) [`09197e36e8788ff939ed62fd6b326933e639b372`](https://github.com/wevm/viem/commit/09197e36e8788ff939ed62fd6b326933e639b372) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `blockAccessListHash` ([EIP-7928](https://eips.ethereum.org/EIPS/eip-7928)) and `slotNumber` ([EIP-7843](https://eips.ethereum.org/EIPS/eip-7843)) to the `Block` and `RpcBlock` types, and formatted `slotNumber` as a `bigint` in `formatBlock`, `getBlock`, `watchBlocks`, and `simulateBlocks`.
+
+- [#5660](https://github.com/wevm/viem/pull/5660) [`b8393890da031e6027ea5b579b4299cad6a20691`](https://github.com/wevm/viem/commit/b8393890da031e6027ea5b579b4299cad6a20691) Thanks [@jxom](https://github.com/jxom)! - Added the `multicall3` contract to `hyperliquidEvmTestnet`.
+
+- [#5671](https://github.com/wevm/viem/pull/5671) [`dae76d43b233a3326efe5177a84d05c528b229ce`](https://github.com/wevm/viem/commit/dae76d43b233a3326efe5177a84d05c528b229ce) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `serializeTransaction` dropping the `r`, `s`, and `v` set on a legacy transaction, so a parsed signed legacy transaction serialized as unsigned, and `signTransaction` hashing a signature set on the transaction, so re-signing a parsed signed transaction produced an invalid signature.
+
+- [#5685](https://github.com/wevm/viem/pull/5685) [`e4bf3f84543467779c098e38c9ebf5c9243fb6f7`](https://github.com/wevm/viem/commit/e4bf3f84543467779c098e38c9ebf5c9243fb6f7) Thanks [@jxom](https://github.com/jxom)! - Fixed `estimateGas` in `viem/linea` failing with an internal RPC error when `blockNumber` or `blockTag` was set; they are now ignored, since `linea_estimateGas` takes no block parameter and always estimates against the pending block.
+
+- [#5665](https://github.com/wevm/viem/pull/5665) [`ba1293b48b8326379848ad96cb71d5ec7eca3fcd`](https://github.com/wevm/viem/commit/ba1293b48b8326379848ad96cb71d5ec7eca3fcd) Thanks [@jxom](https://github.com/jxom)! - Added `viem/op-stack` support for the post-exec transaction type (`0x7d`) from OP Stack Upgrade 22 (Lagoon), which the formatters now return as `type: 'postExec'` and `parseTransaction` and `serializeTransaction` now handle.
+
+- [#5683](https://github.com/wevm/viem/pull/5683) [`65716a53c332312bce31e8b2a0d68951687394bb`](https://github.com/wevm/viem/commit/65716a53c332312bce31e8b2a0d68951687394bb) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc2612Abi` for ERC-2612 `permit`, `nonces`, and `DOMAIN_SEPARATOR` calls.
+
+- [#5694](https://github.com/wevm/viem/pull/5694) [`d4a1d0c468f099c9496f82b080a2f5220f381c43`](https://github.com/wevm/viem/commit/d4a1d0c468f099c9496f82b080a2f5220f381c43) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `erc5267Abi` for ERC-5267 `eip712Domain` calls.
+
+- [#5705](https://github.com/wevm/viem/pull/5705) [`5bce26eb66cd9272d3402f787b8c7548d5e4f6f0`](https://github.com/wevm/viem/commit/5bce26eb66cd9272d3402f787b8c7548d5e4f6f0) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `signTransaction` ignoring the `chain` parameter's transaction serializer when signing with a local account.
+
+- [#5709](https://github.com/wevm/viem/pull/5709) [`e10ea5c28fe93cb0ff8c64f24c7b3d8586acf326`](https://github.com/wevm/viem/commit/e10ea5c28fe93cb0ff8c64f24c7b3d8586acf326) Thanks [@jxom](https://github.com/jxom)! - Fixed `createSiweMessage` to throw `SiweInvalidMessageFieldError` for a negative, infinite or unsafe integer `chainId` instead of writing a `Chain ID` that EIP-4361 does not allow.
+
+- [#5689](https://github.com/wevm/viem/pull/5689) [`5475e0d89ba8e0c26461043a3b7197644c2f59d6`](https://github.com/wevm/viem/commit/5475e0d89ba8e0c26461043a3b7197644c2f59d6) Thanks [@jxom](https://github.com/jxom)! - Aligned SIWE utilities with EIP-4361 and its test vectors: `parseSiweMessage` and `createSiweMessage` accepted userinfo and IP-literal domains, `parseSiweMessage` rejected text after the last field and invalid calendar dates and kept an empty statement or Request ID, `isUri` rejected malformed IP-literal hosts, `validateSiweMessage` rejected an invalid `uri`, resource, or `issuedAt`, and `createSiweMessage` rejected a missing `nonce`.
+
+- [#5663](https://github.com/wevm/viem/pull/5663) [`c0b2d277dd2cac7a1e0375994dffbcb18615453a`](https://github.com/wevm/viem/commit/c0b2d277dd2cac7a1e0375994dffbcb18615453a) Thanks [@wavebyrd](https://github.com/wavebyrd)! - Fixed `validateTypedData` accepting out-of-range integers, invalid addresses and wrong-size `bytes<M>` values inside primitive array fields such as `uint8[]` or `address[]`.
+
+- [#5691](https://github.com/wevm/viem/pull/5691) [`fc31b6ed81a0dc30e5085278a00c17ebbfe2fc9e`](https://github.com/wevm/viem/commit/fc31b6ed81a0dc30e5085278a00c17ebbfe2fc9e) Thanks [@jxom](https://github.com/jxom)! - Fixed `toFunctionSelector`, `toEventSelector`, `toFunctionSignature`, `toEventSignature`, `toFunctionHash`, and `toEventHash` keeping the `uint` and `int` aliases instead of expanding them to `uint256` and `int256`, so `toFunctionSelector('function transfer(address to, uint amount)')` returned `0x6cb927d8` instead of `0xa9059cbb`.
+
+- [#5715](https://github.com/wevm/viem/pull/5715) [`f1b33e39caffcc43214a305341332e60f3cda1a4`](https://github.com/wevm/viem/commit/f1b33e39caffcc43214a305341332e60f3cda1a4) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchEvent` and `watchContractEvent` emitting the logs from `fromBlock` again after re-creating an uninstalled filter.
+
+- [#5658](https://github.com/wevm/viem/pull/5658) [`bc6e9507f5c1d14862528fd201d9d92e9ec74a7e`](https://github.com/wevm/viem/commit/bc6e9507f5c1d14862528fd201d9d92e9ec74a7e) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed the `zksync` chain `transactionReceipt` formatter parsing `l2ToL1Logs[].blockNumber` from the block hash instead of the block number.
+
+## 2.58.8
+
+### Patch Changes
+
+- [#5675](https://github.com/wevm/viem/pull/5675) [`c667e59568348de4ff07e09ff788d1dcdfb72445`](https://github.com/wevm/viem/commit/c667e59568348de4ff07e09ff788d1dcdfb72445) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Added hash-only approvals of stored configurable account transactions, where the owner account is passed as `account` (or hoisted on the client) and Viem infers the configurable account from the operation.
+
+## 2.58.7
+
+### Patch Changes
+
+- [#5653](https://github.com/wevm/viem/pull/5653) [`7a949ed6a8f05b7c8a1460101fbc190f6f1993e8`](https://github.com/wevm/viem/commit/7a949ed6a8f05b7c8a1460101fbc190f6f1993e8) Thanks [@abhijitkrm](https://github.com/abhijitkrm)! - Added Primium Testnet (Chain ID: 1234571) to the supported chains.
+
+- [#5654](https://github.com/wevm/viem/pull/5654) [`9562ba0587f0e2b4b1b255ee6509004483f900f8`](https://github.com/wevm/viem/commit/9562ba0587f0e2b4b1b255ee6509004483f900f8) Thanks [@VenomekPL](https://github.com/VenomekPL)! - Added TSX Horizon (Chain ID: 455), TSX Bastion (Chain ID: 454) and TSX Testnet (Chain ID: 445) to the supported chains.
+
+- [#5672](https://github.com/wevm/viem/pull/5672) [`64aef962b516c2d29d77c13f5c37df7de907871c`](https://github.com/wevm/viem/commit/64aef962b516c2d29d77c13f5c37df7de907871c) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Coordinated owner-approved transactions through any transport that serves the `account_*` methods, such as `http` to a relay with `Relay.accounts`, instead of only through `withRelay`.
+
+- [#5656](https://github.com/wevm/viem/pull/5656) [`68291acb8c951ee8e5edafdddec59338f47c4dfc`](https://github.com/wevm/viem/commit/68291acb8c951ee8e5edafdddec59338f47c4dfc) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the ERC-20 metadata functions `name`, `symbol`, and `decimals` that ERC-4626 vaults must implement to `erc4626Abi`.
+
+## 2.58.6
+
+### Patch Changes
+
+- [#5645](https://github.com/wevm/viem/pull/5645) [`1c54cdc0d4f0af851f5b5aad86a88aaba3a8408f`](https://github.com/wevm/viem/commit/1c54cdc0d4f0af851f5b5aad86a88aaba3a8408f) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `serializeErc8010Signature` throwing for authorizations that have a `v` but no `yParity`.
+
+- [#5647](https://github.com/wevm/viem/pull/5647) [`e3f5dc93aad8996ba2623b69ad8952820310da57`](https://github.com/wevm/viem/commit/e3f5dc93aad8996ba2623b69ad8952820310da57) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `requestsHash` ([EIP-7685](https://eips.ethereum.org/EIPS/eip-7685)) to the `Block` and `RpcBlock` types returned by `getBlock`.
+
+- [#5650](https://github.com/wevm/viem/pull/5650) [`4079b5dc8589d3da8326395782b114be7556f9ac`](https://github.com/wevm/viem/commit/4079b5dc8589d3da8326395782b114be7556f9ac) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `erc721Abi` declaring the ERC721Enumerable `tokenOfOwnerByIndex` function as a `tokenByIndex` overload and added the ERC-165 `supportsInterface` function that ERC-721 requires.
+
+## 2.58.5
+
+### Patch Changes
+
+- [#5630](https://github.com/wevm/viem/pull/5630) [`129fb774a6b59611b22bf5a6b99899048c1eacd0`](https://github.com/wevm/viem/commit/129fb774a6b59611b22bf5a6b99899048c1eacd0) Thanks [@jxom](https://github.com/jxom)! - Added Seven Chain (Chain ID: 70007) to the supported chains.
+
+- [#5635](https://github.com/wevm/viem/pull/5635) [`745bfaf9e28f16fa597d910a50b36c5d6f5b0d9e`](https://github.com/wevm/viem/commit/745bfaf9e28f16fa597d910a50b36c5d6f5b0d9e) Thanks [@jxom](https://github.com/jxom)! - Added the EIP-4844 `baseFeePerBlobGas` and `blobGasUsedRatio` fields of `eth_feeHistory` to `getFeeHistory` and `formatFeeHistory` results.
+
+- [#5636](https://github.com/wevm/viem/pull/5636) [`fe755bbd8061215b6ebf2575369dd93036f0c6d3`](https://github.com/wevm/viem/commit/fe755bbd8061215b6ebf2575369dd93036f0c6d3) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `formatUserOperation` and `getUserOperation` returning the raw `eip7702Auth` RPC field instead of a formatted `authorization`.
+
+- [#5639](https://github.com/wevm/viem/pull/5639) [`39c58cff4cd09e059d14657e8edd38819cc774eb`](https://github.com/wevm/viem/commit/39c58cff4cd09e059d14657e8edd38819cc774eb) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `getAssets` sending the `assets` filter to `wallet_getAssets` with decimal chain ID keys instead of hex chain IDs, and allowed `'native'` addresses in `WalletGetAssetsParameters['assetFilter']`.
+
+- [#5628](https://github.com/wevm/viem/pull/5628) [`a92d87f64cdfd7a8f32787cf37e70a2e7de365ce`](https://github.com/wevm/viem/commit/a92d87f64cdfd7a8f32787cf37e70a2e7de365ce) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Compiled to the ES2022 target so class fields are emitted natively, which lets bundlers tree-shake unused error classes.
+
+- [#5633](https://github.com/wevm/viem/pull/5633) [`01b6e4b42ff03b0738a33446cf95bb8c5ef1ba34`](https://github.com/wevm/viem/commit/01b6e4b42ff03b0738a33446cf95bb8c5ef1ba34) Thanks [@jxom](https://github.com/jxom)! - Fixed `sendTransaction`, `sendTransactionSync`, `writeContract`, `writeContractSync`, `sendCalls`, `simulateBlocks`, `simulateContract`, `estimateContractGas`, `prepareUserOperation`, and the Tempo `simulate` actions producing misaligned calldata when `dataSuffix` has an odd length.
+
+- [#5631](https://github.com/wevm/viem/pull/5631) [`1cf295c5960d865f8a41c2976089c227b1476ced`](https://github.com/wevm/viem/commit/1cf295c5960d865f8a41c2976089c227b1476ced) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `toPrefixedMessage`, `hashMessage`, `signMessage`, `verifyMessage`, and `recoverMessageAddress` shifting the EIP-191 prefix when a `raw` hex message has an odd length.
+
+## 2.58.4
+
+### Patch Changes
+
+- [#5625](https://github.com/wevm/viem/pull/5625) [`4357826238423ab3e18e7bc52a7952308ae224f0`](https://github.com/wevm/viem/commit/4357826238423ab3e18e7bc52a7952308ae224f0) Thanks [@jxom](https://github.com/jxom)! - Fixed `viem/op-stack` withdrawals on chains that move to a shared `DisputeGameFactory` in OP Stack Upgrade 22 (Lagoon) by reading the factory from the portal, treated `ZK_DISPUTE_GAME` (game type `10`) as a super-root game, and formatted the `opGasRefund` receipt field.
+
+## 2.58.3
+
+### Patch Changes
+
+- [#5614](https://github.com/wevm/viem/pull/5614) [`b4be930334b5a3eadc100abf1ad0d923f477f081`](https://github.com/wevm/viem/commit/b4be930334b5a3eadc100abf1ad0d923f477f081) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `ccipRequest` to include the gateway's EIP-3668 error `message` in `HttpRequestError` details instead of only the HTTP status text.
+
+- [#5622](https://github.com/wevm/viem/pull/5622) [`0715fb19ac6b35f0e45509d506b60c394dc9a677`](https://github.com/wevm/viem/commit/0715fb19ac6b35f0e45509d506b60c394dc9a677) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `parseTransaction` in `viem/celo` dropping the signature (`r`, `s`, `v`, and `yParity`) of signed CIP-42 and CIP-64 transactions.
+
+- [#5613](https://github.com/wevm/viem/pull/5613) [`9381167dfe73db732d979c6076301559a689e81f`](https://github.com/wevm/viem/commit/9381167dfe73db732d979c6076301559a689e81f) Thanks [@jxom](https://github.com/jxom)! - Passed the latest block to the chain `fees.estimateFeesPerGas` and `fees.baseFeeMultiplier` hooks when `estimateFeesPerGas` is called without a block.
+
+- [#5620](https://github.com/wevm/viem/pull/5620) [`2395eba0946d3b2f666c9487f4a6ba5e8efce46f`](https://github.com/wevm/viem/commit/2395eba0946d3b2f666c9487f4a6ba5e8efce46f) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Decoded `simulateBlocks` and `simulateCalls` contract call results with the overload matching the call's `args`.
+
+- [#5621](https://github.com/wevm/viem/pull/5621) [`8a96a9980464492d69295a8e3303bb86410af9ff`](https://github.com/wevm/viem/commit/8a96a9980464492d69295a8e3303bb86410af9ff) Thanks [@HereForTheTechNFT](https://github.com/HereForTheTechNFT)! - Fixed `validateSiweMessage` to assume the `https` scheme when the message omits `scheme`, per EIP-4361.
+
+- [#5604](https://github.com/wevm/viem/pull/5604) [`d90ffc7db962baf69bd0d620fa140ca440c70b1a`](https://github.com/wevm/viem/commit/d90ffc7db962baf69bd0d620fa140ca440c70b1a) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Threw `AccountStateConflictError` when a state override set the same account more than once with different address casing.
+
+## 2.58.2
+
+### Patch Changes
+
+- [#5601](https://github.com/wevm/viem/pull/5601) [`bc5f35549f5e01fc6ea87571dd257cb7ad57a525`](https://github.com/wevm/viem/commit/bc5f35549f5e01fc6ea87571dd257cb7ad57a525) Thanks [@jxom](https://github.com/jxom)! - Stripped a trailing slash from a custom Arweave gateway when `getEnsAvatar` rewrites `https://arweave.net` avatar URLs.
+
+- [#5609](https://github.com/wevm/viem/pull/5609) [`c1f59aff0923c65cc23aa9bcdaeb7efb591761ff`](https://github.com/wevm/viem/commit/c1f59aff0923c65cc23aa9bcdaeb7efb591761ff) Thanks [@jxom](https://github.com/jxom)! - Rejected CR, LF, U+2028, and U+2029 in SIWE statements in `parseSiweMessage` and `createSiweMessage`, and anchored the parsed suffix to a line start so long inputs no longer take quadratic time.
+
+- [#5606](https://github.com/wevm/viem/pull/5606) [`b5df58607b511825e47a99faaf4f6d3318ea67e7`](https://github.com/wevm/viem/commit/b5df58607b511825e47a99faaf4f6d3318ea67e7) Thanks [@legion2002](https://github.com/legion2002)! - `viem/tempo`: Renamed the `SignerSnapshotCached` event on `Abis.tip20ChannelReserve` to `OpeningCommitmentRecorded` to match the TIP-1166 precompile, which no longer emits the old event, and added `verifyVoucher` to the ABI with a `channel.verifyVoucher` action.
+
+## 2.58.1
+
+### Patch Changes
+
+- [#5588](https://github.com/wevm/viem/pull/5588) [`bdf936497e28d307be7a139e34727a3fbcac39fa`](https://github.com/wevm/viem/commit/bdf936497e28d307be7a139e34727a3fbcac39fa) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `ChainNotConfiguredErrorType` and `TransportNotConfiguredErrorType` so `createClientResolver.ErrorType` narrows on the namespaced error names.
+
+- [#5519](https://github.com/wevm/viem/pull/5519) [`cf1071fb3fa469c7bcc61a29f3908f54ec9fb397`](https://github.com/wevm/viem/commit/cf1071fb3fa469c7bcc61a29f3908f54ec9fb397) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Updated unavailable default RPC URLs for Klaytn, Klaytn Baobab, Metis, Shibarium, Puppynet Shibarium, TAC, TAC SPB Testnet, Mezo and Areon Network, and deprecated `areonNetwork` in favor of `areum`.
+
+- [#5579](https://github.com/wevm/viem/pull/5579) [`ffdd25af4acd334b7f7f5c940d4c9195a36c69cd`](https://github.com/wevm/viem/commit/ffdd25af4acd334b7f7f5c940d4c9195a36c69cd) Thanks [@jxom](https://github.com/jxom)! - Updated `base` and `baseSepolia` `blockTime` to 200 ms to match Base's 200 ms blocks, which lowers their default `pollingInterval` to 500 ms.
+
+- [#5578](https://github.com/wevm/viem/pull/5578) [`be73ffa779e69817ef9aea1a4db03f25ab6ad654`](https://github.com/wevm/viem/commit/be73ffa779e69817ef9aea1a4db03f25ab6ad654) Thanks [@tydavid5](https://github.com/tydavid5)! - Fixed the HTTP transport resolving with `undefined` when the server replied to a request with an empty body, it now throws an `HttpRequestError` instead.
+
+- [#5572](https://github.com/wevm/viem/pull/5572) [`cb14298d7ecaca45a359b6a2fa68c1c35cfdc5ca`](https://github.com/wevm/viem/commit/cb14298d7ecaca45a359b6a2fa68c1c35cfdc5ca) Thanks [@yinbowen-dc](https://github.com/yinbowen-dc)! - Fixed truncated ABI parameter heads being decoded from a stale position after a dynamic read.
+
+- [#5558](https://github.com/wevm/viem/pull/5558) [`90e59ebbd05f331bc64047617e398f464dfa2b63`](https://github.com/wevm/viem/commit/90e59ebbd05f331bc64047617e398f464dfa2b63) Thanks [@jxom](https://github.com/jxom)! - Fixed `EIP1193ProviderRpcError` to set its documented `name` of `'ProviderRpcError'` (was `'Error'`).
+
+- [#5595](https://github.com/wevm/viem/pull/5595) [`0f738319d08625218dfa52b26fc9537d375b14ed`](https://github.com/wevm/viem/commit/0f738319d08625218dfa52b26fc9537d375b14ed) Thanks [@jxom](https://github.com/jxom)! - Fixed `fallback` ranking so that a failing Transport no longer stays first when every sampled latency is 0 ms.
+
+- [#5586](https://github.com/wevm/viem/pull/5586) [`d8cac52afda6574e276d1b99c6607448baab4d33`](https://github.com/wevm/viem/commit/d8cac52afda6574e276d1b99c6607448baab4d33) Thanks [@jxom](https://github.com/jxom)! - Fixed malformed JSON from the `ipc` transport escaping the socket data listener instead of rejecting pending requests.
+
+- [#5573](https://github.com/wevm/viem/pull/5573) [`a44ad6cf1bf555ca3f13ef8f8e4045e3c9519de2`](https://github.com/wevm/viem/commit/a44ad6cf1bf555ca3f13ef8f8e4045e3c9519de2) Thanks [@yinbowen-dc](https://github.com/yinbowen-dc)! - Fixed IPC framing being permanently desynchronized by stray closing braces between messages.
+
+- [#5582](https://github.com/wevm/viem/pull/5582) [`591c7b91cbf3890f373f8f71befac60f4a9f6344`](https://github.com/wevm/viem/commit/591c7b91cbf3890f373f8f71befac60f4a9f6344) Thanks [@jxom](https://github.com/jxom)! - Fixed `ipc` transport subscriptions hanging and skipping `onError` when the socket closed or errored.
+
+- [#5581](https://github.com/wevm/viem/pull/5581) [`612cea0e633236149fcf64d51860f28af6fb88e2`](https://github.com/wevm/viem/commit/612cea0e633236149fcf64d51860f28af6fb88e2) Thanks [@jxom](https://github.com/jxom)! - Fixed Multicall3 `blockCreated` for Core Dao (`6988931`), BOB (`0`), Shape (`0`), Shape Sepolia (`0`), Soneium (`0`), Soneium Minato (`0`), Celo Sepolia (`0`), and XDC Apothem (`84333000`).
+
+- [#5571](https://github.com/wevm/viem/pull/5571) [`515d5a5fe6c0acc90fe82eede8593b6531a3cd60`](https://github.com/wevm/viem/commit/515d5a5fe6c0acc90fe82eede8593b6531a3cd60) Thanks [@yinbowen-dc](https://github.com/yinbowen-dc)! - Fixed right-side hex trimming to remove whole zero bytes without shifting nonzero nibbles.
+
+- [#5597](https://github.com/wevm/viem/pull/5597) [`6c3e120f9b2132c1518995dd41650ff5e33d5eaa`](https://github.com/wevm/viem/commit/6c3e120f9b2132c1518995dd41650ff5e33d5eaa) Thanks [@jxom](https://github.com/jxom)! - Fixed socket clients so that dropping a client that will not reconnect closes its socket, and a failed request is no longer reported again on later disconnects.
+
+- [#5584](https://github.com/wevm/viem/pull/5584) [`c8b2a59799dcb908e11691dc78c646f4311b098b`](https://github.com/wevm/viem/commit/c8b2a59799dcb908e11691dc78c646f4311b098b) Thanks [@jxom](https://github.com/jxom)! - Fixed WebSocket and IPC unsubscribe requests hanging on socket failures or missing responses, without raising unhandled rejections when the result is not awaited.
+
+- [#5594](https://github.com/wevm/viem/pull/5594) [`9d4822539a2029b0e024e73f0bf2521870b75944`](https://github.com/wevm/viem/commit/9d4822539a2029b0e024e73f0bf2521870b75944) Thanks [@jxom](https://github.com/jxom)! - Fixed `http` transport batches to match replies to requests by id (also when the server echoes a numeric id as a string), so a reply with `id: null` no longer gives other requests the wrong results.
+
+- [#5520](https://github.com/wevm/viem/pull/5520) [`43f4b879c2fa78bb1f00301f8bcd827707ba6051`](https://github.com/wevm/viem/commit/43f4b879c2fa78bb1f00301f8bcd827707ba6051) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Updated HPP Sepolia and Orderly Sepolia default RPC URLs and the Orderly Sepolia block explorer URL, and removed unusable HPP default WebSocket URLs.
+
+- [#5580](https://github.com/wevm/viem/pull/5580) [`8a2bf7bf6d3059c383737b8d50b171149bfe33de`](https://github.com/wevm/viem/commit/8a2bf7bf6d3059c383737b8d50b171149bfe33de) Thanks [@jxom](https://github.com/jxom)! - Fixed `createSiweMessage` accepting a `requestId` with a line break, which let it append fields such as `Resources` to the signed message; it now throws `SiweInvalidMessageFieldError`.
+
+- [#5583](https://github.com/wevm/viem/pull/5583) [`53184e3c4164b7cb89f5dd7da30f2a8ec2056a56`](https://github.com/wevm/viem/commit/53184e3c4164b7cb89f5dd7da30f2a8ec2056a56) Thanks [@jxom](https://github.com/jxom)! - Fixed `wrapTypedDataSignature` and the ERC-7739 `signTypedData` action producing signatures that ERC-7739 accounts rejected when a nested type sorted before the primary type.
+
+- [#5590](https://github.com/wevm/viem/pull/5590) [`66b6f1f458ae1e8dde977984a5a1258836352d48`](https://github.com/wevm/viem/commit/66b6f1f458ae1e8dde977984a5a1258836352d48) Thanks [@jxom](https://github.com/jxom)! - Fixed `decodeAbiParameters`, `hexToString`, and `bytesToString` dropping a leading U+FEFF (byte order mark) from decoded strings.
+
+- [#5556](https://github.com/wevm/viem/pull/5556) [`4febd2254b53b9ebd692b1c7ed38e42558d3489c`](https://github.com/wevm/viem/commit/4febd2254b53b9ebd692b1c7ed38e42558d3489c) Thanks [@jxom](https://github.com/jxom)! - Fixed `validateTypedData` (and so `hashTypedData`, `signTypedData`, `verifyTypedData` and `recoverTypedDataAddress`) accepting a fixed-length array field such as `uint256[2]` whose value has a different number of elements, in any dimension or inside a struct array; it now throws `AbiEncodingArrayLengthMismatchError`.
+
+- [#5587](https://github.com/wevm/viem/pull/5587) [`26e438a2b7f64f38e559d1625a41a30ff35010b2`](https://github.com/wevm/viem/commit/26e438a2b7f64f38e559d1625a41a30ff35010b2) Thanks [@jxom](https://github.com/jxom)! - Added the error types of the actions and helpers called internally to `GetL1TokenBalanceErrorType` and `IsWithdrawalFinalizedErrorType`, so propagated contract and RPC failures are described by those unions.
+
+## 2.58.0
+
+### Minor Changes
+
+- [`1f9d4ea9f581e4cd94662b900966c4345f7053b8`](https://github.com/wevm/viem/commit/1f9d4ea9f581e4cd94662b900966c4345f7053b8) Thanks [@ampagent](https://github.com/ampagent)! - Implemented performance improvements across ABI encoding and decoding, event logs, RLP, hex and data utilities, formatters, request batching, IPC, `multicall`, and transaction preparation.
+
+### Patch Changes
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Bounded the `withCache` caches and the EIP-1559 network cache in `prepareTransactionRequest`, which grew by one entry per client.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Rejected pending IPC requests when the node closes the connection, and shared one IPC socket between requests and subscriptions when `reconnect` is set.
+
+- [#5546](https://github.com/wevm/viem/pull/5546) [`ffbbc7eb9b4cee8b81b9e3031d654d75a6bc514b`](https://github.com/wevm/viem/commit/ffbbc7eb9b4cee8b81b9e3031d654d75a6bc514b) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed the Celo block formatter leaving `type` undefined on CIP-64 and deposit transactions, and `mint` unparsed on deposits, when `includeTransactions` is set.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `formatLog` by assigning `args` and `eventName` instead of spreading them into the formatted log.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Read the dispute game and the finalized state concurrently with the proof submitter in `getWithdrawalStatus`.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Estimated the priority fee concurrently with the block that detects the transaction type in `prepareTransactionRequest` when the chain has no fee hooks.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `decodeAbiParameters` by parsing parameters once per call, reading offsets, lengths and integers straight from the data, and tracking re-reads with a bitset.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `encodeAbiParameters` and `encodeFunctionData` by parsing parameters once per call, building the hex output in one pass, and caching function selectors per ABI item.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `formatTransaction` and the OP Stack, Celo, and zkSync block formatters by building transactions without `delete` and formatting each block transaction once.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `padBytes`, `padHex`, `concatHex`, `trim`, `sliceHex` and `size` by copying bytes with `Uint8Array.set`, comparing characters by char code and stripping the `0x` prefix with `slice`.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `parseEventLogs` and `decodeEventLog` by preparing each event once per call, looking events up by selector, and reading `address`, `uint` and `bytesN` topics directly.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `numberToHex` for unsigned values, `hexToNumber` for safe integers, `bytesToNumber` and `bytesToBigInt` for unsigned values of up to 6 significant bytes, and signed `hexToBigInt` for negative values.
+
+- [#5524](https://github.com/wevm/viem/pull/5524) [`10d4ee2c6fb1b14d3e449ca186fab00cbde0dfe2`](https://github.com/wevm/viem/commit/10d4ee2c6fb1b14d3e449ca186fab00cbde0dfe2) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `InvalidAbiEncodingTypeError`, `InvalidAbiDecodingTypeError`, and `InvalidSerializedTransactionTypeError` to set their documented `name`.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `toRlp`, `fromRlp`, `serializeTransaction` and `parseTransaction` by encoding and decoding hex RLP directly from strings instead of converting through bytes.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Stopped requesting the latest block for legacy fees in `prepareTransactionRequest` when the chain has no fee hooks.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Queued batched requests in place and tracked a running batch size for split checks, so scheduling `n` requests in one batch no longer copies the queue `n` times.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Kept IPC message framing state across `data` events and concatenated each message once, so large IPC responses are no longer rescanned and copied on every chunk.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Appended calls to `multicall` chunks in place instead of copying the chunk for every call, making chunking linear in the number of calls.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `hashTypedData` and `hashStruct` by computing each struct type hash once per call.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `bytesToHex` by using the native `Uint8Array.prototype.toHex` when the runtime has it, and `stringToHex` and `stringToBytes` by skipping `TextEncoder` for ASCII strings of up to 64 characters.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Awaited the nonce from a `nonceManager` together with the other parameters in `prepareTransactionRequest`, while still consuming it in call order.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Read the bridge addresses, fees, and token metadata concurrently in the ZKsync `deposit` Action, and reused the bridge addresses instead of requesting them twice.
+
+- [#5548](https://github.com/wevm/viem/pull/5548) [`2970f8c74816bdf25ef248c08edb648680195b4a`](https://github.com/wevm/viem/commit/2970f8c74816bdf25ef248c08edb648680195b4a) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed `getGames` and the OP Stack actions built on it (`getWithdrawalStatus`, `waitToProve`, `getTimeToProve`, `getGame`, `getL2Output`) throwing a `TypeError` on fault-proof chains that do not define `disputeGameFactory`, by reading the factory address from the portal instead.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `bytesToString` and `hexToString` by reusing one `TextDecoder`, `normalizeSignature` by comparing characters directly, and `formatUnits` by trimming trailing zeros without a regular expression.
+
+- [#5521](https://github.com/wevm/viem/pull/5521) [`c368d8393edae7cb7f7bcdc09711bfc9e102bff2`](https://github.com/wevm/viem/commit/c368d8393edae7cb7f7bcdc09711bfc9e102bff2) Thanks [@jxom](https://github.com/jxom)! - Looked up the in-flight request cache once instead of twice on deduplicated cache hits, halving the LRU refreshes per hit.
+
+- [#5547](https://github.com/wevm/viem/pull/5547) [`73f5149b38fcf82975bc1bf8fdbab9b613db1476`](https://github.com/wevm/viem/commit/73f5149b38fcf82975bc1bf8fdbab9b613db1476) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Added `disputeGameFactory` to 10 OP Stack chains whose portals use fault proofs and updated Superseed's stale one, which fixed the withdrawal status actions on those chains.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Stopped `waitForTransactionReceipt` from starting to poll when its `timeout` fired during the first receipt lookup.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Generated `generateSiweNonce` nonces from `crypto.getRandomValues`, since consecutive nonces previously shared 95 of their 96 characters.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Kept WebSocket and IPC clients reconnecting after a failed attempt, and dropped a client whose attempts ran out so the next request opens a new socket.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Requested the block and the priority fee concurrently in `estimateFeesPerGas` when the chain has no fee hooks, and stopped requesting the unused block for legacy fees.
+
+- [#5543](https://github.com/wevm/viem/pull/5543) [`79966ad2370800a546b10150f192c79b81370321`](https://github.com/wevm/viem/commit/79966ad2370800a546b10150f192c79b81370321) Thanks [@jxom](https://github.com/jxom)! - Sped up `hexToBytes` by decoding through a nibble lookup table straight into the output, and `toBytes` by decoding `0x` strings in one pass instead of checking them with `isHex` first.
+
+- [#5550](https://github.com/wevm/viem/pull/5550) [`4bd026ac8088650fd98679c30de99641b75b9345`](https://github.com/wevm/viem/commit/4bd026ac8088650fd98679c30de99641b75b9345) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Added the `t15` hardfork to `Hardfork`.
+
+- [#5545](https://github.com/wevm/viem/pull/5545) [`076464179ad0a1c17576dc23f8c5695470e31219`](https://github.com/wevm/viem/commit/076464179ad0a1c17576dc23f8c5695470e31219) Thanks [@brendanjryan](https://github.com/brendanjryan)! - Added TIP-1166 support to `viem/tempo` channels: the `SignerSnapshotCached` event and `SignerConfigChanged` and `SaltNotSignerCommitment` errors on the channel reserve ABI, `channel.getOpenSalt`, typed `ChannelSignerConfigChangedError` and `ChannelSaltNotSignerCommitmentError`, and a default `salt` for `channel.open` set to the voucher signer's configuration commitment when the signer is a configurable account or an access key of one.
+
+- [#5544](https://github.com/wevm/viem/pull/5544) [`f390caa499468231e7b282400e683df9f79081d2`](https://github.com/wevm/viem/commit/f390caa499468231e7b282400e683df9f79081d2) Thanks [@dmytrozahumennov-wb](https://github.com/dmytrozahumennov-wb)! - Added OP Stack config to `whitechain` and deprecated `whitechainTestnet`.
+
+## 2.57.20
+
+### Patch Changes
+
+- [#5499](https://github.com/wevm/viem/pull/5499) [`018d5605fb23612e0395f453dabd2c917e763ca4`](https://github.com/wevm/viem/commit/018d5605fb23612e0395f453dabd2c917e763ca4) Thanks [@jxom](https://github.com/jxom)! - Updated `ox` to `0.14.67`, which parses Tempo WebAuthn signatures in linear time and refuses those above 2048 bytes, refuses a keychain signature nested in a keychain signature, a key authorization scope with `recipients` and no `selector`, a compressed public key where a Tempo address is derived, and a Tempo transaction with a `validBefore` or `validAfter` that is not a non-negative safe integer number, a `chainId` that is not a positive safe integer, or a fee payer signature `yParity` other than `0` or `1`, hashes the payload in `Secp256k1.verify` of `viem/tempo` when `hash: true` is used with `address`, and refuses call `data` with an odd number of hex digits in `viem/experimental/erc7821`.
+
+- [#5512](https://github.com/wevm/viem/pull/5512) [`fb861e2d3a0f576843a7e51070b8e91da0a0137e`](https://github.com/wevm/viem/commit/fb861e2d3a0f576843a7e51070b8e91da0a0137e) Thanks [@wavebyrd](https://github.com/wavebyrd)! - Fixed Multicall3 `blockCreated` for Darwinia (`251739`) and Flow EVM Mainnet (`968659`).
+
+- [#5508](https://github.com/wevm/viem/pull/5508) [`4b122ec322497536e77f8411d50636723aa971da`](https://github.com/wevm/viem/commit/4b122ec322497536e77f8411d50636723aa971da) Thanks [@erkancamli](https://github.com/erkancamli)! - Fixed `getTypesForEIP712Domain` to include every domain field that is present (not `undefined` or `null`), so that a domain with a string `chainId` (e.g. from a JSON payload) is no longer hashed and signed without `chainId`.
+
+- [#5504](https://github.com/wevm/viem/pull/5504) [`c05ab61850ffe305e12e85c2be154156ac39e8f7`](https://github.com/wevm/viem/commit/c05ab61850ffe305e12e85c2be154156ac39e8f7) Thanks [@jxom](https://github.com/jxom)! - Fixed batched `http` and multicall requests flushing before `wait` elapsed after an earlier batch was split at `batchSize`.
+
+- [#5515](https://github.com/wevm/viem/pull/5515) [`fb1687aa92faf11ae95d4bc6a98c08c0a5c23de7`](https://github.com/wevm/viem/commit/fb1687aa92faf11ae95d4bc6a98c08c0a5c23de7) Thanks [@jxom](https://github.com/jxom)! - Fixed `publicKeyToAddress` silently returning a wrong address for public keys that are not uncompressed (65 bytes with a `0x04` prefix), such as compressed keys; it now throws `InvalidPublicKeyError`.
+
+- [#5514](https://github.com/wevm/viem/pull/5514) [`9677703fc287efc59ef227f45332dc4f7d60e48a`](https://github.com/wevm/viem/commit/9677703fc287efc59ef227f45332dc4f7d60e48a) Thanks [@jxom](https://github.com/jxom)! - Cached `checksumAddress` results by the lowercase address, so differently cased inputs no longer recompute the hash, and skipped the `isAddress` cache for checks that do not need a checksum.
+
+- [#5505](https://github.com/wevm/viem/pull/5505) [`8d3f29e03333d40283811dc69dbd02cdee2bd354`](https://github.com/wevm/viem/commit/8d3f29e03333d40283811dc69dbd02cdee2bd354) Thanks [@jxom](https://github.com/jxom)! - Fetched the nonce, block, and priority fee concurrently in `prepareTransactionRequest` when the chain has no fee hooks.
+
+- [#5511](https://github.com/wevm/viem/pull/5511) [`5f60d1d8a604cf65b54f8ce0b8ac3ce6d3f4b6e6`](https://github.com/wevm/viem/commit/5f60d1d8a604cf65b54f8ce0b8ac3ce6d3f4b6e6) Thanks [@backseats](https://github.com/backseats)! - Replaced runtime `parseAbi` calls in `call` with literal ABIs, removing the human-readable ABI parser from bundles that only read contracts.
+
+- [#5513](https://github.com/wevm/viem/pull/5513) [`1759adf32ddbfc68060e7cb3b05c889075b1d10d`](https://github.com/wevm/viem/commit/1759adf32ddbfc68060e7cb3b05c889075b1d10d) Thanks [@jxom](https://github.com/jxom)! - Fixed `fromRlp` accepting non-minimal RLP length prefixes and length-prefixed single bytes below `0x80`, which now throw `RlpNonCanonicalError`.
+
+## 2.57.19
+
+### Patch Changes
+
+- [#5498](https://github.com/wevm/viem/pull/5498) [`e87e3ec03457c503377648548628180881974035`](https://github.com/wevm/viem/commit/e87e3ec03457c503377648548628180881974035) Thanks [@jxom](https://github.com/jxom)! - Fixed the Tempo `verifyHash` hook accepting a signature of a root key that a config commitment retired, which made `verifyHash`, `verifyMessage`, and `verifySiweMessage` read the account's config commitment for a signature that recovers to the account, in every `mode`.
+
+- [#5496](https://github.com/wevm/viem/pull/5496) [`a0ddd34678563d1bab367357eae5d4ab4553115f`](https://github.com/wevm/viem/commit/a0ddd34678563d1bab367357eae5d4ab4553115f) Thanks [@jxom](https://github.com/jxom)! - Fixed `Relay.create(...).fetch` never answering 413 for a body over 16 MiB when the request had an unread clone.
+
+- [#5498](https://github.com/wevm/viem/pull/5498) [`e87e3ec03457c503377648548628180881974035`](https://github.com/wevm/viem/commit/e87e3ec03457c503377648548628180881974035) Thanks [@jxom](https://github.com/jxom)! - Fixed `Actions.accounts.getConfigCommitment` in `viem/tempo` rejecting on chains without the configurable account precompile, where it now returns the zero commitment.
+
+- [#5494](https://github.com/wevm/viem/pull/5494) [`0fee300f54aa6da04e4d2094c5f169ae1909fd1f`](https://github.com/wevm/viem/commit/0fee300f54aa6da04e4d2094c5f169ae1909fd1f) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `InvalidDomainError` and `InvalidPrimaryTypeError` to set their `name`, and corrected `TxHashNotFoundInLogsErrorType` to describe `TxHashNotFoundInLogsError`.
+
+- [#5490](https://github.com/wevm/viem/pull/5490) [`1e117b1a6cf13fb0fb06ac6e002759fc0a66570b`](https://github.com/wevm/viem/commit/1e117b1a6cf13fb0fb06ac6e002759fc0a66570b) Thanks [@fmrmf](https://github.com/fmrmf)! - Added Kinetiq Elysium and Kinetiq Elysium Testnet chains.
+
+- [#5495](https://github.com/wevm/viem/pull/5495) [`f3fe670de4c8df551462602291caf28ff8f5dfb1`](https://github.com/wevm/viem/commit/f3fe670de4c8df551462602291caf28ff8f5dfb1) Thanks [@jxom](https://github.com/jxom)! - Resolved the actions called by `deployContract`, `getDelegation`, `sendCalls`, and `signAuthorization` through `getAction`, so overrides of those actions on the client are used.
+
+- [#5493](https://github.com/wevm/viem/pull/5493) [`cd91b17b229be5c06c02c57cb80a6188cf10fd0d`](https://github.com/wevm/viem/commit/cd91b17b229be5c06c02c57cb80a6188cf10fd0d) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Appended the generic `ErrorType` to `GetFeeHistoryErrorType`, `GetEnsTextErrorType`, and `PrepareTransactionRequestErrorType` so unexpected throw sites are assignable.
+
+- [#5488](https://github.com/wevm/viem/pull/5488) [`5c6a920eb5ce88d50f64e22f1d848b29818c48d7`](https://github.com/wevm/viem/commit/5c6a920eb5ce88d50f64e22f1d848b29818c48d7) Thanks [@brendanjryan](https://github.com/brendanjryan)! - Added `chainId` to `ResolvedToken`, so a token resolved with `token(chainId)` records the chain it was resolved for, and added the Tempo Moderato address to `ousd`.
+
+## 2.57.18
+
+### Patch Changes
+
+- [#5483](https://github.com/wevm/viem/pull/5483) [`78060dbbe684b75fbce8e150adf25fe96145b92e`](https://github.com/wevm/viem/commit/78060dbbe684b75fbce8e150adf25fe96145b92e) Thanks [@jxom](https://github.com/jxom)! - Limited the total size of `bytes` and `string` values that `decodeAbiParameters` decodes to 32 times the input size, throwing `AbiDecodingSizeLimitExceededError` beyond it.
+
+- [#5463](https://github.com/wevm/viem/pull/5463) [`41c1a5f7c7e18560f93d8dd6b251da46f4e1cb5d`](https://github.com/wevm/viem/commit/41c1a5f7c7e18560f93d8dd6b251da46f4e1cb5d) Thanks [@jxom](https://github.com/jxom)! - Fixed `accessKey.authorize` and `accessKey.authorizeSync` falling back to the client account when `account` was `null`; they now throw `account is required.` instead.
+
+- [#5465](https://github.com/wevm/viem/pull/5465) [`f2c54e49ee6b5665b6b7d9df98149ec1a3c63431`](https://github.com/wevm/viem/commit/f2c54e49ee6b5665b6b7d9df98149ec1a3c63431) Thanks [@jxom](https://github.com/jxom)! - Updated batched `call` to reject every call in a multicall batch when the number of returned results did not match the number of calls.
+
+- [`37a88da74836cb42f82d19ca93a8c873f29fa9b5`](https://github.com/wevm/viem/commit/37a88da74836cb42f82d19ca93a8c873f29fa9b5) Thanks [@ampagent](https://github.com/ampagent)! - Fixed batched `multicall`, `call`, and HTTP requests hanging with an unhandled rejection when the batch function threw synchronously, such as an extended `readContract` action.
+
+- [#5479](https://github.com/wevm/viem/pull/5479) [`ccd175704841433e6ba52af0a53a5a7850619220`](https://github.com/wevm/viem/commit/ccd175704841433e6ba52af0a53a5a7850619220) Thanks [@jxom](https://github.com/jxom)! - **ccip:** Limited the total response size of local batch gateway requests in one CCIP-Read lookup to 10 MiB, failing the lookup when it is exceeded.
+
+- [#5461](https://github.com/wevm/viem/pull/5461) [`55763b62de2eeb3435d18050cbfc9a190c0c74cb`](https://github.com/wevm/viem/commit/55763b62de2eeb3435d18050cbfc9a190c0c74cb) Thanks [@jxom](https://github.com/jxom)! - Fixed `call` running CCIP-Read callbacks at the default block instead of the `blockNumber`, `blockTag`, or `blockHash` passed to it.
+
+- [#5457](https://github.com/wevm/viem/pull/5457) [`b3af075de8797c707ef028ee3507582430e27023`](https://github.com/wevm/viem/commit/b3af075de8797c707ef028ee3507582430e27023) Thanks [@jxom](https://github.com/jxom)! - Updated the Celo `serializeTransaction` to serialize any transaction with a `feeCurrency` as a CIP-64 transaction.
+
+- [#5474](https://github.com/wevm/viem/pull/5474) [`429c3fce93bb38a12ec0fc8e5bedfe31bf57dce7`](https://github.com/wevm/viem/commit/429c3fce93bb38a12ec0fc8e5bedfe31bf57dce7) Thanks [@jxom](https://github.com/jxom)! - Fixed `getChainContractAddress` returning a contract address at block `0n` when the contract was created at a later block.
+
+- [#5472](https://github.com/wevm/viem/pull/5472) [`9f0e002f9c81435f74f63858732bf1cf67b49440`](https://github.com/wevm/viem/commit/9f0e002f9c81435f74f63858732bf1cf67b49440) Thanks [@jxom](https://github.com/jxom)! - Fixed `Actions.earn.deployErc4626StackSync` falling back to the client account when `account` was `null`, so it now throws `AccountNotFoundError` like the other Earn deployment actions.
+
+- [#5476](https://github.com/wevm/viem/pull/5476) [`272622faf010afc39a3369cf2c900a38feea0a46`](https://github.com/wevm/viem/commit/272622faf010afc39a3369cf2c900a38feea0a46) Thanks [@jxom](https://github.com/jxom)! - Fixed Tempo Earn `deposit`, `depositShares`, `redeem`, and `withdrawExact` to throw `AccountNotFoundError` when `account` is `null` and no `recipient` is given, instead of defaulting the recipient to the client account.
+
+- [#5458](https://github.com/wevm/viem/pull/5458) [`6a08be9a4b1c3888315b395a89060c15b6fc00c4`](https://github.com/wevm/viem/commit/6a08be9a4b1c3888315b395a89060c15b6fc00c4) Thanks [@jxom](https://github.com/jxom)! - **ens:** Applied a 10 second timeout to ENS avatar metadata and image requests, and a 10 MiB limit to avatar metadata response bodies.
+
+- [#5468](https://github.com/wevm/viem/pull/5468) [`0231beb3f1048a14d7a93b8e6c88aa16ebcaea9c`](https://github.com/wevm/viem/commit/0231beb3f1048a14d7a93b8e6c88aa16ebcaea9c) Thanks [@jxom](https://github.com/jxom)! - Updated `verifyHash`, `verifyMessage`, `verifyTypedData`, and `verifySiweMessage` to return `false` for the zero address and for signatures whose ECDSA recovery fails instead of matching the zero address.
+
+- [#5484](https://github.com/wevm/viem/pull/5484) [`ed3350460ee9327c9c6ec977c578e9c44a984366`](https://github.com/wevm/viem/commit/ed3350460ee9327c9c6ec977c578e9c44a984366) Thanks [@jxom](https://github.com/jxom)! - Fixed `Relay.feePayer` to reject fills whose requested and filled senders differ, and to validate and sign for the same sender.
+
+- [#5480](https://github.com/wevm/viem/pull/5480) [`a9ec1633f533807bba685812c5cf9fcc0c170297`](https://github.com/wevm/viem/commit/a9ec1633f533807bba685812c5cf9fcc0c170297) Thanks [@jxom](https://github.com/jxom)! - Changed `prepareTransactionRequest` to keep the `chainId` argument or chain id over the `eth_fillTransaction` result and throw `ChainMismatchError` when they differ.
+
+- [#5447](https://github.com/wevm/viem/pull/5447) [`1dd5cc13680dc6319eae7707e6b5a9a156b90d12`](https://github.com/wevm/viem/commit/1dd5cc13680dc6319eae7707e6b5a9a156b90d12) Thanks [@jxom](https://github.com/jxom)! - Added `iterateLogs` and a `blockRange` parameter on `getLogs`, which read logs across a block range in pages of blocks and split pages that an RPC Provider rejects.
+
+- [#5469](https://github.com/wevm/viem/pull/5469) [`44e53b8199cc698958c81836b635acec2b306168`](https://github.com/wevm/viem/commit/44e53b8199cc698958c81836b635acec2b306168) Thanks [@jxom](https://github.com/jxom)! - Updated `getL2Output` to read the L2OutputOracle directly when no portal address or target chain portal is provided.
+
+- [#5466](https://github.com/wevm/viem/pull/5466) [`e87461eaaa64f37d6055e676a68600563bb27f63`](https://github.com/wevm/viem/commit/e87461eaaa64f37d6055e676a68600563bb27f63) Thanks [@jxom](https://github.com/jxom)! - Fixed `encodeAbiParameters` and `encodePacked` encoding odd-length hex `bytes` values (and `bytesN` values in `encodeAbiParameters`) without left-padding them to whole bytes.
+
+- [#5444](https://github.com/wevm/viem/pull/5444) [`c51bd55ae71ef9da4151eb691fd246f911e9e44a`](https://github.com/wevm/viem/commit/c51bd55ae71ef9da4151eb691fd246f911e9e44a) Thanks [@jxom](https://github.com/jxom)! - Fixed `hexToBytes` and `toBytes` shifting the bytes of odd-length hex values when `size` was specified.
+
+- [#5455](https://github.com/wevm/viem/pull/5455) [`ee8e8b79d86a00deee8087abe37effed592ccb5a`](https://github.com/wevm/viem/commit/ee8e8b79d86a00deee8087abe37effed592ccb5a) Thanks [@jxom](https://github.com/jxom)! - Added `usesSuperRoots` to `getL2Output` and `waitToProve` outputs so `buildProveWithdrawal` resolved the L2 block for super-root outputs passed as `output`.
+
+- [#5471](https://github.com/wevm/viem/pull/5471) [`e6e401365a5435167f429a254d74c60f4b780a9f`](https://github.com/wevm/viem/commit/e6e401365a5435167f429a254d74c60f4b780a9f) Thanks [@jxom](https://github.com/jxom)! - Updated `getPaymasterData` and `getPaymasterStubData` to return only paymaster-related fields from the paymaster response.
+
+- [#5475](https://github.com/wevm/viem/pull/5475) [`08e0f253b45f940688cc4fdecabd235945d0ef8c`](https://github.com/wevm/viem/commit/08e0f253b45f940688cc4fdecabd235945d0ef8c) Thanks [@jxom](https://github.com/jxom)! - Fixed `prepareTransactionRequest` replacing an explicit `account: null` with the client account and modifying the passed parameters.
+
+- [#5481](https://github.com/wevm/viem/pull/5481) [`2bba86fe81ba6592147774855cb54b518bff73af`](https://github.com/wevm/viem/commit/2bba86fe81ba6592147774855cb54b518bff73af) Thanks [@jxom](https://github.com/jxom)! - Fixed `propAmm.swap`, `propAmm.swapSync`, and `propAmm.swap.estimateGas` defaulting `recipient` and `customerId` from the client account when `account` was `null`.
+
+- [#5464](https://github.com/wevm/viem/pull/5464) [`8a53e55308a22c3943d967c38239522d3873d5be`](https://github.com/wevm/viem/commit/8a53e55308a22c3943d967c38239522d3873d5be) Thanks [@jxom](https://github.com/jxom)! - Fixed `Actions.accounts.updateConfig` to forward an explicit `account: null` instead of falling back to the client account.
+
+- [#5456](https://github.com/wevm/viem/pull/5456) [`baefc9c59a42dd85b48819f8664e6a2c8dfeb660`](https://github.com/wevm/viem/commit/baefc9c59a42dd85b48819f8664e6a2c8dfeb660) Thanks [@jxom](https://github.com/jxom)! - Fixed `finalizeWithdrawal`, `estimateFee`, and `estimateGasL1ToL2` in `viem/zksync` falling back to the client account when `account` is `null`.
+
+- [#5443](https://github.com/wevm/viem/pull/5443) [`bb4662fdb1aaa3194f20ccf6d8a3ea42466348e0`](https://github.com/wevm/viem/commit/bb4662fdb1aaa3194f20ccf6d8a3ea42466348e0) Thanks [@jxom](https://github.com/jxom)! - Added a `signal` parameter to `waitForTransactionReceipt` that stops the wait, rejecting with the signal's reason.
+
+- [`08c90ddb787ad165e78e2c86c5abbd85f0feeb40`](https://github.com/wevm/viem/commit/08c90ddb787ad165e78e2c86c5abbd85f0feeb40) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `simulateContract` falling back to the client account when `account` is `null`.
+
+- [#5440](https://github.com/wevm/viem/pull/5440) [`b7e14ab83a607a5cfed7ac469ae592954bb3ff1e`](https://github.com/wevm/viem/commit/b7e14ab83a607a5cfed7ac469ae592954bb3ff1e) Thanks [@jxom](https://github.com/jxom)! - Fixed `validateSiweMessage` and `verifySiweMessage` accepting a message with a nonce shorter than 8 alphanumeric characters or a version other than `1`, which EIP-4361 does not allow.
+
+- [#5452](https://github.com/wevm/viem/pull/5452) [`255930d3644be9a4eb63953b4f77fce0238d3c53`](https://github.com/wevm/viem/commit/255930d3644be9a4eb63953b4f77fce0238d3c53) Thanks [@jxom](https://github.com/jxom)! - Added [TIP-1165](https://tips.sh/1165) pre-authorized access key signatures: `viem/tempo` access key accounts return them from `sign`, `signMessage`, and `signTypedData` while their key authorization is pending, and Tempo's `verifyHash` (with `mode: 'allowAccessKey'`) accepts them before the access key is registered.
+
+- [#5478](https://github.com/wevm/viem/pull/5478) [`1cd07fd44c4bb708322a2926133593d9f22d9982`](https://github.com/wevm/viem/commit/1cd07fd44c4bb708322a2926133593d9f22d9982) Thanks [@jxom](https://github.com/jxom)! - Fixed `Actions.token.transfer` and `Actions.token.transferSync` (`viem/tempo`) passing the transfer arguments to the write action, so a JSON-RPC account sending a `transferFrom` now sends the transaction from the account instead of `from`.
+
+- [#5470](https://github.com/wevm/viem/pull/5470) [`0b7d8150d4a55f69825eff22f1ab6b0c0d26efd5`](https://github.com/wevm/viem/commit/0b7d8150d4a55f69825eff22f1ab6b0c0d26efd5) Thanks [@jxom](https://github.com/jxom)! - Fixed `Actions.accounts.upgrade` and `Actions.accounts.upgradeSync` checking the client account when `account` is `null`.
+
+- [#5442](https://github.com/wevm/viem/pull/5442) [`a960ce1a524d3e14066f73a1b0daeea8a4abc49b`](https://github.com/wevm/viem/commit/a960ce1a524d3e14066f73a1b0daeea8a4abc49b) Thanks [@jxom](https://github.com/jxom)! - Fixed `getEnsAddress` to resolve leading-zero EVM addresses and return `null` for the zero address instead of throwing when an offchain resolver returned an address-encoded response for an Ethereum or EVM chain `coinType`.
+
+- [#5459](https://github.com/wevm/viem/pull/5459) [`947d629e7ac5411ec7049d78f43ab0759f0cae77`](https://github.com/wevm/viem/commit/947d629e7ac5411ec7049d78f43ab0759f0cae77) Thanks [@jxom](https://github.com/jxom)! - Fixed `verifyHash` ignoring `blockTag` when verifying pre-delegated ERC-8010 signatures, which now fall back to `'pending'` only when no block is selected.
+
+- [#5462](https://github.com/wevm/viem/pull/5462) [`e2d02d81acd4d84ba06ad71e118d3772fec04839`](https://github.com/wevm/viem/commit/e2d02d81acd4d84ba06ad71e118d3772fec04839) Thanks [@jxom](https://github.com/jxom)! - Updated `verifyHash` to only treat ERC-8010 pre-delegated signatures as valid when the `isValidSignature` call succeeds.
+
+- [#5477](https://github.com/wevm/viem/pull/5477) [`6d08c6c5de21da5220cbc2eb2865b10b0c525286`](https://github.com/wevm/viem/commit/6d08c6c5de21da5220cbc2eb2865b10b0c525286) Thanks [@jxom](https://github.com/jxom)! - Updated `verifyHash` to make its onchain verification calls with CCIP-Read disabled, so an `OffchainLookup` revert from a signer now returns `false`.
+
+- [#5473](https://github.com/wevm/viem/pull/5473) [`21306d4605cf7c1830fd6e024b6b9c805b8b17f3`](https://github.com/wevm/viem/commit/21306d4605cf7c1830fd6e024b6b9c805b8b17f3) Thanks [@jxom](https://github.com/jxom)! - Fixed `verifyHash` sending its onchain verification calls through multicall batching, so they now run as separate `eth_call` requests.
+
+- [#5460](https://github.com/wevm/viem/pull/5460) [`253d066bf64ccbcc413eccb0045a029b1387a8f4`](https://github.com/wevm/viem/commit/253d066bf64ccbcc413eccb0045a029b1387a8f4) Thanks [@jxom](https://github.com/jxom)! - Updated `verifyHash` to use the deployless validator when `blockNumber` is before the chain's `erc6492Verifier` `blockCreated`.
+
+- [#5435](https://github.com/wevm/viem/pull/5435) [`8421bad488309e97efe7c813414cfa2632e4af7c`](https://github.com/wevm/viem/commit/8421bad488309e97efe7c813414cfa2632e4af7c) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Centralized the transport selection logic shared by `watchBlockHeaders`, `watchBlockNumber`, `watchBlocks`, `watchContractEvent`, and `watchEvent`.
+
+- [#5467](https://github.com/wevm/viem/pull/5467) [`15f2496ca81b7028725f5181e5eefe1a34b38cfc`](https://github.com/wevm/viem/commit/15f2496ca81b7028725f5181e5eefe1a34b38cfc) Thanks [@jxom](https://github.com/jxom)! - Updated `viem/zksync` `sendEip712Transaction` to send an unsigned `eth_sendTransaction` and `signEip712Transaction` to throw `AccountNotFoundError` when `account` is `null`, instead of using the Client's account.
+
 ## 2.57.17
 
 ### Patch Changes

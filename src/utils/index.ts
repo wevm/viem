@@ -14,9 +14,15 @@ export {
   parseAccount,
 } from '../accounts/utils/parseAccount.js'
 export {
+  InvalidPublicKeyError,
+  type InvalidPublicKeyErrorType,
   type PublicKeyToAddressErrorType,
   publicKeyToAddress,
 } from '../accounts/utils/publicKeyToAddress.js'
+export {
+  InvalidSValueError,
+  type InvalidSValueErrorType,
+} from '../errors/transaction.js'
 export {
   type DecodeAbiParametersErrorType,
   type DecodeAbiParametersReturnType,

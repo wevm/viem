@@ -129,30 +129,36 @@ export function ipc(
       },
       {
         getRpcClient() {
-          return getIpcRpcClient(path)
+          return getIpcRpcClient(path, { reconnect })
         },
         async subscribe({ params, onData, onError }: any) {
-          const rpcClient = await getIpcRpcClient(path)
+          const rpcClient = await getIpcRpcClient(path, { reconnect })
           // Updated when the subscription is re-established after a reconnect.
           let subscriptionId: Hash
           let unsubscribed = false
           function unsubscribe() {
             unsubscribed = true
-            return new Promise<any>((resolve) =>
-              rpcClient.request({
-                body: {
-                  method: 'eth_unsubscribe',
-                  params: [subscriptionId],
-                },
-                onResponse: resolve,
-              }),
-            )
+            const promise = rpcClient.requestAsync({
+              body: {
+                method: 'eth_unsubscribe',
+                params: [subscriptionId],
+              },
+              timeout,
+            })
+            // The listener is already removed, and callers such as `watchBlocks`
+            // do not await, so a failure must not become an unhandled rejection.
+            promise.catch(() => {})
+            return promise
           }
           await new Promise<any>((resolve, reject) =>
             rpcClient.request({
               body: {
                 method: 'eth_subscribe',
                 params,
+              },
+              onError(error) {
+                reject(error)
+                onError?.(error)
               },
               onResponse(response) {
                 if (response.error) {

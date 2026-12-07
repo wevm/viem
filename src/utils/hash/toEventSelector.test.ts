@@ -67,6 +67,16 @@ test('creates event signature', () => {
   ).toBe('0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31')
 })
 
+test('expands `uint` and `int` aliases', () => {
+  expect(
+    toEventSelector(
+      'event Transfer(address indexed from, address indexed to, uint value)',
+    ),
+  ).toMatchInlineSnapshot(
+    `"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"`,
+  )
+})
+
 test('creates event signature for `AbiEvent`', () => {
   expect(
     toEventSelector({
@@ -245,4 +255,15 @@ test('creates event signature for `AbiEvent`', () => {
       type: 'event',
     }),
   ).toBe('0x2cc6298312f9877815b420162c5268cf83c13ba43ac9ac9af8ac68611ce6752e')
+})
+
+test('drops the `tuple` keyword', () => {
+  expect(
+    toEventSelector('event E(tuple(address a, uint256 b) indexed x)'),
+  ).toMatchInlineSnapshot(
+    `"0x6bbd8a18989f8fd51c1e840249e345b6fe2d629188ebb9965434a960a2e2fe1e"`,
+  )
+  expect(
+    toEventSelector('event E(tuple(address a, uint256 b) indexed x)'),
+  ).toBe(toEventSelector('event E((address a, uint256 b) indexed x)'))
 })

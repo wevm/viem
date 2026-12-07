@@ -1,6 +1,9 @@
 import type { TypedData, TypedDataDomain, TypedDataParameter } from 'abitype'
 
-import { BytesSizeMismatchError } from '../errors/abi.js'
+import {
+  AbiEncodingArrayLengthMismatchError,
+  BytesSizeMismatchError,
+} from '../errors/abi.js'
 import { InvalidAddressError } from '../errors/address.js'
 import {
   InvalidDomainError,
@@ -116,7 +119,29 @@ export function validateTypedData<
 
       if (Object.hasOwn(types, type))
         validateData(types[type]!, value as Record<string, unknown>)
+
+      if (type.endsWith(']')) validateArray(type, value)
     }
+  }
+
+  // Validate fixed array lengths in every dimension, and the items inside
+  // arrays.
+  const validateArray = (type: string, value: unknown) => {
+    // A missing or non-array value is left to the encoder.
+    if (!Array.isArray(value)) return
+    const inner = type.slice(0, type.lastIndexOf('['))
+    const length = type.slice(type.lastIndexOf('[') + 1, -1)
+    if (length && value.length !== Number.parseInt(length, 10))
+      throw new AbiEncodingArrayLengthMismatchError({
+        expectedLength: Number.parseInt(length, 10),
+        givenLength: value.length,
+        type,
+      })
+    for (const item of value)
+      if (inner.endsWith(']')) validateArray(inner, item)
+      else if (Object.hasOwn(types, inner)) {
+        if (item) validateData(types[inner]!, item as Record<string, unknown>)
+      } else validateData([{ name: 'item', type: inner }], { item })
   }
 
   // Validate struct types and their field types, including structs that are
@@ -145,19 +170,17 @@ export function getTypesForEIP712Domain({
 }: {
   domain?: TypedDataDomain | undefined
 }): TypedDataParameter[] {
+  // A field is part of the schema when it is present on the domain (not
+  // `undefined` or `null`).
   return [
-    typeof domain?.name === 'string' && { name: 'name', type: 'string' },
-    typeof domain?.version === 'string' && { name: 'version', type: 'string' },
-    (typeof domain?.chainId === 'number' ||
-      typeof domain?.chainId === 'bigint') && {
-      name: 'chainId',
-      type: 'uint256',
-    },
-    domain?.verifyingContract && {
+    domain?.name != null && { name: 'name', type: 'string' },
+    domain?.version != null && { name: 'version', type: 'string' },
+    domain?.chainId != null && { name: 'chainId', type: 'uint256' },
+    domain?.verifyingContract != null && {
       name: 'verifyingContract',
       type: 'address',
     },
-    domain?.salt && { name: 'salt', type: 'bytes32' },
+    domain?.salt != null && { name: 'salt', type: 'bytes32' },
   ].filter(Boolean) as TypedDataParameter[]
 }
 

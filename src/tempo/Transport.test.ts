@@ -18,6 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import {
   accounts,
   chain,
+  configurableAccounts,
   feeToken,
   getClient,
   http,
@@ -149,6 +150,10 @@ describe('withRelay', () => {
         { method: 'account_approveRawTransactionSync', params: [serialized] },
         { method: 'account_getConfig', params: [{ address: owner.address }] },
         { method: 'account_getOperation', params: [hash] },
+        {
+          method: 'account_getPendingOperations',
+          params: [{ address: owner.address }],
+        },
       ].map((request) => transport.request(request as never)),
     )
 
@@ -166,6 +171,7 @@ describe('withRelay', () => {
         "account_approveRawTransactionSync",
         "account_getConfig",
         "account_getOperation",
+        "account_getPendingOperations",
       ]
     `)
     expect(defaultMethods).toMatchInlineSnapshot(`[]`)
@@ -813,7 +819,7 @@ describe('withRelay', () => {
       })
     })
 
-    test.runIf(import.meta.env.VITE_TEMPO_ACCOUNTS)(
+    test.runIf(configurableAccounts)(
       'behavior: sendTransactionSync sponsors configurable accounts with feePayer: true',
       async () => {
         const owner_1 = accounts[14]
@@ -862,7 +868,7 @@ describe('withRelay', () => {
       },
     )
 
-    test.runIf(import.meta.env.VITE_TEMPO_ACCOUNTS)(
+    test.runIf(configurableAccounts)(
       'behavior: coordinated accounts accept the relay transaction hash',
       async () => {
         const owner_1 = Account.fromSecp256k1(generatePrivateKey())

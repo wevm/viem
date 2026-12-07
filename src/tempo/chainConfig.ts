@@ -16,6 +16,10 @@ import type { Client } from '../clients/createClient.js'
 import { maxUint256 } from '../constants/number.js'
 import { BaseError } from '../errors/base.js'
 import { ContractFunctionRevertedError } from '../errors/contract.js'
+import {
+  MethodNotFoundRpcError,
+  MethodNotSupportedRpcError,
+} from '../errors/rpc.js'
 import type { Chain, ChainConfig as viem_ChainConfig } from '../types/chain.js'
 import type { RpcBlock } from '../types/rpc.js'
 import { isAddressEqual } from '../utils/address/isAddressEqual.js'
@@ -25,8 +29,13 @@ import { defineTransactionReceipt } from '../utils/formatters/transactionReceipt
 import { defineTransactionRequest } from '../utils/formatters/transactionRequest.js'
 import { getAction } from '../utils/getAction.js'
 import { keccak256 } from '../utils/hash/keccak256.js'
+import { recoverAddress } from '../utils/signature/recoverAddress.js'
 import type { SerializeTransactionFn } from '../utils/transaction/serializeTransaction.js'
-import type { Account, ConfigurableAccount } from './Account.js'
+import {
+  type Account,
+  type ConfigurableAccount,
+  fromConfig,
+} from './Account.js'
 import {
   getMetadata,
   verifyHash as verifyAccessKey,
@@ -39,6 +48,7 @@ import {
 import * as Formatters from './Formatters.js'
 import type { Hardfork } from './Hardfork.js'
 import * as Concurrent from './internal/concurrent.js'
+import * as PreAuthorized from './internal/preAuthorized.js'
 import { transactionReplacement } from './internal/replacement.js'
 import type * as KeyAuthorizationManager from './KeyAuthorizationManager.js'
 import * as Transaction from './Transaction.js'
@@ -130,6 +140,46 @@ export const chainConfig = {
       }
 
       if (request.hash) {
+        // The operation hash commits to its account, so an owner account approves alone.
+        const approver =
+          request.account &&
+          typeof request.account !== 'string' &&
+          request.account.source === 'root' &&
+          !request.owner
+            ? request.account
+            : undefined
+        if (approver) {
+          const operation = await getStoredOperation(client, request.hash)
+          if (
+            !operation.config.owners.some(({ owner }) =>
+              isAddressEqual(owner, approver.address),
+            )
+          )
+            throw new Error(
+              'Owner account is not an owner of the stored account operation.',
+            )
+          const storedTransaction = Transaction.deserialize(
+            operation.transaction as Transaction.TransactionSerializedTempo,
+          )
+          return {
+            ...storedTransaction,
+            // Serialized zero values must not trigger a new fill of an approved transaction.
+            gas: storedTransaction.gas ?? 0n,
+            maxFeePerGas: storedTransaction.maxFeePerGas ?? 0n,
+            maxPriorityFeePerGas: storedTransaction.maxPriorityFeePerGas ?? 0n,
+            // Core preparation sets `from` to this account's address, so it names the sender:
+            // the parent of a configurable access key (TIP-1111), else the configurable account.
+            account: fromConfig(operation.userAddress ?? operation.account),
+            from: operation.userAddress ?? operation.account,
+            accountSimulation: {
+              ...getAccountSimulation({ config: operation.config }),
+              ...(operation.userAddress ? { signer: operation.account } : {}),
+            },
+            // A prepared request signs through its account, which delegates to the owner.
+            owner: approver,
+          } as unknown as typeof r
+        }
+
         // A configurable access key (TIP-1111) approves as its delegate, for its parent.
         const local = (() => {
           const account = request.account
@@ -153,19 +203,7 @@ export const chainConfig = {
           throw new Error(
             'A Tempo owner account is required to approve a stored configurable account transaction.',
           )
-        const transaction = await getAction(
-          client,
-          getTransaction,
-          'getTransaction',
-        )({ hash: request.hash })
-        const operation =
-          'operation' in transaction
-            ? (transaction.operation as
-                | AccountOperation.TransactionOperation
-                | undefined)
-            : undefined
-        if (!operation)
-          throw new Error('Expected an account operation transaction.')
+        const operation = await getStoredOperation(client, request.hash)
         const parent = local === request.account ? undefined : request.account
         if (
           !isAddressEqual(operation.account, local.address) ||
@@ -180,15 +218,6 @@ export const chainConfig = {
         const storedTransaction = Transaction.deserialize(
           operation.transaction as Transaction.TransactionSerializedTempo,
         )
-        const hash = AccountOperation.getHash({
-          account: operation.account,
-          config: operation.config,
-          transaction: operation.transaction,
-          type: 'transaction',
-          userAddress: operation.userAddress,
-        })
-        if (hash.toLowerCase() !== request.hash.toLowerCase())
-          throw new Error('Account operation hash does not match transaction.')
         return {
           ...storedTransaction,
           // Serialized zero values must not trigger a new fill of an approved transaction.
@@ -260,7 +289,10 @@ export const chainConfig = {
       const coordinated =
         (!!configurableIdentity || !!delegate) &&
         !!request.owner &&
-        (client.transport as { accounts?: boolean }).accounts === true
+        (await supportsAccounts(
+          client,
+          configurableIdentity?.account ?? delegate!.address,
+        ))
       if (configurableIdentity) {
         const { account, local } = configurableIdentity
         if (!configurableIdentity.config && !coordinated)
@@ -287,7 +319,7 @@ export const chainConfig = {
       if (delegate) {
         const config =
           delegate.config ??
-          ((client.transport as { accounts?: boolean }).accounts === true
+          ((await supportsAccounts(client, delegate.address))
             ? await getAction(
                 client,
                 getConfig,
@@ -416,6 +448,25 @@ export const chainConfig = {
       if (signature instanceof Uint8Array) return Hex.fromBytes(signature)
       return undefined
     })()
+
+    // A pre-authorized signature (TIP-1165) carries the root key's authorization of an
+    // access key that the chain may not have registered yet.
+    if (
+      serialized &&
+      mode === 'allowAccessKey' &&
+      PreAuthorized.isPreAuthorized(serialized)
+    )
+      return await PreAuthorized.verify(client, {
+        account: address,
+        blockHash: parameters.blockHash,
+        blockNumber: parameters.blockNumber,
+        blockTag: parameters.blockTag,
+        chainId: (parameters.chain ?? client.chain)?.id,
+        hash,
+        requireCanonical: parameters.requireCanonical,
+        signature: serialized,
+      })
+
     const envelope = (() => {
       if (!serialized) return
       try {
@@ -558,11 +609,38 @@ export const chainConfig = {
       }
     }
 
-    return await getAction(
-      client,
-      verifyHash,
-      'verifyHash',
-    )({ ...parameters, chain: null })
+    const verify = () =>
+      getAction(
+        client,
+        verifyHash,
+        'verifyHash',
+      )({ ...parameters, chain: null })
+
+    const root = await (async () => {
+      try {
+        return isAddressEqual(
+          address,
+          await recoverAddress({ hash, signature }),
+        )
+      } catch {
+        return false
+      }
+    })()
+    if (!root) return await verify()
+
+    // A config commitment retires the root key (TIP-1113), whose signature still recovers
+    // to the account. Only the chain knows the commitment, so this reads it in every mode.
+    const [commitment, valid] = await Promise.all([
+      getConfigCommitment(client, {
+        account: address,
+        blockHash: parameters.blockHash,
+        blockNumber: parameters.blockNumber,
+        blockTag: parameters.blockTag,
+        requireCanonical: parameters.requireCanonical,
+      } as never),
+      verify(),
+    ])
+    return valid && BigInt(commitment) === 0n
   },
 } as const satisfies viem_ChainConfig & { blockTime: number }
 
@@ -607,6 +685,67 @@ async function isRegistered(client: Client, key: KeyAuthorizationManager.Key) {
     !metadata.isRevoked &&
     metadata.expiry > BigInt(Math.floor(Date.now() / 1000))
   )
+}
+
+/**
+ * Reads a stored account operation by its hash, and checks that the hash commits to the
+ * operation's account, config, and transaction.
+ */
+async function getStoredOperation(client: Client, hash: Hex.Hex) {
+  const transaction = await getAction(
+    client,
+    getTransaction,
+    'getTransaction',
+  )({ hash })
+  const operation =
+    'operation' in transaction
+      ? (transaction.operation as
+          | AccountOperation.TransactionOperation
+          | undefined)
+      : undefined
+  if (!operation) throw new Error('Expected an account operation transaction.')
+  const hash_operation = AccountOperation.getHash({
+    account: operation.account,
+    config: operation.config,
+    transaction: operation.transaction,
+    type: 'transaction',
+    userAddress: operation.userAddress,
+  })
+  if (hash_operation.toLowerCase() !== hash.toLowerCase())
+    throw new Error('Account operation hash does not match transaction.')
+  return operation
+}
+
+/** Whether each transport serves the `account_*` methods, by transport. */
+const accountsSupport = new WeakMap<object, Promise<boolean>>()
+
+/**
+ * Whether the client's transport serves the `account_*` methods. Relay transports advertise
+ * them; other transports, such as `http` to a relay with `Relay.accounts`, answer one
+ * `account_getConfig` probe. Only a definitive answer is cached.
+ */
+async function supportsAccounts(client: Client, address: Address) {
+  const { transport } = client
+  if ((transport as { accounts?: boolean }).accounts === true) return true
+  const cached = accountsSupport.get(transport)
+  if (cached) return cached
+  const supported = getAction(
+    client,
+    getConfig,
+    'getConfig',
+  )({ address }).then(
+    () => true,
+    (error) => {
+      if (
+        !(error instanceof MethodNotFoundRpcError) &&
+        !(error instanceof MethodNotSupportedRpcError)
+      )
+        accountsSupport.delete(transport)
+      return false
+    },
+  )
+  accountsSupport.set(transport, supported)
+  return supported
 }
 
 /**

@@ -1691,6 +1691,29 @@ export const tip20ChannelReserve = [
     outputs: [{ type: 'bytes32' }],
   },
   {
+    name: 'verifyVoucher',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      {
+        type: 'tuple',
+        name: 'descriptor',
+        components: [
+          { type: 'address', name: 'payer' },
+          { type: 'address', name: 'payee' },
+          { type: 'address', name: 'operator' },
+          { type: 'address', name: 'token' },
+          { type: 'bytes32', name: 'salt' },
+          { type: 'address', name: 'authorizedSigner' },
+          { type: 'bytes32', name: 'expiringNonceHash' },
+        ],
+      },
+      { type: 'uint96', name: 'cumulativeAmount' },
+      { type: 'bytes', name: 'signature' },
+    ],
+    outputs: [{ type: 'bool', name: 'valid' }],
+  },
+  {
     name: 'domainSeparator',
     type: 'function',
     stateMutability: 'view',
@@ -1764,6 +1787,15 @@ export const tip20ChannelReserve = [
     ],
   },
   {
+    name: 'OpeningCommitmentRecorded',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'channelId', indexed: true },
+      { type: 'address', name: 'signer', indexed: true },
+      { type: 'bytes32', name: 'commitment' },
+    ],
+  },
+  {
     name: 'CloseRequestCancelled',
     type: 'event',
     inputs: [
@@ -1789,6 +1821,19 @@ export const tip20ChannelReserve = [
     name: 'RootKeyRetired',
     type: 'error',
     inputs: [{ type: 'address', name: 'account' }],
+  },
+  {
+    name: 'SignerConfigChanged',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'signer' }],
+  },
+  {
+    name: 'SaltNotSignerCommitment',
+    type: 'error',
+    inputs: [
+      { type: 'address', name: 'signer' },
+      { type: 'bytes32', name: 'commitment' },
+    ],
   },
 ] as const
 
@@ -10137,6 +10182,19 @@ export const coreErrors = [
   { name: 'CaptureAmountInvalid', type: 'error', inputs: [] },
   { name: 'CloseNotReady', type: 'error', inputs: [] },
   { name: 'DepositOverflow', type: 'error', inputs: [] },
+  {
+    name: 'SignerConfigChanged',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'signer' }],
+  },
+  {
+    name: 'SaltNotSignerCommitment',
+    type: 'error',
+    inputs: [
+      { type: 'address', name: 'signer' },
+      { type: 'bytes32', name: 'commitment' },
+    ],
+  },
   { name: 'AddressNotReserved', type: 'error', inputs: [] },
   {
     name: 'TokenAlreadyExists',

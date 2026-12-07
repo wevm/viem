@@ -81,20 +81,30 @@ export type OffchainLookupErrorType = OffchainLookupErrorType_ | ErrorType
  * Performs an EIP-3668 CCIP-Read lookup for a reverted `OffchainLookup` call.
  *
  * Follows at most 4 nested callbacks. Every gateway request of the lookup,
- * including nested local batches, draws from one query and concurrency budget.
- * Each gateway request uses the client transport timeout.
+ * including nested local batches, draws from one query and concurrency budget,
+ * and local batch responses draw from one byte budget. Each gateway request
+ * uses the client transport timeout.
  */
 export async function offchainLookup<chain extends Chain | undefined>(
   client: Client<Transport, chain>,
   {
+    blockHash,
     blockNumber,
     blockTag,
     budget = createCcipReadBudget(),
     data,
     depth = 0,
     requestOptions,
+    requireCanonical,
     to,
-  }: Pick<CallParameters, 'blockNumber' | 'blockTag' | 'requestOptions'> & {
+  }: Pick<
+    CallParameters,
+    | 'blockHash'
+    | 'blockNumber'
+    | 'blockTag'
+    | 'requestOptions'
+    | 'requireCanonical'
+  > & {
     /** Budget shared by the callbacks of one lookup. */
     budget?: CcipReadBudget | undefined
     data: Hex
@@ -170,10 +180,12 @@ export async function offchainLookup<chain extends Chain | undefined>(
     // back here with the lookup's depth and budget.
     try {
       const { data: data_ } = await call({ ...client, ccipRead: false }, {
+        blockHash,
         blockNumber,
         blockTag,
         data: callbackData,
         requestOptions,
+        requireCanonical,
         to,
       } as CallParameters)
       return data_!
@@ -181,12 +193,14 @@ export async function offchainLookup<chain extends Chain | undefined>(
       const revertData = getRevertErrorData(err)
       if (revertData?.slice(0, 10) !== offchainLookupSignature) throw err
       return await offchainLookup(client, {
+        blockHash,
         blockNumber,
         blockTag,
         budget,
         data: revertData,
         depth: depth + 1,
         requestOptions,
+        requireCanonical,
         to,
       })
     }
@@ -290,10 +304,14 @@ export async function ccipRequest({
       )
 
       let result: any
+      let message: string | undefined
       if (
         response.headers.get('Content-Type')?.startsWith('application/json')
       ) {
-        result = JSON.parse(responseBody).data
+        const json = JSON.parse(responseBody)
+        result = json.data
+        // EIP-3668 gateways describe 4xx and 5xx errors as `{ message: string }`.
+        if (typeof json.message === 'string') message = json.message
       } else {
         result = responseBody
       }
@@ -303,7 +321,7 @@ export async function ccipRequest({
           body,
           details: result?.error
             ? stringify(result.error)
-            : response.statusText,
+            : (message ?? response.statusText),
           headers: response.headers,
           status: response.status,
           url,
