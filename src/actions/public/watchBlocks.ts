@@ -260,21 +260,17 @@ export function watchBlocks<
           params: ['newHeads'],
           async onData(data: any) {
             if (!active) return
-            let block: GetBlockReturnType<chain>
-            try {
-              block = (await getAction(
-                client,
-                getBlock,
-                'getBlock',
-              )({
-                blockNumber: data.result?.number,
-                includeTransactions,
-              })) as GetBlockReturnType<chain>
-            } catch (error) {
-              if (active) onError?.(error as Error)
-              return
-            }
-            if (!active) return
+            const block = (await getAction(
+              client,
+              getBlock,
+              'getBlock',
+            )({
+              blockNumber: data.result?.number,
+              includeTransactions,
+            }).catch((error) => {
+              if (active) onError?.(error)
+            })) as GetBlockReturnType<chain> | undefined
+            if (!active || !block) return
             onBlock(block as any, prevBlock as any)
             emitFetched = false
             prevBlock = block

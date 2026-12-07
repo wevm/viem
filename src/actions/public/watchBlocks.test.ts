@@ -792,58 +792,6 @@ describe('poll', () => {
 })
 
 describe('subscribe', () => {
-  test('reports failed block fetches without emitting undefined', async () => {
-    const error = new Error('getBlock failed')
-    const block = { number: 2n } as Block
-    const onBlock = vi.fn()
-    const onError = vi.fn()
-    const fetch = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(block)
-    const done = vi.fn()
-    const client = {
-      ...webSocketClient,
-      getBlock: fetch,
-      transport: {
-        ...webSocketClient.transport,
-        async subscribe({ onData }: any) {
-          await onData({ result: { number: '0x1' } })
-          await onData({ result: { number: '0x2' } })
-          done()
-          return { unsubscribe: vi.fn() }
-        },
-      },
-    }
-    const unwatch = watchBlocks(client, { onBlock, onError })
-    onTestFinished(unwatch)
-    await expect.poll(() => done.mock.calls.length).toBe(1)
-    expect(onError).toHaveBeenCalledExactlyOnceWith(error)
-    expect(onBlock).toHaveBeenCalledExactlyOnceWith(block, undefined)
-  })
-
-  test('retains the initially emitted block as the previous block', async () => {
-    const initial = { number: 1n } as Block
-    const next = { number: 2n } as Block
-    const onBlock = vi.fn()
-    const onError = vi.fn()
-    let emitHead: (() => Promise<void>) | undefined
-    const client = {
-      ...webSocketClient,
-      getBlock: vi.fn().mockResolvedValueOnce(initial).mockResolvedValueOnce(next),
-      transport: {
-        ...webSocketClient.transport,
-        async subscribe({ onData }: any) {
-          emitHead = () => onData({ result: { number: '0x2' } })
-          return { unsubscribe: vi.fn() }
-        },
-      },
-    }
-    const unwatch = watchBlocks(client, { emitOnBegin: true, onBlock, onError })
-    onTestFinished(unwatch)
-    await expect.poll(() => onBlock.mock.calls.length).toBe(1)
-    await emitHead!()
-    expect(onBlock.mock.calls).toEqual([[initial, undefined], [next, initial]])
-    expect(onError).not.toHaveBeenCalled()
-  })
-
   test('watches for new blocks', async () => {
     const blocks: OnBlockParameter[] = []
     const prevBlocks: OnBlockParameter[] = []
@@ -889,9 +837,93 @@ describe('subscribe', () => {
       unwatch()
       expect(blocks.length).toBe(5)
     })
+
+    test('passes the initial block as the previous block', async () => {
+      const blocks: OnBlockParameter[] = []
+      const prevBlocks: (OnBlockParameter | undefined)[] = []
+      const unwatch = watchBlocks(webSocketClient, {
+        emitOnBegin: true,
+        onBlock: (block, prevBlock) => {
+          blocks.push(block)
+          prevBlocks.push(prevBlock)
+        },
+      })
+      onTestFinished(unwatch)
+      await expect.poll(() => blocks.length).toBe(1)
+      await wait(200)
+
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(2)
+
+      const start = blocks[0]!.number
+      expect(
+        prevBlocks.map((block) => block && Number(block.number - start)),
+      ).toMatchInlineSnapshot(`
+        [
+          undefined,
+          0,
+        ]
+      `)
+    })
   })
 
   describe('behavior', () => {
+    test('reports a failed block fetch and keeps the previous block', async () => {
+      // Block reads go over HTTP, and the RPC returns no block for the next
+      // head once `fail` is set, like a node lagging behind the subscription.
+      let fail = false
+      const url = await createRpcProxy(anvilMainnet.rpcUrl.http, (request) => {
+        if (!fail || request.method !== 'eth_getBlockByNumber') return
+        fail = false
+        return { result: null }
+      })
+      const client_2 = createClient({
+        chain: anvilMainnet.chain,
+        transport: fallback([http(url), webSocket()]),
+      })
+      const blocks: [OnBlockParameter, OnBlockParameter | undefined][] = []
+      const errors: Error[] = []
+      const unwatch = watchBlocks(client_2, {
+        onBlock: (block, prevBlock) => blocks.push([block, prevBlock]),
+        onError: (error) => errors.push(error),
+        poll: false,
+      })
+      onTestFinished(unwatch)
+      await wait(200)
+
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(1)
+      fail = true
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => errors.length).toBe(1)
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(2)
+
+      const start = blocks[0]![0].number
+      expect(
+        blocks.map(([block, prevBlock]) => [
+          block && Number(block.number - start),
+          prevBlock && Number(prevBlock.number - start),
+        ]),
+      ).toMatchInlineSnapshot(`
+        [
+          [
+            0,
+            undefined,
+          ],
+          [
+            2,
+            0,
+          ],
+        ]
+      `)
+      expect(errors.map((error) => error.name)).toMatchInlineSnapshot(`
+        [
+          "BlockNotFoundError",
+        ]
+      `)
+    })
+
     test('does not emit when no new incoming blocks', async () => {
       const blocks: OnBlockParameter[] = []
       const unwatch = watchBlocks(webSocketClient, {
