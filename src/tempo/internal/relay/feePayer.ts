@@ -673,6 +673,10 @@ async function recoverSender(
     })
   const payload = TxEnvelopeTempo.getSignPayload(envelope)
   const signBytes = TxEnvelopeTempo.getSignBytes(envelope)
+  const unsigned = TxEnvelopeTempo.serialize({
+    ...envelope,
+    signature: undefined,
+  })
 
   const sender = await (async () => {
     if (signature.type === 'configurable')
@@ -680,12 +684,7 @@ async function recoverSender(
         await verifyConfigurable(client, {
           payload,
           signature,
-          slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
-            account: signature.account,
-            role: 'configurableTx',
-            transaction: signBytes,
-            version: signature.config.version,
-          }),
+          transaction: unsigned,
         })
       ).account
     if (signature.type !== 'keychain')
@@ -715,13 +714,8 @@ async function recoverSender(
         ? await verifyConfigurable(client, {
             payload: payload_keychain,
             signature: inner,
-            slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
-              delegateAccount: inner.account,
-              role: 'configurableKeychainTx',
-              transaction: signBytes,
-              userAddress,
-              version: inner.config.version,
-            }),
+            transaction: unsigned,
+            userAddress,
           })
         : undefined
     if (delegate && core_Address.isEqual(delegate.account, userAddress))
@@ -756,22 +750,19 @@ async function recoverSender(
           !core_Address.isEqual(keyAuthorization.account, userAddress))
       )
         return undefined
-      const { signature: signature_authorization } = keyAuthorization
+      const { signature: signature_authorization, ...unsigned_authorization } =
+        keyAuthorization
       const payload_authorization =
         KeyAuthorization.getSignPayload(keyAuthorization)
       const authorizer =
         signature_authorization.type === 'configurable'
           ? (
               await verifyConfigurable(client, {
+                keyAuthorization: KeyAuthorization.serialize(
+                  KeyAuthorization.from(unsigned_authorization),
+                ),
                 payload: payload_authorization,
                 signature: signature_authorization,
-                slhDsa: SignatureEnvelope.getSlhDsaSignPayload({
-                  account: signature_authorization.account,
-                  keyAuthorization:
-                    KeyAuthorization.getSignBytes(keyAuthorization),
-                  role: 'configurableKeyAuthorization',
-                  version: signature_authorization.config.version,
-                }),
               })
             ).account
           : recoverSigner(
@@ -854,7 +845,8 @@ async function verifyConfigurable(
   client: Client,
   options: verifyConfigurable.Options,
 ) {
-  const { payload, signature, slhDsa } = options
+  const { keyAuthorization, payload, signature, transaction, userAddress } =
+    options
   const { account } = signature
   const config = AccountConfig.from(signature.config)
   const blockNumber = await getBlockNumber(client, { cacheTime: 0 })
@@ -871,7 +863,9 @@ async function verifyConfigurable(
     ),
     config,
     hash: AccountConfig.getSignPayload({ account, config, payload }),
-    ...(slhDsa ? { slhDsa } : {}),
+    keyAuthorization,
+    transaction,
+    userAddress,
   })
   if (weight < threshold)
     throw new RpcResponse.InvalidParamsError({
@@ -889,8 +883,12 @@ declare namespace verifyConfigurable {
       SignatureEnvelope.SignatureEnvelope,
       { type: 'configurable' }
     >
-    /** Domain-separated SLH-DSA signing payload and context, when SLH-DSA owners may approve. */
-    slhDsa?: SignatureEnvelope.getSlhDsaSignPayload.ReturnType | undefined
+    /** Serialized unsigned key authorization the owners approve, for SLH-DSA approvals. */
+    keyAuthorization?: Hex.Hex | undefined
+    /** Serialized transaction the owners approve, for SLH-DSA approvals. */
+    transaction?: Hex.Hex | undefined
+    /** Parent account when the configurable account signs as its access key. */
+    userAddress?: Address | undefined
   }
 }
 
