@@ -46,6 +46,7 @@ export type WatchBlocksParameters<
           blockTag?: undefined
           emitMissed?: undefined
           emitOnBegin?: undefined
+          maxMissedBlocks?: undefined
           includeTransactions?: undefined
           /** Whether or not the WebSocket Transport should poll the JSON-RPC, rather than using `eth_subscribe`. */
           poll?: false | undefined
@@ -66,6 +67,8 @@ export type WatchBlocksParameters<
       emitOnBegin?: boolean | undefined
       /** Whether or not to include transaction data in the response. */
       includeTransactions?: includeTransactions | undefined
+      /** Maximum number of missed blocks to emit when polling. A larger gap emits only the latest block. */
+      maxMissedBlocks?: number | undefined
       poll?: true | undefined
       /** Polling frequency (in ms). Defaults to the client's pollingInterval config. */
       pollingInterval?: number | undefined
@@ -118,6 +121,7 @@ export function watchBlocks<
     onBlock,
     onError,
     includeTransactions: includeTransactions_,
+    maxMissedBlocks,
     poll: poll_,
     pollingInterval = client.pollingInterval,
   }: WatchBlocksParameters<transport, chain, includeTransactions, blockTag>,
@@ -126,6 +130,12 @@ export function watchBlocks<
     if (typeof poll_ !== 'undefined') return poll_
     return shouldPoll(client)
   })()
+  if (
+    enablePolling &&
+    maxMissedBlocks !== undefined &&
+    (!Number.isSafeInteger(maxMissedBlocks) || maxMissedBlocks < 0)
+  )
+    throw new RangeError('maxMissedBlocks must be a non-negative safe integer.')
   const includeTransactions = includeTransactions_ ?? false
   // Polling less than twice per block skips blocks, so emit the missed
   // ones unless told otherwise. `safe` and `finalized` can move by
@@ -139,7 +149,8 @@ export function watchBlocks<
       pollingInterval > blockTime / 2)
   // The default catches up at most 100 blocks, so a long gap, such as a
   // device waking from sleep, skips to the latest block.
-  const maxMissed = emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY
+  const maxMissed =
+    maxMissedBlocks ?? (emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY)
 
   let prevBlock:
     | GetBlockReturnType<chain, false | includeTransactions, 'latest'>

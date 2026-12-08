@@ -36,6 +36,7 @@ export type WatchBlockNumberParameters<
       ? {
           emitMissed?: undefined
           emitOnBegin?: undefined
+          maxMissedBlocks?: undefined
           /** Whether or not the WebSocket Transport should poll the JSON-RPC, rather than using `eth_subscribe`. */
           poll?: false | undefined
           pollingInterval?: undefined
@@ -50,6 +51,8 @@ export type WatchBlockNumberParameters<
       emitMissed?: boolean | undefined
       /** Whether or not to emit the latest block number to the callback when the subscription opens. */
       emitOnBegin?: boolean | undefined
+      /** Maximum number of missed blocks to emit when polling. A larger gap emits only the latest block. */
+      maxMissedBlocks?: number | undefined
       poll?: true | undefined
       /** Polling frequency (in ms). Defaults to Client's pollingInterval config. */
       pollingInterval?: number | undefined
@@ -93,6 +96,7 @@ export function watchBlockNumber<
   {
     emitOnBegin = false,
     emitMissed: emitMissed_,
+    maxMissedBlocks,
     onBlockNumber,
     onError,
     poll: poll_,
@@ -103,6 +107,12 @@ export function watchBlockNumber<
     if (typeof poll_ !== 'undefined') return poll_
     return shouldPoll(client)
   })()
+  if (
+    enablePolling &&
+    maxMissedBlocks !== undefined &&
+    (!Number.isSafeInteger(maxMissedBlocks) || maxMissedBlocks < 0)
+  )
+    throw new RangeError('maxMissedBlocks must be a non-negative safe integer.')
   // Polling less than twice per block skips blocks, so emit the missed
   // ones unless told otherwise.
   const blockTime = client.chain?.blockTime
@@ -117,6 +127,7 @@ export function watchBlockNumber<
       client.uid,
       emitOnBegin,
       emitMissed,
+      maxMissedBlocks,
       pollingInterval,
     ])
 
@@ -137,7 +148,12 @@ export function watchBlockNumber<
 
               // If we have missed out on some previous blocks, and the
               // `emitMissed` flag is truthy, let's emit those blocks.
-              if (blockNumber - prevBlockNumber > 1 && emitMissed) {
+              const missed = blockNumber - prevBlockNumber - 1n
+              if (
+                missed > 0n &&
+                emitMissed &&
+                (maxMissedBlocks === undefined || missed <= BigInt(maxMissedBlocks))
+              ) {
                 for (let i = prevBlockNumber + 1n; i < blockNumber; i++) {
                   emit.onBlockNumber(i, prevBlockNumber)
                   prevBlockNumber = i
