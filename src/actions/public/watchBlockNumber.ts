@@ -51,7 +51,10 @@ export type WatchBlockNumberParameters<
       emitMissed?: boolean | undefined
       /** Whether or not to emit the latest block number to the callback when the subscription opens. */
       emitOnBegin?: boolean | undefined
-      /** Maximum number of missed blocks to emit when polling. A larger gap emits only the latest block. */
+      /**
+       * Maximum number of missed blocks to emit when polling.
+       * A larger gap emits only the latest block.
+       */
       maxMissedBlocks?: number | undefined
       poll?: true | undefined
       /** Polling frequency (in ms). Defaults to Client's pollingInterval config. */
@@ -152,7 +155,8 @@ export function watchBlockNumber<
               if (
                 missed > 0n &&
                 emitMissed &&
-                (maxMissedBlocks === undefined || missed <= BigInt(maxMissedBlocks))
+                (maxMissedBlocks === undefined ||
+                  missed <= BigInt(maxMissedBlocks))
               ) {
                 for (let i = prevBlockNumber + 1n; i < blockNumber; i++) {
                   emit.onBlockNumber(i, prevBlockNumber)

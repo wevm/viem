@@ -67,7 +67,10 @@ export type WatchBlocksParameters<
       emitOnBegin?: boolean | undefined
       /** Whether or not to include transaction data in the response. */
       includeTransactions?: includeTransactions | undefined
-      /** Maximum number of missed blocks to emit when polling. A larger gap emits only the latest block. */
+      /**
+       * Maximum number of missed blocks to emit when polling.
+       * A larger gap emits only the latest block.
+       */
       maxMissedBlocks?: number | undefined
       poll?: true | undefined
       /** Polling frequency (in ms). Defaults to the client's pollingInterval config. */
@@ -150,7 +153,8 @@ export function watchBlocks<
   // The default catches up at most 100 blocks, so a long gap, such as a
   // device waking from sleep, skips to the latest block.
   const maxMissed =
-    maxMissedBlocks ?? (emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY)
+    maxMissedBlocks ??
+    (emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY)
 
   let prevBlock:
     | GetBlockReturnType<chain, false | includeTransactions, 'latest'>

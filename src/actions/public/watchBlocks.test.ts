@@ -271,46 +271,62 @@ describe('poll', () => {
         return { blocks, numbers }
       })
       await expect
-        .poll(() => watchers.every(({ blocks, numbers }) =>
-          blocks.length === 1 && numbers.length === 1))
+        .poll(() =>
+          watchers.every(
+            ({ blocks, numbers }) => blocks.length === 1 && numbers.length === 1,
+          ),
+        )
         .toBe(true)
       const start = watchers[0]!.blocks[0]!
 
       mining = mine(miningClient, { blocks: 3 })
       await mining
       await expect
-        .poll(() => watchers.every(({ blocks, numbers }) =>
-          blocks.at(-1) === start + 3n && numbers.at(-1) === start + 3n))
+        .poll(() =>
+          watchers.every(
+            ({ blocks, numbers }) =>
+              blocks.at(-1) === start + 3n && numbers.at(-1) === start + 3n,
+          ),
+        )
         .toBe(true)
 
       mining = mine(miningClient, { blocks: 4 })
       await mining
       await expect
-        .poll(() => watchers.every(({ blocks, numbers }) =>
-          blocks.at(-1) === start + 7n && numbers.at(-1) === start + 7n))
+        .poll(() =>
+          watchers.every(
+            ({ blocks, numbers }) =>
+              blocks.at(-1) === start + 7n && numbers.at(-1) === start + 7n,
+          ),
+        )
         .toBe(true)
 
-      const expected = [[0n, 3n, 7n], [0n, 1n, 2n, 3n, 7n],
-        [0n, 1n, 2n, 3n, 4n, 5n, 6n, 7n]]
-      expect(watchers.map(({ blocks }) => blocks.map((block) => block - start)))
-        .toEqual(expected)
-      expect(watchers.map(({ numbers }) => numbers.map((number) => number - start)))
-        .toEqual(expected)
+      const expected = [
+        [0n, 3n, 7n],
+        [0n, 1n, 2n, 3n, 7n],
+        [0n, 1n, 2n, 3n, 4n, 5n, 6n, 7n],
+      ]
+      expect(
+        watchers.map(({ blocks }) => blocks.map((block) => block - start)),
+      ).toEqual(expected)
+      expect(
+        watchers.map(({ numbers }) => numbers.map((number) => number - start)),
+      ).toEqual(expected)
     })
 
     test.each([-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])(
       'rejects invalid polling catch-up limit %s',
       (maxMissedBlocks) => {
-        expect(() => watchBlocks(client, {
-          maxMissedBlocks,
-          poll: true,
-          onBlock() {},
-        })).toThrow(RangeError)
-        expect(() => watchBlockNumber(client, {
-          maxMissedBlocks,
-          poll: true,
-          onBlockNumber() {},
-        })).toThrow(RangeError)
+        expect(() =>
+          watchBlocks(client, { maxMissedBlocks, poll: true, onBlock() {} }),
+        ).toThrow(RangeError)
+        expect(() =>
+          watchBlockNumber(client, {
+            maxMissedBlocks,
+            poll: true,
+            onBlockNumber() {},
+          }),
+        ).toThrow(RangeError)
       },
     )
 

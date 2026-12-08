@@ -171,6 +171,14 @@ const unwatch = publicClient.watchBlocks(
 )
 ```
 
+### maxMissedBlocks (optional)
+
+- Type: `number`
+
+Maximum number of intermediate missed blocks emitted in a polling gap when `emitMissed` is enabled. Must be a non-negative safe integer. If the gap exceeds this limit, the watcher emits only the latest block. A value of `0` disables catch-up without suppressing the latest block.
+
+When omitted, the existing catch-up behavior is unchanged. This option applies only to polling; use a separate historical backfill if every block must be processed.
+
 ### poll (optional)
 
 - **Type:** `boolean`
