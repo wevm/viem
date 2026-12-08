@@ -363,7 +363,7 @@ function deserializePending(value: string | null): readonly PendingEntry[] {
 }
 
 /** Pending index entry: an operation hash, its creation time, and its proposing owner. */
-export type PendingEntry = readonly [
+type PendingEntry = readonly [
   hash: Hex.Hex,
   createdAt: number,
   proposer: Address,

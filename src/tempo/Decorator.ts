@@ -5831,6 +5831,22 @@ type DecoratorBase<
   }
   zone: {
     /**
+     * Checks whether the client's account can read an account's state on a zone.
+     *
+     * @example
+     * ```ts
+     * const canRead = await client.zone.canRead({
+     *   address: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns Whether the client's account can read `address`.
+     */
+    canRead: (
+      parameters: zoneActions.canRead.Parameters,
+    ) => Promise<zoneActions.canRead.ReturnValue>
+    /**
      * Deposits tokens into a zone.
      * Batches approve and deposit into a single transaction.
      *
@@ -5890,6 +5906,23 @@ type DecoratorBase<
       parameters: zoneActions.depositSync.Parameters<chain, account>,
     ) => Promise<zoneActions.depositSync.ReturnValue>
     /**
+     * Derives TIP-1094 deposit addresses for a master ID.
+     *
+     * @example
+     * ```ts
+     * const { addresses } = await client.zone.deriveDepositAddresses({
+     *   masterId: '0x01020304',
+     *   userTags: [0, 1, 2],
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns One deposit address per user tag, with the zone block they were derived from.
+     */
+    deriveDepositAddresses: (
+      parameters: zoneActions.deriveDepositAddresses.Parameters,
+    ) => Promise<zoneActions.deriveDepositAddresses.ReturnValue>
+    /**
      * Deposits tokens into a zone with encrypted recipient and memo.
      *
      * @example
@@ -5942,6 +5975,38 @@ type DecoratorBase<
     getEncryptionKey: (
       parameters: zoneActions.getEncryptionKey.Parameters,
     ) => Promise<zoneActions.getEncryptionKey.ReturnValue>
+    /**
+     * Gets the ZoneIdentity org an account belongs to (`0n` for none).
+     *
+     * @example
+     * ```ts
+     * const orgId = await client.zone.getOrg({
+     *   address: '0x...',
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The org ID.
+     */
+    getOrg: (
+      parameters: zoneActions.getOrg.Parameters,
+    ) => Promise<zoneActions.getOrg.ReturnValue>
+    /**
+     * Gets the admin of a ZoneIdentity org.
+     *
+     * @example
+     * ```ts
+     * const admin = await client.zone.getOrgAdmin({
+     *   orgId: 1n,
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The org admin address.
+     */
+    getOrgAdmin: (
+      parameters: zoneActions.getOrgAdmin.Parameters,
+    ) => Promise<zoneActions.getOrgAdmin.ReturnValue>
     /**
      * Gets metadata and configuration for a zone portal.
      *
@@ -6140,6 +6205,41 @@ type DecoratorBase<
         account
       >,
     ) => Promise<zoneActions.requestVerifiableWithdrawalSync.ReturnValue>
+    /**
+     * Allows or revokes readers of a ZoneIdentity org.
+     *
+     * @example
+     * ```ts
+     * const hash = await client.zone.setReader({
+     *   orgId: 1n,
+     *   readers: ['0x...'],
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The transaction hash.
+     */
+    setReader: (
+      parameters: zoneActions.setReader.Parameters<chain, account>,
+    ) => Promise<zoneActions.setReader.ReturnValue>
+    /**
+     * Allows or revokes readers of a ZoneIdentity org and waits for the
+     * transaction receipt.
+     *
+     * @example
+     * ```ts
+     * const { readers, receipt } = await client.zone.setReaderSync({
+     *   orgId: 1n,
+     *   readers: ['0x...'],
+     * })
+     * ```
+     *
+     * @param parameters - Parameters.
+     * @returns The transaction receipt and the updated readers.
+     */
+    setReaderSync: (
+      parameters: zoneActions.setReaderSync.Parameters<chain, account>,
+    ) => Promise<zoneActions.setReaderSync.ReturnValue>
     /**
      * Signs and stores a zone authorization token.
      *
@@ -6601,12 +6701,16 @@ export function decorator() {
         'resolve',
       ]),
       zone: bindActions(client, zoneActions, [
+        'canRead',
         'deposit',
         'depositSync',
+        'deriveDepositAddresses',
         'encryptedDeposit',
         'encryptedDepositSync',
         'getAuthorizationTokenInfo',
         'getEncryptionKey',
+        'getOrg',
+        'getOrgAdmin',
         'getPortalInfo',
         'getWithdrawalFee',
         'getZoneInfo',
@@ -6614,6 +6718,8 @@ export function decorator() {
         'requestWithdrawalSync',
         'requestVerifiableWithdrawal',
         'requestVerifiableWithdrawalSync',
+        'setReader',
+        'setReaderSync',
         'signAuthorizationToken',
         'waitForTempoBlock',
       ]),

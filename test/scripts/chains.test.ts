@@ -17,18 +17,26 @@ test('Tempo factory addresses', () => {
     {
       "tempo": {
         "earnFactory": {
-          "address": "0x3085A8003f340CD51C72D9e1a1298CDafB171B02",
+          "address": "0x1aBC0AF878fa97baad738A2549b354Ec175fb3Cb",
         },
         "erc4626EngineFactory": {
-          "address": "0xd43D00981222a8db444A528E69f19E3cE5A7D2Ff",
+          "address": "0x176859D2983ff25F095BF767F4F49dDd02a1Be62",
+        },
+        "multicall3": {
+          "address": "0xcA11bde05977b3631167028862bE2a173976CA11",
+          "blockCreated": 0,
         },
       },
       "tempoModerato": {
         "earnFactory": {
-          "address": "0x1de6B233984583F4d936ae4265f3b60282b70cc6",
+          "address": "0x8A6ac99A223CCF08bfe45dc98e228038e3B1Be77",
         },
         "erc4626EngineFactory": {
-          "address": "0x0d57c10249eb3a92b7d81bBA6221F80F2865448A",
+          "address": "0xFcc94b4bBCA392F94b12dabCe653599ADC3CcF18",
+        },
+        "multicall3": {
+          "address": "0xcA11bde05977b3631167028862bE2a173976CA11",
+          "blockCreated": 0,
         },
       },
     }

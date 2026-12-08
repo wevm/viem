@@ -1,9 +1,12 @@
+import { maxUint256 } from '../../constants/number.js'
 import {
   InvalidAddressError,
   type InvalidAddressErrorType,
 } from '../../errors/address.js'
 import { BaseError, type BaseErrorType } from '../../errors/base.js'
 import {
+  IntegerOutOfRangeError,
+  type IntegerOutOfRangeErrorType,
   RlpNonCanonicalError,
   type RlpNonCanonicalErrorType,
 } from '../../errors/encoding.js'
@@ -606,20 +609,34 @@ function parseTransactionLegacy(
   return transaction
 }
 
-type AssertCanonicalIntegersErrorType = RlpNonCanonicalErrorType | ErrorType
+type AssertCanonicalIntegersErrorType =
+  | IntegerOutOfRangeErrorType
+  | RlpNonCanonicalErrorType
+  | ErrorType
 
 /**
- * Asserts that each RLP-decoded integer has no leading zero bytes.
+ * Asserts that each RLP-decoded integer has no leading zero bytes and fits in
+ * 32 bytes.
  *
  * RLP encodes an integer as its shortest big-endian byte string, and zero as the
- * empty string (Yellow Paper, Appendix B).
+ * empty string (Yellow Paper, Appendix B). Transaction integers are at most
+ * 256 bits.
  */
 function assertCanonicalIntegers(integers: readonly unknown[]) {
-  for (const value of integers)
-    if (typeof value === 'string' && value.startsWith('0x00'))
+  for (const value of integers) {
+    if (typeof value !== 'string') continue
+    if (value.startsWith('0x00'))
       throw new RlpNonCanonicalError({
         reason: `integer \`${value}\` has a leading zero byte`,
       })
+    if (value.length > 66)
+      throw new IntegerOutOfRangeError({
+        max: maxUint256.toString(),
+        min: '0',
+        size: 32,
+        value: hexToBigInt(value as Hex).toString(),
+      })
+  }
 }
 
 type ToTransactionArrayErrorType = FromRlpErrorType | ErrorType
@@ -658,6 +675,7 @@ export function parseAccessList(accessList_: RecursiveArray<Hex>): AccessList {
 
 type ParseAuthorizationListErrorType =
   | AssertCanonicalIntegersErrorType
+  | BaseErrorType
   | HexToNumberErrorType
   | ParseEIP155SignatureErrorType
   | ErrorType
@@ -667,6 +685,16 @@ function parseAuthorizationList(
 ): SignedAuthorizationList {
   const authorizationList: Mutable<SignedAuthorizationList> = []
   for (let i = 0; i < serializedAuthorizationList.length; i++) {
+    const entry = serializedAuthorizationList[i] as unknown
+    // EIP-7702: each tuple is exactly `[chain_id, address, nonce, y_parity, r, s]`.
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 6 ||
+      entry.some((item) => typeof item !== 'string')
+    )
+      throw new BaseError(
+        `Authorization list entry at index ${i} is invalid. Expected a list of \`chainId\`, \`address\`, \`nonce\`, \`yParity\`, \`r\` and \`s\`.`,
+      )
     const [chainId, address, nonce, yParity, r, s] =
       serializedAuthorizationList[i]
 

@@ -837,9 +837,137 @@ describe('subscribe', () => {
       unwatch()
       expect(blocks.length).toBe(5)
     })
+
+    test('passes the initial block as the previous block', async () => {
+      const blocks: OnBlockParameter[] = []
+      const prevBlocks: (OnBlockParameter | undefined)[] = []
+      const unwatch = watchBlocks(webSocketClient, {
+        emitOnBegin: true,
+        onBlock: (block, prevBlock) => {
+          blocks.push(block)
+          prevBlocks.push(prevBlock)
+        },
+      })
+      onTestFinished(unwatch)
+      // The first read on a fresh socket can take over a second.
+      await expect.poll(() => blocks.length, { timeout: 10_000 }).toBe(1)
+      await wait(200)
+
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(2)
+
+      const start = blocks[0]!.number
+      expect(
+        prevBlocks.map((block) => block && Number(block.number - start)),
+      ).toMatchInlineSnapshot(`
+        [
+          undefined,
+          0,
+        ]
+      `)
+      expect(prevBlocks[1]).toBe(blocks[0])
+    })
   })
 
   describe('behavior', () => {
+    test('reports a failed block fetch and keeps the previous block', async () => {
+      // Block reads go over HTTP, and the RPC returns no block for the next
+      // head once `fail` is set, like a node lagging behind the subscription.
+      let fail = false
+      const url = await createRpcProxy(anvilMainnet.rpcUrl.http, (request) => {
+        if (!fail || request.method !== 'eth_getBlockByNumber') return
+        fail = false
+        return { result: null }
+      })
+      const client_2 = createClient({
+        chain: anvilMainnet.chain,
+        transport: fallback([http(url), webSocket()]),
+      })
+      const blocks: [OnBlockParameter, OnBlockParameter | undefined][] = []
+      const errors: Error[] = []
+      const unwatch = watchBlocks(client_2, {
+        onBlock: (block, prevBlock) => blocks.push([block, prevBlock]),
+        onError: (error) => errors.push(error),
+        poll: false,
+      })
+      onTestFinished(unwatch)
+      await wait(200)
+
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(1)
+      fail = true
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => errors.length).toBe(1)
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(2)
+
+      const start = blocks[0]![0].number
+      expect(
+        blocks.map(([block, prevBlock]) => [
+          block && Number(block.number - start),
+          prevBlock && Number(prevBlock.number - start),
+        ]),
+      ).toMatchInlineSnapshot(`
+        [
+          [
+            0,
+            undefined,
+          ],
+          [
+            2,
+            0,
+          ],
+        ]
+      `)
+      expect(errors.map((error) => error.name)).toMatchInlineSnapshot(`
+        [
+          "BlockNotFoundError",
+        ]
+      `)
+      expect(blocks[1]![1]).toBe(blocks[0]![0])
+    })
+
+    test('does not report a block fetch that fails after unwatch', async () => {
+      // Block reads go over HTTP and fail only once the test releases them.
+      const { promise: requested, resolve: request } = Promise.withResolvers()
+      const { promise: released, resolve: release } = Promise.withResolvers()
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        async (request_) => {
+          if (request_.method !== 'eth_getBlockByNumber') return
+          request(undefined)
+          await released
+          return { result: null }
+        },
+      )
+      const client_2 = createClient({
+        chain: anvilMainnet.chain,
+        transport: fallback([http(url), webSocket()]),
+      })
+      const blocks: OnBlockParameter[] = []
+      const errors: Error[] = []
+      const unwatch = watchBlocks(client_2, {
+        onBlock: (block) => blocks.push(block),
+        onError: (error) => errors.push(error),
+        poll: false,
+      })
+      onTestFinished(unwatch)
+      await wait(200)
+
+      await mine(client, { blocks: 1 })
+      await requested
+      unwatch()
+      release(undefined)
+      await wait(500)
+
+      expect([blocks, errors]).toMatchInlineSnapshot(`
+        [
+          [],
+          [],
+        ]
+      `)
+    })
+
     test('does not emit when no new incoming blocks', async () => {
       const blocks: OnBlockParameter[] = []
       const unwatch = watchBlocks(webSocketClient, {

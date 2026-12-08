@@ -30,6 +30,13 @@ test('default', async () => {
       signature,
     }),
   ).toBeTruthy()
+  expect(
+    await verifySiweMessage(mainnetClient, {
+      chainId: mainnetClient.chain.id,
+      message,
+      signature,
+    }),
+  ).toBeTruthy()
 })
 
 test('behavior: invalid message fields', async () => {
@@ -48,6 +55,13 @@ test('behavior: invalid message fields', async () => {
   expect(
     await verifySiweMessage(mainnetClient, {
       domain: 'viem.sh',
+      message,
+      signature,
+    }),
+  ).toBeFalsy()
+  expect(
+    await verifySiweMessage(mainnetClient, {
+      chainId: 10,
       message,
       signature,
     }),

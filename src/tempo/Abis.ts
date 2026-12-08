@@ -8532,7 +8532,7 @@ export const earnRouterCallbackData = [
   },
 ] as const
 
-// Source: tempoxyz/zones@22318d90a098149fecd0c56ae4e20e55fea24bdd
+// Source: tempoxyz/zones@d62366c520053a72eabe272bbc2826419335152b, tempoxyz/tempo@16e4740df51b6c2c588c482b86d2788c149e8fc7
 
 export const zonePortalPreT13Retired = [
   {
@@ -9084,6 +9084,276 @@ export const zoneInbox = [
   { name: 'ExtraDecryptionData', type: 'error', inputs: [] },
   { name: 'InvalidSharedSecretProof', type: 'error', inputs: [] },
   { name: 'Unauthorized', type: 'error', inputs: [] },
+] as const
+
+export const zoneInboxPreT13Retired = [
+  {
+    name: 'TempoAdvanced',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'tempoBlockHash', indexed: true },
+      { type: 'uint64', name: 'tempoBlockNumber', indexed: true },
+      { type: 'uint256', name: 'depositsProcessed' },
+      { type: 'bytes32', name: 'newProcessedDepositQueueHash' },
+      { type: 'uint64', name: 'lastProcessedDepositNumber' },
+    ],
+  },
+] as const
+
+export const zoneIdentity = [
+  {
+    name: 'createOrg',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'address', name: 'admin' }],
+    outputs: [{ type: 'uint64', name: 'orgId' }],
+  },
+  {
+    name: 'setOrgAdmin',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'admin' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'addMembers',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address[]', name: 'accounts' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'removeMember',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'address', name: 'account' }],
+    outputs: [],
+  },
+  {
+    name: 'setEdge',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'fromOrg' },
+      { type: 'uint64', name: 'toOrg' },
+      { type: 'address[]', name: 'tokens' },
+      { type: 'bool', name: 'allowed' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'setL1Target',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'target' },
+      { type: 'address[]', name: 'tokens' },
+      { type: 'bool', name: 'depositFrom' },
+      { type: 'bool', name: 'withdrawTo' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'setL1Policy',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address[]', name: 'tokens' },
+      {
+        type: 'tuple',
+        name: 'policy',
+        components: [
+          { type: 'bool', name: 'openDeposit' },
+          { type: 'bool', name: 'openWithdrawal' },
+        ],
+      },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'setReader',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address[]', name: 'readers' },
+      { type: 'bool', name: 'allowed' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'orgAdmin',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'uint64', name: 'orgId' }],
+    outputs: [{ type: 'address' }],
+  },
+  {
+    name: 'orgOf',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'address', name: 'account' }],
+    outputs: [{ type: 'uint64', name: 'orgId' }],
+  },
+  {
+    name: 'edge',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'uint64', name: 'fromOrg' },
+      { type: 'uint64', name: 'toOrg' },
+      { type: 'address', name: 'token' },
+    ],
+    outputs: [{ type: 'bool', name: 'allowed' }],
+  },
+  {
+    name: 'l1Target',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'target' },
+      { type: 'address', name: 'token' },
+    ],
+    outputs: [
+      { type: 'bool', name: 'depositFrom' },
+      { type: 'bool', name: 'withdrawTo' },
+    ],
+  },
+  {
+    name: 'l1Policy',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'token' },
+    ],
+    outputs: [
+      {
+        type: 'tuple',
+        name: 'policy',
+        components: [
+          { type: 'bool', name: 'openDeposit' },
+          { type: 'bool', name: 'openWithdrawal' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'canRead',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'address', name: 'account' }],
+    outputs: [{ type: 'bool' }],
+  },
+  {
+    name: 'OrgCreated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'admin' },
+    ],
+  },
+  {
+    name: 'OrgAdminUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'admin' },
+    ],
+  },
+  {
+    name: 'MemberAdded',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'account', indexed: true },
+      { type: 'uint64', name: 'orgId', indexed: true },
+    ],
+  },
+  {
+    name: 'MemberRemoved',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'account', indexed: true },
+      { type: 'uint64', name: 'orgId', indexed: true },
+    ],
+  },
+  {
+    name: 'EdgeUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'fromOrg', indexed: true },
+      { type: 'uint64', name: 'toOrg', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'bool', name: 'fromOk' },
+      { type: 'bool', name: 'toOk' },
+    ],
+  },
+  {
+    name: 'L1TargetUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'target', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'bool', name: 'depositFrom' },
+      { type: 'bool', name: 'withdrawTo' },
+    ],
+  },
+  {
+    name: 'L1PolicyUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      {
+        type: 'tuple',
+        name: 'policy',
+        components: [
+          { type: 'bool', name: 'openDeposit' },
+          { type: 'bool', name: 'openWithdrawal' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'ReaderUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'reader', indexed: true },
+      { type: 'bool', name: 'allowed' },
+    ],
+  },
+  { name: 'Unauthorized', type: 'error', inputs: [] },
+  {
+    name: 'UnknownOrg',
+    type: 'error',
+    inputs: [{ type: 'uint64', name: 'orgId' }],
+  },
+  { name: 'InvalidAddress', type: 'error', inputs: [] },
+  {
+    name: 'AlreadyMember',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
+  {
+    name: 'OrgPolicyForbids',
+    type: 'error',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'address', name: 'from' },
+      { type: 'address', name: 'to' },
+    ],
+  },
 ] as const
 
 // Source: tempoxyz/propAMM@bff7c1fa50cf72e2896a078abae4e164c36caa93
@@ -9992,7 +10262,6 @@ export const directPropAmm = [
     inputs: [{ name: 'token', type: 'address', internalType: 'address' }],
   },
 ] as const
-
 export const core = /* @__PURE__ */ (() =>
   [
     ...accountKeychain,
@@ -10037,7 +10306,9 @@ export const earn = /* @__PURE__ */ (() =>
 
 export const zone = /* @__PURE__ */ (() =>
   [
+    ...zoneIdentity,
     ...zoneInbox,
+    ...zoneInboxPreT13Retired,
     ...zoneMessenger,
     ...zoneOutbox,
     ...zonePortalPreT13Retired,

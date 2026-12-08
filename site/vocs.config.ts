@@ -3424,8 +3424,16 @@ export default defineConfig({
               collapsed: true,
               items: [
                 {
+                  text: 'canRead',
+                  link: '/tempo/actions/zone.canRead',
+                },
+                {
                   text: 'deposit',
                   link: '/tempo/actions/zone.deposit',
+                },
+                {
+                  text: 'deriveDepositAddresses',
+                  link: '/tempo/actions/zone.deriveDepositAddresses',
                 },
                 {
                   text: 'encryptedDeposit',
@@ -3438,6 +3446,14 @@ export default defineConfig({
                 {
                   text: 'getEncryptionKey',
                   link: '/tempo/actions/zone.getEncryptionKey',
+                },
+                {
+                  text: 'getOrg',
+                  link: '/tempo/actions/zone.getOrg',
+                },
+                {
+                  text: 'getOrgAdmin',
+                  link: '/tempo/actions/zone.getOrgAdmin',
                 },
                 {
                   text: 'getPortalInfo',
@@ -3460,6 +3476,10 @@ export default defineConfig({
                   link: '/tempo/actions/zone.requestWithdrawal',
                 },
                 {
+                  text: 'setReader',
+                  link: '/tempo/actions/zone.setReader',
+                },
+                {
                   text: 'signAuthorizationToken',
                   link: '/tempo/actions/zone.signAuthorizationToken',
                 },
@@ -3474,6 +3494,10 @@ export default defineConfig({
         {
           text: 'Transports',
           items: [
+            {
+              text: 'webSocket',
+              link: '/tempo/transports/webSocket',
+            },
             {
               text: 'withRelay',
               link: '/tempo/transports/withRelay',

@@ -162,6 +162,23 @@ test('expands `uint` and `int` aliases', () => {
   ).toMatchInlineSnapshot(`"uint(uint256,int256[2][],((uint256,int256[])[]))"`)
 })
 
+test('drops the `tuple` keyword', () => {
+  expect(
+    normalizeSignature('function foo(tuple(uint256 a, bool b) c)'),
+  ).toMatchInlineSnapshot(`"foo((uint256,bool))"`)
+  expect(
+    normalizeSignature(
+      'function foo(tuple(uint a, tuple(bool b)[] c)[2] d, address e)',
+    ),
+  ).toMatchInlineSnapshot(`"foo((uint256,(bool)[])[2],address)"`)
+  expect(
+    normalizeSignature('error Foo(uint256 a, tuple(string b) c)'),
+  ).toMatchInlineSnapshot(`"Foo(uint256,(string))"`)
+  expect(
+    normalizeSignature('event tuple(tuple(address a) indexed b)'),
+  ).toMatchInlineSnapshot(`"tuple((address))"`)
+})
+
 test('error: invalid signatures', () => {
   expect(() => normalizeSignature('bar')).toThrowErrorMatchingInlineSnapshot(
     `

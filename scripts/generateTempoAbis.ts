@@ -595,6 +595,10 @@ function zonesAdapter(): SourceAdapter {
     'crates/contracts/src/precompiles/outbox.rs',
   ] as const
   const interfaceSource = 'crates/contracts/src/runtime/interfaces/IZone.sol'
+  // `tempoxyz/zones` is archived; Zone contracts added since live in the Tempo repository.
+  const tempoRepository = 'https://raw.githubusercontent.com/tempoxyz/tempo'
+  const tempoRepositoryApi = 'https://api.github.com/repos/tempoxyz/tempo'
+  const tempoSources = ['crates/contracts/src/zones/zone_identity.rs'] as const
   const runtimeInterfaces = [
     { exportName: 'zoneMessenger', name: 'IZoneMessenger' },
     { exportName: 'zoneVerifier', name: 'IVerifier' },
@@ -603,17 +607,25 @@ function zonesAdapter(): SourceAdapter {
     name: 'zones',
     async generate(context) {
       const commit = await getLatestCommit(repositoryApi)
-      const [sourceFiles, interfaceContent] = await Promise.all([
-        Promise.all(
-          sources.map(async (file) => ({
-            content: await getText(`${repository}/${commit}/${file}`),
-            file,
-          })),
-        ),
-        getText(`${repository}/${commit}/${interfaceSource}`),
-      ])
+      // `TEMPO_REF` pins a branch or commit ahead of Tempo main.
+      const tempoCommit = await getLatestCommit(
+        tempoRepositoryApi,
+        process.env.TEMPO_REF ?? 'HEAD',
+      )
+      const [sourceFiles, tempoSourceFiles, interfaceContent] =
+        await Promise.all([
+          Promise.all(
+            sources.map((file) => getText(`${repository}/${commit}/${file}`)),
+          ),
+          Promise.all(
+            tempoSources.map((file) =>
+              getText(`${tempoRepository}/${tempoCommit}/${file}`),
+            ),
+          ),
+          getText(`${repository}/${commit}/${interfaceSource}`),
+        ])
       const definitions = parseSolInterfaces(
-        sourceFiles.map(({ content }) => content).join('\n\n'),
+        [...sourceFiles, ...tempoSourceFiles].join('\n\n'),
       )
       const solidityDefinitions = parseSolidityInterfaces(interfaceContent)
       for (const { exportName, name } of runtimeInterfaces) {
@@ -668,7 +680,7 @@ function zonesAdapter(): SourceAdapter {
           selectorExport(abi, generatedAbi.exportName),
         )
       }
-      const sourceHeader = `// Source: tempoxyz/zones@${commit}`
+      const sourceHeader = `// Source: tempoxyz/zones@${commit}, tempoxyz/tempo@${tempoCommit}`
       const previousHeader = abis.indexOf('// Source: tempoxyz/zones@')
       const previousHeaderEnd = abis.indexOf('\n', previousHeader)
       const propAmmIndex = abis.indexOf('// Source: tempoxyz/propAMM@')
