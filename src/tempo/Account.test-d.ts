@@ -27,7 +27,9 @@ test('fromConfig preserves config availability', () => {
   })
   const upgraded = Account.fromConfig({
     address: owner.address,
-    upgrade: { owners: [owner], threshold: 1 },
+    kind: 'upgraded',
+    owners: [owner],
+    threshold: 1,
   })
   const addressOnly = Account.fromConfig(initial.address)
 
@@ -57,6 +59,33 @@ test('fromConfig distinguishes initial and current configs', () => {
   // @ts-expect-error Address-only accounts use the string overload.
   Account.fromConfig({
     address: owner.address,
+  })
+})
+
+test('fromConfig accepts upgraded configs at any version', () => {
+  Account.fromConfig({
+    address: owner.address,
+    kind: 'upgraded',
+    owners: [owner],
+  })
+  Account.fromConfig({
+    address: owner.address,
+    kind: 'upgraded',
+    owners: [owner],
+    threshold: 1,
+    version: 3n,
+  })
+  Account.fromConfig({
+    address: owner.address,
+    kind: 'upgraded',
+    owners: [owner],
+    // @ts-expect-error Upgraded accounts derive `salt` from `address`.
+    salt: '0x0000000000000000000000000000000000000000000000000000000000000000',
+  })
+  Account.fromConfig({
+    address: owner.address,
+    // @ts-expect-error Upgraded accounts set `kind` instead of `upgrade`.
+    upgrade: { owners: [owner], threshold: 1 },
   })
 })
 

@@ -568,7 +568,9 @@ describe('stateless', () => {
 
     const account = Account.fromConfig({
       address: root.address,
-      upgrade: { owners: [owner_1, owner_2], threshold: 2 },
+      kind: 'upgraded',
+      owners: [owner_1, owner_2],
+      threshold: 2,
     })
     expect(account.config).toEqual(config)
     const transfer = await Actions.token.transferSync(client, {
@@ -588,6 +590,30 @@ describe('stateless', () => {
         token: feeToken,
       }),
     ).rejects.toThrow()
+
+    const rotation = await Actions.accounts.updateConfigSync(client, {
+      account,
+      feeToken,
+      nextConfig: {
+        owners: [{ owner: owner_1.address, weight: 1 }],
+        threshold: 1,
+      },
+    })
+    const rotated = Account.fromConfig({
+      address: root.address,
+      kind: 'upgraded',
+      owners: [owner_1],
+      threshold: 1,
+      version: 2,
+    })
+    expect(rotated.config).toEqual(rotation.config)
+    const rotatedTransfer = await Actions.token.transferSync(client, {
+      account: rotated,
+      amount: 1n,
+      to,
+      token: feeToken,
+    })
+    expect(rotatedTransfer.receipt.status).toBe('success')
   })
 
   test('behavior: deriveAccount matches the local address', async () => {
@@ -715,7 +741,9 @@ describe('stateless', () => {
     })
     const account = Account.fromConfig({
       address: root.address,
-      upgrade: { owners: [owner_1, owner_2], threshold: 2 },
+      kind: 'upgraded',
+      owners: [owner_1, owner_2],
+      threshold: 2,
     })
 
     const signature = await account.signMessage({ message: 'hello' })
