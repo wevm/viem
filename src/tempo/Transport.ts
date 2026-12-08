@@ -140,11 +140,15 @@ export function webSocket(
       return transport
     }
 
+    const request: ReturnType<WebSocketTransport>['request'] = async (
+      args,
+      options,
+    ) => (await get()).request(args as never, options)
+
     return {
-      config: base.config,
-      async request(args, options) {
-        return (await get()).request(args as never, options)
-      },
+      // `client.transport.request` reads `config.request`, so route it through the token too.
+      config: { ...base.config, request },
+      request,
       value: {
         async getSocket() {
           return (await get()).value!.getSocket()

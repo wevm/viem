@@ -2400,7 +2400,8 @@ export async function setReaderSync<
     ...rest,
     throwOnReceiptRevert,
   } as never)
-  if ((receipt as TransactionReceipt).status === 'pending')
+  // Pending and (with `throwOnReceiptRevert: false`) reverted receipts carry no `ReaderUpdated` events.
+  if ((receipt as TransactionReceipt).status !== 'success')
     return { receipt } as never
   const readers = setReader.extractEvents(receipt.logs).map(({ args }) => args)
   return { readers, receipt }

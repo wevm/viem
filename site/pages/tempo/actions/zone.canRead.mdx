@@ -41,4 +41,19 @@ type ReturnType = boolean
 
 Account to check read access to.
 
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const canRead = await client.zone.canRead({
+  address: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', // [!code focus]
+})
+```
+
 <ReadParameters />

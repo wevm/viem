@@ -1197,6 +1197,25 @@ describe('requestWithdrawal', () => {
   })
 })
 
+describe('setReaderSync', () => {
+  // Runs after the withdrawal tests, once the zone has credited deposits.
+  test('behavior: returns the reverted receipt when throwOnReceiptRevert is false', async () => {
+    await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
+    const info = await zoneActions.getZoneInfo(zoneClient)
+    await ensureZoneBalance(info.zoneTokens[0]!, parseUnits('0.1', 6))
+
+    const result = await zoneActions.setReaderSync(zoneClient, {
+      gas: 1_000_000n,
+      orgId: 1n,
+      readers: [accounts[1].address],
+      throwOnReceiptRevert: false,
+    })
+
+    expect(result.receipt.status).toBe('reverted')
+    expect(result.readers).toBeUndefined()
+  }, 60_000)
+})
+
 describe('requestVerifiableWithdrawal', () => {
   test('behavior: encodes the same outbox requestWithdrawal call with revealTo', () => {
     const revealTo = '0x02abc'
