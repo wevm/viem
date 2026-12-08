@@ -68,11 +68,43 @@ type ReturnType = {
 
 Org ID. The client's account must be its admin.
 
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const hash = await client.zone.setReader({
+  orgId: 1n, // [!code focus]
+  readers: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'],
+})
+```
+
 ### readers
 
 - **Type:** `readonly Address[]`
 
 Reader addresses.
+
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const hash = await client.zone.setReader({
+  orgId: 1n,
+  readers: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'], // [!code focus]
+})
+```
 
 ### allowed (optional)
 
@@ -80,5 +112,22 @@ Reader addresses.
 - **Default:** `true`
 
 Whether to allow or revoke the readers.
+
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const hash = await client.zone.setReader({
+  allowed: false, // [!code focus]
+  orgId: 1n,
+  readers: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'],
+})
+```
 
 <WriteParameters />

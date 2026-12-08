@@ -242,6 +242,24 @@ describe('webSocket transport', () => {
     `)
   })
 
+  test('authenticates requests through client.transport.request', async () => {
+    const store = Store.memory()
+    await store.setItem(`auth:token:${zone.id}`, '0xdeadbeef')
+    const start = connections.length
+
+    const client = createClient({
+      chain: chain('/transport-request'),
+      transport: webSocket(undefined, { store }),
+    })
+    await client.transport.request({ method: 'eth_blockNumber' })
+
+    expect(since(start)).toMatchInlineSnapshot(`
+      [
+        "/transport-request?token=0xdeadbeef",
+      ]
+    `)
+  })
+
   test('connects without a token', async () => {
     const start = connections.length
 

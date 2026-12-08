@@ -34,6 +34,15 @@ const unwatch = client.watchBlocks({
 
 URL of the zone RPC.
 
+```ts twoslash
+import { createClient, webSocket, Zone } from 'viem/tempo'
+// ---cut---
+const client = createClient({
+  chain: Zone.a,
+  transport: webSocket('wss://...'), // [!code focus]
+})
+```
+
 ### store (optional)
 
 - **Type:** `Store`
@@ -41,6 +50,38 @@ URL of the zone RPC.
 
 Store the authorization token is read from. Use the same store as `zone.signAuthorizationToken`.
 
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, Store, webSocket, Zone } from 'viem/tempo'
+// ---cut---
+const store = Store.memory()
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: webSocket('wss://...', {
+    store, // [!code focus]
+  }),
+})
+
+await client.zone.signAuthorizationToken({ store })
+```
+
 ### keepAlive, reconnect, retryCount, retryDelay, timeout (optional)
 
 Same as the core [`webSocket`](/docs/clients/transports/websocket#parameters) transport.
+
+```ts twoslash
+import { createClient, webSocket, Zone } from 'viem/tempo'
+// ---cut---
+const client = createClient({
+  chain: Zone.a,
+  transport: webSocket('wss://...', {
+    keepAlive: { interval: 30_000 }, // [!code focus]
+    reconnect: { attempts: 5 }, // [!code focus]
+    retryCount: 3, // [!code focus]
+    retryDelay: 150, // [!code focus]
+    timeout: 10_000, // [!code focus]
+  }),
+})
+```

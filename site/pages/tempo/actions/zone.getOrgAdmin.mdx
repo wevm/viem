@@ -41,4 +41,19 @@ type ReturnType = Address
 
 Org ID.
 
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const admin = await client.zone.getOrgAdmin({
+  orgId: 1n, // [!code focus]
+})
+```
+
 <ReadParameters />
