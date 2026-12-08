@@ -382,9 +382,10 @@ export declare namespace fromSecp256k1 {
  * The returned account does not hold a key itself. Omit `address` or set it to
  * `infer` to derive an account address from its initial config. For a current
  * config, set `address` to the stable account address. For an account
- * upgraded in place with `Actions.accounts.upgrade`, set `address` to the
- * upgraded account and pass the installed owners and threshold as `upgrade`.
- * Pass the address directly for an address-only account.
+ * upgraded in place with `Actions.accounts.upgrade`, set `kind` to `upgraded`:
+ * its salt derives from `address`, and `version` defaults to `1` (pass the
+ * current version after config updates). Pass the address directly for an
+ * address-only account.
  *
  * Owners can be accounts or addresses directly, or weighted `{ owner, weight }`
  * entries. Direct owners default to weight `1`, and `threshold` defaults to `1`.
@@ -464,7 +465,7 @@ export function fromConfig<const options extends fromConfig.Options = {}>(
   options?: options | fromConfig.Options,
 ): fromConfig.ReturnValue<options, AccountConfig.Config>
 export function fromConfig<const options extends fromConfig.Options = {}>(
-  value: fromConfig.UpgradeConfig,
+  value: fromConfig.UpgradedConfig,
   options?: options | fromConfig.Options,
 ): fromConfig.ReturnValue<options, AccountConfig.Config>
 export function fromConfig<const options extends fromConfig.Options = {}>(
@@ -481,8 +482,7 @@ export function fromConfig(
 ): ConfigurableAccount | AccessKeyAccount {
   const configInput = (() => {
     if (typeof value === 'string') return undefined
-    if ('upgrade' in value) return value.upgrade
-    const { address: _, ...config } = value as fromConfig.InitialConfig
+    const { address: _, kind: __, ...config } = value
     return config
   })()
   const config = (() => {
@@ -497,11 +497,18 @@ export function fromConfig(
       weight,
     }))
     const threshold = configInput.threshold ?? 1
-    if (typeof value !== 'string' && 'upgrade' in value)
-      return AccountConfig.fromUpgrade(value.address, { owners, threshold })
+    if (typeof value !== 'string' && value.kind === 'upgraded') {
+      const { version = 1n } = value
+      if (BigInt(version) === 0n)
+        throw new Error('An upgraded account config starts at version one.')
+      return AccountConfig.from({
+        ...AccountConfig.fromUpgrade(value.address, { owners, threshold }),
+        version: BigInt(version),
+      })
+    }
     return AccountConfig.from({ ...configInput, owners, threshold })
   })()
-  if (typeof value !== 'string' && !('upgrade' in value)) {
+  if (typeof value !== 'string' && value.kind !== 'upgraded') {
     if (
       (value.address === undefined || value.address === 'infer') &&
       config!.version !== 0n
@@ -631,6 +638,8 @@ export declare namespace fromConfig {
   export type CurrentConfig = {
     /** Stable configurable account address. */
     address: Address.Address
+    /** Set to `upgraded` for an account upgraded in place. */
+    kind?: undefined
     /** Weighted owners. */
     owners: readonly Owner[]
     /** Caller-chosen 32-byte salt. */
@@ -645,6 +654,8 @@ export declare namespace fromConfig {
   export type InitialConfig = {
     /** Derives the stable account address from this initial config. */
     address?: 'infer' | undefined
+    /** Set to `upgraded` for an account upgraded in place. */
+    kind?: undefined
     /** Weighted owners. */
     owners: readonly Owner[]
     /** Caller-chosen 32-byte salt. */
@@ -684,7 +695,7 @@ export declare namespace fromConfig {
     | Address.Address
     | CurrentConfig
     | InitialConfig
-    | UpgradeConfig
+    | UpgradedConfig
 
   /** Access key account when `access` is set, otherwise a configurable account. */
   export type ReturnValue<
@@ -696,17 +707,20 @@ export declare namespace fromConfig {
     ? AccessKeyAccount
     : ConfigurableAccount<config>
 
-  /** Account upgraded in place and the owners and threshold it installed. */
-  export type UpgradeConfig = {
+  /** Current config of an account upgraded in place (TIP-1113), whose salt derives from its address. */
+  export type UpgradedConfig = {
     /** Upgraded account address. */
     address: Address.Address
-    /** Owners and threshold installed by the upgrade. */
-    upgrade: {
-      /** Weighted owners. */
-      owners: readonly Owner[]
-      /** Minimum owner weight required for authorization. */
-      threshold?: number | undefined
-    }
+    /** Marks an account upgraded in place. */
+    kind: 'upgraded'
+    /** Weighted owners. */
+    owners: readonly Owner[]
+    /** Derived from `address`. */
+    salt?: never | undefined
+    /** Minimum owner weight required for authorization. */
+    threshold?: number | undefined
+    /** Current configuration version, starting at `1` after the upgrade. */
+    version?: bigint | number | undefined
   }
 }
 
