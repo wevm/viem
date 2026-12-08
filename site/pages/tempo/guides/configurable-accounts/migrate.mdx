@@ -177,7 +177,9 @@ await client.accounts.upgradeSync({ // [!code focus]
 // 3. Use the account through its owners, and store `recoveryKey` offline.
 const account = Account.fromConfig({
   address: recovery.address,
-  upgrade: { owners: [owner_1, owner_2], threshold: 2 },
+  kind: 'upgraded',
+  owners: [owner_1, owner_2],
+  threshold: 2,
 })
 ```
 
@@ -257,7 +259,9 @@ if (!event) throw new Error('Account has not migrated.')
 
 const account = Account.fromConfig({
   address,
-  upgrade: { owners: event.args.owners, threshold: event.args.threshold }, // [!code focus]
+  kind: 'upgraded', // [!code focus]
+  owners: event.args.owners, // [!code focus]
+  threshold: event.args.threshold, // [!code focus]
 })
 ```
 

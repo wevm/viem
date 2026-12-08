@@ -50,7 +50,9 @@ await client.accounts.upgradeSync({ // [!code focus]
 
 const account = Account.fromConfig({ // [!code focus]
   address: root.address, // [!code focus]
-  upgrade: { owners: [owner_1, owner_2], threshold: 2 }, // [!code focus]
+  kind: 'upgraded', // [!code focus]
+  owners: [owner_1, owner_2], // [!code focus]
+  threshold: 2, // [!code focus]
 }) // [!code focus]
 
 const receipt = await client.sendTransactionSync({

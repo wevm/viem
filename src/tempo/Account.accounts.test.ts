@@ -346,7 +346,9 @@ describe('fromConfig (access key)', () => {
         Account.fromConfig(
           {
             address: root.address,
-            upgrade: { owners: [owner], threshold: 1 },
+            kind: 'upgraded',
+            owners: [owner],
+            threshold: 1,
           },
           { access: parent },
         ),
