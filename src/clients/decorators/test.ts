@@ -67,6 +67,10 @@ import {
   setCoinbase,
 } from '../../actions/test/setCoinbase.js'
 import {
+  type SetErc20AllowanceParameters,
+  setErc20Allowance,
+} from '../../actions/test/setErc20Allowance.js'
+import {
   type SetIntervalMiningParameters,
   setIntervalMining,
 } from '../../actions/test/setIntervalMining.js'
@@ -531,6 +535,30 @@ export type TestActions = {
    */
   setCoinbase: (args: SetCoinbaseParameters) => Promise<void>
   /**
+   * Sets the ERC-20 allowance an owner grants to a spender. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setErc20Allowance
+   *
+   * @param args – {@link SetErc20AllowanceParameters}
+   *
+   * @example
+   * import { createTestClient, http, parseUnits } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setErc20Allowance({
+   *   amount: parseUnits('100', 6),
+   *   owner: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   *   spender: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8',
+   *   token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+   * })
+   */
+  setErc20Allowance: (args: SetErc20AllowanceParameters) => Promise<void>
+  /**
    * Sets the automatic mining interval (in seconds) of blocks. Setting the interval to 0 will disable automatic mining.
    *
    * - Docs: https://viem.sh/docs/actions/test/setIntervalMining
@@ -788,6 +816,7 @@ export function testActions<mode extends TestClientMode>({
         setBlockTimestampInterval(client, args),
       setCode: (args) => setCode(client, args),
       setCoinbase: (args) => setCoinbase(client, args),
+      setErc20Allowance: (args) => setErc20Allowance(client, args),
       setIntervalMining: (args) => setIntervalMining(client, args),
       setLoggingEnabled: (args) => setLoggingEnabled(client, args),
       setMinGasPrice: (args) => setMinGasPrice(client, args),

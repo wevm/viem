@@ -1447,6 +1447,23 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Sets the ERC-20 allowance an owner grants to a spender. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_setERC20Allowance`
+    Parameters: [
+      /** The address of the token owner. */
+      owner: Address,
+      /** The address of the spender. */
+      spender: Address,
+      /** The address of the ERC-20 token. */
+      token: Address,
+      /** Allowance to set. */
+      allowance: Quantity,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Enable or disable logging on the test node network.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_setcoinbase
    */

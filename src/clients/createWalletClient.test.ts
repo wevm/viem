@@ -620,6 +620,7 @@ test('extend', () => {
       "setBlockTimestampInterval": [Function],
       "setCode": [Function],
       "setCoinbase": [Function],
+      "setErc20Allowance": [Function],
       "setIntervalMining": [Function],
       "setLoggingEnabled": [Function],
       "setMinGasPrice": [Function],

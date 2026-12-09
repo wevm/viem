@@ -448,6 +448,10 @@ export type {
   SetCoinbaseParameters,
 } from './actions/test/setCoinbase.js'
 export type {
+  SetErc20AllowanceErrorType,
+  SetErc20AllowanceParameters,
+} from './actions/test/setErc20Allowance.js'
+export type {
   SetIntervalMiningErrorType,
   SetIntervalMiningParameters,
 } from './actions/test/setIntervalMining.js'

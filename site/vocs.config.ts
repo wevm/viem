@@ -714,6 +714,10 @@ export default defineConfig({
               },
               { text: 'setBalance', link: '/docs/actions/test/setBalance' },
               { text: 'setCode', link: '/docs/actions/test/setCode' },
+              {
+                text: 'setErc20Allowance',
+                link: '/docs/actions/test/setErc20Allowance',
+              },
               { text: 'setNonce', link: '/docs/actions/test/setNonce' },
               {
                 text: 'setStorageAt',
