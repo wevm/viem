@@ -105,18 +105,6 @@ export async function verify(
   if (inner.type !== keyAuthorization.type) return false
   const signed = (() => {
     try {
-      if (inner.type === 'slhDsa128') {
-        const { context, payload } = SignatureEnvelope.getSlhDsaSignPayload({
-          account,
-          hash,
-          role: 'keychainMessage',
-        })
-        return SignatureEnvelope.verify(inner, {
-          address: keyId,
-          context,
-          payload,
-        })
-      }
       return SignatureEnvelope.verify(inner, {
         address: keyId,
         payload: keccak256(Hex.concat('0x04', hash, account)),
@@ -142,16 +130,9 @@ export async function verify(
       root.type === 'slhDsa128'
         ? (() => {
             try {
-              const { context, payload } =
-                SignatureEnvelope.getSlhDsaSignPayload({
-                  keyAuthorization:
-                    KeyAuthorization.getSignBytes(keyAuthorization),
-                  role: 'keyAuthorization',
-                })
               return SignatureEnvelope.verify(root, {
                 address: account,
-                context,
-                payload,
+                payload: digest,
               })
             } catch {
               return false
@@ -194,8 +175,6 @@ export async function verify(
                         config,
                         payload: digest,
                       }),
-                      keyAuthorization:
-                        KeyAuthorization.serialize(keyAuthorization),
                     })
                   return weight >= threshold
                 } catch {

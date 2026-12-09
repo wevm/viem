@@ -1,5 +1,6 @@
 import type * as Hex from 'ox/Hex'
 import {
+  AccountConfig,
   type AccountOperation,
   SignatureEnvelope,
   SignaturePreAuthorized,
@@ -334,13 +335,11 @@ describe('TIP-1190 chainConfig, preAuthorized, and Relay integration', () => {
     const slhApproval = SignatureEnvelope.from({
       publicKey: pk128,
       signature: SlhDsaShake128s.sign({
-        ...SignatureEnvelope.getSlhDsaSignPayload({
+        payload: AccountConfig.getSignPayload({
           account: partialSlh128.address,
-          role: 'configurableTx',
-          transaction: partialPresign,
-          version: partialSlh128.config!.version,
+          config: partialSlh128.config!,
+          payload: keccak256(partialPresign),
         }),
-        prehash: 'shake256',
         privateKey: sk128,
       }),
       type: 'slhDsa128',

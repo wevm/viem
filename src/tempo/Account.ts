@@ -1,5 +1,4 @@
 import * as Address from 'ox/Address'
-import type * as Bytes from 'ox/Bytes'
 import * as Hex from 'ox/Hex'
 import * as P256 from 'ox/P256'
 import * as PublicKey from 'ox/PublicKey'
@@ -562,10 +561,7 @@ export function fromConfig(
     type: 'local',
     async sign({ hash }) {
       return SignatureEnvelope.serialize(
-        await signConfigurable(account, {
-          payload: hash,
-          slhDsa: { role: 'configurableMessage', hash },
-        }),
+        await signConfigurable(account, { payload: hash }),
       )
     },
     async signMessage({ message }) {
@@ -597,8 +593,7 @@ export function fromConfig(
           ? {}
           : { feePayerSignature: null }),
       }
-      const serializedPresign = (await serializer(presign as never)) as Hex.Hex
-      const payload = keccak256(serializedPresign)
+      const payload = keccak256(await serializer(presign as never))
       const simulation = request.accountSimulation
       if (request.from && !Address.isEqual(request.from, address))
         throw new Error(
@@ -611,10 +606,6 @@ export function fromConfig(
         signatures: request.signatures?.map((signature) =>
           parseApproval(signature),
         ),
-        slhDsa: {
-          role: 'configurableTx',
-          transaction: serializedPresign,
-        },
       })
       return (await serializer(
         transaction as never,
@@ -772,11 +763,6 @@ function toAccessKey(
     if (raw) return await account.sign({ hash })
     const inner = await signConfigurable(account, {
       payload: keccak256(Hex.concat('0x04', hash, parentAddress)),
-      slhDsa: {
-        account: parentAddress,
-        hash,
-        role: 'configurableKeychainMessage',
-      },
     })
     return SignatureEnvelope.serialize(
       SignatureEnvelope.from({
@@ -832,19 +818,13 @@ function toAccessKey(
           ? {}
           : { feePayerSignature: null }),
       }
-      const serializedPresign = (await serializer(presign as never)) as Hex.Hex
-      const payload = keccak256(serializedPresign)
+      const payload = keccak256(await serializer(presign as never))
       const inner = await signConfigurable(account, {
         config: request.accountSimulation?.config,
         payload: keccak256(Hex.concat('0x04', payload, parentAddress)),
         signatures: request.signatures?.map((signature) =>
           parseApproval(signature),
         ),
-        slhDsa: {
-          role: 'configurableKeychainTx',
-          transaction: serializedPresign,
-          userAddress: parentAddress,
-        },
       })
       const signature = SignatureEnvelope.from({
         inner,
@@ -880,54 +860,15 @@ function isConfigurableAccount(
   return account.source === 'configurable'
 }
 
-type SlhDsaConfigurableRole =
-  | { role: 'configurableTx'; transaction: Hex.Hex }
-  | {
-      role: 'configurableKeychainTx'
-      transaction: Hex.Hex
-      userAddress: Address.Address
-    }
-  | { role: 'configurableKeyAuthorization'; keyAuthorization: Hex.Hex }
-  | { role: 'configurableMessage'; hash: Hex.Hex }
-  | {
-      role: 'configurableKeychainMessage'
-      account: Address.Address
-      hash: Hex.Hex
-    }
-
-type SlhDsaSignerAccount = LocalAccount & {
-  keyType: 'slhDsa128'
-  signSlhDsaPayload: (parameters: {
-    context: Bytes.Bytes
-    payload: Hex.Hex
-  }) => Promise<Hex.Hex>
-}
-
-function isSlhDsaSignerAccount(
-  account: LocalAccount,
-): account is SlhDsaSignerAccount {
-  return (
-    'signSlhDsaPayload' in account &&
-    typeof (account as { signSlhDsaPayload?: unknown }).signSlhDsaPayload ===
-      'function'
-  )
-}
-
 async function signConfigurable(
   account: ConfigurableAccount,
   parameters: {
     config?: AccountConfig.Config | undefined
     payload: Hex.Hex
     signatures?: readonly SignatureEnvelope.Primitive[] | undefined
-    slhDsa?: SlhDsaConfigurableRole | undefined
   },
 ): Promise<SignatureEnvelope.Configurable> {
-  const {
-    config,
-    payload,
-    signatures: providedSignatures = [],
-    slhDsa,
-  } = parameters
+  const { config, payload, signatures: providedSignatures = [] } = parameters
   const currentConfig = config ?? account.config
   if (!currentConfig)
     throw new Error('A current account config is required for local signing.')
@@ -967,64 +908,9 @@ async function signConfigurable(
     )
     if (!ownerAccount) continue
 
-    if (isSlhDsaSignerAccount(ownerAccount)) {
-      const slhSign = (() => {
-        const version = currentConfig.version
-        if (!slhDsa)
-          return SignatureEnvelope.getSlhDsaSignPayload({
-            account: account.address,
-            hash: payload,
-            role: 'configurableMessage',
-            version,
-          })
-        switch (slhDsa.role) {
-          case 'configurableTx':
-            return SignatureEnvelope.getSlhDsaSignPayload({
-              account: account.address,
-              role: 'configurableTx',
-              transaction: slhDsa.transaction,
-              version,
-            })
-          case 'configurableKeychainTx':
-            return SignatureEnvelope.getSlhDsaSignPayload({
-              delegateAccount: account.address,
-              role: 'configurableKeychainTx',
-              transaction: slhDsa.transaction,
-              userAddress: slhDsa.userAddress,
-              version,
-            })
-          case 'configurableKeyAuthorization':
-            return SignatureEnvelope.getSlhDsaSignPayload({
-              account: account.address,
-              keyAuthorization: slhDsa.keyAuthorization,
-              role: 'configurableKeyAuthorization',
-              version,
-            })
-          case 'configurableMessage':
-            return SignatureEnvelope.getSlhDsaSignPayload({
-              account: account.address,
-              hash: slhDsa.hash,
-              role: 'configurableMessage',
-              version,
-            })
-          case 'configurableKeychainMessage':
-            return SignatureEnvelope.getSlhDsaSignPayload({
-              account: slhDsa.account,
-              delegateAccount: account.address,
-              hash: slhDsa.hash,
-              role: 'configurableKeychainMessage',
-              version,
-            })
-        }
-      })()
-      signatures.push(
-        parseApproval(await ownerAccount.signSlhDsaPayload(slhSign)),
-      )
-    } else {
-      if (!ownerAccount.sign)
-        throw new Error('Configurable account owner account cannot sign.')
-      signatures.push(parseApproval(await ownerAccount.sign({ hash: digest })))
-    }
+    if (!ownerAccount.sign)
+      throw new Error('Configurable account owner account cannot sign.')
+    signatures.push(parseApproval(await ownerAccount.sign({ hash: digest })))
 
     signedOwners.add(address)
     weight += Number(owner.weight)
@@ -1208,10 +1094,16 @@ export declare namespace fromWebCryptoP256 {
  * `SlhDsaShake128s.createSigner` (reuses one loaded key across signatures;
  * the caller owns it and closes it when done).
  *
- * Supports standalone transactions, Keychain V2 direct access keys (`access`),
- * `configV0` configurable account owner approvals, key
- * authorizations, and `verify` message signing using
- * HashSLH-DSA-SHAKE-128s with the TIP-1190 domain-separated contexts.
+ * Signs the same 32-byte digest a secp256k1 or P256 key signs in each role,
+ * with pure-mode FIPS 205 and an empty context. TIP-1190 rejects `0x06` in
+ * EIP-7702 authorizations and payment-channel vouchers.
+ *
+ * @example
+ * ```ts
+ * import { Account } from 'viem/tempo'
+ *
+ * const account = Account.fromSlhDsa128('0x...')
+ * ```
  */
 export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
   privateKey: Hex.Hex | SlhDsaShake128s.Signer,
@@ -1221,252 +1113,47 @@ export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
     access,
     keyAuthorization,
     keyAuthorizationManager,
-    internal_version = 'v2',
+    internal_version,
   } = options
+  if (access && internal_version === 'v1')
+    throw new Error('SLH-DSA-128s access keys require keychain V2 (TIP-1190).')
   const signer = typeof privateKey === 'string' ? undefined : privateKey
   const publicKey = signer
     ? signer.publicKey
     : SlhDsaShake128s.getPublicKey({ privateKey: privateKey as Hex.Hex })
-  const signerAddress = Address.checksum(
-    SignatureEnvelope.deriveSlhDsa128Address(publicKey),
-  )
 
-  async function signSlhDsaPayload(parameters: {
-    context: Bytes.Bytes
-    payload: Hex.Hex
-  }): Promise<Hex.Hex> {
-    const options = {
-      context: parameters.context,
-      payload: parameters.payload,
-      prehash: 'shake256',
-    } as const
-    const signature = signer
-      ? signer.sign(options)
-      : SlhDsaShake128s.sign({ ...options, privateKey: privateKey as Hex.Hex })
-    return SignatureEnvelope.serialize({
-      publicKey,
-      signature,
-      type: 'slhDsa128',
-    })
-  }
-
-  if (access) {
-    if (internal_version === 'v1')
-      throw new Error(
-        'SLH-DSA-128s access keys require keychain V2 (TIP-1190).',
-      )
-    const { address: parentAddress } = parseAccount(access)
-    if (
-      keyAuthorization &&
-      !Address.isEqual(keyAuthorization.address, signerAddress)
-    )
-      throw new Error('Key authorization does not authorize this access key.')
-    const manager =
-      keyAuthorizationManager ??
-      (keyAuthorization ? pending(keyAuthorization) : undefined)
-
-    async function preAuthorize(signature: Hex.Hex) {
-      if (!keyAuthorization || !manager) return signature
-      const pendingAuth = await manager.get({
-        address: Address.checksum(parentAddress),
-        accessKey: signerAddress,
-        chainId: Number(keyAuthorization.chainId),
-      })
-      if (!pendingAuth) return signature
-      return SignaturePreAuthorized.wrap({
-        keyAuthorization: pendingAuth,
-        signature: SignatureEnvelope.from(
-          signature,
-        ) as SignatureEnvelope.Keychain,
-      })
-    }
-
-    async function signAccessKey({
-      hash,
-      raw,
-    }: {
-      hash: Hex.Hex
-      raw?: boolean | undefined
-    }): Promise<Hex.Hex> {
-      if (raw)
-        return await signSlhDsaPayload(
-          SignatureEnvelope.getSlhDsaSignPayload({ hash, role: 'message' }),
-        )
-      const innerHex = await signSlhDsaPayload(
-        SignatureEnvelope.getSlhDsaSignPayload({
-          account: parentAddress,
-          hash,
-          role: 'keychainMessage',
-        }),
-      )
-      const wrapped = SignatureEnvelope.serialize(
-        SignatureEnvelope.from({
-          inner: SignatureEnvelope.from(innerHex),
-          type: 'keychain',
-          userAddress: parentAddress,
-          version: 'v2',
-        }),
-      )
-      return await preAuthorize(wrapped)
-    }
-
-    return {
-      accessKeyAddress: signerAddress,
-      address: Address.checksum(parentAddress),
-      keyAuthorizationManager: manager,
-      keyType: 'slhDsa128',
-      publicKey,
-      sign: signAccessKey,
-      async signAuthorization() {
-        throw new Error(
-          'SLH-DSA signatures are not allowed in tempo_authorization_list (TIP-1190).',
-        )
-      },
-      async signMessage({ message }) {
-        return await signAccessKey({ hash: hashMessage(message) })
-      },
-      async signTransaction(transaction, options) {
-        const { serializer = Transaction.serialize } = options ?? {}
-        const presign =
-          'feePayerSignature' in transaction && transaction.feePayerSignature
-            ? { ...transaction, feePayerSignature: null }
-            : transaction
-        const serializedPresign = (await serializer(
-          presign as never,
-        )) as Hex.Hex
-        const innerHex = await signSlhDsaPayload(
-          SignatureEnvelope.getSlhDsaSignPayload({
-            role: 'keychainTx',
-            transaction: serializedPresign,
-            userAddress: parentAddress,
-          }),
-        )
-        const envelope = SignatureEnvelope.from({
-          inner: SignatureEnvelope.from(innerHex),
-          type: 'keychain',
-          userAddress: parentAddress,
-          version: 'v2',
-        })
-        return await serializer(transaction, envelope as never)
-      },
-      async signTypedData(typedData) {
-        return await signAccessKey({ hash: hashTypedData(typedData) })
-      },
-      async signVoucher() {
-        throw new Error(
-          'SLH-DSA signatures are not supported for payment-channel vouchers (TIP-1190).',
-        )
-      },
-      source: 'accessKey',
-      type: 'local',
-    } satisfies AccessKeyAccount as never
-  }
-
-  async function signRoot({ hash }: { hash: Hex.Hex }): Promise<Hex.Hex> {
-    return await signSlhDsaPayload(
-      SignatureEnvelope.getSlhDsaSignPayload({ hash, role: 'message' }),
-    )
-  }
-
-  const rootAccount: RootAccount & {
-    signSlhDsaPayload: typeof signSlhDsaPayload
-  } = {
-    address: signerAddress,
+  const account = from({
+    ...(access ? { access, keyAuthorization, keyAuthorizationManager } : {}),
+    internal_version,
     keyType: 'slhDsa128',
     publicKey,
-    sign: signRoot,
-    signSlhDsaPayload,
+    async sign({ hash }) {
+      const signature = signer
+        ? signer.sign({ payload: hash })
+        : SlhDsaShake128s.sign({
+            payload: hash,
+            privateKey: privateKey as Hex.Hex,
+          })
+      return SignatureEnvelope.serialize({
+        publicKey,
+        signature,
+        type: 'slhDsa128',
+      })
+    },
+  })
+  return {
+    ...account,
     async signAuthorization() {
       throw new Error(
         'SLH-DSA signatures are not allowed in tempo_authorization_list (TIP-1190).',
       )
-    },
-    async signKeyAuthorization(key, parameters) {
-      const { chainId, expiry, limits, scopes, witness } = parameters
-      const { accessKeyAddress, keyType: type } = resolveAccessKey(key)
-      const unsigned = {
-        address: accessKeyAddress,
-        chainId,
-        expiry,
-        limits,
-        scopes,
-        type,
-        ...(witness ? { witness } : {}),
-      } as KeyAuthorization.KeyAuthorization
-      const signatureHex = await signSlhDsaPayload(
-        SignatureEnvelope.getSlhDsaSignPayload({
-          keyAuthorization: KeyAuthorization.getSignBytes(unsigned),
-          role: 'keyAuthorization',
-        }),
-      )
-      return KeyAuthorization.from({
-        ...unsigned,
-        signature: SignatureEnvelope.from(signatureHex),
-      } as never)
-    },
-    async signMessage({ message }) {
-      return await signRoot({ hash: hashMessage(message) })
-    },
-    async signTransaction(transaction, options) {
-      const { serializer = Transaction.serialize } = options ?? {}
-      const presign =
-        'feePayerSignature' in transaction && transaction.feePayerSignature
-          ? { ...transaction, feePayerSignature: null }
-          : transaction
-      const serializedPresign = (await serializer(presign as never)) as Hex.Hex
-
-      const { accountSimulation, from } = transaction as {
-        from?: Address.Address
-        accountSimulation?: {
-          config: AccountConfig.Config
-          signer?: Address.Address | undefined
-        }
-      }
-      if (accountSimulation) {
-        if (!from)
-          throw new Error(
-            'A configurable account sender is required for signing.',
-          )
-        const config = AccountConfig.from(accountSimulation.config)
-        const { signer = from } = accountSimulation
-        const slhSign = Address.isEqual(signer, from)
-          ? SignatureEnvelope.getSlhDsaSignPayload({
-              account: signer,
-              role: 'configurableTx',
-              transaction: serializedPresign,
-              version: config.version,
-            })
-          : SignatureEnvelope.getSlhDsaSignPayload({
-              delegateAccount: signer,
-              role: 'configurableKeychainTx',
-              transaction: serializedPresign,
-              userAddress: from,
-              version: config.version,
-            })
-        return await signSlhDsaPayload(slhSign)
-      }
-
-      const signatureHex = await signSlhDsaPayload(
-        SignatureEnvelope.getSlhDsaSignPayload({
-          role: 'tx',
-          transaction: serializedPresign,
-        }),
-      )
-      const envelope = SignatureEnvelope.from(signatureHex)
-      return await serializer(transaction, envelope as never)
-    },
-    async signTypedData(typedData) {
-      return await signRoot({ hash: hashTypedData(typedData) })
     },
     async signVoucher() {
       throw new Error(
         'SLH-DSA signatures are not supported for payment-channel vouchers (TIP-1190).',
       )
     },
-    source: 'root',
-    type: 'local',
-  }
-  return rootAccount as never
+  } as never
 }
 
 export declare namespace fromSlhDsa128 {
@@ -1576,17 +1263,6 @@ export async function signKeyAuthorization(
   const isConfigurable = isConfigurableAccount(account)
   const boundFields = isConfigurable ? { account: account.address } : {}
 
-  const unsigned = {
-    address: accessKeyAddress,
-    chainId,
-    expiry,
-    limits,
-    scopes,
-    type,
-    ...(witness ? { witness } : {}),
-    ...boundFields,
-  } as KeyAuthorization.KeyAuthorization
-
   const hash = getKeyAuthorizationSignPayload(account, parameters)
   const signature = await (async () => {
     if (isConfigurable) {
@@ -1599,18 +1275,6 @@ export async function signKeyAuthorization(
           config: configurableState.config,
           payload: hash,
           signatures: signatures?.map((signature) => parseApproval(signature)),
-          slhDsa: {
-            keyAuthorization: KeyAuthorization.getSignBytes(unsigned),
-            role: 'configurableKeyAuthorization',
-          },
-        }),
-      )
-    }
-    if (isSlhDsaSignerAccount(account)) {
-      return await account.signSlhDsaPayload(
-        SignatureEnvelope.getSlhDsaSignPayload({
-          keyAuthorization: KeyAuthorization.getSignBytes(unsigned),
-          role: 'keyAuthorization',
         }),
       )
     }
@@ -1658,10 +1322,11 @@ function fromBase(parameters: fromBase.Parameters): Account_base {
     internal_version = 'v2',
   } = parameters
 
-  const address = parentAddress ?? Address.fromPublicKey(parameters.publicKey)
-  const publicKey = PublicKey.toHex(parameters.publicKey, {
-    includePrefix: false,
-  })
+  const address = parentAddress ?? getKeyAddress(parameters.publicKey)
+  const publicKey =
+    typeof parameters.publicKey === 'string'
+      ? parameters.publicKey
+      : PublicKey.toHex(parameters.publicKey, { includePrefix: false })
 
   async function sign({ hash, raw }: { hash: Hex.Hex; raw?: boolean }) {
     if (raw) return await parameters.sign({ hash })
@@ -1774,8 +1439,8 @@ declare namespace fromBase {
   export type Parameters = {
     /** Parent address. */
     parentAddress?: Address.Address | undefined
-    /** Public key. */
-    publicKey: PublicKey.PublicKey
+    /** Public key, or the raw 32-byte public key of an SLH-DSA-128s key. */
+    publicKey: PublicKey.PublicKey | Hex.Hex
     /** Key type. */
     keyType?: SignatureEnvelope.Type | undefined
     /** Pending key authorization manager. */
@@ -1789,6 +1454,13 @@ declare namespace fromBase {
   }
 
   export type ReturnValue = Account_base
+}
+
+/** Address of an account key. SLH-DSA-128s keys (TIP-1190) are raw 32-byte hex. */
+function getKeyAddress(publicKey: PublicKey.PublicKey | Hex.Hex) {
+  if (typeof publicKey === 'string')
+    return SignatureEnvelope.deriveSlhDsa128Address(publicKey)
+  return Address.fromPublicKey(publicKey)
 }
 
 /** @internal */
@@ -1836,7 +1508,7 @@ declare namespace fromRoot {
 function fromAccessKey(parameters: fromAccessKey.Parameters): AccessKeyAccount {
   const { access, keyAuthorization } = parameters
   const { address: parentAddress } = parseAccount(access)
-  const accessKeyAddress = Address.fromPublicKey(parameters.publicKey)
+  const accessKeyAddress = getKeyAddress(parameters.publicKey)
   if (
     keyAuthorization &&
     !Address.isEqual(keyAuthorization.address, accessKeyAddress)
