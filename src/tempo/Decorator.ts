@@ -5992,7 +5992,8 @@ type DecoratorBase<
       parameters: zoneActions.getOrg.Parameters,
     ) => Promise<zoneActions.getOrg.ReturnValue>
     /**
-     * Gets the admin of a ZoneIdentity org.
+     * Gets the admin of a ZoneIdentity org. Only the org's admin, its readers,
+     * and the zone registrar can read it; other callers get an `Unauthorized` error.
      *
      * @example
      * ```ts

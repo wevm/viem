@@ -2,7 +2,7 @@ import ReadParameters from '../../../snippets/tempo/read-parameters.mdx'
 
 # `zone.getOrgAdmin`
 
-Gets the admin of a ZoneIdentity org. This action uses a zone client.
+Gets the admin of a ZoneIdentity org. Only the org's admin, its readers, and the zone registrar can read it; other callers get an `Unauthorized` error. This action uses a zone client.
 
 ## Usage
 

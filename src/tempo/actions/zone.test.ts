@@ -355,14 +355,25 @@ describe('getOrg', () => {
 })
 
 describe('getOrgAdmin', () => {
-  test('behavior: org 0 has no admin', async () => {
+  test('behavior: rejects a caller who is not an admin, reader, or registrar', async () => {
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
 
-    const admin = await zoneActions.getOrgAdmin(zoneClient, { orgId: 0n })
+    await expect(
+      zoneActions.getOrgAdmin(zoneClient, { orgId: 0n }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [TempoExecutionError: Unauthorized.
 
-    expect(admin).toMatchInlineSnapshot(
-      `"0x0000000000000000000000000000000000000000"`,
-    )
+      How to fix:
+      - The account lacks the permission this call requires.
+       
+      Contract Call:
+        address:   0x1c00000000000000000000000000000000000003
+        function:  orgAdmin(uint64 orgId)
+        args:              (0)
+
+      Details: execution reverted: Current committee error: Unauthorized(Unauthorized)
+      Version: viem@x.y.z]
+    `)
   })
 })
 
@@ -375,7 +386,7 @@ describe('setReader', () => {
         orgId: 1n,
         readers: [accounts[1].address],
       }),
-    ).rejects.toThrow('UnknownOrg')
+    ).rejects.toThrow('Unauthorized')
   })
 
   test('call', () => {

@@ -598,7 +598,8 @@ export namespace getOrg {
 }
 
 /**
- * Gets the admin of a ZoneIdentity org.
+ * Gets the admin of a ZoneIdentity org. Only the org's admin, its readers,
+ * and the zone registrar can read it; other callers get an `Unauthorized` error.
  *
  * The client must be connected to the **zone chain**.
  *
