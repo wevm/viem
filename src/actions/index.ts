@@ -466,6 +466,11 @@ export {
   setCoinbase,
 } from './test/setCoinbase.js'
 export {
+  type SetErc20AllowanceErrorType,
+  type SetErc20AllowanceParameters,
+  setErc20Allowance,
+} from './test/setErc20Allowance.js'
+export {
   type SetIntervalMiningErrorType,
   type SetIntervalMiningParameters,
   setIntervalMining,

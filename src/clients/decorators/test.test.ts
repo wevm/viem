@@ -47,6 +47,7 @@ test('default', async () => {
       "setBlockTimestampInterval": [Function],
       "setCode": [Function],
       "setCoinbase": [Function],
+      "setErc20Allowance": [Function],
       "setIntervalMining": [Function],
       "setLoggingEnabled": [Function],
       "setMinGasPrice": [Function],
@@ -183,6 +184,17 @@ describe('smoke test', () => {
     await testClient.setCoinbase({
       address: '0x50821B3b78Da0255Ba2b7B6d62ae1f389EB987A4',
     })
+  })
+
+  test('setErc20Allowance', async () => {
+    expect(
+      await testClient.setErc20Allowance({
+        amount: 69n,
+        owner: accounts[8].address,
+        spender: accounts[7].address,
+        token: usdcContractConfig.address,
+      }),
+    ).toBeUndefined()
   })
 
   test('setIntervalMining', async () => {
