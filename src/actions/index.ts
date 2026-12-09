@@ -384,6 +384,11 @@ export {
   getAutomine,
 } from './test/getAutomine.js'
 export {
+  type GetNodeInfoErrorType,
+  type GetNodeInfoReturnType,
+  getNodeInfo,
+} from './test/getNodeInfo.js'
+export {
   type GetTxpoolContentErrorType,
   type GetTxpoolContentReturnType,
   getTxpoolContent,

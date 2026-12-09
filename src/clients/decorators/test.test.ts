@@ -30,6 +30,7 @@ test('default', async () => {
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
+      "getNodeInfo": [Function],
       "getTxpoolContent": [Function],
       "getTxpoolStatus": [Function],
       "impersonateAccount": [Function],
@@ -84,6 +85,10 @@ describe('smoke test', () => {
   // TODO: Anvil sometimes stops interval mining when automining is programatically set.
   test.skip('getAutomine', async () => {
     expect(await testClient.getAutomine()).toBeDefined()
+  })
+
+  test('getNodeInfo', async () => {
+    expect(await testClient.getNodeInfo()).toBeDefined()
   })
 
   test('getTxpoolContent', async () => {

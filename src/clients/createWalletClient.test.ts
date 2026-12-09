@@ -576,6 +576,7 @@ test('extend', () => {
       "getFilterLogs": [Function],
       "getGasPrice": [Function],
       "getLogs": [Function],
+      "getNodeInfo": [Function],
       "getPermissions": [Function],
       "getProof": [Function],
       "getRawTransaction": [Function],

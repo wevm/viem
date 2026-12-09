@@ -15,6 +15,10 @@ import {
   getAutomine,
 } from '../../actions/test/getAutomine.js'
 import {
+  type GetNodeInfoReturnType,
+  getNodeInfo,
+} from '../../actions/test/getNodeInfo.js'
+import {
   type GetTxpoolContentReturnType,
   getTxpoolContent,
 } from '../../actions/test/getTxpoolContent.js'
@@ -188,6 +192,25 @@ export type TestActions = {
    * const isAutomining = await client.getAutomine()
    */
   getAutomine: () => Promise<GetAutomineReturnType>
+  /**
+   * Returns the configuration of the node, including its fork configuration. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/getNodeInfo
+   *
+   * @returns Node configuration. {@link GetNodeInfoReturnType}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * const nodeInfo = await client.getNodeInfo()
+   */
+  getNodeInfo: () => Promise<GetNodeInfoReturnType>
   /**
    * Returns the details of all transactions currently pending for inclusion in the next block(s), as well as the ones that are being scheduled for future execution only.
    *
@@ -769,6 +792,7 @@ export function testActions<mode extends TestClientMode>({
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
+      getNodeInfo: () => getNodeInfo(client),
       getTxpoolContent: () => getTxpoolContent(client),
       getTxpoolStatus: () => getTxpoolStatus(client),
       impersonateAccount: (args) => impersonateAccount(client, args),

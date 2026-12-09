@@ -1398,6 +1398,32 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Returns the configuration of the node, including its fork configuration. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_nodeInfo`
+    Parameters?: undefined
+    ReturnType: {
+      currentBlockHash: Hash
+      currentBlockNumber: Quantity
+      currentBlockTimestamp: number
+      environment: {
+        baseFee: Quantity
+        chainId: number
+        gasLimit: Quantity
+        gasPrice: Quantity
+      }
+      forkConfig: {
+        forkBlockNumber: number | null
+        forkRetryBackoff: number | null
+        forkUrl: string | null
+      }
+      hardFork: string
+      network?: string | undefined
+      transactionOrder: 'fees' | 'fifo'
+    }
+  },
+  /**
    * @description Resets the fork.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_reset
    */
