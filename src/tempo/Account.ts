@@ -1096,7 +1096,7 @@ export declare namespace fromWebCryptoP256 {
  *
  * Signs the same 32-byte digest a secp256k1 or P256 key signs in each role,
  * with pure-mode FIPS 205 and an empty context. TIP-1190 rejects `0x06` in
- * EIP-7702 authorizations and payment-channel vouchers.
+ * EIP-7702 authorizations.
  *
  * @example
  * ```ts
@@ -1148,11 +1148,6 @@ export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
         'SLH-DSA signatures are not allowed in tempo_authorization_list (TIP-1190).',
       )
     },
-    async signVoucher() {
-      throw new Error(
-        'SLH-DSA signatures are not supported for payment-channel vouchers (TIP-1190).',
-      )
-    },
   } as never
 }
 
@@ -1173,12 +1168,6 @@ export async function signVoucher(
   account: LocalAccount,
   parameters: signVoucher.Parameters,
 ): Promise<signVoucher.ReturnValue> {
-  if ('keyType' in account && account.keyType === 'slhDsa128')
-    throw new Error(
-      'SLH-DSA signatures are not supported for payment-channel vouchers (TIP-1190).',
-    )
-  if ('signVoucher' in account && typeof account.signVoucher === 'function')
-    return account.signVoucher(parameters)
   const hash = getVoucherSignPayload(parameters)
   if (isAccessKeyAccount(account)) return account.sign({ hash, raw: true })
   return account.sign!({ hash })

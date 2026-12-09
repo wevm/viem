@@ -2,13 +2,13 @@ import * as Hash from 'ox/Hash'
 import * as Hex from 'ox/Hex'
 import {
   AccountConfig,
+  Channel,
   KeyAuthorization,
   SignatureEnvelope,
   TxEnvelopeTempo,
 } from 'ox/tempo'
-import { Account, Actions, SlhDsaShake128s } from 'viem/tempo'
+import { Account, SlhDsaShake128s } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
-import * as Tempo from '~test/tempo/config.js'
 
 const seed128 =
   '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f' as const
@@ -259,6 +259,26 @@ describe('TIP-1190 SLH-DSA accounts sign each role digest', () => {
     ).toEqual([true, true])
   }, 600_000)
 
+  test('signs payment-channel vouchers over the voucher digest', async () => {
+    const voucher = {
+      chainId: 42429,
+      channel: testHash,
+      cumulativeAmount: 1n,
+    }
+    const signature = await Account.signVoucher(slh128Owner, voucher)
+    expect(signature).toBe(await slh128Owner.signVoucher(voucher))
+    expect(
+      verifySlh(
+        SignatureEnvelope.deserialize(signature),
+        Channel.getVoucherSignPayload({
+          chainId: voucher.chainId,
+          channelId: voucher.channel,
+          cumulativeAmount: voucher.cumulativeAmount,
+        }),
+      ),
+    ).toBe(true)
+  }, 300_000)
+
   test('enforces TIP-1190 context confinement rules', async () => {
     await expect(
       slh128Owner.signAuthorization({
@@ -267,31 +287,6 @@ describe('TIP-1190 SLH-DSA accounts sign each role digest', () => {
         nonce: 0,
       }),
     ).rejects.toThrow('tempo_authorization_list')
-
-    const slh128AccessKey = Account.fromSlhDsa128(sk128, {
-      access: secpOwner.address,
-    })
-    const voucherParams = {
-      chainId: 42429,
-      channel: testHash,
-      cumulativeAmount: 1n,
-    }
-    const client = Tempo.getClient({ chain: Tempo.chain })
-
-    for (const account of [slh128Owner, slh128AccessKey]) {
-      await expect(account.signVoucher(voucherParams)).rejects.toThrow(
-        'vouchers',
-      )
-      await expect(Account.signVoucher(account, voucherParams)).rejects.toThrow(
-        'vouchers',
-      )
-      await expect(
-        Actions.channel.signVoucher(client, {
-          ...voucherParams,
-          account,
-        }),
-      ).rejects.toThrow('vouchers')
-    }
 
     expect(() =>
       Account.fromSlhDsa128(sk128, {
