@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { usdcContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts, address } from '~test/constants.js'
 import { parseEther } from '../../utils/unit/parseEther.js'
@@ -25,6 +26,7 @@ test('default', async () => {
     testActions({ mode: 'anvil' })(testClient as any),
   ).toMatchInlineSnapshot(`
     {
+      "dealErc20": [Function],
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
@@ -60,6 +62,16 @@ test('default', async () => {
 })
 
 describe('smoke test', () => {
+  test('dealErc20', async () => {
+    expect(
+      await testClient.dealErc20({
+        address: accounts[8].address,
+        amount: 69n,
+        token: usdcContractConfig.address,
+      }),
+    ).toBeUndefined()
+  })
+
   test('dropTransaction', async () => {
     const hash = await client.sendTransaction({
       account: accounts[6].address,

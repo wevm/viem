@@ -365,6 +365,11 @@ export {
   watchPendingTransactions,
 } from './public/watchPendingTransactions.js'
 export {
+  type DealErc20ErrorType,
+  type DealErc20Parameters,
+  dealErc20,
+} from './test/dealErc20.js'
+export {
   type DropTransactionParameters,
   dropTransaction,
 } from './test/dropTransaction.js'

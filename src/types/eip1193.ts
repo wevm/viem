@@ -1318,6 +1318,21 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: any
   },
   /**
+   * @description Sets the ERC-20 token balance of an account. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_dealERC20`
+    Parameters: [
+      /** The address of the target account. */
+      address: Address,
+      /** The address of the ERC-20 token. */
+      token: Address,
+      /** Token balance to set. */
+      balance: Quantity,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Remove a transaction from the mempool
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_droptransaction
    */
