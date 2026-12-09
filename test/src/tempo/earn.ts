@@ -18,10 +18,10 @@ import {
 } from '../../../src/index.js'
 import * as Abis from '../../../src/tempo/Abis.js'
 import * as Addresses from '../../../src/tempo/Addresses.js'
-import * as TempoActions from '../../../src/tempo/actions/index.js'
 import type { Account } from '../../../src/tempo/index.js'
-import { accounts, addresses, setupToken } from './config.js'
+import { accounts, addresses } from './config.js'
 import * as EarnContracts from './earnContracts.js'
+import * as PropAmmContracts from './propAmmContracts.js'
 
 /**
  * Deploys a full local Earn stack from the vendored artifacts, mirroring
@@ -237,12 +237,14 @@ export declare namespace deployEarnFactories {
 
 /**
  * Deploys a Zone-only Earn gateway and enables the stack's tokens in the Zone.
+ * A private asset other than the vault asset converts at par through a disposable
+ * DirectPropAMM pool, mirroring the `routerPool` fixtures of `DeployLocalEarn.s.sol`.
  */
 export async function deployEarnGateway(
   client: Client<Transport, Chain, viem_Account>,
   options: deployEarnGateway.Options,
 ): Promise<deployEarnGateway.ReturnValue> {
-  const { adapter, portalClient } = options
+  const { adapter, portalClient, privateAsset } = options
   const portal = options.zonePortal
 
   const [asset, shareToken] = await Promise.all([
@@ -257,32 +259,34 @@ export async function deployEarnGateway(
       functionName: 'earnShare',
     }),
   ])
-  const tokenAuthority =
-    options.tokenAuthority ??
-    (await deployDemoTokenAuthority(client, {
-      privateAsset: options.privateAsset,
-      vaultAsset: asset,
-    }))
+  const conversion =
+    privateAsset.toLowerCase() === asset.toLowerCase()
+      ? undefined
+      : await deployConversionPool(client, { privateAsset, vaultAsset: asset })
 
   const gateway = await deployContract(client, {
     abi: EarnContracts.earnRouter.abi,
-    args: [options.zoneId, adapter, options.privateAsset, tokenAuthority],
+    args: [
+      options.zoneId,
+      adapter,
+      privateAsset,
+      conversion?.pool ?? zeroAddress,
+      conversion ? routerCustomerId : zeroHash,
+    ],
     bytecode: EarnContracts.earnRouter.bytecode,
   })
-  if (!options.tokenAuthority) {
-    const role = await readContract(client, {
-      abi: EarnContracts.demoTokenAuthority.abi,
-      address: tokenAuthority,
-      functionName: 'UNWRAPPER_ROLE',
-    })
-    await writeContractSync(client, {
-      abi: EarnContracts.demoTokenAuthority.abi,
-      address: tokenAuthority,
-      args: [role, gateway],
-      functionName: 'grantRole',
-    })
-  }
-  for (const token of [options.privateAsset, shareToken]) {
+  if (conversion)
+    for (const functionName of [
+      'setTakerAllowed',
+      'setRecipientAllowed',
+    ] as const)
+      await writeContractSync(client, {
+        abi: Abis.directPropAmm,
+        address: conversion.pool,
+        args: [gateway, true],
+        functionName,
+      })
+  for (const token of [privateAsset, shareToken]) {
     const enabled = await readContract(client, {
       abi: portalAbi,
       address: portal,
@@ -302,7 +306,7 @@ export async function deployEarnGateway(
       })
   }
 
-  return { gateway }
+  return { gateway, pool: conversion?.pool }
 }
 
 export declare namespace deployEarnGateway {
@@ -313,8 +317,6 @@ export declare namespace deployEarnGateway {
     privateAsset: Address
     /** Portal administrator client. */
     portalClient: Client<Transport, Chain, viem_Account>
-    /** Token authority for the private and vault asset pair. A demo authority is deployed by default. */
-    tokenAuthority?: Address | undefined
     /** Only Zone accepted by the router. */
     zoneId: number
     /** Zone portal on the parent chain. */
@@ -324,59 +326,59 @@ export declare namespace deployEarnGateway {
   export type ReturnValue = {
     /** Deployed Zone-only Earn gateway. */
     gateway: Address
+    /** Par conversion pool, when the private asset differs from the vault asset. */
+    pool: Address | undefined
   }
 }
 
-async function deployDemoTokenAuthority(
+async function deployConversionPool(
   client: Client<Transport, Chain, viem_Account>,
   parameters: { privateAsset: Address; vaultAsset: Address },
 ) {
-  const { token: reserveToken } = await setupToken(client, {
-    name: 'Earn Test Reserve',
-    symbol: 'etRESERVE',
+  const { privateAsset, vaultAsset } = parameters
+  const oracle = await deployContract(client, {
+    abi: EarnContracts.demoPropAmmparOracle.abi,
+    bytecode: EarnContracts.demoPropAmmparOracle.bytecode,
   })
-  const authority = await deployContract(client, {
-    abi: EarnContracts.demoTokenAuthority.abi,
-    args: [reserveToken, client.account.address],
-    bytecode: EarnContracts.demoTokenAuthority.bytecode,
+  const registry = await deployContract(client, {
+    abi: EarnContracts.demoPropAmmrecipientRegistry.abi,
+    bytecode: EarnContracts.demoPropAmmrecipientRegistry.bytecode,
   })
-  for (const token of [
-    reserveToken,
-    parameters.privateAsset,
-    parameters.vaultAsset,
-  ])
-    await TempoActions.token.grantRolesSync(client, {
-      roles: ['issuer'],
-      to: authority,
-      token,
-    })
-
-  const bridgeRole = await readContract(client, {
-    abi: EarnContracts.demoTokenAuthority.abi,
-    address: authority,
-    functionName: 'BRIDGE_ECOSYSTEM_CONTRACT_ROLE',
+  const pool = await deployContract(client, {
+    abi: PropAmmContracts.directPropAmm.abi,
+    args: [
+      privateAsset,
+      vaultAsset,
+      oracle,
+      registry,
+      client.account.address,
+      client.account.address,
+      86_400n,
+      50n,
+    ],
+    bytecode: PropAmmContracts.directPropAmm.bytecode,
   })
-  await writeContractSync(client, {
-    abi: EarnContracts.demoTokenAuthority.abi,
-    address: authority,
-    args: [bridgeRole, client.account.address],
-    functionName: 'grantRole',
-  })
-  for (const token of [parameters.privateAsset, parameters.vaultAsset]) {
+  // Deposits draw vault-asset inventory; redemptions draw private-asset inventory.
+  for (const token of [privateAsset, vaultAsset]) {
     await writeContractSync(client, {
-      abi: EarnContracts.demoTokenAuthority.abi,
-      address: authority,
-      args: [token, 1_000_000_000_000n],
-      functionName: 'setTxnMintLimit',
+      abi: Abis.tip20,
+      address: token,
+      args: [pool, conversionPoolInventory],
+      functionName: 'approve',
     })
     await writeContractSync(client, {
-      abi: EarnContracts.demoTokenAuthority.abi,
-      address: authority,
-      args: [token, client.account.address, 1_000_000_000_000n],
-      functionName: 'mintBridgeEcosystem',
+      abi: Abis.directPropAmm,
+      address: pool,
+      args: [token, conversionPoolInventory, zeroHash],
+      functionName: 'fund',
     })
   }
-  return authority
+  await writeContractSync(client, {
+    abi: Abis.directPropAmm,
+    address: pool,
+    functionName: 'unpause',
+  })
+  return { pool }
 }
 
 /** `FeeConfig` shape for `factory.deploy`. */
@@ -409,6 +411,15 @@ export const seats = {
 } as const
 
 const zeroAddress = '0x0000000000000000000000000000000000000000' as const
+
+const zeroHash =
+  '0x0000000000000000000000000000000000000000000000000000000000000000' as const
+
+// Router pool route and trade-memo customer identifier.
+const routerCustomerId =
+  '0x0000000000000000000000000000000000000000000000000000000000000001' as const
+
+const conversionPoolInventory = 1_000_000_000n
 
 const zeroFixedFee = { account: zeroAddress, rateBps: 0 } as const
 

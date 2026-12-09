@@ -2876,7 +2876,8 @@ export namespace withdrawExact {
     const { shareToken, vault } = args
     const assetAmount = internal_Token.toBaseUnits(args.assetAmount, undefined)
     const call = withdrawExact.call({ ...args, assetAmount })
-    const [, , shareAmountMax] = call.args
+    // `withdrawExact` is overloaded; this call always uses the three-argument form.
+    const shareAmountMax = call.args[2]!
     return [
       defineCall({
         address: shareToken,

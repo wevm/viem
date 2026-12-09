@@ -313,6 +313,15 @@ function earnAdapter(): SourceAdapter {
   }
   const repository = 'https://github.com/tempoxyz/earn.git'
   const marker = '// Source: tempoxyz/earn@'
+  // The repository also holds Card and Zone router contracts, and engines Viem has not adopted yet.
+  const earnSources = [
+    'src/earn/core/',
+    'src/earn/engines/erc4626/',
+    'src/earn/engines/veda/',
+    'src/earn/rewards/',
+    'src/earn/router/',
+    'src/interfaces/earn/engines/',
+  ]
 
   return {
     name: 'earn',
@@ -322,12 +331,13 @@ function earnAdapter(): SourceAdapter {
       const artifacts = getArtifacts(checkout)
       const abiGroups = new Map<string, FoundryArtifact[]>()
       for (const artifact of artifacts) {
+        if (!earnSources.some((source) => artifact.source.startsWith(source)))
+          continue
         if (
           artifact.kind !== 'contract' &&
-          !artifact.source.startsWith('src/interfaces/engines/IEarnEngine')
+          !artifact.source.startsWith('src/interfaces/earn/engines/IEarnEngine')
         )
           continue
-        if (artifact.source.startsWith('src/demo/')) continue
         // Auxiliary deployments are not part of Viem's Earn action ABI surface.
         if (/(Registry|Solver)$/.test(artifact.name)) continue
         const exportName = abiExportName(artifact.name)
@@ -360,11 +370,21 @@ function earnAdapter(): SourceAdapter {
       const base = (
         markerIndex === -1 ? currentAbis : currentAbis.slice(0, markerIndex)
       ).trimEnd()
+      // Keep the Zone and propAMM sections that follow when regenerating only Earn.
+      const zoneIndex = currentAbis.indexOf('// Source: tempoxyz/zones@')
+      const rest =
+        markerIndex !== -1 && zoneIndex > markerIndex
+          ? `\n${currentAbis.slice(zoneIndex)}`
+          : ''
 
       const deployables = artifacts
         .filter(
           (artifact) =>
-            artifact.kind === 'contract' && artifact.bytecode.length > 2,
+            artifact.kind === 'contract' &&
+            artifact.bytecode.length > 2 &&
+            [...earnSources, 'src/demo/'].some((source) =>
+              artifact.source.startsWith(source),
+            ),
         )
         .sort((a, b) => compareStrings(a.name, b.name))
       const contracts = deployables.map(
@@ -377,7 +397,7 @@ function earnAdapter(): SourceAdapter {
         `  ${abiGroups.size} ABI exports and ${deployables.length} deploy artifacts at ${commit.slice(0, 7)}`,
       )
       return [
-        { content: `${base}\n\n${abiSlice}`, path: outputs.abis },
+        { content: `${base}\n\n${abiSlice}${rest}`, path: outputs.abis },
         { content: contractsOutput, path: outputs.contracts },
       ]
     },
@@ -535,7 +555,10 @@ function earnAdapter(): SourceAdapter {
 
   function routerCallbackDataParameter(checkout: string) {
     const zone = Path.join(checkout, 'src/interfaces/external/tempo/IZone.sol')
-    const router = Path.join(checkout, 'src/router/SingleZoneEarnRouter.sol')
+    const router = Path.join(
+      checkout,
+      'src/earn/router/SingleZoneEarnRouter.sol',
+    )
     const encrypted = structComponents(zone, 'EncryptedDepositPayload')
     const zoneReturn = structComponents(router, 'ZoneReturn', {
       EncryptedDepositPayload: encrypted,
@@ -1053,16 +1076,16 @@ const context: AdapterContext = {
     return generated.get(path) ?? Fs.readFileSync(path, 'utf8')
   },
 }
-const source = process.argv[2]
+const sources = process.argv.slice(2)
 // `errors` only regenerates `coreErrors` from the current ABIs.
-if (
-  source &&
-  source !== 'errors' &&
-  !adapters.some((adapter) => adapter.name === source)
-)
-  throw new Error(`Unknown ABI source: ${source}.`)
+for (const source of sources)
+  if (
+    source !== 'errors' &&
+    !adapters.some((adapter) => adapter.name === source)
+  )
+    throw new Error(`Unknown ABI source: ${source}.`)
 for (const adapter of adapters.filter(
-  (adapter) => !source || adapter.name === source,
+  (adapter) => sources.length === 0 || sources.includes(adapter.name),
 )) {
   const files = await adapter.generate(context)
   for (const file of files) generated.set(file.path, file.content)
