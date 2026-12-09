@@ -39,9 +39,19 @@ export type InvalidStringValueErrorType = InvalidStringValueError & {
 }
 export class InvalidStringValueError extends BaseError {
   constructor({ value }: { value: unknown }) {
-    const kind = Array.isArray(value) ? 'array' : typeof value
-    const shown = typeof value === 'bigint' ? `${value}n` : stringify(value)
-    super(`Expected a string, got ${kind} \`${shown}\`.`, {
+    const type = Array.isArray(value)
+      ? 'array'
+      : value instanceof Uint8Array
+        ? 'Uint8Array'
+        : typeof value
+    // Only primitives that print safely are shown.
+    const shown =
+      typeof value === 'bigint'
+        ? ` \`${value}n\``
+        : typeof value === 'number' || typeof value === 'boolean'
+          ? ` \`${value}\``
+          : ''
+    super(`Expected a string, got ${type}${shown}.`, {
       name: 'InvalidStringValueError',
     })
   }

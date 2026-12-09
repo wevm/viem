@@ -722,12 +722,37 @@ describe('validateTypedData', () => {
       Version: viem@x.y.z]
     `)
     expect(() => validate({})).toThrowErrorMatchingInlineSnapshot(`
-      [InvalidStringValueError: Expected a string, got object \`{}\`.
+      [InvalidStringValueError: Expected a string, got object.
 
       Version: viem@x.y.z]
     `)
     expect(() => validate([1, 2])).toThrowErrorMatchingInlineSnapshot(`
-      [InvalidStringValueError: Expected a string, got array \`[1,2]\`.
+      [InvalidStringValueError: Expected a string, got array.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() =>
+      validate(new Uint8Array([104, 105])),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got Uint8Array.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() => validate(() => 'a')).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got function.
+
+      Version: viem@x.y.z]
+    `)
+    expect(() => validate(Symbol('a'))).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got symbol.
+
+      Version: viem@x.y.z]
+    `)
+
+    const circular: Record<string, unknown> = {}
+    circular.self = circular
+    expect(() => validate(circular)).toThrowErrorMatchingInlineSnapshot(`
+      [InvalidStringValueError: Expected a string, got object.
 
       Version: viem@x.y.z]
     `)

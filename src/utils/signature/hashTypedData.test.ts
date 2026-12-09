@@ -594,8 +594,6 @@ test('fixed-length array: wrong number of structs', () => {
 })
 
 test('string: non-string value', () => {
-  // Previously hashed as the raw bytes of the value, so `5` gave the same
-  // hash as the string "\u0005".
   expect(() =>
     hashTypedData({
       types: { Mail: [{ name: 'contents', type: 'string' }] },
