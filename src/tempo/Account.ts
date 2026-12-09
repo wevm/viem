@@ -1875,7 +1875,7 @@ function fromAccessKey(parameters: fromAccessKey.Parameters): AccessKeyAccount {
     ...account,
     accessKeyAddress,
     keyAuthorizationManager,
-    keyType: account.keyType as Exclude<SignatureEnvelope.Type, 'slhDsa256'>,
+    keyType: account.keyType,
     async sign(parameters: { hash: Hex.Hex; raw?: boolean | undefined }) {
       const signature = await account.sign(parameters)
       if (parameters.raw) return signature
@@ -1978,7 +1978,7 @@ export declare namespace resolveAccessKey {
             /** Access key public key. */
             publicKey: Hex.Hex
             /** Key type. */
-            type: Exclude<SignatureEnvelope.Type, 'slhDsa256'>
+            type: SignatureEnvelope.Type
           }
       >
 
