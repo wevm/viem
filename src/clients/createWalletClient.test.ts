@@ -601,6 +601,7 @@ test('extend', () => {
       "prepareTransactionRequest": [Function],
       "readContract": [Function],
       "removeBlockTimestampInterval": [Function],
+      "reorg": [Function],
       "request": [Function],
       "requestAddresses": [Function],
       "requestPermissions": [Function],

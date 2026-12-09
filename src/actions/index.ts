@@ -424,6 +424,11 @@ export {
   removeBlockTimestampInterval,
 } from './test/removeBlockTimestampInterval.js'
 export {
+  type ReorgErrorType,
+  type ReorgParameters,
+  reorg,
+} from './test/reorg.js'
+export {
   type ResetErrorType,
   type ResetParameters,
   reset,

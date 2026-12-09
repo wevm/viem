@@ -416,6 +416,10 @@ export type {
 } from './actions/test/loadState.js'
 export type { MineErrorType, MineParameters } from './actions/test/mine.js'
 export type { RemoveBlockTimestampIntervalErrorType } from './actions/test/removeBlockTimestampInterval.js'
+export type {
+  ReorgErrorType,
+  ReorgParameters,
+} from './actions/test/reorg.js'
 export type { ResetErrorType, ResetParameters } from './actions/test/reset.js'
 export type {
   RevertErrorType,

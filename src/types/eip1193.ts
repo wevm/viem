@@ -1398,6 +1398,22 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Replaces the latest blocks with new blocks containing the given transactions. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_reorg`
+    Parameters: [
+      /** Number of blocks to replace. */
+      depth: number,
+      /** Pairs of a transaction and the index of the replacement block to include it in. */
+      transactions: readonly (readonly [
+        transaction: Hex | TransactionRequest,
+        block: number,
+      ])[],
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Resets the fork.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_reset
    */
