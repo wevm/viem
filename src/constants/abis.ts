@@ -2464,7 +2464,6 @@ export const erc6909Abi = [
     ],
     outputs: [
       {
-        name: 'supported',
         type: 'bool',
       },
     ],

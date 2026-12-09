@@ -1927,7 +1927,6 @@ test('exports abis', () => {
           "name": "supportsInterface",
           "outputs": [
             {
-              "name": "supported",
               "type": "bool",
             },
           ],
