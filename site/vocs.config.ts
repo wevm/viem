@@ -707,6 +707,7 @@ export default defineConfig({
           {
             text: 'Account',
             items: [
+              { text: 'dealErc20', link: '/docs/actions/test/dealErc20' },
               {
                 text: 'impersonateAccount',
                 link: '/docs/actions/test/impersonateAccount',

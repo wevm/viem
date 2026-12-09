@@ -1,4 +1,8 @@
 import {
+  type DealErc20Parameters,
+  dealErc20,
+} from '../../actions/test/dealErc20.js'
+import {
   type DropTransactionParameters,
   dropTransaction,
 } from '../../actions/test/dropTransaction.js'
@@ -101,6 +105,29 @@ import type { TestClientMode } from '../createTestClient.js'
 import type { Transport } from '../transports/createTransport.js'
 
 export type TestActions = {
+  /**
+   * Sets the ERC-20 token balance of an account. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/dealErc20
+   *
+   * @param args – {@link DealErc20Parameters}
+   *
+   * @example
+   * import { createTestClient, http, parseUnits } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.dealErc20({
+   *   address: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   *   amount: parseUnits('100', 6),
+   *   token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+   * })
+   */
+  dealErc20: (args: DealErc20Parameters) => Promise<void>
   /**
    * Removes a transaction from the mempool.
    *
@@ -738,6 +765,7 @@ export function testActions<mode extends TestClientMode>({
       mode,
     }))
     return {
+      dealErc20: (args) => dealErc20(client, args),
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
