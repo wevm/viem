@@ -75,7 +75,7 @@ auditConfig:
     - GHSA-c6wh-w8c3-cv3g
 
 overrides:
-  ox: 0.0.0-pr-779-86b08ad
+  ox: 0.0.0-pr-776-e70608e
   typescript: ^5.9.3
   '@opentelemetry/api@^1.8.0': ~1.7.0
   permissionless>viem: workspace:*
