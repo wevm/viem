@@ -290,6 +290,7 @@ test('exports', () => {
       "UrlRequiredError",
       "InvalidDomainError",
       "InvalidPrimaryTypeError",
+      "InvalidStringValueError",
       "InvalidStructTypeError",
       "InvalidTypedDataTypeError",
       "InvalidDecimalNumberError",
