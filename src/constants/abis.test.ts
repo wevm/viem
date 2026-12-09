@@ -1679,6 +1679,366 @@ test('exports abis', () => {
           "type": "function",
         },
       ],
+      "erc6909Abi": [
+        {
+          "inputs": [
+            {
+              "indexed": true,
+              "name": "owner",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "spender",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "id",
+              "type": "uint256",
+            },
+            {
+              "indexed": false,
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "name": "Approval",
+          "type": "event",
+        },
+        {
+          "inputs": [
+            {
+              "indexed": true,
+              "name": "owner",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "spender",
+              "type": "address",
+            },
+            {
+              "indexed": false,
+              "name": "approved",
+              "type": "bool",
+            },
+          ],
+          "name": "OperatorSet",
+          "type": "event",
+        },
+        {
+          "inputs": [
+            {
+              "indexed": false,
+              "name": "caller",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "sender",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "receiver",
+              "type": "address",
+            },
+            {
+              "indexed": true,
+              "name": "id",
+              "type": "uint256",
+            },
+            {
+              "indexed": false,
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "name": "Transfer",
+          "type": "event",
+        },
+        {
+          "inputs": [
+            {
+              "name": "owner",
+              "type": "address",
+            },
+            {
+              "name": "spender",
+              "type": "address",
+            },
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "allowance",
+          "outputs": [
+            {
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "spender",
+              "type": "address",
+            },
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "name": "approve",
+          "outputs": [
+            {
+              "name": "success",
+              "type": "bool",
+            },
+          ],
+          "stateMutability": "nonpayable",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "owner",
+              "type": "address",
+            },
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "balanceOf",
+          "outputs": [
+            {
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [],
+          "name": "contractURI",
+          "outputs": [
+            {
+              "name": "uri",
+              "type": "string",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "decimals",
+          "outputs": [
+            {
+              "name": "amount",
+              "type": "uint8",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "owner",
+              "type": "address",
+            },
+            {
+              "name": "spender",
+              "type": "address",
+            },
+          ],
+          "name": "isOperator",
+          "outputs": [
+            {
+              "name": "status",
+              "type": "bool",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "name",
+          "outputs": [
+            {
+              "name": "name",
+              "type": "string",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "spender",
+              "type": "address",
+            },
+            {
+              "name": "approved",
+              "type": "bool",
+            },
+          ],
+          "name": "setOperator",
+          "outputs": [
+            {
+              "name": "success",
+              "type": "bool",
+            },
+          ],
+          "stateMutability": "nonpayable",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "interfaceId",
+              "type": "bytes4",
+            },
+          ],
+          "name": "supportsInterface",
+          "outputs": [
+            {
+              "type": "bool",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "symbol",
+          "outputs": [
+            {
+              "name": "symbol",
+              "type": "string",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "tokenURI",
+          "outputs": [
+            {
+              "name": "uri",
+              "type": "string",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+          ],
+          "name": "totalSupply",
+          "outputs": [
+            {
+              "name": "supply",
+              "type": "uint256",
+            },
+          ],
+          "stateMutability": "view",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "receiver",
+              "type": "address",
+            },
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "name": "transfer",
+          "outputs": [
+            {
+              "name": "success",
+              "type": "bool",
+            },
+          ],
+          "stateMutability": "nonpayable",
+          "type": "function",
+        },
+        {
+          "inputs": [
+            {
+              "name": "sender",
+              "type": "address",
+            },
+            {
+              "name": "receiver",
+              "type": "address",
+            },
+            {
+              "name": "id",
+              "type": "uint256",
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+            },
+          ],
+          "name": "transferFrom",
+          "outputs": [
+            {
+              "name": "success",
+              "type": "bool",
+            },
+          ],
+          "stateMutability": "nonpayable",
+          "type": "function",
+        },
+      ],
       "erc721Abi": [
         {
           "inputs": [
