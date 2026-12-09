@@ -34,6 +34,29 @@ export class InvalidPrimaryTypeError extends BaseError {
   }
 }
 
+export type InvalidStringValueErrorType = InvalidStringValueError & {
+  name: 'InvalidStringValueError'
+}
+export class InvalidStringValueError extends BaseError {
+  constructor({ value }: { value: unknown }) {
+    const type = Array.isArray(value)
+      ? 'array'
+      : value instanceof Uint8Array
+        ? 'Uint8Array'
+        : typeof value
+    // Only primitives that print safely are shown.
+    const shown =
+      typeof value === 'bigint'
+        ? ` \`${value}n\``
+        : typeof value === 'number' || typeof value === 'boolean'
+          ? ` \`${value}\``
+          : ''
+    super(`Expected a string, got ${type}${shown}.`, {
+      name: 'InvalidStringValueError',
+    })
+  }
+}
+
 export type InvalidStructTypeErrorType = InvalidStructTypeError & {
   name: 'InvalidStructTypeError'
 }

@@ -474,6 +474,22 @@ test('fixed-length array: wrong number of elements', async () => {
   `)
 })
 
+test('string: non-string value', async () => {
+  await expect(() =>
+    signTypedData(client, {
+      account: jsonRpcAccount,
+      types: { Mail: [{ name: 'contents', type: 'string' }] },
+      primaryType: 'Mail',
+      // @ts-expect-error
+      message: { contents: 5 },
+    }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStringValueError: Expected a string, got number \`5\`.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('no account', async () => {
   await expect(() =>
     // @ts-expect-error

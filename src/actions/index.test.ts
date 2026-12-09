@@ -12,6 +12,7 @@ test('exports actions', () => {
       "createContractEventFilter": [Function],
       "createEventFilter": [Function],
       "createPendingTransactionFilter": [Function],
+      "dealErc20": [Function],
       "defaultPrepareTransactionRequestParameters": [
         "blobVersionedHashes",
         "chainId",

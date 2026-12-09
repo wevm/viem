@@ -592,3 +592,18 @@ test('fixed-length array: wrong number of structs', () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('string: non-string value', () => {
+  expect(() =>
+    hashTypedData({
+      types: { Mail: [{ name: 'contents', type: 'string' }] },
+      primaryType: 'Mail',
+      // @ts-expect-error
+      message: { contents: 5 },
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStringValueError: Expected a string, got number \`5\`.
+
+    Version: viem@x.y.z]
+  `)
+})

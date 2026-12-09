@@ -374,6 +374,10 @@ export type {
   WatchPendingTransactionsReturnType,
 } from './actions/public/watchPendingTransactions.js'
 export type {
+  DealErc20ErrorType,
+  DealErc20Parameters,
+} from './actions/test/dealErc20.js'
+export type {
   DropTransactionErrorType,
   DropTransactionParameters,
 } from './actions/test/dropTransaction.js'
@@ -698,6 +702,7 @@ export {
   erc6492SignatureValidatorAbi,
   /** @deprecated use `erc6492SignatureValidatorAbi` instead. */
   erc6492SignatureValidatorAbi as universalSignatureValidatorAbi,
+  erc6909Abi,
   multicall3Abi,
   weth9Abi,
 } from './constants/abis.js'
@@ -1097,6 +1102,8 @@ export {
   type InvalidDomainErrorType,
   InvalidPrimaryTypeError,
   type InvalidPrimaryTypeErrorType,
+  InvalidStringValueError,
+  type InvalidStringValueErrorType,
   InvalidStructTypeError,
   type InvalidStructTypeErrorType,
   InvalidTypedDataTypeError,

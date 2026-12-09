@@ -540,6 +540,7 @@ test('extend', () => {
       "createEventFilter": [Function],
       "createPendingTransactionFilter": [Function],
       "dataSuffix": undefined,
+      "dealErc20": [Function],
       "deployContract": [Function],
       "dropTransaction": [Function],
       "dumpState": [Function],
