@@ -1400,6 +1400,14 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: boolean
   },
   /**
+   * @description Returns the mining interval in seconds, or null when interval mining is disabled.
+   */
+  {
+    Method: `${mode}_getIntervalMining`
+    Parameters?: undefined
+    ReturnType: number | null
+  },
+  /**
    * @description Adds state previously dumped with `dumpState` to the current chain.
    */
   {
