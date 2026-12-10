@@ -1,17 +1,20 @@
 # Accounts
 
-Tempo.ts provides Viem-compatible [Local Accounts](https://viem.sh/docs/accounts/local) that support multiple signature schemes including **secp256k1**, **P256**, and **WebAuthn (passkeys)**, as well as **configurable** accounts.
+Viem provides [configurable accounts](/tempo/accounts/account.fromConfig) for Tempo, the default account type. Create one or more owners with a signature scheme such as **secp256k1**, **P256**, **WebAuthn (passkeys)**, or **SLH-DSA**, then pass them to `Account.fromConfig`.
 
-These accounts are fully backwards compatible with Viem APIs, meaning you can use them any Viem Action that accepts an `account`.
+These accounts are fully backwards compatible with Viem APIs, meaning you can use them with any Viem Action that accepts an `account`.
 
 :::code-group
 
 ```ts twoslash [example.ts]
 import { Account, createClient, WebAuthnP256 } from 'viem/tempo'
 
-// Create a passkey account
+// Create a passkey owner
 const credential = await WebAuthnP256.createCredential({ label: 'Example' })
-const account = Account.fromWebAuthnP256(credential)
+const owner = Account.fromWebAuthnP256(credential)
+
+// Create a configurable account owned by the passkey
+const account = Account.fromConfig({ owners: [owner] })
 
 const client = createClient()
 
@@ -29,12 +32,13 @@ const hash = await client.sendTransactionSync({
 
 | Type | Description |
 | --- | --- |
+| [`fromConfig`](/tempo/accounts/account.fromConfig) | Create a configurable account from local owners, addresses, or weighted owners |
 | [`fromSecp256k1`](/tempo/accounts/account.fromSecp256k1) | Create an account from a secp256k1 private key (standard Ethereum accounts) |
 | [`fromWebAuthnP256`](/tempo/accounts/account.fromWebAuthnP256) | Create an account from a WebAuthn credential (passkeys) |
 | [`fromWebCryptoP256`](/tempo/accounts/account.fromWebCryptoP256) | Create an account from a WebCrypto P256 key pair |
 | [`fromP256`](/tempo/accounts/account.fromP256) | Create an account from a P256 private key |
 | [`fromSlhDsa128`](/tempo/accounts/account.fromSlhDsa128) | Create an account from an SLH-DSA-SHAKE-128s post-quantum private key |
-| [`fromConfig`](/tempo/accounts/account.fromConfig) | Create a configurable account from local owners, addresses, or weighted owners |
 
-See the [Configurable Accounts guides](/tempo/guides/configurable-accounts) for end-to-end
-transaction, access key, fee sponsorship, nesting, and owner rotation workflows.
+Every type other than `fromConfig` creates an owner, which can also sign as an access key. See the
+[Accounts guides](/tempo/guides/accounts) for creating, rotating, and migrating accounts, and the
+[Multisig guides](/tempo/guides/multisig) for multi-owner workflows.

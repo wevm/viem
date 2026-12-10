@@ -1,14 +1,14 @@
 ---
-description: Combine different owner signature schemes in one configurable account.
+description: Combine different owner signature schemes in one multisig account.
 ---
 
 import { Card, Cards } from 'vocs'
 
-# Passkeys & Other Keys
+# Mixed Key Types
 
 ## Overview
 
-A configurable account can combine secp256k1, P256, WebAuthn, WebCrypto P256, and SLH-DSA owners.
+A multisig account can combine secp256k1, P256, WebAuthn, WebCrypto P256, and SLH-DSA owners.
 Each owner approves through its own account implementation, and the shared store combines those
 approvals. See [`Account.fromSlhDsa128`](/tempo/accounts/account.fromSlhDsa128) for SLH-DSA.
 
@@ -90,5 +90,5 @@ SLH-DSA owner.
 
 <Cards>
   <Card icon="lucide:fingerprint" title="Sign In with a Passkey" description="Create, restore, and use a WebAuthn passkey account." to="/tempo/guides/accounts/passkeys" />
-  <Card icon="lucide:send" title="Send Transactions" description="Coordinate independent approvals from account owners." to="/tempo/guides/configurable-accounts/send" />
+  <Card icon="lucide:send" title="Send Transactions" description="Coordinate independent approvals from account owners." to="/tempo/guides/multisig/send" />
 </Cards>

@@ -120,10 +120,12 @@ There are two ways to avoid passing `feeToken` on every transaction:
 
 ```ts twoslash
 import { privateKeyToAccount } from 'viem/accounts'
-import { createClient } from 'viem/tempo'
+import { Account, createClient } from 'viem/tempo'
 
 export const client = createClient({
-  account: privateKeyToAccount('0x...'),
+  account: Account.fromConfig({
+    owners: [privateKeyToAccount('0x...')],
+  }),
   feeToken: '0x20c0000000000000000000000000000000000001', // [!code focus]
   testnet: true,
 })

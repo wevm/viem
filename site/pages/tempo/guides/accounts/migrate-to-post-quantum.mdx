@@ -12,7 +12,7 @@ import SlhDsaEngine from '../../../../snippets/tempo/slh-dsa-engine.mdx'
 ## Overview
 
 An existing account (EOA) can move to a post-quantum SLH-DSA owner in one transaction, without
-changing its address. The EOA key signs an [upgrade](/tempo/guides/configurable-accounts/upgrade)
+changing its address. The EOA key signs an [upgrade](/tempo/guides/accounts/upgrade)
 that installs the SLH-DSA key as the only owner. Tempo retires the EOA key in the same transaction,
 and the account keeps its balances, approvals, and history.
 
@@ -67,11 +67,11 @@ The upgrade cannot be undone. Store the SLH-DSA private key safely before you se
 
 The upgrade keeps access keys the EOA granted, and those are not post-quantum. Revoke them in the
 same transaction, as in
-[Migrate an Account](/tempo/guides/configurable-accounts/migrate#revoke-access-keys-in-the-migration).
+[Migrate an Account](/tempo/guides/accounts/migrate#revoke-access-keys-in-the-migration).
 
 ## See More
 
 <Cards>
   <Card icon="lucide:shield" title="Account.fromSlhDsa128" description="Create SLH-DSA accounts, signers, and access keys." to="/tempo/accounts/account.fromSlhDsa128" />
-  <Card icon="lucide:route" title="Migrate an Account" description="Check, sponsor, and confirm an existing account's migration." to="/tempo/guides/configurable-accounts/migrate" />
+  <Card icon="lucide:route" title="Migrate an Account" description="Check, sponsor, and confirm an existing account's migration." to="/tempo/guides/accounts/migrate" />
 </Cards>
