@@ -61,6 +61,10 @@ import {
   type SetBlockTimestampIntervalParameters,
   setBlockTimestampInterval,
 } from '../../actions/test/setBlockTimestampInterval.js'
+import {
+  type SetChainIdParameters,
+  setChainId,
+} from '../../actions/test/setChainId.js'
 import { type SetCodeParameters, setCode } from '../../actions/test/setCode.js'
 import {
   type SetCoinbaseParameters,
@@ -492,6 +496,25 @@ export type TestActions = {
     args: SetBlockTimestampIntervalParameters,
   ) => Promise<void>
   /**
+   * Sets the chain ID of the node. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setChainId
+   *
+   * @param args – {@link SetChainIdParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setChainId({ chainId: 1337 })
+   */
+  setChainId: (args: SetChainIdParameters) => Promise<void>
+  /**
    * Modifies the bytecode stored at an account's address.
    *
    * - Docs: https://viem.sh/docs/actions/test/setCode
@@ -814,6 +837,7 @@ export function testActions<mode extends TestClientMode>({
       setBlockGasLimit: (args) => setBlockGasLimit(client, args),
       setBlockTimestampInterval: (args) =>
         setBlockTimestampInterval(client, args),
+      setChainId: (args) => setChainId(client, args),
       setCode: (args) => setCode(client, args),
       setCoinbase: (args) => setCoinbase(client, args),
       setErc20Allowance: (args) => setErc20Allowance(client, args),

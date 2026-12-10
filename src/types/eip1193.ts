@@ -1421,6 +1421,17 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Sets the chain ID of the node. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_setChainId`
+    Parameters: [
+      /** The chain ID. */
+      chainId: Quantity,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Modifies the bytecode stored at an account's address.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_setcode
    */

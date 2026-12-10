@@ -618,6 +618,7 @@ test('extend', () => {
       "setBalance": [Function],
       "setBlockGasLimit": [Function],
       "setBlockTimestampInterval": [Function],
+      "setChainId": [Function],
       "setCode": [Function],
       "setCoinbase": [Function],
       "setErc20Allowance": [Function],
