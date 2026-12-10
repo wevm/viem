@@ -155,8 +155,7 @@ const receipt = await sendTransactionSync(client, { ...request, signatures })
   <Card icon="lucide:send" title="Send Transactions" description="Choose local signing or coordinated signing." to="/tempo/guides/configurable-accounts/send" />
   <Card icon="lucide:scale" title="Weighted Owners" description="Configure an M-of-N quorum or assign different approval weights to owners." to="/tempo/guides/configurable-accounts/weighted-owners" />
   <Card icon="lucide:fingerprint" title="Passkeys & Other Keys" description="Combine secp256k1, P256, WebAuthn, and WebCrypto owners in one account." to="/tempo/guides/configurable-accounts/key-types" />
-  <Card icon="lucide:shield" title="Post-Quantum Owners" description="Add SLH-DSA owners for quantum-safe recovery or co-signing." to="/tempo/guides/configurable-accounts/post-quantum" />
-  <Card icon="lucide:shield-check" title="Migrate an EOA to Post-Quantum" description="Add an SLH-DSA owner to an existing EOA, then remove the EOA key." to="/tempo/guides/configurable-accounts/migrate-to-post-quantum" />
+  <Card icon="lucide:shield-check" title="Migrate to Post-Quantum" description="Move an existing EOA to an SLH-DSA owner in one transaction." to="/tempo/guides/configurable-accounts/migrate-to-post-quantum" />
   <Card icon="lucide:key-round" title="Authorize Access Keys" description="Authorize and immediately use an access key from a configurable account." to="/tempo/guides/configurable-accounts/access-keys" />
   <Card icon="lucide:hand-coins" title="Sponsor Fees" description="Combine independent owner approvals with a separate fee payer." to="/tempo/guides/configurable-accounts/sponsor-fees" />
   <Card icon="lucide:refresh-cw" title="Rotate Owners" description="Replace owners or thresholds while preserving the account address." to="/tempo/guides/configurable-accounts/rotate-owners" />

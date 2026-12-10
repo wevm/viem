@@ -11,8 +11,9 @@ hash-based signature scheme, so the account stays secure against quantum compute
 
 Tempo adds this key type as signature type `0x06` in TIP-1190.
 An SLH-DSA account signs the same 32-byte digests a secp256k1 or P256 account signs. It works as a
-standalone account, as an [owner of a configurable account](/tempo/guides/configurable-accounts/post-quantum),
-and as an access key.
+standalone account, as an owner of a configurable account,
+and as an access key. To move an existing account to it, see
+[Migrate to Post-Quantum](/tempo/guides/configurable-accounts/migrate-to-post-quantum).
 
 :::warning
 Use SLH-DSA accounts only on chains where TIP-1190 is active.
@@ -54,7 +55,7 @@ signer.close()
 ### Configurable Account Owners
 
 An SLH-DSA account can own a [configurable account](/tempo/accounts/account.fromConfig) next to
-other key types. See [Post-Quantum Owners](/tempo/guides/configurable-accounts/post-quantum).
+other key types.
 
 ```ts twoslash
 import { Account, SlhDsaShake128s } from 'viem/tempo'

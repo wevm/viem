@@ -2289,11 +2289,7 @@ export default defineConfig({
                   link: '/tempo/guides/configurable-accounts/key-types',
                 },
                 {
-                  text: 'Post-Quantum Owners',
-                  link: '/tempo/guides/configurable-accounts/post-quantum',
-                },
-                {
-                  text: 'Migrate an EOA to Post-Quantum',
+                  text: 'Migrate to Post-Quantum',
                   link: '/tempo/guides/configurable-accounts/migrate-to-post-quantum',
                 },
                 {
