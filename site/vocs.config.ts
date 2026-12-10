@@ -799,6 +799,10 @@ export default defineConfig({
             text: 'Transaction',
             items: [
               {
+                text: 'dropAllTransactions',
+                link: '/docs/actions/test/dropAllTransactions',
+              },
+              {
                 text: 'dropTransaction',
                 link: '/docs/actions/test/dropTransaction',
               },
@@ -813,6 +817,10 @@ export default defineConfig({
               {
                 text: 'inspectTxpool',
                 link: '/docs/actions/test/inspectTxpool',
+              },
+              {
+                text: 'removePoolTransactions',
+                link: '/docs/actions/test/removePoolTransactions',
               },
               {
                 text: 'sendUnsignedTransaction',

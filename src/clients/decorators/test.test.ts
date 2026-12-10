@@ -27,6 +27,7 @@ test('default', async () => {
   ).toMatchInlineSnapshot(`
     {
       "dealErc20": [Function],
+      "dropAllTransactions": [Function],
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
@@ -38,6 +39,7 @@ test('default', async () => {
       "loadState": [Function],
       "mine": [Function],
       "removeBlockTimestampInterval": [Function],
+      "removePoolTransactions": [Function],
       "reset": [Function],
       "revert": [Function],
       "sendUnsignedTransaction": [Function],
@@ -71,6 +73,10 @@ describe('smoke test', () => {
         token: usdcContractConfig.address,
       }),
     ).toBeUndefined()
+  })
+
+  test('dropAllTransactions', async () => {
+    expect(await testClient.dropAllTransactions()).toBeUndefined()
   })
 
   test('dropTransaction', async () => {
@@ -121,6 +127,14 @@ describe('smoke test', () => {
 
   test('removeBlockTimestampInterval', async () => {
     expect(await testClient.removeBlockTimestampInterval()).toBeUndefined()
+  })
+
+  test('removePoolTransactions', async () => {
+    expect(
+      await testClient.removePoolTransactions({
+        address: accounts[6].address,
+      }),
+    ).toBeUndefined()
   })
 
   test('reset', async () => {
