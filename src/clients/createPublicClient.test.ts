@@ -579,6 +579,7 @@ test('extend', () => {
   expect(client).toMatchInlineSnapshot(`
     {
       "account": undefined,
+      "addBalance": [Function],
       "addChain": [Function],
       "batch": undefined,
       "cacheTime": 4000,

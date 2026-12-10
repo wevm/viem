@@ -1,4 +1,8 @@
 import {
+  type AddBalanceParameters,
+  addBalance,
+} from '../../actions/test/addBalance.js'
+import {
   type DealErc20Parameters,
   dealErc20,
 } from '../../actions/test/dealErc20.js'
@@ -109,6 +113,28 @@ import type { TestClientMode } from '../createTestClient.js'
 import type { Transport } from '../transports/createTransport.js'
 
 export type TestActions = {
+  /**
+   * Increases the balance of an account. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/addBalance
+   *
+   * @param args – {@link AddBalanceParameters}
+   *
+   * @example
+   * import { createTestClient, http, parseEther } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.addBalance({
+   *   address: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   *   value: parseEther('1'),
+   * })
+   */
+  addBalance: (args: AddBalanceParameters) => Promise<void>
   /**
    * Sets the ERC-20 token balance of an account. Only supported by Anvil.
    *
@@ -793,6 +819,7 @@ export function testActions<mode extends TestClientMode>({
       mode,
     }))
     return {
+      addBalance: (args) => addBalance(client, args),
       dealErc20: (args) => dealErc20(client, args),
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),

@@ -26,6 +26,7 @@ test('default', async () => {
     testActions({ mode: 'anvil' })(testClient as any),
   ).toMatchInlineSnapshot(`
     {
+      "addBalance": [Function],
       "dealErc20": [Function],
       "dropTransaction": [Function],
       "dumpState": [Function],
@@ -63,6 +64,15 @@ test('default', async () => {
 })
 
 describe('smoke test', () => {
+  test('addBalance', async () => {
+    expect(
+      await testClient.addBalance({
+        address: accounts[8].address,
+        value: parseEther('1'),
+      }),
+    ).toBeUndefined()
+  })
+
   test('dealErc20', async () => {
     expect(
       await testClient.dealErc20({

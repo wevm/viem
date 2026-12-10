@@ -365,6 +365,11 @@ export {
   watchPendingTransactions,
 } from './public/watchPendingTransactions.js'
 export {
+  type AddBalanceErrorType,
+  type AddBalanceParameters,
+  addBalance,
+} from './test/addBalance.js'
+export {
   type DealErc20ErrorType,
   type DealErc20Parameters,
   dealErc20,

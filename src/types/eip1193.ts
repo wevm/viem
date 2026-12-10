@@ -1309,6 +1309,19 @@ export type PublicRpcSchema = [
 
 export type TestRpcSchema<mode extends string> = [
   /**
+   * @description Increases the balance of an account. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_addBalance`
+    Parameters: [
+      /** The address of the target account. */
+      address: Address,
+      /** Amount (in wei) to add. */
+      value: Quantity,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Add information about compiled contracts
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_addcompilationresult
    */
