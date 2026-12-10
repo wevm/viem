@@ -58,6 +58,7 @@ test('default', async () => {
       "setNonce": [Function],
       "setRpcUrl": [Function],
       "setStorageAt": [Function],
+      "setTime": [Function],
       "snapshot": [Function],
       "stopImpersonatingAccount": [Function],
     }
@@ -264,6 +265,13 @@ describe('smoke test', () => {
       value:
         '0x0000000000000000000000000000000000000000000000000000000000003039',
     })
+  })
+
+  test('setTime', async () => {
+    const block = await client.getBlock({ blockTag: 'latest' })
+    expect(
+      await testClient.setTime({ timestamp: block.timestamp + 100n }),
+    ).toBeUndefined()
   })
 
   test('snapshot', async () => {

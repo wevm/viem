@@ -1568,6 +1568,18 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Sets the node's clock to the given timestamp (in seconds). Following blocks continue from it. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_setTime`
+    Parameters: [
+      /** The timestamp (in seconds). */
+      timestamp: Quantity,
+    ]
+    /** The number of seconds the clock moved forward (`0` when moved back). */
+    ReturnType: number
+  },
+  /**
    * @description Use this method to stop impersonating an account after having previously used impersonateAccount.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_stopimpersonatingaccount
    */

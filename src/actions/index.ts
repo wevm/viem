@@ -515,6 +515,11 @@ export {
   type SetStorageAtParameters,
   setStorageAt,
 } from './test/setStorageAt.js'
+export {
+  type SetTimeErrorType,
+  type SetTimeParameters,
+  setTime,
+} from './test/setTime.js'
 export { type SnapshotErrorType, snapshot } from './test/snapshot.js'
 export {
   type StopImpersonatingAccountErrorType,

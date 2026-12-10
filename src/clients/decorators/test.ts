@@ -101,6 +101,7 @@ import {
   type SetStorageAtParameters,
   setStorageAt,
 } from '../../actions/test/setStorageAt.js'
+import { type SetTimeParameters, setTime } from '../../actions/test/setTime.js'
 import { snapshot } from '../../actions/test/snapshot.js'
 import {
   type StopImpersonatingAccountParameters,
@@ -773,6 +774,25 @@ export type TestActions = {
    */
   setStorageAt: (args: SetStorageAtParameters) => Promise<void>
   /**
+   * Sets the node's clock to the given timestamp. Following blocks continue from it. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setTime
+   *
+   * @param args – {@link SetTimeParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setTime({ timestamp: 1671744314n })
+   */
+  setTime: (args: SetTimeParameters) => Promise<void>
+  /**
    * Snapshot the state of the blockchain at the current block.
    *
    * - Docs: https://viem.sh/docs/actions/test/snapshot
@@ -873,6 +893,7 @@ export function testActions<mode extends TestClientMode>({
       setNonce: (args) => setNonce(client, args),
       setRpcUrl: (args) => setRpcUrl(client, args),
       setStorageAt: (args) => setStorageAt(client, args),
+      setTime: (args) => setTime(client, args),
       snapshot: () => snapshot(client),
       stopImpersonatingAccount: (args) =>
         stopImpersonatingAccount(client, args),
