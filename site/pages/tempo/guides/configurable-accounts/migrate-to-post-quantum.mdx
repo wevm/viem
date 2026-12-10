@@ -2,10 +2,12 @@
 description: Migrate an existing EOA to a post-quantum SLH-DSA owner at the same address.
 ---
 
-import { Card, Cards } from 'vocs'
+import { Badge, Card, Cards } from 'vocs'
 import SlhDsaEngine from '../../../../snippets/tempo/slh-dsa-engine.mdx'
 
 # Migrate to Post-Quantum
+
+<Badge variant="warning">EXP</Badge>
 
 ## Overview
 
@@ -15,7 +17,8 @@ that installs the SLH-DSA key as the only owner. Tempo retires the EOA key in th
 and the account keeps its balances, approvals, and history.
 
 :::warning
-SLH-DSA owners need a chain where TIP-1190 is active.
+SLH-DSA keys are not live on Tempo mainnet or testnet yet. Until TIP-1190 activates there, use them
+only on a local or development network.
 :::
 
 ## Setup

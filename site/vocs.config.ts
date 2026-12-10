@@ -2291,6 +2291,7 @@ export default defineConfig({
                 {
                   text: 'Migrate to Post-Quantum',
                   link: '/tempo/guides/configurable-accounts/migrate-to-post-quantum',
+                  badge: { text: 'EXP', variant: 'warning' },
                 },
                 {
                   text: 'Authorize Access Keys',
@@ -2629,6 +2630,7 @@ export default defineConfig({
             {
               text: 'SLH-DSA (Post-Quantum)',
               link: '/tempo/accounts/account.fromSlhDsa128',
+              badge: { text: 'EXP', variant: 'warning' },
             },
             {
               text: 'Configurable',

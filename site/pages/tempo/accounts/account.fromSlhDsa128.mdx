@@ -2,9 +2,12 @@
 description: Instantiate a Tempo account from an SLH-DSA-SHAKE-128s post-quantum key.
 ---
 
+import { Badge } from 'vocs'
 import SlhDsaEngine from '../../../snippets/tempo/slh-dsa-engine.mdx'
 
 # `Account.fromSlhDsa128`
+
+<Badge variant="warning">EXP</Badge>
 
 Instantiates an Account from an SLH-DSA-SHAKE-128s private key. SLH-DSA is the FIPS 205
 hash-based signature scheme, so the account stays secure against quantum computers.
@@ -16,7 +19,8 @@ and as an access key. To move an existing account to it, see
 [Migrate to Post-Quantum](/tempo/guides/configurable-accounts/migrate-to-post-quantum).
 
 :::warning
-Use SLH-DSA accounts only on chains where TIP-1190 is active.
+SLH-DSA keys are not live on Tempo mainnet or testnet yet. Until TIP-1190 activates there, use them
+only on a local or development network.
 :::
 
 ## Usage
