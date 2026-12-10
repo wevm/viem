@@ -33,7 +33,7 @@ const owner = Account.fromSecp256k1(
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
 )
 
-const account = Account.fromConfig({ owners: [owner] }) // [!code focus]
+const account = Account.fromConfig({ owners: [owner] })
 ```
 
 ### Create from a P256 Private Key
@@ -46,7 +46,7 @@ import { Account, P256 } from 'viem/tempo'
 
 const owner = Account.fromP256(P256.randomPrivateKey())
 
-const account = Account.fromConfig({ owners: [owner] }) // [!code focus]
+const account = Account.fromConfig({ owners: [owner] })
 ```
 
 ### Create from a Passkey
@@ -63,7 +63,7 @@ const credential = await WebAuthnP256.createCredential({ name: 'Example' })
 
 const owner = Account.fromWebAuthnP256(credential)
 
-const account = Account.fromConfig({ owners: [owner] }) // [!code focus]
+const account = Account.fromConfig({ owners: [owner] })
 ```
 
 ### Create from a Device-Bound Key
@@ -79,7 +79,7 @@ const keyPair = await WebCryptoP256.createKeyPair()
 
 const owner = Account.fromWebCryptoP256(keyPair)
 
-const account = Account.fromConfig({ owners: [owner] }) // [!code focus]
+const account = Account.fromConfig({ owners: [owner] })
 ```
 
 ### Add a Backup Owner
@@ -99,7 +99,7 @@ const backup = Account.fromSecp256k1(
 )
 
 const account = Account.fromConfig({
-  owners: [passkey, backup.address], // [!code focus]
+  owners: [passkey, backup.address],
 })
 ```
 
@@ -121,7 +121,7 @@ const owner = Account.fromSecp256k1(
 
 const savings = Account.fromConfig({
   owners: [owner],
-  salt: '0x0000000000000000000000000000000000000000000000000000000000000001', // [!code focus]
+  salt: '0x0000000000000000000000000000000000000000000000000000000000000001',
 })
 ```
 
@@ -142,7 +142,7 @@ const owner = Account.fromSecp256k1(
 const account = Account.fromConfig({ owners: [owner] })
 
 const receipt = await client.sendTransactionSync({
-  account, // [!code focus]
+  account,
   data: '0xdeadbeef',
   to: '0xcafebabecafebabecafebabecafebabecafebabe',
 })
