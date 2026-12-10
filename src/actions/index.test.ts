@@ -5,6 +5,7 @@ import * as actions from './index.js'
 test('exports actions', () => {
   expect(actions).toMatchInlineSnapshot(`
     {
+      "addBalance": [Function],
       "addChain": [Function],
       "call": [Function],
       "createAccessList": [Function],

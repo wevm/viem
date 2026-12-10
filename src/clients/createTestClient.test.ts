@@ -30,6 +30,7 @@ test('creates', () => {
   expect(client).toMatchInlineSnapshot(`
     {
       "account": undefined,
+      "addBalance": [Function],
       "batch": undefined,
       "cacheTime": 4000,
       "ccipRead": undefined,
@@ -125,6 +126,7 @@ describe('transports', () => {
     expect(client).toMatchInlineSnapshot(`
       {
         "account": undefined,
+        "addBalance": [Function],
         "batch": undefined,
         "cacheTime": 4000,
         "ccipRead": undefined,
@@ -221,6 +223,7 @@ describe('transports', () => {
     expect(client).toMatchInlineSnapshot(`
       {
         "account": undefined,
+        "addBalance": [Function],
         "batch": undefined,
         "cacheTime": 4000,
         "ccipRead": undefined,
@@ -324,6 +327,7 @@ test('extend', () => {
         "address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "type": "json-rpc",
       },
+      "addBalance": [Function],
       "addChain": [Function],
       "batch": undefined,
       "cacheTime": 4000,
