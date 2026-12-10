@@ -461,6 +461,10 @@ export type {
   SetBlockTimestampIntervalParameters,
 } from './actions/test/setBlockTimestampInterval.js'
 export type {
+  SetChainIdErrorType,
+  SetChainIdParameters,
+} from './actions/test/setChainId.js'
+export type {
   SetCodeErrorType,
   SetCodeParameters,
 } from './actions/test/setCode.js'

@@ -51,6 +51,7 @@ test('default', async () => {
       "setBalance": [Function],
       "setBlockGasLimit": [Function],
       "setBlockTimestampInterval": [Function],
+      "setChainId": [Function],
       "setCode": [Function],
       "setCoinbase": [Function],
       "setErc20Allowance": [Function],
@@ -207,6 +208,14 @@ describe('smoke test', () => {
     await testClient.setBlockTimestampInterval({
       interval: 1,
     })
+  })
+
+  test('setChainId', async () => {
+    try {
+      expect(await testClient.setChainId({ chainId: 1337 })).toBeUndefined()
+    } finally {
+      await testClient.setChainId({ chainId: anvilMainnet.chain.id })
+    }
   })
 
   test('setCode', async () => {
