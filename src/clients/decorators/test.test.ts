@@ -30,6 +30,7 @@ test('default', async () => {
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
+      "getMetadata": [Function],
       "getTxpoolContent": [Function],
       "getTxpoolStatus": [Function],
       "impersonateAccount": [Function],
@@ -38,6 +39,7 @@ test('default', async () => {
       "loadState": [Function],
       "mine": [Function],
       "removeBlockTimestampInterval": [Function],
+      "reorg": [Function],
       "reset": [Function],
       "revert": [Function],
       "sendUnsignedTransaction": [Function],
@@ -88,6 +90,10 @@ describe('smoke test', () => {
     expect(await testClient.getAutomine()).toBeDefined()
   })
 
+  test('getMetadata', async () => {
+    expect(await testClient.getMetadata()).toBeDefined()
+  })
+
   test('getTxpoolContent', async () => {
     expect(await testClient.getTxpoolContent()).toBeDefined()
   })
@@ -122,6 +128,12 @@ describe('smoke test', () => {
 
   test('removeBlockTimestampInterval', async () => {
     expect(await testClient.removeBlockTimestampInterval()).toBeUndefined()
+  })
+
+  test('reorg', async () => {
+    await testClient.mine({ blocks: 1 })
+
+    expect(await testClient.reorg({ depth: 1 })).toBeUndefined()
   })
 
   test('reset', async () => {

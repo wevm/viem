@@ -742,6 +742,7 @@ export default defineConfig({
                 text: 'removeBlockTimestampInterval',
                 link: '/docs/actions/test/removeBlockTimestampInterval',
               },
+              { text: 'reorg', link: '/docs/actions/test/reorg' },
               { text: 'setAutomine', link: '/docs/actions/test/setAutomine' },
               {
                 text: 'setIntervalMining',
@@ -769,6 +770,7 @@ export default defineConfig({
           {
             text: 'Node',
             items: [
+              { text: 'getMetadata', link: '/docs/actions/test/getMetadata' },
               { text: 'setCoinbase', link: '/docs/actions/test/setCoinbase' },
               {
                 text: 'setMinGasPrice',

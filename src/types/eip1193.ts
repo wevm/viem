@@ -1384,6 +1384,29 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Returns metadata about the node, including its instance identifier and forked network. Anvil also returns client build details and `snapshots`.
+   * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_metadata
+   */
+  {
+    Method: `${mode}_metadata`
+    Parameters?: undefined
+    ReturnType: {
+      chainId: number
+      clientVersion: string
+      forkedNetwork?:
+        | {
+            chainId: number
+            forkBlockHash: Hash
+            forkBlockNumber: number
+          }
+        | null
+        | undefined
+      instanceId: Hash
+      latestBlockHash: Hash
+      latestBlockNumber: number
+    }
+  },
+  /**
    * @description Advance the block number of the network by a certain number of blocks
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_mine
    */
@@ -1394,6 +1417,22 @@ export type TestRpcSchema<mode extends string> = [
       count: Hex,
       /** Interval between each block in seconds. */
       interval: Hex | undefined,
+    ]
+    ReturnType: void
+  },
+  /**
+   * @description Replaces the latest blocks with new blocks containing the given transactions. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_reorg`
+    Parameters: [
+      /** Number of blocks to replace. */
+      depth: number,
+      /** Pairs of a transaction and the index of the replacement block to include it in. */
+      transactions: readonly (readonly [
+        transaction: Hex | TransactionRequest,
+        block: number,
+      ])[],
     ]
     ReturnType: void
   },

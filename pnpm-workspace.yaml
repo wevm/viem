@@ -102,8 +102,8 @@ overrides:
   follow-redirects@<1.16.2: 1.16.2
   uuid@<14.0.0: 14.0.0
   postcss@<8.5.23: 8.5.23
-  protobufjs@<=7.6.4: 7.6.5
-  protobufjs@>=8.0.0 <8.6.6: 8.6.6
+  protobufjs@<=7.6.5: 7.6.6
+  protobufjs@>=8.0.0 <8.8.0: 8.8.0
   '@protobufjs/utf8@<=1.1.0': 1.1.1
   '@opentelemetry/sdk-node@<0.217.0': 0.217.0
   find-my-way@>=5.5.0 <8.2.2: ^8.2.2

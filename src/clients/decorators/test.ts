@@ -15,6 +15,10 @@ import {
   getAutomine,
 } from '../../actions/test/getAutomine.js'
 import {
+  type GetMetadataReturnType,
+  getMetadata,
+} from '../../actions/test/getMetadata.js'
+import {
   type GetTxpoolContentReturnType,
   getTxpoolContent,
 } from '../../actions/test/getTxpoolContent.js'
@@ -41,6 +45,7 @@ import {
 } from '../../actions/test/loadState.js'
 import { type MineParameters, mine } from '../../actions/test/mine.js'
 import { removeBlockTimestampInterval } from '../../actions/test/removeBlockTimestampInterval.js'
+import { type ReorgParameters, reorg } from '../../actions/test/reorg.js'
 import { type ResetParameters, reset } from '../../actions/test/reset.js'
 import { type RevertParameters, revert } from '../../actions/test/revert.js'
 import {
@@ -193,6 +198,25 @@ export type TestActions = {
    * const isAutomining = await client.getAutomine()
    */
   getAutomine: () => Promise<GetAutomineReturnType>
+  /**
+   * Returns metadata about the node, including its instance identifier and forked network. Only supported by Anvil and Hardhat.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/getMetadata
+   *
+   * @returns Node metadata. {@link GetMetadataReturnType}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * const metadata = await client.getMetadata()
+   */
+  getMetadata: () => Promise<GetMetadataReturnType>
   /**
    * Returns the details of all transactions currently pending for inclusion in the next block(s), as well as the ones that are being scheduled for future execution only.
    *
@@ -349,6 +373,27 @@ export type TestActions = {
    * await client.removeBlockTimestampInterval()
    */
   removeBlockTimestampInterval: () => Promise<void>
+  /**
+   * Replaces the latest blocks with new blocks, optionally containing the given transactions. The chain keeps its height. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/reorg
+   *
+   * @param args – {@link ReorgParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.reorg({ depth: 2 })
+   */
+  reorg: <chain extends Chain | undefined>(
+    args: ReorgParameters<chain>,
+  ) => Promise<void>
   /**
    * Resets fork back to its original state.
    *
@@ -817,6 +862,7 @@ export function testActions<mode extends TestClientMode>({
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
+      getMetadata: () => getMetadata(client),
       getTxpoolContent: () => getTxpoolContent(client),
       getTxpoolStatus: () => getTxpoolStatus(client),
       impersonateAccount: (args) => impersonateAccount(client, args),
@@ -825,6 +871,7 @@ export function testActions<mode extends TestClientMode>({
       loadState: (args) => loadState(client, args),
       mine: (args) => mine(client, args),
       removeBlockTimestampInterval: () => removeBlockTimestampInterval(client),
+      reorg: (args) => reorg(client, args as any),
       reset: (args) => reset(client, args),
       revert: (args) => revert(client, args),
       sendUnsignedTransaction: (args) =>
