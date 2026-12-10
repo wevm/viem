@@ -57,6 +57,10 @@ import { type ReorgParameters, reorg } from '../../actions/test/reorg.js'
 import { type ResetParameters, reset } from '../../actions/test/reset.js'
 import { type RevertParameters, revert } from '../../actions/test/revert.js'
 import {
+  type RollbackParameters,
+  rollback,
+} from '../../actions/test/rollback.js'
+import {
   type SendUnsignedTransactionParameters,
   type SendUnsignedTransactionReturnType,
   sendUnsignedTransaction,
@@ -482,6 +486,25 @@ export type TestActions = {
    * await client.revert({ id: '0x…' })
    */
   revert: (args: RevertParameters) => Promise<void>
+  /**
+   * Removes blocks from the head of the chain. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/rollback
+   *
+   * @param args – {@link RollbackParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.rollback({ depth: 2 })
+   */
+  rollback: (args?: RollbackParameters | undefined) => Promise<void>
   /**
    * Executes a transaction regardless of the signature.
    *
@@ -945,6 +968,7 @@ export function testActions<mode extends TestClientMode>({
       reorg: (args) => reorg(client, args as any),
       reset: (args) => reset(client, args),
       revert: (args) => revert(client, args),
+      rollback: (args) => rollback(client, args),
       sendUnsignedTransaction: (args) =>
         sendUnsignedTransaction(client, args as any),
       setAutoImpersonate: (args) => setAutoImpersonate(client, args),

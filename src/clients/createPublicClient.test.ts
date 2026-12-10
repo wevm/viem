@@ -680,6 +680,7 @@ test('extend', () => {
       "requestPermissions": [Function],
       "reset": [Function],
       "revert": [Function],
+      "rollback": [Function],
       "scope": [Function],
       "sendCalls": [Function],
       "sendCallsSync": [Function],
