@@ -78,6 +78,7 @@ test('exports actions', () => {
       "prepareTransactionRequest": [Function],
       "readContract": [Function],
       "removeBlockTimestampInterval": [Function],
+      "reorg": [Function],
       "requestAddresses": [Function],
       "requestPermissions": [Function],
       "reset": [Function],

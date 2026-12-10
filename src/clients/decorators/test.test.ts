@@ -39,6 +39,7 @@ test('default', async () => {
       "loadState": [Function],
       "mine": [Function],
       "removeBlockTimestampInterval": [Function],
+      "reorg": [Function],
       "reset": [Function],
       "revert": [Function],
       "sendUnsignedTransaction": [Function],
@@ -126,6 +127,12 @@ describe('smoke test', () => {
 
   test('removeBlockTimestampInterval', async () => {
     expect(await testClient.removeBlockTimestampInterval()).toBeUndefined()
+  })
+
+  test('reorg', async () => {
+    await testClient.mine({ blocks: 1 })
+
+    expect(await testClient.reorg({ depth: 1 })).toBeUndefined()
   })
 
   test('reset', async () => {

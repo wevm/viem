@@ -742,6 +742,7 @@ export default defineConfig({
                 text: 'removeBlockTimestampInterval',
                 link: '/docs/actions/test/removeBlockTimestampInterval',
               },
+              { text: 'reorg', link: '/docs/actions/test/reorg' },
               { text: 'setAutomine', link: '/docs/actions/test/setAutomine' },
               {
                 text: 'setIntervalMining',
