@@ -3,6 +3,7 @@ description: Add SLH-DSA post-quantum owners to a configurable account.
 ---
 
 import { Card, Cards } from 'vocs'
+import SlhDsaEngine from '../../../../snippets/tempo/slh-dsa-engine.mdx'
 
 # Post-Quantum Owners
 
@@ -23,23 +24,9 @@ SLH-DSA owners need a chain where TIP-1190 is active.
 
 ## Setup
 
-Signing in JavaScript takes seconds per approval. In Node.js, install the
-[fastslhdsa](https://github.com/gakonst/fastslhdsa) engine from `ox/node` once at startup, before
-any SLH-DSA owner signs.
+<SlhDsaEngine />
 
-```bash
-pip install ziglang==0.17.1
-pnpm add "github:gakonst/fastslhdsa#path:/bindings/node"
-```
-
-```ts
-import { FastSlhDsa } from 'ox/node'
-
-await FastSlhDsa.install({ threads: 'auto' })
-```
-
-The recipes below work without the engine, only slower. Your app must resolve the same `ox` copy as
-Viem for the engine to apply.
+The recipes below work with any of these, at different speeds.
 
 ## Recipes
 
@@ -203,11 +190,6 @@ approve a coordinated operation, start the operation from that owner, as in the 
 
 A recovery owner signs rarely. Keep its private key apart from the everyday owner, so one leak
 cannot reach quorum.
-
-### Size Threads for the Signing Server
-
-`threads: 'auto'` makes one signature fast. A server that signs many approvals at once gets more
-throughput from the default of one thread per signature.
 
 ## See More
 

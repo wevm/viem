@@ -31,17 +31,13 @@ const owner = Account.fromSecp256k1(
   '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d'
 )
 
-const result = await client.accounts.upgradeSync({
+const { config } = await client.accounts.upgradeSync({
   account: root,
-  owners: [{ owner: owner.address, weight: 1 }],
-  threshold: 1,
+  owners: [owner],
 })
-// @log: {
-// @log:   account: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
-// @log:   commitment: '0x...',
-// @log:   config: { owners: [...], salt: '0x...', threshold: 1, version: 1n },
-// @log:   receipt: { ... },
-// @log: }
+
+// The installed config passes to `Account.fromConfig` as is.
+const account = Account.fromConfig(config)
 ```
 
 ```ts twoslash [viem.config.ts] filename="viem.config.ts"
@@ -79,9 +75,12 @@ await client.sendTransactionSync({
 
 ## Return Value
 
-`{ account: Address; commitment: Hex; config: AccountConfig.Config; receipt: TransactionReceipt } | { receipt: TransactionReceipt }`
+`{ account: Address; commitment: Hex; config: UpgradedConfig; receipt: TransactionReceipt }`
 
-The upgraded account, the installed configuration and its commitment, and the transaction receipt. Only `receipt` is set when the transaction is pending, or reverted with `throwOnReceiptRevert: false`.
+The upgraded account, the installed configuration and its commitment, and the transaction receipt.
+`config` holds the account address, the installed owners, the threshold, and version `1`. Its
+owners keep the accounts you passed in, so [`Account.fromConfig(config)`](/tempo/accounts/account.fromConfig)
+signs with them. With `throwOnReceiptRevert: false`, a reverted transaction returns only `receipt`.
 
 ## Parameters
 
@@ -111,25 +110,26 @@ await client.accounts.upgradeSync({
 
 ### owners
 
-- **Type:** `readonly { owner: Address; weight: number }[]`
+- **Type:** `readonly (Address | Account | { owner: Address | Account; weight: number })[]`
 
-The owners to install. Owners are normalized into canonical address order, and must use
-primitive signatures.
+The owners to install, as accounts, addresses, or weighted entries. Owners without a weight count
+`1`. Owners are normalized into canonical address order, and must use primitive signatures.
 
 ```ts twoslash
 import { Account, createClient } from 'viem/tempo'
 
 const client = createClient({ account: Account.fromSecp256k1('0x...') })
+const owner = Account.fromSecp256k1('0x...')
 // ---cut---
 await client.accounts.upgradeSync({
-  owners: [{ owner: '0x...', weight: 1 }], // [!code focus]
-  threshold: 1,
+  owners: [owner], // [!code focus]
 })
 ```
 
-### threshold
+### threshold (optional)
 
 - **Type:** `number`
+- **Default:** `1`
 
 The approval weight required to authorize the upgraded account.
 

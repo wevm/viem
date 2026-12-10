@@ -2,6 +2,8 @@
 description: Instantiate a Tempo account from an SLH-DSA-SHAKE-128s post-quantum key.
 ---
 
+import SlhDsaEngine from '../../../snippets/tempo/slh-dsa-engine.mdx'
+
 # `Account.fromSlhDsa128`
 
 Instantiates an Account from an SLH-DSA-SHAKE-128s private key. SLH-DSA is the FIPS 205
@@ -29,26 +31,7 @@ console.log('Address:', account.address)
 
 ### Sign Faster
 
-Signing in JavaScript takes seconds per signature. In Node.js, install the
-[fastslhdsa](https://github.com/gakonst/fastslhdsa) engine from `ox/node` once at startup. Every
-SLH-DSA account then signs through it.
-
-```bash
-pip install ziglang==0.17.1
-pnpm add "github:gakonst/fastslhdsa#path:/bindings/node"
-```
-
-```ts
-import { FastSlhDsa } from 'ox/node'
-import { Account } from 'viem/tempo'
-
-await FastSlhDsa.install({ threads: 'auto' })
-
-const account = Account.fromSlhDsa128('0x...')
-```
-
-`threads: 'auto'` signs with up to eight threads. Keep the default of `1` on a server that signs
-many transactions at once. Your app must resolve the same `ox` copy as Viem for the engine to apply.
+<SlhDsaEngine />
 
 ### Reuse a Loaded Key
 

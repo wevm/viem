@@ -3,6 +3,7 @@ description: Migrate an existing EOA to a post-quantum SLH-DSA owner at the same
 ---
 
 import { Card, Cards } from 'vocs'
+import SlhDsaEngine from '../../../../snippets/tempo/slh-dsa-engine.mdx'
 
 # Migrate an EOA to Post-Quantum
 
@@ -17,6 +18,10 @@ and the account keeps its balances, approvals, and history.
 SLH-DSA owners need a chain where TIP-1190 is active.
 :::
 
+## Setup
+
+<SlhDsaEngine />
+
 ## Recipe
 
 :::code-group
@@ -29,17 +34,13 @@ const eoa = Account.fromSecp256k1('0x...')
 const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
 
 // 1. Upgrade the EOA, with the SLH-DSA key as its only owner.
-await client.accounts.upgradeSync({ // [!code focus]
+const { config } = await client.accounts.upgradeSync({ // [!code focus]
   account: eoa, // [!code focus]
   owners: [postQuantum], // [!code focus]
 }) // [!code focus]
 
 // 2. Use the account through its SLH-DSA owner.
-const account = Account.fromConfig({
-  address: eoa.address,
-  kind: 'upgraded',
-  owners: [postQuantum],
-})
+const account = Account.fromConfig(config) // [!code focus]
 
 const receipt = await client.sendTransactionSync({
   account,
@@ -58,11 +59,6 @@ const receipt = await client.sendTransactionSync({
 ### Store the SLH-DSA Key First
 
 The upgrade cannot be undone. Store the SLH-DSA private key safely before you send it.
-
-### Sign Faster with an Engine
-
-SLH-DSA signing takes seconds in JavaScript. In Node.js, install the
-[fastslhdsa engine](/tempo/guides/configurable-accounts/post-quantum#setup) before signing.
 
 ### Revoke Classical Access Keys
 
