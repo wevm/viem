@@ -116,6 +116,30 @@ describe('prepareTransactionRequest', () => {
     `)
   })
 
+  test('behavior: models the explicit owner before other local owners', async () => {
+    const request = await prepareTransactionRequest(client, {
+      account: Account.fromConfig({
+        address: 'infer',
+        owners: [
+          { owner: accounts[2], weight: 2 },
+          { owner: accounts[3], weight: 1 },
+        ],
+        threshold: 1,
+      }),
+      owner: accounts[3],
+      parameters: ['chainId'],
+    })
+
+    expect(request.accountSimulation?.approvals).toMatchInlineSnapshot(`
+      [
+        {
+          "keyType": "secp256k1",
+          "owner": "0xCB9fA1eA9b8A3bf422a8639f23Df77ea66020eC2",
+        },
+      ]
+    `)
+  })
+
   test('behavior: preserves a current config', async () => {
     const initial = AccountConfig.from({
       owners: [{ owner: accounts[1].address, weight: 1 }],

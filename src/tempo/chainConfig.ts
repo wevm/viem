@@ -852,13 +852,18 @@ function getAccountSimulation(options: {
     | undefined
 }): AccountSimulation.Spec {
   const { config, local, owners } = options
-  const getKnownOwner = (owner: Address) =>
-    local?.owners.find((account) => isAddressEqual(account.address, owner)) ??
+  const getExplicitOwner = (owner: Address) =>
     owners?.find((account) => account && isAddressEqual(account.address, owner))
+  const getLocalOwner = (owner: Address) =>
+    local?.owners.find((account) => isAddressEqual(account.address, owner))
+  const getKnownOwner = (owner: Address) =>
+    getExplicitOwner(owner) ?? getLocalOwner(owner)
   return {
-    approvals: selectOwners(config, (owner) =>
-      Boolean(getKnownOwner(owner)),
-    ).map((owner) => {
+    approvals: selectOwners(config, (owner) => {
+      if (getExplicitOwner(owner)) return 2
+      if (getLocalOwner(owner)) return 1
+      return 0
+    }).map((owner) => {
       const knownOwner = getKnownOwner(owner.owner)
       return {
         ...getSimulationKey(knownOwner),
@@ -939,16 +944,17 @@ function getSimulationKey(
 }
 
 /**
- * Selects a deterministic owner quorum. Owners that `isKnown` accepts come first, in the
- * order local signing approves with them, and the fewest other owners fill the remaining weight.
+ * Selects a deterministic owner quorum. Owners with a higher `rank` come first: the explicit
+ * approver, then local owners in the order local signing approves with them. The fewest other
+ * owners fill the remaining weight.
  */
 function selectOwners(
   config: AccountConfig.Config,
-  isKnown: (owner: Address) => boolean,
+  rank: (owner: Address) => number,
 ) {
   const owners = [...config.owners].sort(
     (a, b) =>
-      Number(isKnown(b.owner)) - Number(isKnown(a.owner)) ||
+      rank(b.owner) - rank(a.owner) ||
       Number(b.weight) - Number(a.weight) ||
       a.owner.toLowerCase().localeCompare(b.owner.toLowerCase()),
   )
