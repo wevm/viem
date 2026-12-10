@@ -375,6 +375,10 @@ export {
   dealErc20,
 } from './test/dealErc20.js'
 export {
+  type DropAllTransactionsErrorType,
+  dropAllTransactions,
+} from './test/dropAllTransactions.js'
+export {
   type DropTransactionParameters,
   dropTransaction,
 } from './test/dropTransaction.js'
@@ -438,6 +442,11 @@ export {
   type RemoveBlockTimestampIntervalErrorType,
   removeBlockTimestampInterval,
 } from './test/removeBlockTimestampInterval.js'
+export {
+  type RemovePoolTransactionsErrorType,
+  type RemovePoolTransactionsParameters,
+  removePoolTransactions,
+} from './test/removePoolTransactions.js'
 export {
   type ReorgErrorType,
   type ReorgParameters,

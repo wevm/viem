@@ -6,6 +6,7 @@ import {
   type DealErc20Parameters,
   dealErc20,
 } from '../../actions/test/dealErc20.js'
+import { dropAllTransactions } from '../../actions/test/dropAllTransactions.js'
 import {
   type DropTransactionParameters,
   dropTransaction,
@@ -53,6 +54,10 @@ import {
 } from '../../actions/test/loadState.js'
 import { type MineParameters, mine } from '../../actions/test/mine.js'
 import { removeBlockTimestampInterval } from '../../actions/test/removeBlockTimestampInterval.js'
+import {
+  type RemovePoolTransactionsParameters,
+  removePoolTransactions,
+} from '../../actions/test/removePoolTransactions.js'
 import { type ReorgParameters, reorg } from '../../actions/test/reorg.js'
 import { type ResetParameters, reset } from '../../actions/test/reset.js'
 import { type RevertParameters, revert } from '../../actions/test/revert.js'
@@ -177,6 +182,23 @@ export type TestActions = {
    * })
    */
   dealErc20: (args: DealErc20Parameters) => Promise<void>
+  /**
+   * Removes all transactions from the mempool. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/dropAllTransactions
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.dropAllTransactions()
+   */
+  dropAllTransactions: () => Promise<void>
   /**
    * Removes a transaction from the mempool.
    *
@@ -431,6 +453,29 @@ export type TestActions = {
    * await client.removeBlockTimestampInterval()
    */
   removeBlockTimestampInterval: () => Promise<void>
+  /**
+   * Removes all transactions sent by an account from the mempool. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/removePoolTransactions
+   *
+   * @param args – {@link RemovePoolTransactionsParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.removePoolTransactions({
+   *   address: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   * })
+   */
+  removePoolTransactions: (
+    args: RemovePoolTransactionsParameters,
+  ) => Promise<void>
   /**
    * Replaces the latest blocks with new blocks, optionally containing the given transactions. The chain keeps its height. Only supported by Anvil.
    *
@@ -975,6 +1020,7 @@ export function testActions<mode extends TestClientMode>({
     return {
       addBalance: (args) => addBalance(client, args),
       dealErc20: (args) => dealErc20(client, args),
+      dropAllTransactions: () => dropAllTransactions(client),
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
@@ -988,6 +1034,7 @@ export function testActions<mode extends TestClientMode>({
       loadState: (args) => loadState(client, args),
       mine: (args) => mine(client, args),
       removeBlockTimestampInterval: () => removeBlockTimestampInterval(client),
+      removePoolTransactions: (args) => removePoolTransactions(client, args),
       reorg: (args) => reorg(client, args as any),
       reset: (args) => reset(client, args),
       revert: (args) => revert(client, args),

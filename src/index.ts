@@ -381,6 +381,7 @@ export type {
   DealErc20ErrorType,
   DealErc20Parameters,
 } from './actions/test/dealErc20.js'
+export type { DropAllTransactionsErrorType } from './actions/test/dropAllTransactions.js'
 export type {
   DropTransactionErrorType,
   DropTransactionParameters,
@@ -428,6 +429,10 @@ export type {
 } from './actions/test/loadState.js'
 export type { MineErrorType, MineParameters } from './actions/test/mine.js'
 export type { RemoveBlockTimestampIntervalErrorType } from './actions/test/removeBlockTimestampInterval.js'
+export type {
+  RemovePoolTransactionsErrorType,
+  RemovePoolTransactionsParameters,
+} from './actions/test/removePoolTransactions.js'
 export type {
   ReorgErrorType,
   ReorgParameters,

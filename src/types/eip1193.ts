@@ -1357,6 +1357,14 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Removes all transactions from the mempool. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_dropAllTransactions`
+    Parameters?: undefined
+    ReturnType: void
+  },
+  /**
    * @description Remove a transaction from the mempool
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_droptransaction
    */
@@ -1449,6 +1457,17 @@ export type TestRpcSchema<mode extends string> = [
       count: Hex,
       /** Interval between each block in seconds. */
       interval: Hex | undefined,
+    ]
+    ReturnType: void
+  },
+  /**
+   * @description Removes all transactions sent by an account from the mempool. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_removePoolTransactions`
+    Parameters: [
+      /** The address whose transactions to remove. */
+      address: Address,
     ]
     ReturnType: void
   },
