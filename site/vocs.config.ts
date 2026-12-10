@@ -763,6 +763,7 @@ export default defineConfig({
                 text: 'setNextBlockTimestamp',
                 link: '/docs/actions/test/setNextBlockTimestamp',
               },
+              { text: 'setTime', link: '/docs/actions/test/setTime' },
             ],
           },
           {

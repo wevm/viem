@@ -699,6 +699,7 @@ test('extend', () => {
       "setNonce": [Function],
       "setRpcUrl": [Function],
       "setStorageAt": [Function],
+      "setTime": [Function],
       "showCallsStatus": [Function],
       "signAuthorization": [Function],
       "signMessage": [Function],
