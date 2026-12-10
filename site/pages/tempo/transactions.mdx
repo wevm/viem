@@ -152,7 +152,9 @@ import { Account, WebCryptoP256 } from 'viem/tempo'
 import { client } from './viem.config'
 
 // 1. Instantiate account.
-const account = Account.fromSecp256k1('0x...')
+const account = Account.fromConfig({
+  owners: [Account.fromSecp256k1('0x...')],
+})
 
 // 2. Generate a non-extractable WebCrypto key pair & instantiate access key.
 const keyPair = await WebCryptoP256.createKeyPair()
@@ -161,7 +163,10 @@ const accessKey = Account.fromWebCryptoP256(keyPair, {
 })
 
 // 3. Sign over key authorization with account.
-const keyAuthorization = await account.signKeyAuthorization(accessKey)
+const keyAuthorization = await client.accessKey.signAuthorization({
+  account,
+  accessKey,
+})
 
 // 4. Attach key authorization to (next) transaction.
 const receipt = await client.sendTransactionSync({
@@ -368,9 +373,9 @@ export const client = createClient({
   />
   <Card
     icon="lucide:users"
-    title="Configurable Accounts"
-    description="Create configurable accounts, collect owner approvals, and manage common account workflows."
-    to="/tempo/guides/configurable-accounts"
+    title="Multisig"
+    description="Collect approvals from several account owners, then send, authorize, or sponsor."
+    to="/tempo/guides/multisig"
   />
   <Card
     icon="lucide:book-open"

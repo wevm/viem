@@ -101,19 +101,36 @@ export default defineConfig({
     },
     {
       source: '/tempo/guides/multisig-transactions',
-      destination: '/tempo/guides/configurable-accounts',
+      destination: '/tempo/guides/multisig',
       status: 308,
     },
 
-    // Tempo multisig pages moved to configurable accounts.
+    // Tempo configurable account guides split into Accounts and Multisig.
     {
-      source: '/tempo/guides/multisig',
-      destination: '/tempo/guides/configurable-accounts',
+      source: '/tempo/guides/configurable-accounts',
+      destination: '/tempo/guides/accounts',
       status: 308,
     },
     {
-      source: '/tempo/guides/multisig/:path*',
-      destination: '/tempo/guides/configurable-accounts/:path*',
+      source:
+        '/tempo/guides/configurable-accounts/:page(send|weighted-owners|key-types|access-keys|sponsor-fees)',
+      destination: '/tempo/guides/multisig/:page',
+      status: 308,
+    },
+    {
+      source:
+        '/tempo/guides/configurable-accounts/:page(rotate-owners|upgrade|migrate|migrate-to-post-quantum)',
+      destination: '/tempo/guides/accounts/:page',
+      status: 308,
+    },
+    {
+      source: '/tempo/guides/accounts/accounts-sdk',
+      destination: 'https://accounts.tempo.xyz/docs',
+      status: 308,
+    },
+    {
+      source: '/tempo/guides/multisig/rotate-owners',
+      destination: '/tempo/guides/accounts/rotate-owners',
       status: 308,
     },
     {
@@ -2281,6 +2298,10 @@ export default defineConfig({
               collapsed: true,
               items: [
                 {
+                  text: 'Overview',
+                  link: '/tempo/guides/accounts',
+                },
+                {
                   text: 'Create an Account',
                   link: '/tempo/guides/accounts/create',
                 },
@@ -2289,55 +2310,51 @@ export default defineConfig({
                   link: '/tempo/guides/accounts/passkeys',
                 },
                 {
-                  text: 'Use the Tempo Accounts SDK',
-                  link: '/tempo/guides/accounts/accounts-sdk',
+                  text: 'Rotate Owners',
+                  link: '/tempo/guides/accounts/rotate-owners',
+                },
+                {
+                  text: 'Upgrade an Account',
+                  link: '/tempo/guides/accounts/upgrade',
+                },
+                {
+                  text: 'Migrate an Account',
+                  link: '/tempo/guides/accounts/migrate',
+                },
+                {
+                  text: 'Migrate to Post-Quantum',
+                  link: '/tempo/guides/accounts/migrate-to-post-quantum',
+                  badge: { text: 'EXP', variant: 'warning' },
                 },
               ],
             },
             {
-              text: 'Configurable Accounts',
+              text: 'Multisig',
               collapsed: true,
               items: [
                 {
                   text: 'Overview',
-                  link: '/tempo/guides/configurable-accounts',
+                  link: '/tempo/guides/multisig',
                 },
                 {
                   text: 'Send Transactions',
-                  link: '/tempo/guides/configurable-accounts/send',
+                  link: '/tempo/guides/multisig/send',
                 },
                 {
                   text: 'Weighted Owners',
-                  link: '/tempo/guides/configurable-accounts/weighted-owners',
+                  link: '/tempo/guides/multisig/weighted-owners',
                 },
                 {
-                  text: 'Passkeys & Other Keys',
-                  link: '/tempo/guides/configurable-accounts/key-types',
-                },
-                {
-                  text: 'Migrate to Post-Quantum',
-                  link: '/tempo/guides/configurable-accounts/migrate-to-post-quantum',
-                  badge: { text: 'EXP', variant: 'warning' },
+                  text: 'Mixed Key Types',
+                  link: '/tempo/guides/multisig/key-types',
                 },
                 {
                   text: 'Authorize Access Keys',
-                  link: '/tempo/guides/configurable-accounts/access-keys',
+                  link: '/tempo/guides/multisig/access-keys',
                 },
                 {
                   text: 'Sponsor Fees',
-                  link: '/tempo/guides/configurable-accounts/sponsor-fees',
-                },
-                {
-                  text: 'Rotate Owners',
-                  link: '/tempo/guides/configurable-accounts/rotate-owners',
-                },
-                {
-                  text: 'Upgrade an Account',
-                  link: '/tempo/guides/configurable-accounts/upgrade',
-                },
-                {
-                  text: 'Migrate an Account',
-                  link: '/tempo/guides/configurable-accounts/migrate',
+                  link: '/tempo/guides/multisig/sponsor-fees',
                 },
               ],
             },
@@ -2638,6 +2655,10 @@ export default defineConfig({
               link: '/tempo/accounts',
             },
             {
+              text: 'Configurable',
+              link: '/tempo/accounts/account.fromConfig',
+            },
+            {
               text: 'Secp256k1 (Standard Account)',
               link: '/tempo/accounts/account.fromSecp256k1',
             },
@@ -2657,10 +2678,6 @@ export default defineConfig({
               text: 'SLH-DSA (Post-Quantum)',
               link: '/tempo/accounts/account.fromSlhDsa128',
               badge: { text: 'EXP', variant: 'warning' },
-            },
-            {
-              text: 'Configurable',
-              link: '/tempo/accounts/account.fromConfig',
             },
           ],
         },

@@ -17,9 +17,9 @@ approvals, or it holds token roles. Moving those to a new configurable account w
 everyone about a new address.
 
 This guide covers the workflow around a migration. See
-[Upgrade an Account](/tempo/guides/configurable-accounts/upgrade) for the upgrade transaction itself.
+[Upgrade an Account](/tempo/guides/accounts/upgrade) for the upgrade transaction itself.
 To migrate an EOA to a post-quantum SLH-DSA owner, see
-[Migrate to Post-Quantum](/tempo/guides/configurable-accounts/migrate-to-post-quantum).
+[Migrate to Post-Quantum](/tempo/guides/accounts/migrate-to-post-quantum).
 
 ## Recipes
 
@@ -270,7 +270,7 @@ const account = Account.fromConfig({
 :::
 
 After an owner rotation, apply the account's later `ConfigurableAccountConfigUpdated` events too.
-See [Rotate Owners](/tempo/guides/configurable-accounts/rotate-owners#retain-the-current-configuration).
+See [Rotate Owners](/tempo/guides/accounts/rotate-owners#retain-the-current-configuration).
 
 ## Best Practices
 
@@ -295,7 +295,7 @@ that such applications hold.
 ## See More
 
 <Cards>
-  <Card icon="lucide:arrow-up-circle" title="Upgrade an Account" description="Send the upgrade alone, with an access key, or in a batch." to="/tempo/guides/configurable-accounts/upgrade" />
+  <Card icon="lucide:arrow-up-circle" title="Upgrade an Account" description="Send the upgrade alone, with an access key, or in a batch." to="/tempo/guides/accounts/upgrade" />
   <Card icon="lucide:square-function" title="accounts.upgradeSync" description="Upgrade an existing account and wait for confirmation." to="/tempo/actions/accounts.upgradeSync" />
   <Card icon="lucide:book-open" title="TIP-1113" description="Read the specification for account migration and original-key retirement." to="https://tips.sh/1113" />
 </Cards>

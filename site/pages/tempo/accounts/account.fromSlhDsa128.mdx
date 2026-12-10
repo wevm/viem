@@ -13,10 +13,10 @@ Instantiates an Account from an SLH-DSA-SHAKE-128s private key. SLH-DSA is the F
 hash-based signature scheme, so the account stays secure against quantum computers.
 
 Tempo adds this key type as signature type `0x06` in TIP-1190.
-An SLH-DSA account signs the same 32-byte digests a secp256k1 or P256 account signs. It works as a
-standalone account, as an owner of a configurable account,
-and as an access key. To move an existing account to it, see
-[Migrate to Post-Quantum](/tempo/guides/configurable-accounts/migrate-to-post-quantum).
+An SLH-DSA account signs the same 32-byte digests a secp256k1 or P256 account signs. Pass it to
+[`Account.fromConfig`](/tempo/accounts/account.fromConfig) to create a configurable account, the
+default account type on Tempo. It also works as an access key. To move an existing account to it, see
+[Migrate to Post-Quantum](/tempo/guides/accounts/migrate-to-post-quantum).
 
 :::warning
 SLH-DSA keys are not live on Tempo mainnet or testnet yet. Until TIP-1190 activates there, use them
@@ -28,7 +28,8 @@ only on a local or development network.
 ```ts twoslash
 import { Account, SlhDsaShake128s } from 'viem/tempo'
 
-const account = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+const owner = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+const account = Account.fromConfig({ owners: [owner] })
 
 console.log('Address:', account.address)
 // @log: Address: 0x...
@@ -49,17 +50,18 @@ import { Account, SlhDsaShake128s } from 'viem/tempo'
 const signer = SlhDsaShake128s.createSigner({
   privateKey: SlhDsaShake128s.randomPrivateKey(),
 })
-const account = Account.fromSlhDsa128(signer)
+const owner = Account.fromSlhDsa128(signer)
+const account = Account.fromConfig({ owners: [owner] })
 
 // ... sign transactions with `account`
 
 signer.close()
 ```
 
-### Configurable Account Owners
+### Combine with Other Owners
 
-An SLH-DSA account can own a [configurable account](/tempo/accounts/account.fromConfig) next to
-other key types.
+An SLH-DSA owner can sit next to owners of other key types, such as a classical key for daily use
+and an SLH-DSA key for recovery.
 
 ```ts twoslash
 import { Account, SlhDsaShake128s } from 'viem/tempo'
@@ -85,9 +87,13 @@ import { Account, SlhDsaShake128s } from 'viem/tempo'
 import { client } from './viem.config'
 
 // Create root account
-const account = Account.fromSecp256k1(
-  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-)
+const account = Account.fromConfig({
+  owners: [
+    Account.fromSecp256k1(
+      '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+    ),
+  ],
+})
 
 // Create access key
 const accessKey = Account.fromSlhDsa128(
@@ -96,8 +102,9 @@ const accessKey = Account.fromSlhDsa128(
 )
 
 // Sign a key authorization
-const keyAuthorization = await account.signKeyAuthorization(accessKey, {
-  chainId: BigInt(client.chain.id),
+const keyAuthorization = await client.accessKey.signAuthorization({
+  account,
+  accessKey,
   expiry: Math.floor(Date.now() / 1000) + 86400, // 24 hour expiry
 })
 

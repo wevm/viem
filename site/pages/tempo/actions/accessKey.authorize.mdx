@@ -246,7 +246,7 @@ const { receipt } = await client.accessKey.authorizeSync({ // [!code focus]
 
 ### Authorize a Configurable Account
 
-A [configurable account](/tempo/guides/configurable-accounts) can act as an access key of another account ([TIP-1111](https://tips.sh/1111)). Create it with `access` on [`Account.fromConfig`](/tempo/accounts/account.fromConfig) and authorize it like any other key. Its owner quorum then signs as the parent account. Requires the T14 hardfork.
+A [configurable account](/tempo/guides/accounts) can act as an access key of another account ([TIP-1111](https://tips.sh/1111)). Create it with `access` on [`Account.fromConfig`](/tempo/accounts/account.fromConfig) and authorize it like any other key. Its owner quorum then signs as the parent account. Requires the T14 hardfork.
 
 ```ts twoslash
 import { Account } from 'viem/tempo'
