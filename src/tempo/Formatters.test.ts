@@ -5,15 +5,10 @@ import {
   KeyAuthorization,
   SignatureEnvelope,
 } from 'ox/tempo'
+import { estimateGas, getTransaction, sendTransactionSync } from 'viem/actions'
+import { Account, Formatters } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import { accounts, feeToken, getClient } from '~test/tempo/config.js'
-import {
-  estimateGas,
-  getTransaction,
-  sendTransactionSync,
-} from '../actions/index.js'
-import * as Account from './Account.js'
-import * as Formatters from './Formatters.js'
 
 const client = getClient({
   account: accounts.at(0)!,
