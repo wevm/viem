@@ -384,6 +384,11 @@ export {
   getAutomine,
 } from './test/getAutomine.js'
 export {
+  type GetMetadataErrorType,
+  type GetMetadataReturnType,
+  getMetadata,
+} from './test/getMetadata.js'
+export {
   type GetTxpoolContentErrorType,
   type GetTxpoolContentReturnType,
   getTxpoolContent,

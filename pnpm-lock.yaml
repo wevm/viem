@@ -205,8 +205,8 @@ overrides:
   follow-redirects@<1.16.2: 1.16.2
   uuid@<14.0.0: 14.0.0
   postcss@<8.5.23: 8.5.23
-  protobufjs@<=7.6.4: 7.6.5
-  protobufjs@>=8.0.0 <8.6.6: 8.6.6
+  protobufjs@<=7.6.5: 7.6.6
+  protobufjs@>=8.0.0 <8.8.0: 8.8.0
   '@protobufjs/utf8@<=1.1.0': 1.1.1
   '@opentelemetry/sdk-node@<0.217.0': 0.217.0
   find-my-way@>=5.5.0 <8.2.2: ^8.2.2
@@ -467,7 +467,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -480,7 +480,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -493,7 +493,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -506,7 +506,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -519,7 +519,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -538,7 +538,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -566,7 +566,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -588,7 +588,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -601,7 +601,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -620,7 +620,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -642,7 +642,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -655,7 +655,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -668,7 +668,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -681,7 +681,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -744,7 +744,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -772,7 +772,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -794,7 +794,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -813,7 +813,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -6657,12 +6657,12 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  protobufjs@7.6.5:
-    resolution: {integrity: sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==}
+  protobufjs@7.6.6:
+    resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
     engines: {node: '>=12.0.0'}
 
-  protobufjs@8.6.6:
-    resolution: {integrity: sha512-RkLIhE+Tdc2Kpq1F4Uw6OnpAXPca7B+GSDov/GqGCqNBpVyDskQ9yReZfgM+C7xw9AAix873iQZXbBWXj6NzYQ==}
+  protobufjs@8.8.0:
+    resolution: {integrity: sha512-N3xhQ5yyBx3vQq4gubBfASzYhJGNzeDbjqBpu61g7UVylsN/qyffU96TKWD3GbbLOKF82VGNRNvv1+BFgE31Eg==}
     engines: {node: '>=12.0.0'}
 
   proxy-addr@2.0.8:
@@ -7735,8 +7735,8 @@ packages:
       typescript:
         optional: true
 
-  viem@2.58.8:
-    resolution: {integrity: sha512-kQBP9j2gkL1j+eCIV3qs+cfS2NvltlNX2BcJ2C1qKlCIjP6ibqvIlZSJN8OJ+CR8j/pJpUUoG97179upObcw3g==}
+  viem@2.58.10:
+    resolution: {integrity: sha512-/jbUhu/aKTMT7E//ooGfW1UH2kcGgs42INvx1+HhsY4DHeGFiom/NU5rI/Fzl01GsMuLaMc/TflEX425AGxe4A==}
     peerDependencies:
       mppx: '>=0.17.0'
       typescript: ^5.9.3
@@ -8918,14 +8918,14 @@ snapshots:
     dependencies:
       lodash.camelcase: 4.3.0
       long: 5.2.3
-      protobufjs: 7.6.5
+      protobufjs: 7.6.6
       yargs: 17.7.2
 
   '@grpc/proto-loader@0.8.1':
     dependencies:
       lodash.camelcase: 4.3.0
       long: 5.2.3
-      protobufjs: 7.6.5
+      protobufjs: 7.6.6
       yargs: 17.7.2
 
   '@headlessui/tailwindcss@0.2.2(tailwindcss@4.3.1)':
@@ -9628,7 +9628,7 @@ snapshots:
       '@opentelemetry/sdk-logs': 0.217.0(@opentelemetry/api@1.7.0)
       '@opentelemetry/sdk-metrics': 2.7.1(@opentelemetry/api@1.7.0)
       '@opentelemetry/sdk-trace-base': 2.7.1(@opentelemetry/api@1.7.0)
-      protobufjs: 8.6.6
+      protobufjs: 8.8.0
 
   '@opentelemetry/otlp-transformer@0.52.1(@opentelemetry/api@1.7.0)':
     dependencies:
@@ -9639,7 +9639,7 @@ snapshots:
       '@opentelemetry/sdk-logs': 0.52.1(@opentelemetry/api@1.7.0)
       '@opentelemetry/sdk-metrics': 1.25.1(@opentelemetry/api@1.7.0)
       '@opentelemetry/sdk-trace-base': 1.25.1(@opentelemetry/api@1.7.0)
-      protobufjs: 7.6.5
+      protobufjs: 7.6.6
 
   '@opentelemetry/propagator-b3@2.7.1(@opentelemetry/api@1.7.0)':
     dependencies:
@@ -12236,7 +12236,7 @@ snapshots:
       '@grpc/grpc-js': 1.14.5
       '@grpc/proto-loader': 0.7.13
       docker-modem: 5.0.6(supports-color@8.1.1)
-      protobufjs: 7.6.5
+      protobufjs: 7.6.6
       tar-fs: 2.1.4
       uuid: 14.0.0
     transitivePeerDependencies:
@@ -14167,13 +14167,13 @@ snapshots:
 
   module-details-from-path@1.0.4: {}
 
-  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.18)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(typescript@5.9.3)(viem@2.58.8):
+  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.18)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(typescript@5.9.3)(viem@2.58.10):
     dependencies:
       '@stripe/stripe-js': 9.17.0
       eventsource-parser: 4.1.1
       ox: 0.14.67(typescript@5.9.3)(zod@4.6.7)
       structured-headers: 2.1.0
-      viem: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+      viem: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.0(supports-color@8.1.1)(zod@4.6.6)
@@ -14183,13 +14183,13 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.18)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.8):
+  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.18)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.10):
     dependencies:
       '@stripe/stripe-js': 9.17.0
       eventsource-parser: 4.1.1
       ox: 0.14.67(typescript@5.9.3)(zod@4.6.7)
       structured-headers: 2.1.0
-      viem: 2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+      viem: 2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.0(supports-color@8.1.1)(zod@4.6.6)
@@ -14829,7 +14829,7 @@ snapshots:
 
   property-information@7.2.0: {}
 
-  protobufjs@7.6.5:
+  protobufjs@7.6.6:
     dependencies:
       '@protobufjs/aspromise': 1.1.2
       '@protobufjs/base64': 1.1.2
@@ -14840,10 +14840,10 @@ snapshots:
       '@protobufjs/path': 1.1.2
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.1
-      '@types/node': 24.13.2
+      '@types/node': 24.5.2
       long: 5.3.2
 
-  protobufjs@8.6.6:
+  protobufjs@8.8.0:
     dependencies:
       long: 5.3.2
 
@@ -16207,7 +16207,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  viem@2.58.8(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6):
+  viem@2.58.10(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
@@ -16218,7 +16218,7 @@ snapshots:
       ox: 0.14.67(typescript@5.9.3)(zod@4.6.6)
       ws: 8.23.1
     optionalDependencies:
-      mppx: 0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.18)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.8)
+      mppx: 0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.18)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.10)
       typescript: 5.9.3
     transitivePeerDependencies:
       - bufferutil

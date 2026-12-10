@@ -390,6 +390,10 @@ export type {
   GetAutomineReturnType,
 } from './actions/test/getAutomine.js'
 export type {
+  GetMetadataErrorType,
+  GetMetadataReturnType,
+} from './actions/test/getMetadata.js'
+export type {
   GetTxpoolContentErrorType,
   GetTxpoolContentReturnType,
 } from './actions/test/getTxpoolContent.js'
