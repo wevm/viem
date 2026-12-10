@@ -53,6 +53,7 @@ import {
   type SendUnsignedTransactionReturnType,
   sendUnsignedTransaction,
 } from '../../actions/test/sendUnsignedTransaction.js'
+import { setAutoImpersonate } from '../../actions/test/setAutoImpersonate.js'
 import { setAutomine } from '../../actions/test/setAutomine.js'
 import {
   type SetBalanceParameters,
@@ -458,6 +459,25 @@ export type TestActions = {
   sendUnsignedTransaction: <chain extends Chain | undefined>(
     args: SendUnsignedTransactionParameters<chain>,
   ) => Promise<SendUnsignedTransactionReturnType>
+  /**
+   * Enables or disables impersonation of every account. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setAutoImpersonate
+   *
+   * @param args - Whether to impersonate every account.
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setAutoImpersonate(true)
+   */
+  setAutoImpersonate: (args: boolean) => Promise<void>
   /**
    * Enables or disables the automatic mining of new blocks with each new transaction submitted to the network.
    *
@@ -876,6 +896,7 @@ export function testActions<mode extends TestClientMode>({
       revert: (args) => revert(client, args),
       sendUnsignedTransaction: (args) =>
         sendUnsignedTransaction(client, args as any),
+      setAutoImpersonate: (args) => setAutoImpersonate(client, args),
       setAutomine: (args) => setAutomine(client, args),
       setBalance: (args) => setBalance(client, args),
       setBlockGasLimit: (args) => setBlockGasLimit(client, args),
