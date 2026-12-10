@@ -15,6 +15,10 @@ import {
   getAutomine,
 } from '../../actions/test/getAutomine.js'
 import {
+  type GetMetadataReturnType,
+  getMetadata,
+} from '../../actions/test/getMetadata.js'
+import {
   type GetTxpoolContentReturnType,
   getTxpoolContent,
 } from '../../actions/test/getTxpoolContent.js'
@@ -192,6 +196,25 @@ export type TestActions = {
    * const isAutomining = await client.getAutomine()
    */
   getAutomine: () => Promise<GetAutomineReturnType>
+  /**
+   * Returns metadata about the node, including its instance identifier and forked network. Only supported by Anvil and Hardhat.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/getMetadata
+   *
+   * @returns Node metadata. {@link GetMetadataReturnType}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * const metadata = await client.getMetadata()
+   */
+  getMetadata: () => Promise<GetMetadataReturnType>
   /**
    * Returns the details of all transactions currently pending for inclusion in the next block(s), as well as the ones that are being scheduled for future execution only.
    *
@@ -797,6 +820,7 @@ export function testActions<mode extends TestClientMode>({
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
+      getMetadata: () => getMetadata(client),
       getTxpoolContent: () => getTxpoolContent(client),
       getTxpoolStatus: () => getTxpoolStatus(client),
       impersonateAccount: (args) => impersonateAccount(client, args),

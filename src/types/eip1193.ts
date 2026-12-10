@@ -1384,6 +1384,29 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Returns metadata about the node, including its instance identifier and forked network. Anvil also returns client build details and `snapshots`.
+   * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_metadata
+   */
+  {
+    Method: `${mode}_metadata`
+    Parameters?: undefined
+    ReturnType: {
+      chainId: number
+      clientVersion: string
+      forkedNetwork?:
+        | {
+            chainId: number
+            forkBlockHash: Hash
+            forkBlockNumber: number
+          }
+        | null
+        | undefined
+      instanceId: Hash
+      latestBlockHash: Hash
+      latestBlockNumber: number
+    }
+  },
+  /**
    * @description Advance the block number of the network by a certain number of blocks
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_mine
    */

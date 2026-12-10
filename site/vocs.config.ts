@@ -768,6 +768,7 @@ export default defineConfig({
           {
             text: 'Node',
             items: [
+              { text: 'getMetadata', link: '/docs/actions/test/getMetadata' },
               { text: 'setCoinbase', link: '/docs/actions/test/setCoinbase' },
               {
                 text: 'setMinGasPrice',
