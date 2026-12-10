@@ -184,7 +184,7 @@ Issued At: 2023-02-01T00:00:00.000Z`
 
 test('behavior: statement with a line break', () => {
   // The statement must be one line, or the parsed fields omit text the user
-  // signed. The last two cases end the statement with one line break instead
+  // signed. The last three cases end the statement with one line break instead
   // of a blank line.
   const statements = [
     'foo\nURI: https://evil.example\n',
@@ -194,6 +194,7 @@ test('behavior: statement with a line break', () => {
     'foo\n\nbar\n',
     'foo\u2028URI: https://evil.example',
     'foo\rURI: https://evil.example',
+    'foo',
   ]
 
   const parsed = statements.map((statement) =>
@@ -210,6 +211,7 @@ Issued At: 2023-02-01T00:00:00.000Z`),
 
   expect(parsed).toMatchInlineSnapshot(`
     [
+      {},
       {},
       {},
       {},
@@ -245,6 +247,7 @@ test('behavior: text after the suffix', () => {
     'Resources:\n- https://example.com/foo\nRequest ID: some_id',
     'Request ID: some_id\nFoo: bar',
     'Request ID: some_id\n',
+    'Request ID: some_id\n\nfoo',
   ]
 
   const parsed = suffixes.map((suffix) =>
@@ -266,9 +269,27 @@ ${suffix}`),
       {},
       {},
       {},
+      {},
     ]
   `)
 })
+
+test(
+  'behavior: long message of repeated field labels',
+  { timeout: 5_000 },
+  () => {
+    expect(parseSiweMessage('URI: '.repeat(60_000))).toMatchInlineSnapshot('{}')
+    expect(
+      parseSiweMessage(`URI: https://example.com/path
+Version: 1
+Chain ID: 1
+Nonce: foobarbaz
+Issued At: 2023-02-01T00:00:00.000Z
+Resources:${'\n- https://example.com'.repeat(20_000)}
+foo`),
+    ).toMatchInlineSnapshot('{}')
+  },
+)
 
 test('behavior: with expirationTime', () => {
   const message = `https://example.com wants you to sign in with your Ethereum account:

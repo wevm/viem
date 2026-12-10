@@ -695,6 +695,16 @@ describe('validateTypedData', () => {
     `)
   })
 
+  test('long run of array suffixes', { timeout: 5_000 }, () => {
+    expect(() =>
+      validateTypedData({
+        message: { a: 1 },
+        primaryType: 'Foo',
+        types: { Foo: [{ name: 'a', type: `${'[]'.repeat(50_000)}x` }] },
+      } as any),
+    ).toThrow('is not a valid EIP-712 type')
+  })
+
   test('string: non-string value', () => {
     const validate = (contents: unknown) =>
       validateTypedData({
