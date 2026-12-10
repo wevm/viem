@@ -8,42 +8,16 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-An existing secp256k1 account (EOA) can move to post-quantum security without changing its
-address. [Account migration](/tempo/guides/configurable-accounts/migrate) turns it into a
-configurable account and adds an SLH-DSA owner. Later, an owner update removes the EOA key, and
-only the SLH-DSA owner controls the account.
-
-The migration keeps the account's balances, approvals, roles, and history. The EOA key stops
-signing as the account itself right away. Until you remove it, it can still approve as an owner.
-
-```
-EOA ──upgrade──▶ owners: EOA key + SLH-DSA (1-of-2) ──update──▶ owners: SLH-DSA only
-```
+An existing account (EOA) can move to a post-quantum SLH-DSA owner in one transaction, without
+changing its address. The EOA key signs an [upgrade](/tempo/guides/configurable-accounts/upgrade)
+that installs the SLH-DSA key as the only owner. Tempo retires the EOA key in the same transaction,
+and the account keeps its balances, approvals, and history.
 
 :::warning
 SLH-DSA owners need a chain where TIP-1190 is active.
 :::
 
-## Setup
-
-SLH-DSA signing takes seconds in JavaScript. In Node.js, install the
-[fastslhdsa](https://github.com/gakonst/fastslhdsa) engine from `ox/node` once at startup. See
-[Post-Quantum Owners](/tempo/guides/configurable-accounts/post-quantum#setup).
-
-```ts
-import { FastSlhDsa } from 'ox/node'
-
-await FastSlhDsa.install({ threads: 'auto' })
-```
-
-## Recipes
-
-These recipes assume you have [set up a Tempo client](/tempo).
-
-### 1. Add an SLH-DSA Owner
-
-The EOA key signs the upgrade. The installed config lists the EOA key and a new SLH-DSA owner with
-threshold `1`, so either one can approve while you test the SLH-DSA owner.
+## Recipe
 
 :::code-group
 
@@ -51,35 +25,25 @@ threshold `1`, so either one can approve while you test the SLH-DSA owner.
 import { Account, SlhDsaShake128s } from 'viem/tempo'
 import { client } from './viem.config'
 
-// 1. Load the EOA and create the post-quantum owner.
-const eoa = Account.fromSecp256k1(
-  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-)
+const eoa = Account.fromSecp256k1('0x...')
 const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
 
-// 2. Upgrade the EOA to a 1-of-2 account with both keys as owners.
+// 1. Upgrade the EOA, with the SLH-DSA key as its only owner.
 await client.accounts.upgradeSync({ // [!code focus]
   account: eoa, // [!code focus]
-  owners: [ // [!code focus]
-    { owner: eoa.address, weight: 1 }, // [!code focus]
-    { owner: postQuantum.address, weight: 1 }, // [!code focus]
-  ], // [!code focus]
-  threshold: 1, // [!code focus]
+  owners: [postQuantum], // [!code focus]
 }) // [!code focus]
 
-// 3. Recreate the account at the EOA's address.
+// 2. Use the account through its SLH-DSA owner.
 const account = Account.fromConfig({
   address: eoa.address,
   kind: 'upgraded',
-  owners: [eoa, postQuantum],
-  threshold: 1,
+  owners: [postQuantum],
 })
 
-// 4. Check that the SLH-DSA owner can approve.
 const receipt = await client.sendTransactionSync({
   account,
-  calls: [{ data: '0xdeadbeef', to: '0xcafebabecafebabecafebabecafebabecafebabe' }],
-  owner: postQuantum,
+  to: '0xcafebabecafebabecafebabecafebabecafebabe',
 })
 ```
 
@@ -88,167 +52,27 @@ const receipt = await client.sendTransactionSync({
 ```
 
 :::
-
-Store the SLH-DSA private key before the upgrade lands. Losing it while the EOA key is still an
-owner is recoverable. Losing it after step 2 is not.
-
-### 2. Remove the EOA Key
-
-Once the SLH-DSA owner works, replace the config with one that lists only the SLH-DSA owner. Let
-the SLH-DSA owner approve the update, which proves it can control the account alone.
-
-:::code-group
-
-```ts twoslash [example.ts]
-import { Account, SlhDsaShake128s } from 'viem/tempo'
-import { client } from './viem.config'
-
-const eoa = Account.fromSecp256k1(
-  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-)
-const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
-
-// 1. Recreate the account with its current (version 1) config.
-const account = Account.fromConfig({
-  address: eoa.address,
-  kind: 'upgraded',
-  owners: [eoa, postQuantum],
-  threshold: 1,
-})
-
-// 2. Keep only the SLH-DSA owner, approved by the SLH-DSA owner.
-const { config } = await client.accounts.updateConfigSync({ // [!code focus]
-  account, // [!code focus]
-  nextConfig: { // [!code focus]
-    owners: [{ owner: postQuantum.address, weight: 1 }], // [!code focus]
-    threshold: 1, // [!code focus]
-  }, // [!code focus]
-  owner: postQuantum, // [!code focus]
-}) // [!code focus]
-
-// 3. Use the post-quantum account from now on.
-const pqAccount = Account.fromConfig({
-  address: eoa.address,
-  kind: 'upgraded',
-  owners: [postQuantum],
-  threshold: 1,
-  version: 2,
-})
-
-const receipt = await client.sendTransactionSync({
-  account: pqAccount,
-  calls: [{ data: '0xdeadbeef', to: '0xcafebabecafebabecafebabecafebabecafebabe' }],
-})
-```
-
-```ts twoslash [viem.config.ts] filename="viem.config.ts"
-// [!include ~/snippets/tempo/viem.config.ts:setup]
-```
-
-:::
-
-After this update, Tempo rejects the EOA key both as the account and as an owner.
-
-### Migrate in One Transaction
-
-If you do not need a test period, install only the SLH-DSA owner in the upgrade. The EOA key never
-becomes an owner.
-
-:::code-group
-
-```ts twoslash [example.ts]
-import { Account, SlhDsaShake128s } from 'viem/tempo'
-import { client } from './viem.config'
-
-const eoa = Account.fromSecp256k1(
-  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-)
-const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
-
-await client.accounts.upgradeSync({ // [!code focus]
-  account: eoa, // [!code focus]
-  owners: [{ owner: postQuantum.address, weight: 1 }], // [!code focus]
-  threshold: 1, // [!code focus]
-}) // [!code focus]
-
-const account = Account.fromConfig({
-  address: eoa.address,
-  kind: 'upgraded',
-  owners: [postQuantum],
-  threshold: 1,
-})
-```
-
-```ts twoslash [viem.config.ts] filename="viem.config.ts"
-// [!include ~/snippets/tempo/viem.config.ts:setup]
-```
-
-:::
-
-### Revoke Classical Access Keys
-
-Migration keeps every access key the EOA granted, and secp256k1, P256, and WebAuthn access keys are
-not post-quantum. Revoke them in the upgrade transaction, before the upgrade call.
-
-:::code-group
-
-```ts twoslash [example.ts]
-import { Account, Actions, SlhDsaShake128s } from 'viem/tempo'
-import { client } from './viem.config'
-
-const eoa = Account.fromSecp256k1(
-  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
-)
-const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
-
-const receipt = await client.sendTransactionSync({
-  account: eoa,
-  calls: [
-    Actions.accessKey.revoke.call({ // [!code focus]
-      accessKey: '0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC', // [!code focus]
-    }), // [!code focus]
-    Actions.accounts.upgrade.call({
-      owners: [
-        { owner: eoa.address, weight: 1 },
-        { owner: postQuantum.address, weight: 1 },
-      ],
-      threshold: 1,
-    }),
-  ],
-})
-```
-
-```ts twoslash [viem.config.ts] filename="viem.config.ts"
-// [!include ~/snippets/tempo/viem.config.ts:setup]
-```
-
-:::
-
-To keep delegating, grant [SLH-DSA access keys](/tempo/accounts/account.fromSlhDsa128#access-keys)
-instead.
 
 ## Best Practices
 
-### Remove the EOA Key Before It Is at Risk
+### Store the SLH-DSA Key First
 
-While the EOA key is an owner, anyone who recovers it can approve for the account. Treat step 1 as a
-short test period and remove the key soon after.
+The upgrade cannot be undone. Store the SLH-DSA private key safely before you send it.
 
-### Keep the EOA Key Offline
+### Sign Faster with an Engine
 
-Tempo retires the EOA key, but other chains and applications that call `ecrecover` without checking
-for code still accept it. Move funds off other chains first, and reset approvals that such
-applications hold. See [Migrate an Account](/tempo/guides/configurable-accounts/migrate#retire-the-original-key-everywhere).
+SLH-DSA signing takes seconds in JavaScript. In Node.js, install the
+[fastslhdsa engine](/tempo/guides/configurable-accounts/post-quantum#setup) before signing.
 
-### Keep the Current Config
+### Revoke Classical Access Keys
 
-Tempo stores only a commitment to the config. Keep the SLH-DSA owner's address with the account
-address and the config version, so you can recreate the account later.
+The upgrade keeps access keys the EOA granted, and those are not post-quantum. Revoke them in the
+same transaction, as in
+[Migrate an Account](/tempo/guides/configurable-accounts/migrate#revoke-access-keys-in-the-migration).
 
 ## See More
 
 <Cards>
   <Card icon="lucide:shield" title="Post-Quantum Owners" description="Add SLH-DSA owners for recovery or co-signing." to="/tempo/guides/configurable-accounts/post-quantum" />
   <Card icon="lucide:route" title="Migrate an Account" description="Check, sponsor, and confirm an existing account's migration." to="/tempo/guides/configurable-accounts/migrate" />
-  <Card icon="lucide:refresh-cw" title="Rotate Owners" description="Replace owners or thresholds without changing the account address." to="/tempo/guides/configurable-accounts/rotate-owners" />
 </Cards>
