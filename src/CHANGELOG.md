@@ -1,5 +1,59 @@
 # viem
 
+## 2.58.11
+
+### Patch Changes
+
+- [#5746](https://github.com/wevm/viem/pull/5746) [`3cbeb2b0f16fd4c3fad873c496ab350aab66bcdf`](https://github.com/wevm/viem/commit/3cbeb2b0f16fd4c3fad873c496ab350aab66bcdf) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseTransaction` accepting an authorization list entry that is not exactly `[chainId, address, nonce, yParity, r, s]` (EIP-7702), such as an entry with a seventh item or a list in place of an item.
+
+- [#5778](https://github.com/wevm/viem/pull/5778) [`a5d7b5900450ba63bc043d65cd0ea3e17b3cf0c7`](https://github.com/wevm/viem/commit/a5d7b5900450ba63bc043d65cd0ea3e17b3cf0c7) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the `dealErc20` test action (`testClient.dealErc20`) to set the ERC-20 token balance of an account on Anvil.
+
+- [#5771](https://github.com/wevm/viem/pull/5771) [`6d3bf3ebccadd50dd74f64cd786fb0c568e9624e`](https://github.com/wevm/viem/commit/6d3bf3ebccadd50dd74f64cd786fb0c568e9624e) Thanks [@jxom](https://github.com/jxom)! - Added `erc6909Abi` for ERC-6909 multi-tokens.
+
+- [#5802](https://github.com/wevm/viem/pull/5802) [`42a7b95d46435e50c6503d5171af20efc489692d`](https://github.com/wevm/viem/commit/42a7b95d46435e50c6503d5171af20efc489692d) Thanks [@jxom](https://github.com/jxom)! - Added the `getMetadata` test action (`testClient.getMetadata`) to return the node's metadata, including its instance identifier and forked network.
+
+- [#5777](https://github.com/wevm/viem/pull/5777) [`b48651578b5860befd056f573173ff10f65c5fd8`](https://github.com/wevm/viem/commit/b48651578b5860befd056f573173ff10f65c5fd8) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added `aggregate3Value` to `multicall3Abi`.
+
+- [#5787](https://github.com/wevm/viem/pull/5787) [`f3aeaaf8e87f759519ae5f1e752874ef47960c11`](https://github.com/wevm/viem/commit/f3aeaaf8e87f759519ae5f1e752874ef47960c11) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the `reorg` test action (`testClient.reorg`) to replace the latest blocks on Anvil, optionally with new transactions.
+
+- [#5784](https://github.com/wevm/viem/pull/5784) [`0e5739754acd37f5382abc52dd484f99cdd42116`](https://github.com/wevm/viem/commit/0e5739754acd37f5382abc52dd484f99cdd42116) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the `setErc20Allowance` test action (`testClient.setErc20Allowance`) to set the ERC-20 allowance an owner grants to a spender on Anvil.
+
+- [#5803](https://github.com/wevm/viem/pull/5803) [`20dffca46d8183699a1bc672a858641901e69cde`](https://github.com/wevm/viem/commit/20dffca46d8183699a1bc672a858641901e69cde) Thanks [@jxom](https://github.com/jxom)! - Added the `setTime` test action (`testClient.setTime`) to set the node's clock to a given timestamp on Anvil.
+
+- [#5775](https://github.com/wevm/viem/pull/5775) [`3524369ccf9a6f1c5681c7a2fe9cc6cd03da4629`](https://github.com/wevm/viem/commit/3524369ccf9a6f1c5681c7a2fe9cc6cd03da4629) Thanks [@jxom](https://github.com/jxom)! - Added EURC addresses for Ink, Ink Sepolia and Plasma Testnet.
+
+- [#5742](https://github.com/wevm/viem/pull/5742) [`5c7f4ab633217f57dceda0b9e18503fc521d88b9`](https://github.com/wevm/viem/commit/5c7f4ab633217f57dceda0b9e18503fc521d88b9) Thanks [@jxom](https://github.com/jxom)! - Fixed `toFunctionSelector`, `toEventSelector`, `toFunctionSignature`, `toEventSignature`, `toFunctionHash`, and `toEventHash` keeping the `tuple` keyword instead of dropping it, so `toFunctionSelector('function f(tuple(uint256 a))')` returned `0x3c3098e7` instead of `0x3fc03eeb`.
+
+- [#5738](https://github.com/wevm/viem/pull/5738) [`8a28465a64ae8a93b62e7bb7b9b6242eec844dcd`](https://github.com/wevm/viem/commit/8a28465a64ae8a93b62e7bb7b9b6242eec844dcd) Thanks [@jxom](https://github.com/jxom)! - Added `accounts.getPendingOperations` and the `account_getPendingOperations` relay method to `viem/tempo`, which list the coordinated operations of a configurable account that are waiting on more owner approvals.
+
+- [#5779](https://github.com/wevm/viem/pull/5779) [`c20a95a7b55e198452f60bf55254553dbc99fb59`](https://github.com/wevm/viem/commit/c20a95a7b55e198452f60bf55254553dbc99fb59) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `signTransaction`, `account.signTransaction` on local accounts, and the `signTransaction` wallet action signing the blob network wrapper when an EIP-4844 transaction's `type` was inferred from `blobs` or `sidecars`, which recovered to the wrong sender.
+
+- [#5750](https://github.com/wevm/viem/pull/5750) [`e4f618669ccdd28e6d09b585947c01009e36cdf2`](https://github.com/wevm/viem/commit/e4f618669ccdd28e6d09b585947c01009e36cdf2) Thanks [@jxom](https://github.com/jxom)! - Added a `chainId` parameter to `validateSiweMessage` and `verifySiweMessage` that rejects a message for another chain, and made `parseSiweMessage` omit a `chainId` above `Number.MAX_SAFE_INTEGER` instead of rounding it.
+
+- [#5782](https://github.com/wevm/viem/pull/5782) [`3ab26354d75b0cb4074b038e81fc6e63af498e13`](https://github.com/wevm/viem/commit/3ab26354d75b0cb4074b038e81fc6e63af498e13) Thanks [@jxom](https://github.com/jxom)! - Regenerated the Tempo Earn ABIs from the current Earn release, so `Abis.earnVault`, `Abis.earnFees`, `Abis.earnRouter`, and `Abis.earnMerkleRewardDistributor` match contracts deployed by the current Earn factories.
+
+- [#5761](https://github.com/wevm/viem/pull/5761) [`529ed83b28d63d2d33c6ea52b0ffdd732910c006`](https://github.com/wevm/viem/commit/529ed83b28d63d2d33c6ea52b0ffdd732910c006) Thanks [@struong](https://github.com/struong)! - Updated the Tempo mainnet and testnet Earn factory addresses to the latest release.
+
+- [#5764](https://github.com/wevm/viem/pull/5764) [`0ac6a3e265b2280c9526015aeb0e2f84287de317`](https://github.com/wevm/viem/commit/0ac6a3e265b2280c9526015aeb0e2f84287de317) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Replaced the `upgrade` form of `Account.fromConfig` with `kind: 'upgraded'`, which derives the salt from `address` and accepts the current `version` (default `1`) so upgraded accounts rebuild after config updates.
+
+  ```diff
+    Account.fromConfig({
+      address,
+  -   upgrade: { owners, threshold },
+  +   kind: 'upgraded',
+  +   owners,
+  +   threshold,
+    })
+  ```
+
+- [#5762](https://github.com/wevm/viem/pull/5762) [`71b04c19db1d6ab2fcf9fca8b7a23623e817122f`](https://github.com/wevm/viem/commit/71b04c19db1d6ab2fcf9fca8b7a23623e817122f) Thanks [@jxom](https://github.com/jxom)! - Added a Zone-authenticated `webSocket` transport and the `zone.canRead`, `zone.getOrg`, `zone.getOrgAdmin`, `zone.setReader`, `zone.setReaderSync` and `zone.deriveDepositAddresses` actions to `viem/tempo`, and redacted `token` query parameters from URLs in errors.
+
+- [#5745](https://github.com/wevm/viem/pull/5745) [`2b519b2360b04070874c32f9a2232262a49582f7`](https://github.com/wevm/viem/commit/2b519b2360b04070874c32f9a2232262a49582f7) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseTransaction` accepting transaction integers wider than 32 bytes and `serializeTransaction` accepting a `gas` or `value` above `2^256-1`, which now throw `IntegerOutOfRangeError`.
+
+- [#5781](https://github.com/wevm/viem/pull/5781) [`1b525925761dae3e3f5c8c75a22ea92c95fda43b`](https://github.com/wevm/viem/commit/1b525925761dae3e3f5c8c75a22ea92c95fda43b) Thanks [@jxom](https://github.com/jxom)! - Fixed `validateTypedData` (and so `hashTypedData`, `signTypedData`, `verifyTypedData` and `recoverTypedDataAddress`) accepting a non-string value (such as a number, boolean, `Uint8Array` or object) for a `string` field, which was hashed as raw bytes; it now throws `InvalidStringValueError`.
+
+- [#5756](https://github.com/wevm/viem/pull/5756) [`9b44db4a85b7a4364da5f5d9f7f4fb0d33d8acb9`](https://github.com/wevm/viem/commit/9b44db4a85b7a4364da5f5d9f7f4fb0d33d8acb9) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchBlocks` over a subscription calling `onBlock` with `undefined` instead of `onError` when fetching a new block failed, passing `undefined` instead of the `emitOnBegin` block as the next `prevBlock`, and emitting blocks whose fetch finished after `unwatch`.
+
 ## 2.58.10
 
 ### Patch Changes
