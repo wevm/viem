@@ -1,8 +1,8 @@
 import { AccountConfig, SignatureEnvelope, TxEnvelopeTempo } from 'ox/tempo'
+import { prepareTransactionRequest, signTransaction } from 'viem/actions'
+import { Transaction } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import { accounts, feeToken, getClient } from '~test/tempo/config.js'
-import { prepareTransactionRequest, signTransaction } from '../actions/index.js'
-import * as Transaction from './Transaction.js'
 
 const client = getClient({
   account: accounts.at(0)!,
@@ -420,6 +420,40 @@ describe('serialize', () => {
         signature: approval,
       }),
     ).toBe(owner.address.toLowerCase())
+  })
+
+  test('behavior: serializes Tempo transaction with viem SignedAuthorization', async () => {
+    const signer = accounts.at(1)!
+    const contractAddress =
+      '0x0000000000000000000000000000000000000001' as const
+    const authorization = await signer.signAuthorization({
+      address: contractAddress,
+      chainId: 1,
+      nonce: 7,
+    })
+
+    const serialized = await Transaction.serialize({
+      authorizationList: [authorization],
+      calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+      chainId: 1,
+      maxFeePerGas: 1_000_000_000n,
+      maxPriorityFeePerGas: 1_000_000_000n,
+      nonce: 0,
+      type: 'tempo',
+    })
+    const deserialized = Transaction.deserialize(serialized as `0x76${string}`)
+    expect(deserialized.authorizationList).toEqual([
+      {
+        address: contractAddress,
+        chainId: 1,
+        nonce: 7n,
+        signature: SignatureEnvelope.from({
+          r: BigInt(authorization.r),
+          s: BigInt(authorization.s),
+          yParity: authorization.yParity!,
+        }),
+      },
+    ])
   })
 })
 

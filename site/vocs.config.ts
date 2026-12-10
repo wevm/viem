@@ -2315,6 +2315,11 @@ export default defineConfig({
                   link: '/tempo/guides/configurable-accounts/key-types',
                 },
                 {
+                  text: 'Migrate to Post-Quantum',
+                  link: '/tempo/guides/configurable-accounts/migrate-to-post-quantum',
+                  badge: { text: 'EXP', variant: 'warning' },
+                },
+                {
                   text: 'Authorize Access Keys',
                   link: '/tempo/guides/configurable-accounts/access-keys',
                 },
@@ -2647,6 +2652,11 @@ export default defineConfig({
             {
               text: 'WebCryptoP256',
               link: '/tempo/accounts/account.fromWebCryptoP256',
+            },
+            {
+              text: 'SLH-DSA (Post-Quantum)',
+              link: '/tempo/accounts/account.fromSlhDsa128',
+              badge: { text: 'EXP', variant: 'warning' },
             },
             {
               text: 'Configurable',

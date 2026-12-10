@@ -102,7 +102,13 @@ export const chainConfig = {
         from?: Address | undefined
         hash?: Hex.Hex | undefined
         keyData?: Hex.Hex | undefined
-        keyType?: 'configurable' | 'p256' | 'secp256k1' | 'webAuthn' | undefined
+        keyType?:
+          | 'configurable'
+          | 'p256'
+          | 'secp256k1'
+          | 'slhDsa128'
+          | 'webAuthn'
+          | undefined
         accountSimulation?: AccountSimulation.Spec | undefined
         keyAuthorizationSimulation?: AccountSimulation.Spec | undefined
         owner?: Account | ConfigurableAccount | Address | undefined
@@ -172,7 +178,10 @@ export const chainConfig = {
             account: fromConfig(operation.userAddress ?? operation.account),
             from: operation.userAddress ?? operation.account,
             accountSimulation: {
-              ...getAccountSimulation({ config: operation.config }),
+              ...getAccountSimulation({
+                config: operation.config,
+                owners: [approver],
+              }),
               ...(operation.userAddress ? { signer: operation.account } : {}),
             },
             // A prepared request signs through its account, which delegates to the owner.
@@ -227,7 +236,11 @@ export const chainConfig = {
           account: request.account,
           from: operation.userAddress ?? operation.account,
           accountSimulation: {
-            ...getAccountSimulation({ config: operation.config, local }),
+            ...getAccountSimulation({
+              config: operation.config,
+              local,
+              owners: [request.owner],
+            }),
             ...(parent ? { signer: local.address } : {}),
           },
           owner: request.owner,
@@ -314,6 +327,7 @@ export const chainConfig = {
         request.accountSimulation = getAccountSimulation({
           config,
           local,
+          owners: request.owner ? [request.owner] : undefined,
         })
       }
       if (delegate) {
@@ -332,7 +346,11 @@ export const chainConfig = {
           )
         // The node models the delegate's owner quorum inside a keychain signature.
         request.accountSimulation = {
-          ...getAccountSimulation({ config, local: delegate }),
+          ...getAccountSimulation({
+            config,
+            local: delegate,
+            owners: request.owner ? [request.owner] : undefined,
+          }),
           signer: delegate.address,
         }
       }
@@ -495,26 +513,78 @@ export const chainConfig = {
         // so the grant and the delegate's current quorum are checked separately.
         if (inner.type === 'configurable') {
           if (version !== 'v2') return false
-          const [keyInfo, valid] = await Promise.all([
+          const hasSlhDsa = inner.signatures.some((s) => s.type === 'slhDsa128')
+          const [keyInfo, commitmentOrValid] = await Promise.all([
             getMetadata(client, {
               ...block,
               account: address,
               accessKey: inner.account,
             } as never),
-            (
-              readContract(client, {
-                ...block,
-                ...verifyConfigurableAccount.call({
-                  account: inner.account,
-                  hash: keccak256(Hex.concat('0x04', hash, address)),
-                  signature: SignatureEnvelope.serialize(inner),
-                }),
-              } as never) as Promise<boolean>
-            ).catch(catchRevert),
+            hasSlhDsa
+              ? (
+                  readContract(client, {
+                    ...block,
+                    ...getConfigCommitment.call({ account: inner.account }),
+                  } as never) as Promise<Hex.Hex>
+                ).catch(catchRevert)
+              : (
+                  readContract(client, {
+                    ...block,
+                    ...verifyConfigurableAccount.call({
+                      account: inner.account,
+                      hash: keccak256(Hex.concat('0x04', hash, address)),
+                      signature: SignatureEnvelope.serialize(inner),
+                    }),
+                  } as never) as Promise<boolean>
+                ).catch(catchRevert),
           ])
           if (keyInfo.isRevoked) return false
           if (keyInfo.expiry <= BigInt(Math.floor(Date.now() / 1000)))
             return false
+
+          if (hasSlhDsa) {
+            const commitment = commitmentOrValid as Hex.Hex | false
+            if (!commitment) return false
+            const valid = await (async () => {
+              try {
+                const config = AccountConfig.from(inner.config)
+                if (config.version === 0n && Hex.toBigInt(commitment) === 0n) {
+                  if (
+                    !isAddressEqual(
+                      AccountConfig.getAddress(config),
+                      inner.account,
+                    )
+                  )
+                    return false
+                } else if (
+                  commitment.toLowerCase() !==
+                  AccountConfig.getCommitment(config).toLowerCase()
+                ) {
+                  return false
+                }
+                const { threshold, weight } =
+                  await AccountOperation.selectApprovals({
+                    account: inner.account,
+                    approvals: inner.signatures.map((s) =>
+                      SignatureEnvelope.serialize(s),
+                    ),
+                    config,
+                    hash: AccountConfig.getSignPayload({
+                      account: inner.account,
+                      config,
+                      payload: keccak256(Hex.concat('0x04', hash, address)),
+                    }),
+                  })
+                return weight >= threshold
+              } catch {
+                return false
+              }
+            })()
+            if (!valid || keyInfo.keyType === 'configurable') return valid
+            return BigInt(commitment) !== 0n
+          }
+
+          const valid = commitmentOrValid as boolean
           if (!valid || keyInfo.keyType === 'configurable') return valid
           // A delegate with a config commitment uses its grant whatever key type the grant stores.
           const commitment = (await readContract(client, {
@@ -585,9 +655,13 @@ export const chainConfig = {
           } as never) as Promise<boolean>
         ).catch(catchRevert)
 
-      // Stateless, non-keychain signature envelopes (P256, WebAuthn) can be
-      // verified directly without a network request.
-      if (envelope.type === 'p256' || envelope.type === 'webAuthn') {
+      // Stateless, non-keychain signature envelopes (P256, WebAuthn, SLH-DSA-128s)
+      // can be verified directly without a network request.
+      if (
+        envelope.type === 'p256' ||
+        envelope.type === 'webAuthn' ||
+        envelope.type === 'slhDsa128'
+      ) {
         const code = await getCode(client, {
           address,
           blockHash: parameters.blockHash,
@@ -773,15 +847,26 @@ async function useExpiringNonce(
 function getAccountSimulation(options: {
   config: AccountConfig.Config
   local?: ConfigurableAccount | undefined
+  owners?:
+    | readonly (ConfigurableAccount['owners'][number] | undefined)[]
+    | undefined
 }): AccountSimulation.Spec {
-  const { config, local } = options
+  const { config, local, owners } = options
+  const getExplicitOwner = (owner: Address) =>
+    owners?.find((account) => account && isAddressEqual(account.address, owner))
+  const getLocalOwner = (owner: Address) =>
+    local?.owners.find((account) => isAddressEqual(account.address, owner))
+  const getKnownOwner = (owner: Address) =>
+    getExplicitOwner(owner) ?? getLocalOwner(owner)
   return {
-    approvals: selectOwners(config).map((owner) => {
-      const localOwner = local?.owners.find((account) =>
-        isAddressEqual(account.address, owner.owner),
-      )
+    approvals: selectOwners(config, (owner) => {
+      if (getExplicitOwner(owner)) return 2
+      if (getLocalOwner(owner)) return 1
+      return 0
+    }).map((owner) => {
+      const knownOwner = getKnownOwner(owner.owner)
       return {
-        ...getSimulationKey(localOwner),
+        ...getSimulationKey(knownOwner),
         owner: owner.owner,
       }
     }),
@@ -840,7 +925,7 @@ function getSimulationKey(
   account: unknown,
 ):
   | { keyData: Hex.Hex; keyType: 'webAuthn' }
-  | { keyType: 'p256' | 'secp256k1' } {
+  | { keyType: 'p256' | 'secp256k1' | 'slhDsa128' } {
   const keyType = (() => {
     if (
       account &&
@@ -853,14 +938,23 @@ function getSimulationKey(
   })()
   if (!keyType || keyType === 'webAuthn')
     return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
-  if (keyType === 'p256' || keyType === 'secp256k1') return { keyType }
+  if (keyType === 'p256' || keyType === 'secp256k1' || keyType === 'slhDsa128')
+    return { keyType }
   return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
 }
 
-/** Selects a deterministic minimum-cardinality owner quorum. */
-function selectOwners(config: AccountConfig.Config) {
+/**
+ * Selects a deterministic owner quorum. Owners with a higher `rank` come first: the explicit
+ * approver, then local owners in the order local signing approves with them. The fewest other
+ * owners fill the remaining weight.
+ */
+function selectOwners(
+  config: AccountConfig.Config,
+  rank: (owner: Address) => number,
+) {
   const owners = [...config.owners].sort(
     (a, b) =>
+      rank(b.owner) - rank(a.owner) ||
       Number(b.weight) - Number(a.weight) ||
       a.owner.toLowerCase().localeCompare(b.owner.toLowerCase()),
   )

@@ -1,0 +1,31 @@
+SLH-DSA signing takes seconds in plain TypeScript. Install a faster engine once at startup, before
+any SLH-DSA key signs. Every SLH-DSA account then signs through it. Your app must resolve the same
+`ox` copy as Viem for the engine to apply.
+
+:::code-group
+
+```ts [Node]
+// pip install ziglang==0.17.1
+// pnpm add "github:gakonst/fastslhdsa#path:/bindings/node"
+import { FastSlhDsa } from 'ox/node'
+
+// Native fastslhdsa addon: the fastest option in Node.js.
+await FastSlhDsa.install({ threads: 'auto' })
+```
+
+```ts [TypeScript (WASM)]
+import { SlhDsaShake128s } from 'ox/wasm'
+
+// C compiled to WebAssembly: runs anywhere WebAssembly does, including browsers.
+await SlhDsaShake128s.install()
+```
+
+```ts [TypeScript]
+// Nothing to install: Ox signs with `@noble/post-quantum` by default.
+// Use it where neither engine can load, and expect each signature to take seconds.
+```
+
+:::
+
+With `threads: 'auto'`, fastslhdsa signs with up to eight threads. Keep the default of `1` on a
+server that signs many transactions at once.

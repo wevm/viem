@@ -1,6 +1,8 @@
 import type { Address } from 'abitype'
 import * as Hex from 'ox/Hex'
 import {
+  AccountConfig,
+  AccountOperation,
   KeyAuthorization,
   SignatureEnvelope,
   SignaturePreAuthorized,
@@ -23,7 +25,10 @@ import {
   isWitnessBurned,
   verifyHash as verifyAccessKey,
 } from '../actions/accessKey.js'
-import { verifyHash as verifyConfigurableAccount } from '../actions/accounts.js'
+import {
+  getConfigCommitment,
+  verifyHash as verifyConfigurableAccount,
+} from '../actions/accounts.js'
 import { isTip20 } from './utils.js'
 
 /** Most spending limits the transaction pool accepts in a key authorization. */
@@ -122,20 +127,73 @@ export async function verify(
     await Promise.all([
       chainId_ ?? getAction(client, getChainId, 'getChainId')({}),
       getAction(client, getBlock, 'getBlock')(getBlockParameters(block)),
-      root.type === 'configurable'
-        ? read(
-            verifyConfigurableAccount.call({
-              account,
-              hash: digest,
-              signature: SignatureEnvelope.serialize(root),
+      root.type === 'slhDsa128'
+        ? (() => {
+            try {
+              return SignatureEnvelope.verify(root, {
+                address: account,
+                payload: digest,
+              })
+            } catch {
+              return false
+            }
+          })()
+        : root.type === 'configurable'
+          ? root.signatures.some((s) => s.type === 'slhDsa128')
+            ? (async () => {
+                try {
+                  if (!isAddressEqual(root.account, account)) return false
+                  const config = AccountConfig.from(root.config)
+                  const commitment = await getConfigCommitment(client, {
+                    ...block,
+                    account,
+                  } as never).catch(catchRevert)
+                  if (!commitment) return false
+                  if (
+                    config.version === 0n &&
+                    Hex.toBigInt(commitment) === 0n
+                  ) {
+                    if (
+                      !isAddressEqual(AccountConfig.getAddress(config), account)
+                    )
+                      return false
+                  } else if (
+                    commitment.toLowerCase() !==
+                    AccountConfig.getCommitment(config).toLowerCase()
+                  ) {
+                    return false
+                  }
+                  const { threshold, weight } =
+                    await AccountOperation.selectApprovals({
+                      account,
+                      approvals: root.signatures.map((s) =>
+                        SignatureEnvelope.serialize(s),
+                      ),
+                      config,
+                      hash: AccountConfig.getSignPayload({
+                        account,
+                        config,
+                        payload: digest,
+                      }),
+                    })
+                  return weight >= threshold
+                } catch {
+                  return false
+                }
+              })()
+            : read(
+                verifyConfigurableAccount.call({
+                  account,
+                  hash: digest,
+                  signature: SignatureEnvelope.serialize(root),
+                }),
+              )
+          : read({
+              address: Addresses.signatureVerifier,
+              abi: Abis.signatureVerifier,
+              functionName: 'verify',
+              args: [account, digest, SignatureEnvelope.serialize(root)],
             }),
-          )
-        : read({
-            address: Addresses.signatureVerifier,
-            abi: Abis.signatureVerifier,
-            functionName: 'verify',
-            args: [account, digest, SignatureEnvelope.serialize(root)],
-          }),
       // A configuration commitment retires the account's root key.
       root.type === 'configurable'
         ? true

@@ -1,0 +1,185 @@
+---
+description: Instantiate a Tempo account from an SLH-DSA-SHAKE-128s post-quantum key.
+---
+
+import { Badge } from 'vocs'
+import SlhDsaEngine from '../../../snippets/tempo/slh-dsa-engine.mdx'
+
+# `Account.fromSlhDsa128`
+
+<Badge variant="warning">EXP</Badge>
+
+Instantiates an Account from an SLH-DSA-SHAKE-128s private key. SLH-DSA is the FIPS 205
+hash-based signature scheme, so the account stays secure against quantum computers.
+
+Tempo adds this key type as signature type `0x06` in TIP-1190.
+An SLH-DSA account signs the same 32-byte digests a secp256k1 or P256 account signs. It works as a
+standalone account, as an owner of a configurable account,
+and as an access key. To move an existing account to it, see
+[Migrate to Post-Quantum](/tempo/guides/configurable-accounts/migrate-to-post-quantum).
+
+:::warning
+SLH-DSA keys are not live on Tempo mainnet or testnet yet. Until TIP-1190 activates there, use them
+only on a local or development network.
+:::
+
+## Usage
+
+```ts twoslash
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+
+const account = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+
+console.log('Address:', account.address)
+// @log: Address: 0x...
+```
+
+### Sign Faster
+
+<SlhDsaEngine />
+
+### Reuse a Loaded Key
+
+Pass a signer from `SlhDsaShake128s.createSigner` instead of a private key to load the key once and
+reuse it across signatures. You own the signer: close it when you are done.
+
+```ts twoslash
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+
+const signer = SlhDsaShake128s.createSigner({
+  privateKey: SlhDsaShake128s.randomPrivateKey(),
+})
+const account = Account.fromSlhDsa128(signer)
+
+// ... sign transactions with `account`
+
+signer.close()
+```
+
+### Configurable Account Owners
+
+An SLH-DSA account can own a [configurable account](/tempo/accounts/account.fromConfig) next to
+other key types.
+
+```ts twoslash
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+const recovery = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+
+const account = Account.fromConfig({
+  owners: [owner, recovery],
+})
+```
+
+### Access Keys
+
+Create an account that acts as an access key for a parent account:
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+import { client } from './viem.config'
+
+// Create root account
+const account = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+
+// Create access key
+const accessKey = Account.fromSlhDsa128(
+  SlhDsaShake128s.randomPrivateKey(),
+  { access: account }
+)
+
+// Sign a key authorization
+const keyAuthorization = await account.signKeyAuthorization(accessKey, {
+  chainId: BigInt(client.chain.id),
+  expiry: Math.floor(Date.now() / 1000) + 86400, // 24 hour expiry
+})
+
+// Attach to next transaction
+const receipt = await client.sendTransactionSync({
+  account: accessKey,
+  keyAuthorization,
+  to: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/viem.config.ts:setup]
+```
+
+:::
+
+## Limitations
+
+- TIP-1190 does not allow SLH-DSA signatures in EIP-7702 authorizations, so `signAuthorization`
+  throws.
+- An SLH-DSA signature is about 7.9 kB, so SLH-DSA transactions cost more intrinsic gas than
+  secp256k1 or P256 transactions.
+
+## Return Type
+
+The return type of `Account.fromSlhDsa128` is backwards compatible with Viem's `Account` type.
+
+```ts
+type ReturnType = Account
+
+type Account = {
+  /** Account address */
+  address: Address
+  /** Key type */
+  keyType: 'slhDsa128'
+  /** Raw 32-byte SLH-DSA public key (hex) */
+  publicKey: Hex
+  /** Account source */
+  source: string
+  /** Account type */
+  type: 'local'
+
+  /** Assigns a key authorization to the next transaction */
+  assignKeyAuthorization: (keyAuthorization: KeyAuthorization) => Promise<void>
+  /** Signs a raw digest */
+  sign: (parameters: { hash: Hex }) => Promise<Hex>
+  /** Throws: SLH-DSA cannot sign EIP-7702 authorizations */
+  signAuthorization: (parameters: SignAuthorizationParameters) => Promise<never>
+  /** Signs a key authorization */
+  signKeyAuthorization: (
+    key: { accessKeyAddress: Address; keyType: string },
+    parameters?: { expiry?: bigint; limits?: Limits }
+  ) => Promise<KeyAuthorization>
+  /** Signs a EIP-191 `personal_sign` message */
+  signMessage: (parameters: { message: string | { raw: Hex } }) => Promise<Hex>
+  /** Signs a transaction */
+  signTransaction: (transaction: TransactionRequest) => Promise<Hex>
+  /** Signs a EIP-712 typed data */
+  signTypedData: (typedData: TypedData) => Promise<Hex>
+  /** Signs a TIP-20 channel voucher */
+  signVoucher: (parameters: {
+    chainId: number | bigint
+    channel: Channel.from.Value | Hex
+    cumulativeAmount: bigint
+  }) => Promise<Hex>
+}
+```
+
+## Parameters
+
+### privateKey
+
+- **Type:** `Hex | SlhDsaShake128s.Signer`
+
+The 64-byte SLH-DSA-SHAKE-128s private key as a hex string, or a signer from
+`SlhDsaShake128s.createSigner`.
+
+### options (optional)
+
+#### options.access
+
+- **Type:** `Address | Account`
+
+Parent account to access. Access keys require Keychain V2.

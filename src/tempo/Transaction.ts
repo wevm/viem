@@ -15,6 +15,10 @@ import {
   TxEnvelopeTempo as TxTempo,
 } from 'ox/tempo'
 import type { Account } from '../accounts/types.js'
+import type {
+  SignedAuthorization,
+  SignedAuthorizationList,
+} from '../types/authorization.js'
 import type { ExtractCapabilities } from '../types/capabilities.js'
 import type { FeeValuesEIP1559 } from '../types/fee.js'
 import type { Signature as viem_Signature } from '../types/misc.js'
@@ -35,7 +39,12 @@ import type {
   TransactionSerialized as viem_TransactionSerialized,
   TransactionType as viem_TransactionType,
 } from '../types/transaction.js'
-import type { ExactPartial, OneOf, PartialBy } from '../types/utils.js'
+import type {
+  ExactPartial,
+  OneOf,
+  PartialBy,
+  UnionOmit,
+} from '../types/utils.js'
 import { getTransactionType as viem_getTransactionType } from '../utils/transaction/getTransactionType.js'
 import {
   type ParseTransactionReturnType,
@@ -109,8 +118,9 @@ export type TransactionRequestRpc = OneOf<
   | viem_RpcTransactionRequest
   | (Omit<
       TransactionRequestTempo<Hex.Hex, Hex.Hex, '0x76'>,
-      'accountSimulation' | 'keyAuthorizationSimulation'
+      'accountSimulation' | 'authorizationList' | 'keyAuthorizationSimulation'
     > & {
+      aaAuthorizationList?: AuthorizationTempo.ListRpc | undefined
       /** Account simulation spec, named `configurableAccountSimulation` by the node. */
       configurableAccountSimulation?: AccountSimulation.Rpc | undefined
       /** Owner quorum simulation spec of the account signing `keyAuthorization`. */
@@ -146,6 +156,12 @@ export type TransactionRequestTempo<
   ExactPartial<FeeValuesEIP1559<quantity>> & {
     accessList?: AccessList | undefined
     accountSimulation?: AccountSimulation.Spec | undefined
+    authorizationList?:
+      | readonly (
+          | AuthorizationTempo.Signed<quantity, index>
+          | SignedAuthorization<index>
+        )[]
+      | undefined
     calls?: readonly TxTempo.Call<quantity, TempoAddress.Address>[] | undefined
     capabilities?: ExtractCapabilities<'fillTransaction', 'Request'> | undefined
     /** Fee-payer account, external relay URL, or sponsorship preference. */
@@ -181,6 +197,7 @@ export type TransactionSerializableTempo<
 > = TransactionSerializableBase<quantity, index> &
   ExactPartial<FeeValuesEIP1559<quantity>> & {
     accessList?: AccessList | undefined
+    authorizationList?: SignedAuthorizationList<index> | undefined
     calls: readonly TxTempo.Call<quantity>[]
     chainId: number
     feeToken?: Address | bigint | undefined
@@ -233,6 +250,13 @@ export function getType(
     (account?.keyType && account.keyType !== 'secp256k1') ||
     account?.source === 'accessKey' ||
     account?.source === 'configurable' ||
+    (Array.isArray(transaction.authorizationList) &&
+      transaction.authorizationList.some(
+        (authorization) =>
+          typeof authorization === 'object' &&
+          authorization !== null &&
+          'signature' in authorization,
+      )) ||
     typeof transaction.calls !== 'undefined' ||
     typeof transaction.feePayer !== 'undefined' ||
     typeof transaction.feePayerSignature !== 'undefined' ||
@@ -275,14 +299,25 @@ export declare namespace deserialize {
     serialized extends
       TransactionSerializedGeneric = TransactionSerializedGeneric,
   > = serialized extends TransactionSerializedTempo
-    ? TransactionSerializableTempo
+    ? Omit<TransactionSerializableTempo, 'authorizationList'> & {
+        authorizationList?: AuthorizationTempo.ListSigned | undefined
+      }
     : serialized extends TransactionSerializedFeePayer
-      ? TransactionSerializableTempo
+      ? Omit<TransactionSerializableTempo, 'authorizationList'> & {
+          authorizationList?: AuthorizationTempo.ListSigned | undefined
+        }
       : ParseTransactionReturnType<serialized>
 }
 
 export async function serialize(
-  transaction: TransactionSerializable & {
+  transaction: OneOf<
+    | viem_TransactionSerializable
+    | (UnionOmit<TransactionSerializableTempo, 'authorizationList'> & {
+        authorizationList?:
+          | readonly (AuthorizationTempo.Signed | SignedAuthorization)[]
+          | undefined
+      })
+  > & {
     feePayer?: Account | true | undefined
     from?: TempoAddress.Address | undefined
   },
@@ -319,9 +354,41 @@ export async function serialize(
 // Internal
 
 /** @internal */
+export function normalizeAuthorizationList(
+  authorizationList:
+    | readonly (AuthorizationTempo.Signed | SignedAuthorization)[]
+    | undefined,
+): AuthorizationTempo.ListSigned | undefined {
+  if (!authorizationList) return undefined
+  return authorizationList.map((authorization) => {
+    if ('signature' in authorization && authorization.signature)
+      return authorization
+    const signed = authorization as SignedAuthorization
+    const yParity =
+      signed.yParity !== undefined
+        ? Number(signed.yParity)
+        : signed.v === 28n || signed.v === 1n
+          ? 1
+          : 0
+    return {
+      address: signed.address,
+      chainId: signed.chainId,
+      nonce: BigInt(signed.nonce),
+      signature: SignatureEnvelope.from({
+        r: BigInt(signed.r),
+        s: BigInt(signed.s),
+        yParity,
+      }),
+    }
+  })
+}
+
+/** @internal */
 function deserializeTempo(
   serializedTransaction: TransactionSerializedTempo,
-): TransactionSerializableTempo {
+): Omit<TransactionSerializableTempo, 'authorizationList'> & {
+  authorizationList?: AuthorizationTempo.ListSigned | undefined
+} {
   const { feePayerSignature, nonce, ...tx } = TxTempo.deserialize(
     serializedTransaction,
   )
@@ -335,7 +402,7 @@ function deserializeTempo(
           yParity: feePayerSignature.yParity,
         }
       : feePayerSignature,
-  } satisfies TransactionSerializableTempo
+  }
 }
 
 /** @internal */
@@ -360,6 +427,7 @@ async function serializeTempo(
   })()
 
   const {
+    authorizationList,
     chainId,
     feePayer,
     accountSimulation,
@@ -395,8 +463,12 @@ async function serializeTempo(
     // Filled transactions can already include fee-payer approval.
     (!hasSenderSignature && hasPrefilledFeePayerSignature)
 
+  const authorizationList_ox = normalizeAuthorizationList(authorizationList)
   const transaction_ox = {
     ...rest,
+    ...(authorizationList_ox
+      ? { authorizationList: authorizationList_ox }
+      : {}),
     calls: rest.calls?.length
       ? rest.calls
       : [

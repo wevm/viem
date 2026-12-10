@@ -32,6 +32,7 @@ import {
   createClient,
   P256,
   Relay,
+  SlhDsaShake128s,
   Store,
   type Transaction,
   WebCryptoP256,
@@ -558,7 +559,13 @@ describe('stateless', () => {
     expect(result).toEqual({
       account: root.address,
       commitment: AccountConfig.getCommitment(config),
-      config,
+      config: {
+        address: root.address,
+        kind: 'upgraded',
+        owners: config.owners,
+        threshold: 2,
+        version: 1n,
+      },
     })
     expect(
       await Actions.accounts.getConfigCommitment(client, {
@@ -989,7 +996,7 @@ describe('stateless', () => {
       threshold: 1,
     })
     expect(receipt.status).toBe('success')
-    expect(config).toEqual(
+    expect(Account.fromConfig(config).config).toEqual(
       AccountConfig.fromUpgrade(root.address, { owners, threshold: 1 }),
     )
 
@@ -1215,6 +1222,112 @@ describe('stateless', () => {
       ).toEqual([false, true])
     }
   })
+
+  test.skipIf(!tempo.slhDsa)(
+    'behavior: secp256k1 and slhDsa128 owners',
+    async () => {
+      const owners = [
+        Account.fromSecp256k1(generatePrivateKey()),
+        Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey()),
+      ] as const
+      const account = Account.fromConfig({
+        address: 'infer',
+        owners,
+        threshold: 2,
+      })
+
+      await Actions.token.transferSync(client, {
+        account: accounts[0],
+        amount: { formatted: '10000' },
+        to: account.address,
+        token: feeToken,
+      })
+
+      const request = await prepareTransactionRequest(client, {
+        account,
+        calls: [{ to, value: 0n }],
+        feeToken,
+      })
+      const signatures = await Promise.all(
+        owners.map((owner) =>
+          signTransaction(client, { ...request, account: owner }),
+        ),
+      )
+
+      // Either approval alone is below the threshold (use external-only owners so the account does not auto-sign locally).
+      const externalAccount = Account.fromConfig({
+        address: 'infer',
+        owners: owners.map((owner) => owner.address),
+        threshold: 2,
+      })
+      expect(externalAccount.address).toBe(account.address)
+      for (const signature of signatures)
+        await expect(
+          sendTransactionSync(client, {
+            ...request,
+            account: externalAccount,
+            signatures: [signature],
+          }),
+        ).rejects.toThrow()
+
+      const success = await sendTransactionSync(client, {
+        ...request,
+        signatures,
+      })
+      assertSuccess(success)
+      const result = await getTransaction(client, {
+        hash: success.transactionHash,
+      })
+      expect(result.signature?.type).toBe('configurable')
+      if (result.signature?.type !== 'configurable')
+        throw new Error('unreachable')
+      expect(
+        result.signature.signatures.map((signature) => signature.type).sort(),
+      ).toEqual(['secp256k1', 'slhDsa128'])
+    },
+    120_000,
+  )
+
+  test.skipIf(!tempo.slhDsa)(
+    'behavior: local slhDsa128 owner approves for an external owner',
+    async () => {
+      const account = Account.fromConfig({
+        address: 'infer',
+        owners: [
+          Account.fromSecp256k1(generatePrivateKey()).address,
+          Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey()),
+        ],
+        threshold: 1,
+      })
+
+      await Actions.token.transferSync(client, {
+        account: accounts[0],
+        amount: { formatted: '10000' },
+        to: account.address,
+        token: feeToken,
+      })
+
+      const success = await sendTransactionSync(client, {
+        account,
+        calls: [{ to, value: 0n }],
+        feeToken,
+      })
+      assertSuccess(success)
+      const result = await getTransaction(client, {
+        hash: success.transactionHash,
+      })
+      if (result.signature?.type !== 'configurable')
+        throw new Error('expected a configurable signature')
+      expect(
+        result.signature.signatures.map((signature) => signature.type),
+      ).toMatchInlineSnapshot(`
+        [
+          "slhDsa128",
+        ]
+      `)
+    },
+    120_000,
+  )
 
   test('behavior: mixed local and external owners', async () => {
     const localOwner = Account.fromSecp256k1(generatePrivateKey())
@@ -2164,11 +2277,12 @@ describe('stateful', () => {
       threshold: 1,
     })
 
-    expect(config).toEqual(
+    const installed = Account.fromConfig(config).config
+    expect(installed).toEqual(
       AccountConfig.fromUpgrade(root.address, { owners, threshold: 1 }),
     )
     expect(await client.accounts.getConfig({ address: root.address })).toEqual(
-      config,
+      installed,
     )
   })
 

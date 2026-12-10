@@ -1,0 +1,77 @@
+---
+description: Migrate an existing EOA to a post-quantum SLH-DSA owner at the same address.
+---
+
+import { Badge, Card, Cards } from 'vocs'
+import SlhDsaEngine from '../../../../snippets/tempo/slh-dsa-engine.mdx'
+
+# Migrate to Post-Quantum
+
+<Badge variant="warning">EXP</Badge>
+
+## Overview
+
+An existing account (EOA) can move to a post-quantum SLH-DSA owner in one transaction, without
+changing its address. The EOA key signs an [upgrade](/tempo/guides/configurable-accounts/upgrade)
+that installs the SLH-DSA key as the only owner. Tempo retires the EOA key in the same transaction,
+and the account keeps its balances, approvals, and history.
+
+:::warning
+SLH-DSA keys are not live on Tempo mainnet or testnet yet. Until TIP-1190 activates there, use them
+only on a local or development network.
+:::
+
+## Setup
+
+<SlhDsaEngine />
+
+## Recipe
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+import { client } from './viem.config'
+
+const eoa = Account.fromSecp256k1('0x...')
+const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+
+// 1. Upgrade the EOA, with the SLH-DSA key as its only owner.
+const { config } = await client.accounts.upgradeSync({ // [!code focus]
+  account: eoa, // [!code focus]
+  owners: [postQuantum], // [!code focus]
+}) // [!code focus]
+
+// 2. Use the account through its SLH-DSA owner.
+const account = Account.fromConfig(config) // [!code focus]
+
+const receipt = await client.sendTransactionSync({
+  account,
+  to: '0xcafebabecafebabecafebabecafebabecafebabe',
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/viem.config.ts:setup]
+```
+
+:::
+
+## Best Practices
+
+### Store the SLH-DSA Key First
+
+The upgrade cannot be undone. Store the SLH-DSA private key safely before you send it.
+
+### Revoke Classical Access Keys
+
+The upgrade keeps access keys the EOA granted, and those are not post-quantum. Revoke them in the
+same transaction, as in
+[Migrate an Account](/tempo/guides/configurable-accounts/migrate#revoke-access-keys-in-the-migration).
+
+## See More
+
+<Cards>
+  <Card icon="lucide:shield" title="Account.fromSlhDsa128" description="Create SLH-DSA accounts, signers, and access keys." to="/tempo/accounts/account.fromSlhDsa128" />
+  <Card icon="lucide:route" title="Migrate an Account" description="Check, sponsor, and confirm an existing account's migration." to="/tempo/guides/configurable-accounts/migrate" />
+</Cards>

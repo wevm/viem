@@ -2,7 +2,7 @@ import * as Http from 'node:http'
 import { setTimeout } from 'node:timers/promises'
 import { createRequestListener } from '@remix-run/node-fetch-server'
 import { Hex, RpcRequest, RpcResponse, Value, WebCryptoP256 } from 'ox'
-import { Period } from 'ox/tempo'
+import { AuthorizationTempo, Period, SignatureEnvelope } from 'ox/tempo'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import {
   fillTransaction,
@@ -13,9 +13,10 @@ import {
   sendTransaction,
   sendTransactionSync,
   signTransaction,
+  verifyHash,
   waitForTransactionReceipt,
 } from 'viem/actions'
-import { Account, Actions, Transaction } from 'viem/tempo'
+import { Account, Actions, SlhDsaShake128s, Transaction } from 'viem/tempo'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import {
   accounts,
@@ -26,6 +27,7 @@ import {
   http,
   nodeEnv,
   setupFeeToken,
+  slhDsa,
 } from '~test/tempo/config.js'
 import * as Prool from '~test/tempo/prool.js'
 import { withFeePayer } from './Transport.js'
@@ -332,6 +334,43 @@ describe('sendTransaction', () => {
         "value": 0n,
       }
     `)
+  })
+
+  test('behavior: with a Tempo `authorizationList` and `calls`', async () => {
+    const authority = privateKeyToAccount(generatePrivateKey())
+    const authorization = await authority.signAuthorization({
+      address: '0x0000000000000000000000000000000000000001',
+      chainId: chain.id,
+      nonce: 0,
+    })
+
+    const receipt = await sendTransactionSync(client, {
+      account: accounts[0],
+      authorizationList: [
+        AuthorizationTempo.from(
+          {
+            address: authorization.address,
+            chainId: chain.id,
+            nonce: 0n,
+          },
+          {
+            signature: SignatureEnvelope.from({
+              r: BigInt(authorization.r),
+              s: BigInt(authorization.s),
+              yParity: authorization.yParity!,
+            }),
+          },
+        ),
+      ],
+      calls: [{ to: accounts[1].address }],
+      feeToken,
+    })
+
+    expect(receipt.status).toBe('success')
+    const { authorizationList } = await getTransaction(client, {
+      hash: receipt.transactionHash,
+    })
+    expect(authorizationList?.length).toBe(1)
   })
 
   test('behavior: with `feePayer`', async () => {
@@ -1214,6 +1253,173 @@ describe('sendTransaction', () => {
         })
         expect(receipt).toBeDefined()
       }
+    })
+  })
+
+  describe.skipIf(!slhDsa)('slhDsa128', { timeout: 180_000 }, () => {
+    test('default', async () => {
+      const account = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+      await setupFeeToken(client, { account })
+
+      const receipt = await sendTransactionSync(client, {
+        account,
+        to: '0x0000000000000000000000000000000000000000',
+      })
+
+      expect(receipt.status).toBe('success')
+      expect(receipt.from).toBe(account.address.toLowerCase())
+      const { signature } = await getTransaction(client, {
+        hash: receipt.transactionHash,
+      })
+      expect(signature?.type).toMatchInlineSnapshot(`"slhDsa128"`)
+    })
+
+    test('behavior: with access key', async () => {
+      const account = Account.fromSecp256k1(generatePrivateKey())
+      const accessKey = Account.fromSlhDsa128(
+        SlhDsaShake128s.randomPrivateKey(),
+        { access: account },
+      )
+      await setupFeeToken(client, { account })
+
+      const keyAuthorization = await Actions.accessKey.signAuthorization(
+        client,
+        { account, accessKey },
+      )
+
+      {
+        const receipt = await sendTransactionSync(client, {
+          account: accessKey,
+          keyAuthorization,
+        })
+        expect(receipt.status).toBe('success')
+      }
+
+      {
+        const { receipt } = await Actions.token.transferSync(client, {
+          account: accessKey,
+          amount: 100n,
+          token: feeToken,
+          to: '0x0000000000000000000000000000000000000001',
+        })
+        expect(receipt.status).toBe('success')
+        const { signature } = await getTransaction(client, {
+          hash: receipt.transactionHash,
+        })
+        expect(
+          signature?.type === 'keychain' && {
+            inner: signature.inner.type,
+            userAddress: signature.userAddress,
+            version: signature.version,
+          },
+        ).toEqual({
+          inner: 'slhDsa128',
+          userAddress: account.address.toLowerCase(),
+          version: 'v2',
+        })
+      }
+
+      const { keyType } = await Actions.accessKey.getMetadata(client, {
+        account: account.address,
+        accessKey: accessKey.accessKeyAddress,
+      })
+      expect(keyType).toMatchInlineSnapshot(`"slhDsa128"`)
+
+      const hash = Hex.random(32)
+      expect(
+        await verifyHash(client, {
+          address: account.address,
+          hash,
+          mode: 'allowAccessKey',
+          signature: await accessKey.sign({ hash }),
+        }),
+      ).toMatchInlineSnapshot(`true`)
+    })
+
+    test('behavior: with access key (authorize)', async () => {
+      const account = Account.fromSecp256k1(generatePrivateKey())
+      const accessKey = Account.fromSlhDsa128(
+        SlhDsaShake128s.randomPrivateKey(),
+        { access: account },
+      )
+      await setupFeeToken(client, { account })
+
+      await Actions.accessKey.authorizeSync(client, { account, accessKey })
+
+      const receipt = await sendTransactionSync(client, {
+        account: accessKey,
+        to: '0x0000000000000000000000000000000000000000',
+      })
+      expect(receipt.status).toBe('success')
+      expect(receipt.from).toBe(account.address.toLowerCase())
+    })
+
+    test('behavior: root grants an access key', async () => {
+      const account = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+      const accessKey = Account.fromP256(generatePrivateKey(), {
+        access: account,
+      })
+      await setupFeeToken(client, { account })
+
+      const keyAuthorization = await Actions.accessKey.signAuthorization(
+        client,
+        { account, accessKey },
+      )
+      expect(keyAuthorization.signature.type).toMatchInlineSnapshot(
+        `"slhDsa128"`,
+      )
+
+      {
+        const receipt = await sendTransactionSync(client, {
+          account: accessKey,
+          keyAuthorization,
+        })
+        expect(receipt.status).toBe('success')
+      }
+
+      {
+        const receipt = await sendTransactionSync(client, {
+          account: accessKey,
+          to: '0x0000000000000000000000000000000000000000',
+        })
+        expect(receipt.status).toBe('success')
+        expect(receipt.from).toBe(account.address.toLowerCase())
+      }
+    })
+
+    test('behavior: configurable delegate with an slhDsa128 owner', async () => {
+      const account = Account.fromSecp256k1(generatePrivateKey())
+      const delegate = Account.fromConfig(
+        {
+          owners: [Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())],
+          threshold: 1,
+        },
+        { access: account },
+      )
+      await setupFeeToken(client, { account })
+
+      await Actions.accessKey.authorizeSync(client, {
+        account,
+        accessKey: delegate,
+      })
+
+      const receipt = await sendTransactionSync(client, {
+        account: delegate,
+        to: '0x0000000000000000000000000000000000000000',
+      })
+      expect(receipt.status).toBe('success')
+      const { signature } = await getTransaction(client, {
+        hash: receipt.transactionHash,
+      })
+      expect(
+        signature?.type === 'keychain' &&
+          signature.inner.type === 'configurable' &&
+          signature.inner.signatures.map((approval) => approval.type),
+      ).toMatchInlineSnapshot(`
+        [
+          "slhDsa128",
+        ]
+      `)
     })
   })
 

@@ -18,6 +18,7 @@ import { formatTransactionRequest as viem_formatTransactionRequest } from '../ut
 import type { Account, ConfigurableAccount } from './Account.js'
 import {
   isTempo,
+  normalizeAuthorizationList,
   type Transaction,
   type TransactionReceipt,
   type TransactionReceiptRpc,
@@ -109,7 +110,13 @@ export function formatTransactionRequest(
       | undefined
     keyData?: Hex.Hex | undefined
     keyId?: Address | undefined
-    keyType?: 'configurable' | 'p256' | 'secp256k1' | 'webAuthn' | undefined
+    keyType?:
+      | 'configurable'
+      | 'p256'
+      | 'secp256k1'
+      | 'slhDsa128'
+      | 'webAuthn'
+      | undefined
     owner?: viem_Account | ConfigurableAccount | Address | undefined
     signatures?: unknown
   }
@@ -161,9 +168,15 @@ export function formatTransactionRequest(
 
   // Client-only TIP-1107 fields drive local signing and envelope assembly.
   const { owner: _owner, signatures: _signatures, ...rpcRequest } = request
+  const authorizationList_ox = normalizeAuthorizationList(
+    rpcRequest.authorizationList as never,
+  )
 
-  const rpc = ox_TransactionRequest.toRpc({
+  const { authorizationList, ...rpc } = ox_TransactionRequest.toRpc({
     ...rpcRequest,
+    ...(authorizationList_ox
+      ? { authorizationList: authorizationList_ox }
+      : {}),
     type: 'tempo',
   } as never)
 
@@ -194,9 +207,7 @@ export function formatTransactionRequest(
       ? account
       : undefined
   const signer = call ? undefined : (delegate ?? owner ?? account)
-  // The node names the configurable account key type `configurableAccount`.
-  const keyType_request =
-    request.keyType === 'configurable' ? 'configurableAccount' : request.keyType
+  const keyType_request = formatKeyType(request.keyType)
   const [keyType, keyData] = (() => {
     if (delegate) return ['configurableAccount', undefined]
     const type = signer && 'keyType' in signer ? signer.keyType : signer?.source
@@ -207,7 +218,8 @@ export function formatTransactionRequest(
       // be 1, 2, or 4 bytes encoding the desired WebAuthn signature size;
       // anything else falls back to the 800-byte default.
       return ['webAuthn', '0x0578']
-    if (['p256', 'secp256k1'].includes(type)) return [type, undefined]
+    if (['p256', 'secp256k1', 'slhDsa128'].includes(type))
+      return [formatKeyType(type), undefined]
     return [keyType_request, shimKeyData(request.keyData)]
   })()
 
@@ -220,6 +232,10 @@ export function formatTransactionRequest(
 
   return {
     ...rpc,
+    // Override the core formatter's `authorizationList`, which drops nested Tempo signatures.
+    ...(authorizationList
+      ? { aaAuthorizationList: authorizationList, authorizationList: undefined }
+      : {}),
     ...(request.capabilities ? { capabilities: request.capabilities } : {}),
     ...(keyData ? { keyData } : {}),
     ...(keyId ? { keyId } : {}),
@@ -240,6 +256,13 @@ export function formatTransactionRequest(
       ? { feePayerSignature: request.feePayerSignature }
       : {}),
   } as never
+}
+
+/** Maps Viem key types to the node's RPC `SignatureType` names. */
+function formatKeyType(keyType: string | undefined) {
+  if (keyType === 'configurable') return 'configurableAccount'
+  if (keyType === 'slhDsa128') return 'slhDsa128s'
+  return keyType
 }
 
 /**

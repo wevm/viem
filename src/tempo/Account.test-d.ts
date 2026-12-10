@@ -1,5 +1,5 @@
 import { privateKeyToAccount, toAccount } from 'viem/accounts'
-import { Account, AccountConfig } from 'viem/tempo'
+import { Account, AccountConfig, createClient } from 'viem/tempo'
 import { expectTypeOf, test } from 'vitest'
 
 const owner = Account.fromSecp256k1(
@@ -127,4 +127,46 @@ test('fromConfig returns an access key account with access', () => {
     Account.ConfigurableAccount<AccountConfig.Config>
   >()
   expectTypeOf(accessKey).toEqualTypeOf<Account.AccessKeyAccount>()
+})
+
+test('fromSlhDsa128 returns root and access key accounts', () => {
+  const privateKey = `0x${'1'.repeat(128)}` as const
+  const root = Account.fromSlhDsa128(privateKey)
+  const rootWithOptions = Account.fromSlhDsa128(privateKey, {})
+  const accessKeyFromAccount = Account.fromSlhDsa128(privateKey, {
+    access: root,
+  })
+  const accessKeyFromAddress = Account.fromSlhDsa128(privateKey, {
+    access: root.address,
+  })
+
+  expectTypeOf(root).toEqualTypeOf<Account.RootAccount>()
+  expectTypeOf(rootWithOptions).toEqualTypeOf<Account.RootAccount>()
+  expectTypeOf(root.source).toEqualTypeOf<'root'>()
+  expectTypeOf(root.signKeyAuthorization).toEqualTypeOf<
+    Account.RootAccount['signKeyAuthorization']
+  >()
+
+  expectTypeOf(accessKeyFromAccount).toEqualTypeOf<Account.AccessKeyAccount>()
+  expectTypeOf(accessKeyFromAddress).toEqualTypeOf<Account.AccessKeyAccount>()
+  expectTypeOf(accessKeyFromAccount.source).toEqualTypeOf<'accessKey'>()
+  expectTypeOf(accessKeyFromAccount.accessKeyAddress).toEqualTypeOf<
+    Account.AccessKeyAccount['accessKeyAddress']
+  >()
+  expectTypeOf(accessKeyFromAccount.sign).toEqualTypeOf<
+    Account.AccessKeyAccount['sign']
+  >()
+  // @ts-expect-error Access-key accounts do not expose signKeyAuthorization.
+  accessKeyFromAccount.signKeyAuthorization
+
+  Account.fromConfig({ owners: [root] })
+  // @ts-expect-error Access-key owners are unsupported.
+  Account.fromConfig({ owners: [accessKeyFromAccount] })
+
+  const rootClient = createClient({ account: root })
+  const accessKeyClient = createClient({ account: accessKeyFromAccount })
+  expectTypeOf(rootClient.account).toEqualTypeOf<Account.RootAccount>()
+  expectTypeOf(
+    accessKeyClient.account,
+  ).toEqualTypeOf<Account.AccessKeyAccount>()
 })

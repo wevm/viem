@@ -134,8 +134,13 @@ export async function estimateGas<
       if (args.to) return args.to
 
       // If no `to` exists, and we are sending a EIP-7702 transaction, use the
-      // address of the first authorization in the list.
-      if (args.authorizationList && args.authorizationList.length > 0)
+      // address of the first authorization in the list. Tempo authorizations
+      // carry a nested `signature` and go with `calls`, so they infer nothing.
+      if (
+        args.authorizationList &&
+        args.authorizationList.length > 0 &&
+        !('signature' in args.authorizationList[0]!)
+      )
         return await recoverAuthorizationAddress({
           authorization: args.authorizationList[0],
         }).catch(() => {

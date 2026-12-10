@@ -1,4 +1,10 @@
-import { AccountConfig, createClient, Transaction } from 'viem/tempo'
+import type { SignedAuthorization } from 'viem'
+import {
+  AccountConfig,
+  createClient,
+  Formatters,
+  Transaction,
+} from 'viem/tempo'
 import { expectTypeOf, test } from 'vitest'
 
 const from = '0x0000000000000000000000000000000000000001'
@@ -29,4 +35,23 @@ test('transfer actions accept sponsorship opt-out and external relay URLs', () =
   expectTypeOf<false | string>().toMatchTypeOf<
     Parameters<typeof client.token.transferSync>[0]['feePayer']
   >()
+})
+
+test('serialize and formatTransactionRequest support Tempo authorizations as aaAuthorizationList', () => {
+  const authorization = {} as SignedAuthorization
+  Transaction.serialize({
+    authorizationList: [authorization],
+    calls: [],
+    chainId: 1337,
+    type: 'tempo',
+  })
+
+  const rpc = Formatters.formatTransactionRequest({
+    authorizationList: [authorization],
+    calls: [],
+    type: 'tempo',
+  })
+  expectTypeOf(rpc).toMatchTypeOf<{
+    aaAuthorizationList?: readonly unknown[] | undefined
+  }>()
 })
