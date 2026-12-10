@@ -6,23 +6,26 @@ import { anvilMainnet } from '~test/anvil.js'
 const client = anvilMainnet.getClient()
 
 test('default', async () => {
-  const block1 = await getBlock(client)
+  const { timestamp } = await getBlock(client)
 
-  await setTime(client, { timestamp: block1.timestamp - 86400n })
+  await setTime(client, { timestamp: timestamp - 86400n })
   await mine(client, { blocks: 1 })
-  const block2 = await getBlock(client)
+  const back = await getBlock(client)
 
-  await setTime(client, { timestamp: block1.timestamp + 86400n })
+  await setTime(client, { timestamp: timestamp + 86400n })
   await mine(client, { blocks: 1 })
-  const block3 = await getBlock(client)
+  const forward = await getBlock(client)
 
+  // The clock keeps ticking after `setTime`, so allow one second of drift.
+  const drift = (block: { timestamp: bigint }, target: bigint) =>
+    block.timestamp - target >= 0n && block.timestamp - target <= 1n
   expect({
-    movedBack: block2.timestamp < block1.timestamp,
-    movedForward: block3.timestamp >= block1.timestamp + 86400n,
+    back: drift(back, timestamp - 86400n),
+    forward: drift(forward, timestamp + 86400n),
   }).toMatchInlineSnapshot(`
     {
-      "movedBack": true,
-      "movedForward": true,
+      "back": true,
+      "forward": true,
     }
   `)
 })
