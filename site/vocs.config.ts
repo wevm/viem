@@ -2293,6 +2293,10 @@ export default defineConfig({
                   link: '/tempo/guides/configurable-accounts/post-quantum',
                 },
                 {
+                  text: 'Migrate an EOA to Post-Quantum',
+                  link: '/tempo/guides/configurable-accounts/migrate-to-post-quantum',
+                },
+                {
                   text: 'Authorize Access Keys',
                   link: '/tempo/guides/configurable-accounts/access-keys',
                 },

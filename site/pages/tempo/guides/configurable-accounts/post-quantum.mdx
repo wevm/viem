@@ -155,6 +155,7 @@ const receipt = await client.sendTransactionSync({
 ### Add an SLH-DSA Owner to an Existing Account
 
 Update the active configuration to add a post-quantum owner. The account address stays the same.
+To move an EOA to post-quantum, see [Migrate an EOA to Post-Quantum](/tempo/guides/configurable-accounts/migrate-to-post-quantum).
 
 ```ts twoslash
 import { Account, SlhDsaShake128s } from 'viem/tempo'
@@ -211,6 +212,7 @@ throughput from the default of one thread per signature.
 ## See More
 
 <Cards>
+  <Card icon="lucide:shield-check" title="Migrate an EOA to Post-Quantum" description="Add an SLH-DSA owner to an existing EOA, then remove the EOA key." to="/tempo/guides/configurable-accounts/migrate-to-post-quantum" />
   <Card icon="lucide:shield" title="Account.fromSlhDsa128" description="Create SLH-DSA accounts, signers, and access keys." to="/tempo/accounts/account.fromSlhDsa128" />
   <Card icon="lucide:scale" title="Weighted Owners" description="Configure M-of-N and weighted approval thresholds." to="/tempo/guides/configurable-accounts/weighted-owners" />
   <Card icon="lucide:refresh-cw" title="Rotate Owners" description="Replace owners or thresholds without changing the account address." to="/tempo/guides/configurable-accounts/rotate-owners" />
