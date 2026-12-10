@@ -232,7 +232,10 @@ export function formatTransactionRequest(
 
   return {
     ...rpc,
-    ...(authorizationList ? { aaAuthorizationList: authorizationList } : {}),
+    // Override the core formatter's `authorizationList`, which drops nested Tempo signatures.
+    ...(authorizationList
+      ? { aaAuthorizationList: authorizationList, authorizationList: undefined }
+      : {}),
     ...(request.capabilities ? { capabilities: request.capabilities } : {}),
     ...(keyData ? { keyData } : {}),
     ...(keyId ? { keyId } : {}),

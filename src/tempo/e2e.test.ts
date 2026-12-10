@@ -2,7 +2,7 @@ import * as Http from 'node:http'
 import { setTimeout } from 'node:timers/promises'
 import { createRequestListener } from '@remix-run/node-fetch-server'
 import { Hex, RpcRequest, RpcResponse, Value, WebCryptoP256 } from 'ox'
-import { Period } from 'ox/tempo'
+import { AuthorizationTempo, Period, SignatureEnvelope } from 'ox/tempo'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import {
   fillTransaction,
@@ -334,6 +334,43 @@ describe('sendTransaction', () => {
         "value": 0n,
       }
     `)
+  })
+
+  test('behavior: with a Tempo `authorizationList` and `calls`', async () => {
+    const authority = privateKeyToAccount(generatePrivateKey())
+    const authorization = await authority.signAuthorization({
+      address: '0x0000000000000000000000000000000000000001',
+      chainId: chain.id,
+      nonce: 0,
+    })
+
+    const receipt = await sendTransactionSync(client, {
+      account: accounts[0],
+      authorizationList: [
+        AuthorizationTempo.from(
+          {
+            address: authorization.address,
+            chainId: chain.id,
+            nonce: 0n,
+          },
+          {
+            signature: SignatureEnvelope.from({
+              r: BigInt(authorization.r),
+              s: BigInt(authorization.s),
+              yParity: authorization.yParity!,
+            }),
+          },
+        ),
+      ],
+      calls: [{ to: accounts[1].address }],
+      feeToken,
+    })
+
+    expect(receipt.status).toBe('success')
+    const { authorizationList } = await getTransaction(client, {
+      hash: receipt.transactionHash,
+    })
+    expect(authorizationList?.length).toBe(1)
   })
 
   test('behavior: with `feePayer`', async () => {
