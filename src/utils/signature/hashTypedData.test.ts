@@ -593,6 +593,17 @@ test('fixed-length array: wrong number of structs', () => {
   `)
 })
 
+test('behavior: long run of array suffixes', { timeout: 5_000 }, () => {
+  expect(() =>
+    hashStruct({
+      // @ts-expect-error
+      data: { a: 1 },
+      primaryType: 'Foo',
+      types: { Foo: [{ name: 'a', type: `${'[]'.repeat(50_000)}x` }] },
+    }),
+  ).toThrow('is not a valid encoding type')
+})
+
 test('string: non-string value', () => {
   expect(() =>
     hashTypedData({

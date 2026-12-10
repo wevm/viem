@@ -20,6 +20,7 @@ import { type Keccak256ErrorType, keccak256 } from '../hash/keccak256.js'
 import {
   type GetTypesForEIP712DomainErrorType,
   getTypesForEIP712Domain,
+  stripArraySuffix,
   type ValidateTypedDataErrorType,
   validateTypedData,
 } from '../typedData.js'
@@ -221,7 +222,7 @@ function findTypeDependencies(
   },
   results: Set<string> = new Set(),
 ): Set<string> {
-  const primaryType = primaryType_.replace(/(\[[0-9]*\])+$/, '')
+  const primaryType = stripArraySuffix(primaryType_)
   if (results.has(primaryType) || types[primaryType] === undefined) {
     return results
   }
