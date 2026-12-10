@@ -7,8 +7,13 @@ import {
   SignatureEnvelope,
   TxEnvelopeTempo,
 } from 'ox/tempo'
+import { SlhDsaShake128s as WasmSlhDsaShake128s } from 'ox/wasm'
 import { Account, SlhDsaShake128s } from 'viem/tempo'
-import { describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, test } from 'vitest'
+
+// The WASM engine signs about 20x faster than the default and produces the
+// same deterministic signatures, which keeps this file within the CI timeout.
+beforeAll(() => WasmSlhDsaShake128s.install())
 
 const seed128 =
   '0x101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f' as const
