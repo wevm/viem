@@ -1,5 +1,5 @@
 import { createTestClient, http } from 'viem'
-import { getMetadata, mine, reset } from 'viem/actions'
+import { getBlock, getMetadata, mine, reset } from 'viem/actions'
 import { expect, test } from 'vitest'
 
 import { anvilMainnet, anvilZksync } from '~test/anvil.js'
@@ -7,22 +7,22 @@ import { anvilMainnet, anvilZksync } from '~test/anvil.js'
 test('default', async () => {
   const client = anvilMainnet.getClient()
 
+  const { instanceId, latestBlockNumber } = await getMetadata(client)
+  await mine(client, { blocks: 1 })
   const {
     clientVersion: _clientVersion,
-    instanceId,
-    latestBlockHash: _latestBlockHash,
-    latestBlockNumber,
+    instanceId: minedInstanceId,
+    latestBlockHash,
+    latestBlockNumber: minedBlockNumber,
     ...metadata
   } = await getMetadata(client)
-  await mine(client, { blocks: 1 })
-  const mined = await getMetadata(client)
+  const block = await getBlock(client)
   await reset(client, { blockNumber: anvilMainnet.forkBlockNumber })
   const afterReset = await getMetadata(client)
 
-  expect(mined.instanceId === instanceId).toMatchInlineSnapshot('true')
-  expect(mined.latestBlockNumber - latestBlockNumber).toMatchInlineSnapshot(
-    '1n',
-  )
+  expect(minedInstanceId === instanceId).toMatchInlineSnapshot('true')
+  expect(minedBlockNumber - latestBlockNumber).toMatchInlineSnapshot('1n')
+  expect(latestBlockHash === block.hash).toMatchInlineSnapshot('true')
   expect(afterReset.instanceId === instanceId).toMatchInlineSnapshot('false')
   expect(metadata).toMatchInlineSnapshot(`
     {
