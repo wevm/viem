@@ -624,8 +624,7 @@ export namespace updateConfigSync {
  *
  * const hash = await Actions.accounts.upgrade(client, {
  *   account: root,
- *   owners: [{ owner: '0x...', weight: 1 }],
- *   threshold: 1,
+ *   owners: ['0x...'],
  * })
  * ```
  *
@@ -649,7 +648,15 @@ export namespace upgrade {
     account extends Account | undefined = Account | undefined,
   > = UnionOmit<WriteParameters<chain, account>, 'owner'> & Args
 
-  export type Args = Pick<AccountConfig.Config, 'owners' | 'threshold'>
+  export type Args = {
+    /** Owner accounts or addresses, optionally weighted. Direct owners default to weight `1`. */
+    owners: readonly fromConfig.Owner[]
+    /**
+     * Minimum total owner weight required for authorization.
+     * @default 1
+     */
+    threshold?: number | undefined
+  }
 
   export type ReturnValue = WriteContractReturnType
 
@@ -705,8 +712,7 @@ export namespace upgrade {
    * import { Actions } from 'viem/tempo'
    *
    * const call = Actions.accounts.upgrade.call({
-   *   owners: [{ owner: '0x...', weight: 1 }],
-   *   threshold: 1,
+   *   owners: ['0x...'],
    * })
    * ```
    *
@@ -714,7 +720,19 @@ export namespace upgrade {
    * @returns The call.
    */
   export function call(args: Args) {
-    const { owners, threshold } = AccountConfig.from(args)
+    const { owners, threshold } = AccountConfig.from({
+      owners: args.owners.map((value) => {
+        const { owner, weight } =
+          typeof value === 'string' || 'address' in value
+            ? { owner: value, weight: 1 }
+            : value
+        return {
+          owner: typeof owner === 'string' ? owner : owner.address,
+          weight,
+        }
+      }),
+      threshold: args.threshold ?? 1,
+    })
     return defineCall({
       address: Addresses.configurableAccount,
       abi: Abis.configurableAccount,
@@ -759,8 +777,7 @@ export namespace upgrade {
  *
  * const { config } = await Actions.accounts.upgradeSync(client, {
  *   account: root,
- *   owners: [{ owner: '0x...', weight: 1 }],
- *   threshold: 1,
+ *   owners: ['0x...'],
  * })
  * ```
  *

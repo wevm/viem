@@ -117,6 +117,9 @@ test('upgrade returns the installed config', async () => {
     // @ts-expect-error Batch the upgrade with `upgrade.call` in `calls` instead.
     calls: [],
   })
+  // Owners can be accounts or addresses, and `threshold` defaults to `1`.
+  await client.accounts.upgradeSync({ account: root, owners: [owner] })
+  await client.accounts.upgradeSync({ account: root, owners: [owner.address] })
 })
 
 test('deriveAccount and verifyHash return precompile results', async () => {

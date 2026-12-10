@@ -1,5 +1,6 @@
 import { AccountConfig } from 'ox/tempo'
 import { custom, toHex } from 'viem'
+import { generatePrivateKey } from 'viem/accounts'
 import { waitForTransactionReceipt } from 'viem/actions'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { accounts, chain, feeToken, getClient } from '~test/tempo/config.js'
@@ -149,6 +150,41 @@ describe('updateConfig', () => {
 })
 
 describe('upgrade', () => {
+  test('behavior: owners without weights default to weight 1 and threshold 1', async () => {
+    const root = Account.fromSecp256k1(generatePrivateKey())
+    await actions.token.transferSync(client, {
+      account: accounts[0],
+      amount: { formatted: '100' },
+      to: root.address,
+      token: feeToken,
+    })
+
+    const { config } = await actions.accounts.upgradeSync(client, {
+      account: root,
+      feeToken,
+      owners: [accounts[2], accounts[3].address],
+    })
+
+    expect({
+      owners: config?.owners,
+      threshold: config?.threshold,
+    }).toMatchInlineSnapshot(`
+      {
+        "owners": [
+          {
+            "owner": "0x98e503f35D0a019cB0a251aD243a4cCFCF371F46",
+            "weight": 1,
+          },
+          {
+            "owner": "0xCB9fA1eA9b8A3bf422a8639f23Df77ea66020eC2",
+            "weight": 1,
+          },
+        ],
+        "threshold": 1,
+      }
+    `)
+  })
+
   test('behavior: null account ignores the client account', async () => {
     const client = getClient({ account })
 
