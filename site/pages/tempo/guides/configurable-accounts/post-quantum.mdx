@@ -1,0 +1,217 @@
+---
+description: Add SLH-DSA post-quantum owners to a configurable account.
+---
+
+import { Card, Cards } from 'vocs'
+
+# Post-Quantum Owners
+
+## Overview
+
+A configurable account can include SLH-DSA-SHAKE-128s owners next to secp256k1, P256, and WebAuthn
+owners. SLH-DSA is the FIPS 205 hash-based signature scheme, so its approvals stay secure against
+quantum computers. Create these owners with
+[`Account.fromSlhDsa128`](/tempo/accounts/account.fromSlhDsa128).
+
+SLH-DSA approvals are slow to sign and large: each one is about 7.9 kB. A common setup keeps a
+classical owner for everyday transactions and adds an SLH-DSA owner that can recover the account or
+must co-sign it.
+
+:::warning
+SLH-DSA owners need a chain where TIP-1190 is active.
+:::
+
+## Setup
+
+Signing in JavaScript takes seconds per approval. In Node.js, install the
+[fastslhdsa](https://github.com/gakonst/fastslhdsa) engine from `ox/node` once at startup, before
+any SLH-DSA owner signs.
+
+```bash
+pip install ziglang==0.17.1
+pnpm add "github:gakonst/fastslhdsa#path:/bindings/node"
+```
+
+```ts
+import { FastSlhDsa } from 'ox/node'
+
+await FastSlhDsa.install({ threads: 'auto' })
+```
+
+The recipes below work without the engine, only slower. Your app must resolve the same `ox` copy as
+Viem for the engine to apply.
+
+## Recipes
+
+### Add a Post-Quantum Recovery Owner
+
+In this 1-of-2 account, either owner can approve on its own. The secp256k1 owner signs everyday
+transactions. Pass the SLH-DSA owner as `owner` to approve with it instead.
+
+```ts twoslash
+import { Account, createClient, SlhDsaShake128s } from 'viem/tempo'
+
+const client = createClient()
+
+// 1. Create a classical owner and a post-quantum owner.
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+const recovery = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+
+// 2. Create a 1-of-2 account.
+const account = Account.fromConfig({
+  owners: [owner, recovery],
+})
+
+// 3. Send everyday transactions with the classical owner.
+const receipt = await client.sendTransactionSync({
+  account,
+  calls: [{ data: '0xdeadbeef', to: '0xcafebabecafebabecafebabecafebabecafebabe' }],
+  owner,
+})
+
+// 4. Approve with the post-quantum owner when needed.
+const receipt2 = await client.sendTransactionSync({
+  account,
+  calls: [{ data: '0xdeadbeef', to: '0xcafebabecafebabecafebabecafebabecafebabe' }],
+  owner: recovery,
+})
+```
+
+### Require a Post-Quantum Approval
+
+A 2-of-2 account needs both owners on every transaction. When one process holds both owners, the
+account signs with each of them locally.
+
+```ts twoslash
+import { Account, createClient, SlhDsaShake128s } from 'viem/tempo'
+
+const client = createClient()
+
+// 1. Create both owners.
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+
+// 2. Require both approvals.
+const account = Account.fromConfig({
+  owners: [owner, postQuantum],
+  threshold: 2,
+})
+
+// 3. Send with a secp256k1 and an SLH-DSA approval.
+const receipt = await client.sendTransactionSync({
+  account,
+  calls: [{ data: '0xdeadbeef', to: '0xcafebabecafebabecafebabecafebabecafebabe' }],
+})
+```
+
+### Coordinate Approvals with an SLH-DSA Owner
+
+When owners sign in different processes, coordinate through a shared store. Start the operation
+from the SLH-DSA owner, then let the other owner approve it by its hash.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+import { client } from './viem.config'
+
+// 1. Create the independent owners.
+const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+
+// 2. Create a 2-of-2 account from their addresses.
+const account = Account.fromConfig({
+  owners: [postQuantum.address, owner.address],
+  threshold: 2,
+})
+
+// 3. Store the SLH-DSA owner's approval.
+const pending = await client.sendTransactionSync({
+  account,
+  calls: [{ data: '0xdeadbeef', to: '0xcafebabecafebabecafebabecafebabecafebabe' }],
+  owner: postQuantum,
+})
+
+// 4. Reach quorum with the secp256k1 owner.
+const receipt = await client.sendTransactionSync({
+  account,
+  hash: pending.transactionHash,
+  owner,
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/accounts.config.ts:setup]
+```
+
+:::
+
+### Add an SLH-DSA Owner to an Existing Account
+
+Update the active configuration to add a post-quantum owner. The account address stays the same.
+
+```ts twoslash
+import { Account, SlhDsaShake128s } from 'viem/tempo'
+import { client } from './viem.config'
+
+// 1. Restore the current owner and create the post-quantum owner.
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+const postQuantum = Account.fromSlhDsa128(SlhDsaShake128s.randomPrivateKey())
+
+// 2. Recreate the account from its stable address and current config.
+const account = Account.fromConfig({
+  address: '0x7b378778e4b0dfd068bc74979508219e2ba2074c',
+  owners: [owner],
+  salt: '0x0000000000000000000000000000000000000000000000000000000000000000',
+  threshold: 1,
+  version: 1,
+})
+
+// 3. Require both owners from now on.
+const { receipt } = await client.accounts.updateConfigSync({
+  account,
+  nextConfig: {
+    owners: [
+      { owner: owner.address, weight: 1 },
+      { owner: postQuantum.address, weight: 1 },
+    ],
+    threshold: 2,
+  },
+  owner,
+})
+```
+
+## Best Practices
+
+### Start Operations from the SLH-DSA Owner
+
+Viem estimates gas for the approvals it expects. It budgets an SLH-DSA approval for every SLH-DSA
+owner it holds locally and for the `owner` you pass. Owners it knows only by address get a
+WebAuthn-sized budget, which is too small for an SLH-DSA approval. When an SLH-DSA owner must
+approve a coordinated operation, start the operation from that owner, as in the recipe above.
+
+### Store the SLH-DSA Key Offline
+
+A recovery owner signs rarely. Keep its private key apart from the everyday owner, so one leak
+cannot reach quorum.
+
+### Size Threads for the Signing Server
+
+`threads: 'auto'` makes one signature fast. A server that signs many approvals at once gets more
+throughput from the default of one thread per signature.
+
+## See More
+
+<Cards>
+  <Card icon="lucide:shield" title="Account.fromSlhDsa128" description="Create SLH-DSA accounts, signers, and access keys." to="/tempo/accounts/account.fromSlhDsa128" />
+  <Card icon="lucide:scale" title="Weighted Owners" description="Configure M-of-N and weighted approval thresholds." to="/tempo/guides/configurable-accounts/weighted-owners" />
+  <Card icon="lucide:refresh-cw" title="Rotate Owners" description="Replace owners or thresholds without changing the account address." to="/tempo/guides/configurable-accounts/rotate-owners" />
+</Cards>

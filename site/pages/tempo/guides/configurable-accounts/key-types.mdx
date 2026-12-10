@@ -8,8 +8,9 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-A configurable account can combine secp256k1, P256, WebAuthn, and WebCrypto P256 owners. Each owner
-approves through its own account implementation, and the shared store combines those approvals.
+A configurable account can combine secp256k1, P256, WebAuthn, WebCrypto P256, and SLH-DSA owners.
+Each owner approves through its own account implementation, and the shared store combines those
+approvals. See [Post-Quantum Owners](/tempo/guides/configurable-accounts/post-quantum) for SLH-DSA.
 
 ## Recipes
 
@@ -80,8 +81,10 @@ A WebAuthn owner prompts for approval when its `sendTransactionSync` call signs 
 
 ### Let Viem Estimate Approval Gas
 
-During preparation, Viem conservatively estimates the request for maximum-size WebAuthn approvals
-because key types are not stored in the account config.
+Key types are not stored in the account config. During preparation, Viem budgets each local owner
+and the `owner` you pass by its key type, and every other owner as a maximum-size WebAuthn approval.
+An SLH-DSA approval is larger than that, so start an operation that needs one from the
+[SLH-DSA owner](/tempo/guides/configurable-accounts/post-quantum#start-operations-from-the-slh-dsa-owner).
 
 ## See More
 

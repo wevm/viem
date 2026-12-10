@@ -2289,6 +2289,10 @@ export default defineConfig({
                   link: '/tempo/guides/configurable-accounts/key-types',
                 },
                 {
+                  text: 'Post-Quantum Owners',
+                  link: '/tempo/guides/configurable-accounts/post-quantum',
+                },
+                {
                   text: 'Authorize Access Keys',
                   link: '/tempo/guides/configurable-accounts/access-keys',
                 },
@@ -2621,6 +2625,10 @@ export default defineConfig({
             {
               text: 'WebCryptoP256',
               link: '/tempo/accounts/account.fromWebCryptoP256',
+            },
+            {
+              text: 'SLH-DSA (Post-Quantum)',
+              link: '/tempo/accounts/account.fromSlhDsa128',
             },
             {
               text: 'Configurable',
