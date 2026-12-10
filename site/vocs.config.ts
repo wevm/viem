@@ -712,6 +712,10 @@ export default defineConfig({
                 text: 'impersonateAccount',
                 link: '/docs/actions/test/impersonateAccount',
               },
+              {
+                text: 'setAutoImpersonate',
+                link: '/docs/actions/test/setAutoImpersonate',
+              },
               { text: 'setBalance', link: '/docs/actions/test/setBalance' },
               { text: 'setCode', link: '/docs/actions/test/setCode' },
               {

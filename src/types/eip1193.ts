@@ -1318,6 +1318,17 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: any
   },
   /**
+   * @description Enables or disables impersonation of every account. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_autoImpersonateAccount`
+    Parameters: [
+      /** Whether to impersonate every account. */
+      enabled: boolean,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Sets the ERC-20 token balance of an account. Only supported by Anvil.
    */
   {

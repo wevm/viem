@@ -684,6 +684,7 @@ test('extend', () => {
       "sendTransaction": [Function],
       "sendTransactionSync": [Function],
       "sendUnsignedTransaction": [Function],
+      "setAutoImpersonate": [Function],
       "setAutomine": [Function],
       "setBalance": [Function],
       "setBlockGasLimit": [Function],

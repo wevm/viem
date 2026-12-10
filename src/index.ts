@@ -426,6 +426,7 @@ export type {
   SendUnsignedTransactionParameters,
   SendUnsignedTransactionReturnType,
 } from './actions/test/sendUnsignedTransaction.js'
+export type { SetAutoImpersonateErrorType } from './actions/test/setAutoImpersonate.js'
 export type { SetAutomineErrorType } from './actions/test/setAutomine.js'
 export type {
   SetBalanceErrorType,

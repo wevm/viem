@@ -41,6 +41,7 @@ test('default', async () => {
       "reset": [Function],
       "revert": [Function],
       "sendUnsignedTransaction": [Function],
+      "setAutoImpersonate": [Function],
       "setAutomine": [Function],
       "setBalance": [Function],
       "setBlockGasLimit": [Function],
@@ -142,6 +143,11 @@ describe('smoke test', () => {
         value: parseEther('1'),
       }),
     ).toBeDefined()
+  })
+
+  test('setAutoImpersonate', async () => {
+    expect(await testClient.setAutoImpersonate(true)).toBeUndefined()
+    expect(await testClient.setAutoImpersonate(false)).toBeUndefined()
   })
 
   // TODO: Anvil sometimes stops interval mining when automining is programatically set.
