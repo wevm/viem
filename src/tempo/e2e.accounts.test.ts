@@ -559,7 +559,13 @@ describe('stateless', () => {
     expect(result).toEqual({
       account: root.address,
       commitment: AccountConfig.getCommitment(config),
-      config,
+      config: {
+        address: root.address,
+        kind: 'upgraded',
+        owners: config.owners,
+        threshold: 2,
+        version: 1n,
+      },
     })
     expect(
       await Actions.accounts.getConfigCommitment(client, {
@@ -990,7 +996,7 @@ describe('stateless', () => {
       threshold: 1,
     })
     expect(receipt.status).toBe('success')
-    expect(config).toEqual(
+    expect(Account.fromConfig(config).config).toEqual(
       AccountConfig.fromUpgrade(root.address, { owners, threshold: 1 }),
     )
 
@@ -2271,11 +2277,12 @@ describe('stateful', () => {
       threshold: 1,
     })
 
-    expect(config).toEqual(
+    const installed = Account.fromConfig(config).config
+    expect(installed).toEqual(
       AccountConfig.fromUpgrade(root.address, { owners, threshold: 1 }),
     )
     expect(await client.accounts.getConfig({ address: root.address })).toEqual(
-      config,
+      installed,
     )
   })
 

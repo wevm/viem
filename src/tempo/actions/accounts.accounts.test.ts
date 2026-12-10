@@ -150,7 +150,7 @@ describe('updateConfig', () => {
 })
 
 describe('upgrade', () => {
-  test('behavior: owners without weights default to weight 1 and threshold 1', async () => {
+  test('behavior: returns a config that Account.fromConfig signs with', async () => {
     const root = Account.fromSecp256k1(generatePrivateKey())
     await actions.token.transferSync(client, {
       account: accounts[0],
@@ -164,15 +164,29 @@ describe('upgrade', () => {
       feeToken,
       owners: [accounts[2], accounts[3].address],
     })
+    const account = Account.fromConfig(config)
+    const { receipt } = await actions.token.transferSync(client, {
+      account,
+      amount: 1n,
+      feeToken,
+      to: accounts[4].address,
+      token: feeToken,
+    })
 
     expect({
-      owners: config?.owners,
-      threshold: config?.threshold,
+      fromRoot: receipt.from === root.address.toLowerCase(),
+      owners: config.owners.map(({ owner, weight }) => ({
+        owner: typeof owner === 'string' ? owner : `local:${owner.address}`,
+        weight,
+      })),
+      threshold: config.threshold,
+      version: config.version,
     }).toMatchInlineSnapshot(`
       {
+        "fromRoot": true,
         "owners": [
           {
-            "owner": "0x98e503f35D0a019cB0a251aD243a4cCFCF371F46",
+            "owner": "local:0x98e503f35D0a019cB0a251aD243a4cCFCF371F46",
             "weight": 1,
           },
           {
@@ -181,6 +195,7 @@ describe('upgrade', () => {
           },
         ],
         "threshold": 1,
+        "version": 1n,
       }
     `)
   })

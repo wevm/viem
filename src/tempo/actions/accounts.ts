@@ -19,6 +19,7 @@ import type { Chain } from '../../types/chain.js'
 import type { Log } from '../../types/log.js'
 import type { Compute, OneOf, UnionOmit } from '../../types/utils.js'
 import { parseEventLogs } from '../../utils/abi/parseEventLogs.js'
+import { isAddressEqual } from '../../utils/address/isAddressEqual.js'
 import * as Abis from '../Abis.js'
 import { type ConfigurableAccount, fromConfig } from '../Account.js'
 import * as Addresses from '../Addresses.js'
@@ -770,6 +771,7 @@ export namespace upgrade {
  * import { Account, Actions } from 'viem/tempo'
  *
  * const root = Account.fromSecp256k1('0x...')
+ * const owner = Account.fromSecp256k1('0x...')
  * const client = createClient({
  *   chain: tempoLocalnet,
  *   transport: http(),
@@ -777,8 +779,9 @@ export namespace upgrade {
  *
  * const { config } = await Actions.accounts.upgradeSync(client, {
  *   account: root,
- *   owners: ['0x...'],
+ *   owners: [owner],
  * })
+ * const account = Account.fromConfig(config)
  * ```
  *
  * @param client - Client.
@@ -788,28 +791,44 @@ export namespace upgrade {
 export async function upgradeSync<
   chain extends Chain | undefined,
   account extends Account | undefined,
+  const throwOnReceiptRevert extends boolean | undefined = undefined,
 >(
   client: Client<Transport, chain, account>,
-  parameters: upgradeSync.Parameters<chain, account>,
-): Promise<upgradeSync.ReturnValue> {
+  parameters: upgradeSync.Parameters<chain, account> & {
+    throwOnReceiptRevert?: throwOnReceiptRevert
+  },
+): Promise<upgradeSync.ReturnValue<throwOnReceiptRevert>> {
   const { throwOnReceiptRevert = true, ...rest } = parameters
   const receipt = await upgrade.inner(writeContractSync, client, {
     ...rest,
     throwOnReceiptRevert,
   } as never)
-  // Pending and (with `throwOnReceiptRevert: false`) reverted receipts carry no upgrade event.
+  // A reverted receipt (with `throwOnReceiptRevert: false`) carries no upgrade event. A root
+  // key's upgrade is never a pending configurable operation.
   if ((receipt as Transaction.TransactionReceipt).status !== 'success')
     return { receipt } as never
   const { args } = upgrade.extractEvent(receipt.logs)
+  // Keep the owner accounts passed in, so `Account.fromConfig(config)` can sign with them.
+  const signers = parameters.owners.flatMap((value) => {
+    if (typeof value === 'string') return []
+    if ('address' in value) return [value]
+    return typeof value.owner === 'string' ? [] : [value.owner]
+  })
   return {
     account: args.account,
     commitment: args.commitment,
-    config: AccountConfig.from({
-      owners: args.owners,
-      salt: args.salt,
+    config: {
+      address: args.account,
+      kind: 'upgraded',
+      owners: args.owners.map(({ owner, weight }) => ({
+        owner:
+          signers.find((signer) => isAddressEqual(signer.address, owner)) ??
+          owner,
+        weight,
+      })),
       threshold: args.threshold,
       version: 1n,
-    }),
+    },
     receipt,
   } as never
 }
@@ -822,16 +841,29 @@ export namespace upgradeSync {
 
   export type Args = upgrade.Args
 
-  /** Pending and reverted receipts carry no installed configuration. */
-  export type ReturnValue = OneOf<
-    | {
-        account: Address
-        commitment: Hex.Hex
-        config: AccountConfig.Config
-        receipt: Transaction.TransactionReceipt
-      }
-    | { receipt: Transaction.TransactionReceipt }
-  >
+  /** A reverted receipt (with `throwOnReceiptRevert: false`) carries no installed configuration. */
+  export type ReturnValue<
+    throwOnReceiptRevert extends boolean | undefined = boolean | undefined,
+  > = throwOnReceiptRevert extends false
+    ? OneOf<Success | { receipt: Transaction.TransactionReceipt }>
+    : Success
+
+  /** Result of a successful upgrade. */
+  export type Success = {
+    /** Upgraded account address. */
+    account: Address
+    /** Commitment of the installed configuration. */
+    commitment: Hex.Hex
+    /** Installed configuration, which `Account.fromConfig` accepts as is. */
+    config: Omit<fromConfig.UpgradedConfig, 'owners' | 'version'> & {
+      /** Installed owners, holding the owner accounts that were passed in. */
+      owners: readonly Extract<fromConfig.Owner, { weight: number }>[]
+      /** Configuration version, `1` after the upgrade. */
+      version: bigint
+    }
+    /** Transaction receipt. */
+    receipt: Transaction.TransactionReceipt
+  }
 
   export type ErrorType = upgrade.ErrorType
 }

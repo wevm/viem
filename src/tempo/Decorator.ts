@@ -579,17 +579,21 @@ type DecoratorBase<
      * }).extend(tempoActions())
      *
      * const { config } = await client.accounts.upgradeSync({
-     *   owners: [{ owner: '0x...', weight: 1 }],
-     *   threshold: 1,
+     *   owners: ['0x...'],
      * })
+     * const account = Account.fromConfig(config)
      * ```
      *
      * @param parameters - Owners, threshold, and transaction parameters.
      * @returns The installed configuration, its commitment, and the transaction receipt.
      */
-    upgradeSync: (
-      parameters: accountsActions.upgradeSync.Parameters<chain, account>,
-    ) => Promise<accountsActions.upgradeSync.ReturnValue>
+    upgradeSync: <
+      const throwOnReceiptRevert extends boolean | undefined = undefined,
+    >(
+      parameters: accountsActions.upgradeSync.Parameters<chain, account> & {
+        throwOnReceiptRevert?: throwOnReceiptRevert
+      },
+    ) => Promise<accountsActions.upgradeSync.ReturnValue<throwOnReceiptRevert>>
     /**
      * Verifies a configurable account signature against the account's
      * current configuration.
