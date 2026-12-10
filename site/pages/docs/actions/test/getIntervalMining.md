@@ -44,4 +44,4 @@ const interval = await getIntervalMining(testClient)
 
 `number | null`
 
-The mining interval in seconds, or `null` when interval mining is disabled.
+The fixed mining interval in whole seconds, or `null` unless the node mines only on an interval (automine, manual, and mixed mining return `null`).

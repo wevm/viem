@@ -1408,7 +1408,7 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: boolean
   },
   /**
-   * @description Returns the mining interval in seconds, or null when interval mining is disabled.
+   * @description Returns the fixed mining interval in whole seconds, or null unless the node mines only on an interval.
    */
   {
     Method: `${mode}_getIntervalMining`

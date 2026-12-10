@@ -6,11 +6,15 @@ import { anvilMainnet } from '~test/anvil.js'
 const client = anvilMainnet.getClient()
 
 test('default', async () => {
-  try {
-    await setChainId(client, { chainId: 1337 })
+  await setChainId(client, { chainId: 1337 })
+  const changed = await getChainId(client)
+  await setChainId(client, { chainId: anvilMainnet.chain.id })
+  const restored = await getChainId(client)
 
-    expect(await getChainId(client)).toMatchInlineSnapshot(`1337`)
-  } finally {
-    await setChainId(client, { chainId: anvilMainnet.chain.id })
-  }
+  expect({ changed, restored }).toMatchInlineSnapshot(`
+    {
+      "changed": 1337,
+      "restored": 1,
+    }
+  `)
 })

@@ -264,7 +264,7 @@ export type TestActions = {
    *
    * - Docs: https://viem.sh/docs/actions/test/getIntervalMining
    *
-   * @returns The interval in seconds, or `null` if disabled. {@link GetIntervalMiningReturnType}
+   * @returns The fixed mining interval in whole seconds, or `null` unless the node mines only on an interval. {@link GetIntervalMiningReturnType}
    *
    * @example
    * import { createTestClient, http } from 'viem'

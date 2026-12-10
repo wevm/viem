@@ -8,7 +8,7 @@ import type { Account } from '../../types/account.js'
 import type { Chain } from '../../types/chain.js'
 import type { RequestErrorType } from '../../utils/buildRequest.js'
 
-/** The mining interval in seconds, or `null` when interval mining is disabled. */
+/** The fixed mining interval in whole seconds, or `null` unless the node mines only on an interval. */
 export type GetIntervalMiningReturnType = number | null
 
 /** Errors that can occur when reading the mining interval. */
@@ -20,7 +20,7 @@ export type GetIntervalMiningErrorType = RequestErrorType | ErrorType
  * - Docs: https://viem.sh/docs/actions/test/getIntervalMining
  *
  * @param client - Client to use
- * @returns The interval in seconds, or `null` if disabled. {@link GetIntervalMiningReturnType}
+ * @returns The fixed mining interval in whole seconds, or `null` unless the node mines only on an interval. {@link GetIntervalMiningReturnType}
  *
  * @example
  * import { createTestClient, http } from 'viem'
