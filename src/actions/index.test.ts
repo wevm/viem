@@ -81,6 +81,7 @@ test('exports actions', () => {
       "requestPermissions": [Function],
       "reset": [Function],
       "revert": [Function],
+      "rollback": [Function],
       "sendCalls": [Function],
       "sendCallsSync": [Function],
       "sendRawTransaction": [Function],

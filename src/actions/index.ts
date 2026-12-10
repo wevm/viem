@@ -434,6 +434,11 @@ export {
   revert,
 } from './test/revert.js'
 export {
+  type RollbackErrorType,
+  type RollbackParameters,
+  rollback,
+} from './test/rollback.js'
+export {
   type SendUnsignedTransactionErrorType,
   type SendUnsignedTransactionParameters,
   type SendUnsignedTransactionReturnType,

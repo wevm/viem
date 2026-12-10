@@ -1407,6 +1407,17 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Removes blocks from the head of the chain. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_rollback`
+    Parameters: [
+      /** The number of blocks to remove. Defaults to `1`. */
+      depth?: Quantity | undefined,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Modifies the balance of an account.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_setbalance
    */

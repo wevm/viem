@@ -40,6 +40,7 @@ test('default', async () => {
       "removeBlockTimestampInterval": [Function],
       "reset": [Function],
       "revert": [Function],
+      "rollback": [Function],
       "sendUnsignedTransaction": [Function],
       "setAutomine": [Function],
       "setBalance": [Function],
@@ -132,6 +133,11 @@ describe('smoke test', () => {
   test('revert', async () => {
     const id = await testClient.snapshot()
     expect(await testClient.revert({ id })).toBeUndefined()
+  })
+
+  test('rollback', async () => {
+    await testClient.mine({ blocks: 1 })
+    expect(await testClient.rollback()).toBeUndefined()
   })
 
   test('sendUnsignedTransaction', async () => {

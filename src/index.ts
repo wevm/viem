@@ -422,6 +422,10 @@ export type {
   RevertParameters,
 } from './actions/test/revert.js'
 export type {
+  RollbackErrorType,
+  RollbackParameters,
+} from './actions/test/rollback.js'
+export type {
   SendUnsignedTransactionErrorType,
   SendUnsignedTransactionParameters,
   SendUnsignedTransactionReturnType,
