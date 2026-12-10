@@ -28,9 +28,11 @@ test('default', async () => {
     {
       "addBalance": [Function],
       "dealErc20": [Function],
+      "dropAllTransactions": [Function],
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
+      "getIntervalMining": [Function],
       "getMetadata": [Function],
       "getTxpoolContent": [Function],
       "getTxpoolStatus": [Function],
@@ -40,15 +42,18 @@ test('default', async () => {
       "loadState": [Function],
       "mine": [Function],
       "removeBlockTimestampInterval": [Function],
+      "removePoolTransactions": [Function],
       "reorg": [Function],
       "reset": [Function],
       "revert": [Function],
+      "rollback": [Function],
       "sendUnsignedTransaction": [Function],
       "setAutoImpersonate": [Function],
       "setAutomine": [Function],
       "setBalance": [Function],
       "setBlockGasLimit": [Function],
       "setBlockTimestampInterval": [Function],
+      "setChainId": [Function],
       "setCode": [Function],
       "setCoinbase": [Function],
       "setErc20Allowance": [Function],
@@ -85,6 +90,10 @@ describe('smoke test', () => {
         token: usdcContractConfig.address,
       }),
     ).toBeUndefined()
+  })
+
+  test('dropAllTransactions', async () => {
+    expect(await testClient.dropAllTransactions()).toBeUndefined()
   })
 
   test('dropTransaction', async () => {
@@ -141,6 +150,14 @@ describe('smoke test', () => {
     expect(await testClient.removeBlockTimestampInterval()).toBeUndefined()
   })
 
+  test('removePoolTransactions', async () => {
+    expect(
+      await testClient.removePoolTransactions({
+        address: accounts[6].address,
+      }),
+    ).toBeUndefined()
+  })
+
   test('reorg', async () => {
     await testClient.mine({ blocks: 1 })
 
@@ -156,6 +173,11 @@ describe('smoke test', () => {
   test('revert', async () => {
     const id = await testClient.snapshot()
     expect(await testClient.revert({ id })).toBeUndefined()
+  })
+
+  test('rollback', async () => {
+    await testClient.mine({ blocks: 1 })
+    expect(await testClient.rollback()).toBeUndefined()
   })
 
   test('sendUnsignedTransaction', async () => {
@@ -200,6 +222,14 @@ describe('smoke test', () => {
     await testClient.setBlockTimestampInterval({
       interval: 1,
     })
+  })
+
+  test('setChainId', async () => {
+    try {
+      expect(await testClient.setChainId({ chainId: 1337 })).toBeUndefined()
+    } finally {
+      await testClient.setChainId({ chainId: anvilMainnet.chain.id })
+    }
   })
 
   test('setCode', async () => {

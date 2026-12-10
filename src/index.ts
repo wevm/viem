@@ -381,6 +381,7 @@ export type {
   DealErc20ErrorType,
   DealErc20Parameters,
 } from './actions/test/dealErc20.js'
+export type { DropAllTransactionsErrorType } from './actions/test/dropAllTransactions.js'
 export type {
   DropTransactionErrorType,
   DropTransactionParameters,
@@ -393,6 +394,10 @@ export type {
   GetAutomineErrorType,
   GetAutomineReturnType,
 } from './actions/test/getAutomine.js'
+export type {
+  GetIntervalMiningErrorType,
+  GetIntervalMiningReturnType,
+} from './actions/test/getIntervalMining.js'
 export type {
   GetMetadataErrorType,
   GetMetadataReturnType,
@@ -425,6 +430,10 @@ export type {
 export type { MineErrorType, MineParameters } from './actions/test/mine.js'
 export type { RemoveBlockTimestampIntervalErrorType } from './actions/test/removeBlockTimestampInterval.js'
 export type {
+  RemovePoolTransactionsErrorType,
+  RemovePoolTransactionsParameters,
+} from './actions/test/removePoolTransactions.js'
+export type {
   ReorgErrorType,
   ReorgParameters,
 } from './actions/test/reorg.js'
@@ -433,6 +442,10 @@ export type {
   RevertErrorType,
   RevertParameters,
 } from './actions/test/revert.js'
+export type {
+  RollbackErrorType,
+  RollbackParameters,
+} from './actions/test/rollback.js'
 export type {
   SendUnsignedTransactionErrorType,
   SendUnsignedTransactionParameters,
@@ -452,6 +465,10 @@ export type {
   SetBlockTimestampIntervalErrorType,
   SetBlockTimestampIntervalParameters,
 } from './actions/test/setBlockTimestampInterval.js'
+export type {
+  SetChainIdErrorType,
+  SetChainIdParameters,
+} from './actions/test/setChainId.js'
 export type {
   SetCodeErrorType,
   SetCodeParameters,

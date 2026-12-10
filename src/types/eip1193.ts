@@ -1357,6 +1357,14 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Removes all transactions from the mempool. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_dropAllTransactions`
+    Parameters?: undefined
+    ReturnType: void
+  },
+  /**
    * @description Remove a transaction from the mempool
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_droptransaction
    */
@@ -1398,6 +1406,14 @@ export type TestRpcSchema<mode extends string> = [
     Method: `${mode}_getAutomine`
     Parameters?: undefined
     ReturnType: boolean
+  },
+  /**
+   * @description Returns the fixed mining interval in whole seconds, or null unless the node mines only on an interval.
+   */
+  {
+    Method: `${mode}_getIntervalMining`
+    Parameters?: undefined
+    ReturnType: number | null
   },
   /**
    * @description Adds state previously dumped with `dumpState` to the current chain.
@@ -1445,6 +1461,17 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Removes all transactions sent by an account from the mempool. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_removePoolTransactions`
+    Parameters: [
+      /** The address whose transactions to remove. */
+      address: Address,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Replaces the latest blocks with new blocks containing the given transactions. Only supported by Anvil.
    */
   {
@@ -1470,6 +1497,17 @@ export type TestRpcSchema<mode extends string> = [
     ReturnType: void
   },
   /**
+   * @description Removes blocks from the head of the chain. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_rollback`
+    Parameters: [
+      /** The number of blocks to remove. Defaults to `1`. */
+      depth?: Quantity | undefined,
+    ]
+    ReturnType: void
+  },
+  /**
    * @description Modifies the balance of an account.
    * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_setbalance
    */
@@ -1480,6 +1518,17 @@ export type TestRpcSchema<mode extends string> = [
       address: Address,
       /** Amount to send in wei. */
       balance: Quantity,
+    ]
+    ReturnType: void
+  },
+  /**
+   * @description Sets the chain ID of the node. Only supported by Anvil.
+   */
+  {
+    Method: `${mode}_setChainId`
+    Parameters: [
+      /** The chain ID. */
+      chainId: Quantity,
     ]
     ReturnType: void
   },

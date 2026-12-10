@@ -375,6 +375,10 @@ export {
   dealErc20,
 } from './test/dealErc20.js'
 export {
+  type DropAllTransactionsErrorType,
+  dropAllTransactions,
+} from './test/dropAllTransactions.js'
+export {
   type DropTransactionParameters,
   dropTransaction,
 } from './test/dropTransaction.js'
@@ -388,6 +392,11 @@ export {
   type GetAutomineReturnType,
   getAutomine,
 } from './test/getAutomine.js'
+export {
+  type GetIntervalMiningErrorType,
+  type GetIntervalMiningReturnType,
+  getIntervalMining,
+} from './test/getIntervalMining.js'
 export {
   type GetMetadataErrorType,
   type GetMetadataReturnType,
@@ -434,6 +443,11 @@ export {
   removeBlockTimestampInterval,
 } from './test/removeBlockTimestampInterval.js'
 export {
+  type RemovePoolTransactionsErrorType,
+  type RemovePoolTransactionsParameters,
+  removePoolTransactions,
+} from './test/removePoolTransactions.js'
+export {
   type ReorgErrorType,
   type ReorgParameters,
   reorg,
@@ -448,6 +462,11 @@ export {
   type RevertParameters,
   revert,
 } from './test/revert.js'
+export {
+  type RollbackErrorType,
+  type RollbackParameters,
+  rollback,
+} from './test/rollback.js'
 export {
   type SendUnsignedTransactionErrorType,
   type SendUnsignedTransactionParameters,
@@ -474,6 +493,11 @@ export {
   type SetBlockTimestampIntervalParameters,
   setBlockTimestampInterval,
 } from './test/setBlockTimestampInterval.js'
+export {
+  type SetChainIdErrorType,
+  type SetChainIdParameters,
+  setChainId,
+} from './test/setChainId.js'
 export {
   type SetCodeErrorType,
   type SetCodeParameters,

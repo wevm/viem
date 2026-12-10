@@ -739,6 +739,10 @@ export default defineConfig({
             items: [
               { text: 'getAutomine', link: '/docs/actions/test/getAutomine' },
               {
+                text: 'getIntervalMining',
+                link: '/docs/actions/test/getIntervalMining',
+              },
+              {
                 text: 'increaseTime',
                 link: '/docs/actions/test/increaseTime',
               },
@@ -748,6 +752,7 @@ export default defineConfig({
                 link: '/docs/actions/test/removeBlockTimestampInterval',
               },
               { text: 'reorg', link: '/docs/actions/test/reorg' },
+              { text: 'rollback', link: '/docs/actions/test/rollback' },
               { text: 'setAutomine', link: '/docs/actions/test/setAutomine' },
               {
                 text: 'setIntervalMining',
@@ -776,6 +781,7 @@ export default defineConfig({
             text: 'Node',
             items: [
               { text: 'getMetadata', link: '/docs/actions/test/getMetadata' },
+              { text: 'setChainId', link: '/docs/actions/test/setChainId' },
               { text: 'setCoinbase', link: '/docs/actions/test/setCoinbase' },
               {
                 text: 'setMinGasPrice',
@@ -807,6 +813,10 @@ export default defineConfig({
             text: 'Transaction',
             items: [
               {
+                text: 'dropAllTransactions',
+                link: '/docs/actions/test/dropAllTransactions',
+              },
+              {
                 text: 'dropTransaction',
                 link: '/docs/actions/test/dropTransaction',
               },
@@ -821,6 +831,10 @@ export default defineConfig({
               {
                 text: 'inspectTxpool',
                 link: '/docs/actions/test/inspectTxpool',
+              },
+              {
+                text: 'removePoolTransactions',
+                link: '/docs/actions/test/removePoolTransactions',
               },
               {
                 text: 'sendUnsignedTransaction',
