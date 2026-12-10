@@ -734,6 +734,10 @@ export default defineConfig({
             items: [
               { text: 'getAutomine', link: '/docs/actions/test/getAutomine' },
               {
+                text: 'getIntervalMining',
+                link: '/docs/actions/test/getIntervalMining',
+              },
+              {
                 text: 'increaseTime',
                 link: '/docs/actions/test/increaseTime',
               },

@@ -15,6 +15,10 @@ import {
   getAutomine,
 } from '../../actions/test/getAutomine.js'
 import {
+  type GetIntervalMiningReturnType,
+  getIntervalMining,
+} from '../../actions/test/getIntervalMining.js'
+import {
   type GetMetadataReturnType,
   getMetadata,
 } from '../../actions/test/getMetadata.js'
@@ -198,6 +202,25 @@ export type TestActions = {
    * const isAutomining = await client.getAutomine()
    */
   getAutomine: () => Promise<GetAutomineReturnType>
+  /**
+   * Returns the node's mining interval in seconds. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/getIntervalMining
+   *
+   * @returns The interval in seconds, or `null` if disabled. {@link GetIntervalMiningReturnType}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   chain: foundry,
+   *   mode: 'anvil',
+   *   transport: http(),
+   * })
+   * const interval = await client.getIntervalMining()
+   */
+  getIntervalMining: () => Promise<GetIntervalMiningReturnType>
   /**
    * Returns metadata about the node, including its instance identifier and forked network. Only supported by Anvil and Hardhat.
    *
@@ -862,6 +885,7 @@ export function testActions<mode extends TestClientMode>({
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
+      getIntervalMining: () => getIntervalMining(client),
       getMetadata: () => getMetadata(client),
       getTxpoolContent: () => getTxpoolContent(client),
       getTxpoolStatus: () => getTxpoolStatus(client),

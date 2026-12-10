@@ -390,6 +390,10 @@ export type {
   GetAutomineReturnType,
 } from './actions/test/getAutomine.js'
 export type {
+  GetIntervalMiningErrorType,
+  GetIntervalMiningReturnType,
+} from './actions/test/getIntervalMining.js'
+export type {
   GetMetadataErrorType,
   GetMetadataReturnType,
 } from './actions/test/getMetadata.js'

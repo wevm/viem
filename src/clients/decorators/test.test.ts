@@ -30,6 +30,7 @@ test('default', async () => {
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
+      "getIntervalMining": [Function],
       "getMetadata": [Function],
       "getTxpoolContent": [Function],
       "getTxpoolStatus": [Function],

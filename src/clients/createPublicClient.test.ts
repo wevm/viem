@@ -645,6 +645,7 @@ test('extend', () => {
       "getFilterChanges": [Function],
       "getFilterLogs": [Function],
       "getGasPrice": [Function],
+      "getIntervalMining": [Function],
       "getLogs": [Function],
       "getMetadata": [Function],
       "getPermissions": [Function],

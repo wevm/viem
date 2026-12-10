@@ -384,6 +384,11 @@ export {
   getAutomine,
 } from './test/getAutomine.js'
 export {
+  type GetIntervalMiningErrorType,
+  type GetIntervalMiningReturnType,
+  getIntervalMining,
+} from './test/getIntervalMining.js'
+export {
   type GetMetadataErrorType,
   type GetMetadataReturnType,
   getMetadata,
