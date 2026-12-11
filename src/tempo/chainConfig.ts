@@ -56,6 +56,9 @@ import * as Transaction from './Transaction.js'
 /** Default distance, in seconds, of a generated expiring nonce `validBefore`. Stays under the 300-second limit to allow for clock skew. */
 const expiringNonceExpiry = 270
 
+/** Default distance, in seconds, of a generated sponsored configurable account `validBefore`. Stays under the fee payer's 3600-second validity window to allow for clock skew. */
+const sponsoredExpiry = 3_300
+
 // TODO: casting to satisfy viem – viem v3 to have more flexible serializer type.
 const serializeTransaction = ((transaction, signature) =>
   Transaction.serialize(transaction, signature)) as SerializeTransactionFn
@@ -376,6 +379,14 @@ export const chainConfig = {
       ) {
         request.nonce = typeof request.nonce === 'number' ? request.nonce : 0
       }
+
+      // Fee payers co-sign only bounded transactions, so a sponsored approval ceremony completes before this expiry.
+      if (
+        request.feePayer &&
+        (configurableIdentity || delegate) &&
+        typeof request.validBefore === 'undefined'
+      )
+        request.validBefore = Math.floor(Date.now() / 1000) + sponsoredExpiry
 
       if (
         !request.keyAuthorization &&
