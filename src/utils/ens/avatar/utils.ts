@@ -353,5 +353,5 @@ export function getNftMetadataUri({
     nft.namespace === 'erc1155'
       ? numberToHex(BigInt(nft.tokenID), { size: 32 }).slice(2)
       : nft.tokenID
-  return uri.replace(/(?:0x)?{id}/, tokenId)
+  return uri.replace(/(?:0x)?{id}/g, tokenId)
 }
