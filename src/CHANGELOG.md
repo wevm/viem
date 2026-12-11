@@ -1,5 +1,37 @@
 # viem
 
+## 2.58.12
+
+### Patch Changes
+
+- [#5797](https://github.com/wevm/viem/pull/5797) [`18fe1b75d7a6cea0f742ad5f10a7a67da81a432a`](https://github.com/wevm/viem/commit/18fe1b75d7a6cea0f742ad5f10a7a67da81a432a) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the `addBalance` test action (`testClient.addBalance`) to increase the balance of an account on Anvil.
+
+- [#5807](https://github.com/wevm/viem/pull/5807) [`4523a693f4469a0a89f4060430560632fa6dfa62`](https://github.com/wevm/viem/commit/4523a693f4469a0a89f4060430560632fa6dfa62) Thanks [@jxom](https://github.com/jxom)! - Added the `dropAllTransactions` and `removePoolTransactions` test actions (`testClient.dropAllTransactions`, `testClient.removePoolTransactions`) to remove all mempool transactions, or those sent by one account, on Anvil.
+
+- [#5807](https://github.com/wevm/viem/pull/5807) [`4523a693f4469a0a89f4060430560632fa6dfa62`](https://github.com/wevm/viem/commit/4523a693f4469a0a89f4060430560632fa6dfa62) Thanks [@jxom](https://github.com/jxom)! - Added the `rollback` test action (`testClient.rollback`) to remove blocks from the head of the chain on Anvil.
+
+- [#5793](https://github.com/wevm/viem/pull/5793) [`8a66467488489ce71d5d64952b98ca04521a0583`](https://github.com/wevm/viem/commit/8a66467488489ce71d5d64952b98ca04521a0583) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Added the `setAutoImpersonate` test action (`testClient.setAutoImpersonate`) to enable or disable impersonation of every account on Anvil.
+
+- [#5807](https://github.com/wevm/viem/pull/5807) [`4523a693f4469a0a89f4060430560632fa6dfa62`](https://github.com/wevm/viem/commit/4523a693f4469a0a89f4060430560632fa6dfa62) Thanks [@jxom](https://github.com/jxom)! - Added the `setChainId` test action (`testClient.setChainId`) to set the chain ID of the node on Anvil.
+
+- [#5807](https://github.com/wevm/viem/pull/5807) [`4523a693f4469a0a89f4060430560632fa6dfa62`](https://github.com/wevm/viem/commit/4523a693f4469a0a89f4060430560632fa6dfa62) Thanks [@jxom](https://github.com/jxom)! - Added the `getIntervalMining` test action to read Anvil's mining interval in seconds.
+
+- [#5809](https://github.com/wevm/viem/pull/5809) [`4e7f6eaafa87daeea95f33268e03214a4461db30`](https://github.com/wevm/viem/commit/4e7f6eaafa87daeea95f33268e03214a4461db30) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseUnits`, `parseEther`, and `parseGwei` to trim trailing zeros in time linear in the length of the value.
+
+- [#5809](https://github.com/wevm/viem/pull/5809) [`4e7f6eaafa87daeea95f33268e03214a4461db30`](https://github.com/wevm/viem/commit/4e7f6eaafa87daeea95f33268e03214a4461db30) Thanks [@jxom](https://github.com/jxom)! - Fixed `validateTypedData`, `hashTypedData`, and `hashStruct` to strip array suffixes from a type in time linear in the length of the type.
+
+- [#5809](https://github.com/wevm/viem/pull/5809) [`4e7f6eaafa87daeea95f33268e03214a4461db30`](https://github.com/wevm/viem/commit/4e7f6eaafa87daeea95f33268e03214a4461db30) Thanks [@jxom](https://github.com/jxom)! - Bumped `ox` to `0.16.4`, which strips Base64 padding in time linear in the length of the input, such as when `getEnsAvatar` decodes on-chain token metadata.
+
+- [#5809](https://github.com/wevm/viem/pull/5809) [`4e7f6eaafa87daeea95f33268e03214a4461db30`](https://github.com/wevm/viem/commit/4e7f6eaafa87daeea95f33268e03214a4461db30) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseSiweMessage` to return an empty object when a line that is not a statement sits between the address and `URI`, so `verifySiweMessage` rejects the message.
+
+- [#5733](https://github.com/wevm/viem/pull/5733) [`374ed5fbd1ef9411b663eb24386f7312773d4296`](https://github.com/wevm/viem/commit/374ed5fbd1ef9411b663eb24386f7312773d4296) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Fixed configurable account gas simulation to model the explicit `owner` first, then the owners the local account signs with, before external owners.
+
+- [#5733](https://github.com/wevm/viem/pull/5733) [`374ed5fbd1ef9411b663eb24386f7312773d4296`](https://github.com/wevm/viem/commit/374ed5fbd1ef9411b663eb24386f7312773d4296) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: `Account.fromSlhDsa128` accepts a signer from `SlhDsaShake128s.createSigner` in place of a private key, reusing one loaded key across signatures.
+
+- [#5733](https://github.com/wevm/viem/pull/5733) [`374ed5fbd1ef9411b663eb24386f7312773d4296`](https://github.com/wevm/viem/commit/374ed5fbd1ef9411b663eb24386f7312773d4296) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Added TIP-1190 SLH-DSA-SHAKE-128s support: the `SlhDsaShake128s` export, `Account.fromSlhDsa128` (standalone senders, `configV0` owners, and Keychain V2 access keys, each signing its role's 32-byte digest with pure-mode FIPS 205), and `SignatureType::SlhDsa128` access keys.
+
+- [#5733](https://github.com/wevm/viem/pull/5733) [`374ed5fbd1ef9411b663eb24386f7312773d4296`](https://github.com/wevm/viem/commit/374ed5fbd1ef9411b663eb24386f7312773d4296) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: `accounts.upgrade`, `accounts.upgradeSync`, and `accounts.upgrade.call` accept owner accounts or addresses like `Account.fromConfig`, defaulting each owner's weight and the `threshold` to `1`. `accounts.upgradeSync` returns a `config` that `Account.fromConfig` accepts as is, keeping the owner accounts passed in.
+
 ## 2.58.11
 
 ### Patch Changes
