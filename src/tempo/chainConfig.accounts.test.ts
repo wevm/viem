@@ -70,6 +70,36 @@ describe('prepareTransactionRequest', () => {
     `)
   })
 
+  test('behavior: bounds a sponsored configurable account transaction', async () => {
+    const account = Account.fromConfig({
+      address: 'infer',
+      owners: [accounts[1].address, accounts[2].address],
+      threshold: 2,
+    })
+    const now = Math.floor(Date.now() / 1000)
+
+    const sponsored = await prepareTransactionRequest(client, {
+      account,
+      feePayer: true,
+      parameters: ['chainId'],
+    })
+    const unsponsored = await prepareTransactionRequest(client, {
+      account,
+      parameters: ['chainId'],
+    })
+    const explicit = await prepareTransactionRequest(client, {
+      account,
+      feePayer: true,
+      parameters: ['chainId'],
+      validBefore: now + 600,
+    })
+
+    expect(sponsored.validBefore).toBeGreaterThan(now + 3_000)
+    expect(sponsored.validBefore).toBeLessThanOrEqual(now + 3_600)
+    expect(unsponsored.validBefore).toBeUndefined()
+    expect(explicit.validBefore).toBe(now + 600)
+  })
+
   test('behavior: selects a deterministic weighted quorum', async () => {
     const config = AccountConfig.from({
       owners: [
