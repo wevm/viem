@@ -29,7 +29,8 @@ type SerializeStateMappingErrorType = InvalidBytesLengthErrorType
 export function serializeStateMapping(
   stateMapping: SerializeStateMappingParameters,
 ): RpcStateMapping | undefined {
-  if (!stateMapping || stateMapping.length === 0) return undefined
+  // An empty mapping is kept: an empty `state` clears the account storage.
+  if (!stateMapping) return undefined
   return stateMapping.reduce((acc, { slot, value }) => {
     if (slot.length !== 66)
       throw new InvalidBytesLengthError({
