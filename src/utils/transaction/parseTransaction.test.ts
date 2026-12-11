@@ -1353,6 +1353,27 @@ describe('legacy', () => {
     })
   })
 
+  test('behavior: chainId of Number.MAX_SAFE_INTEGER', async () => {
+    const args = {
+      ...baseLegacy,
+      chainId: Number.MAX_SAFE_INTEGER,
+    }
+    expect(parseTransaction(serializeTransaction(args))).toEqual({
+      ...args,
+      type: 'legacy',
+    })
+
+    const signature = await sign({
+      hash: keccak256(serializeTransaction(args)),
+      privateKey: accounts[0].privateKey,
+    })
+    const transaction = parseTransaction(serializeTransaction(args, signature))
+    expect(transaction.chainId).toBe(Number.MAX_SAFE_INTEGER)
+    expect(serializeTransaction(transaction)).toBe(
+      serializeTransaction(args, signature),
+    )
+  })
+
   describe('raw', () => {
     test('default', () => {
       const serialized = toRlp([
@@ -1516,6 +1537,53 @@ describe('legacy', () => {
         ),
       ).toThrowErrorMatchingInlineSnapshot(`
         [InvalidLegacyVError: Invalid \`v\` value "35". Expected 27 or 28.
+
+        Version: viem@x.y.z]
+      `)
+    })
+
+    test('chainId above Number.MAX_SAFE_INTEGER', () => {
+      // `9007199254740993` would round to `9007199254740992` as a JS number.
+      const chainId = BigInt(Number.MAX_SAFE_INTEGER) + 2n
+
+      // EIP-155 unsigned: `[..., chainId, 0x, 0x]`
+      expect(() =>
+        parseTransaction(
+          toRlp([
+            '0x', // nonce
+            toHex(1), // gasPrice
+            toHex(21000), // gas
+            '0x0000000000000000000000000000000000000000', // to
+            '0x', // value
+            '0x', // data
+            toHex(chainId), // chainId
+            '0x', // r
+            '0x', // s
+          ]),
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [IntegerOutOfRangeError: Number "9007199254740993n" is not in safe integer range (-9007199254740991 to 9007199254740991)
+
+        Version: viem@x.y.z]
+      `)
+
+      // EIP-155 signed: `v = chainId * 2 + 35 + yParity`
+      expect(() =>
+        parseTransaction(
+          toRlp([
+            '0x', // nonce
+            toHex(1), // gasPrice
+            toHex(21000), // gas
+            '0x0000000000000000000000000000000000000000', // to
+            '0x', // value
+            '0x', // data
+            toHex(chainId * 2n + 35n), // v
+            toHex(69), // r
+            toHex(420), // s
+          ]),
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [IntegerOutOfRangeError: Number "9007199254740993n" is not in safe integer range (-9007199254740991 to 9007199254740991)
 
         Version: viem@x.y.z]
       `)
