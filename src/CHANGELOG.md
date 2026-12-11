@@ -1,5 +1,11 @@
 # viem
 
+## 2.58.13
+
+### Patch Changes
+
+- [#5810](https://github.com/wevm/viem/pull/5810) [`2c2f07fdf6ef43df766ad4376b3e357bbbad8ad3`](https://github.com/wevm/viem/commit/2c2f07fdf6ef43df766ad4376b3e357bbbad8ad3) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Set a default `validBefore` (55 minutes) on sponsored configurable account transactions, so fee payers that require a bounded validity window co-sign them.
+
 ## 2.58.12
 
 ### Patch Changes
