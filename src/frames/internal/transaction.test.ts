@@ -260,7 +260,7 @@ describe('resolve', () => {
         {
           "declared": true,
           "key": "0x0000000000000000000000000000000000000000000000000000000000000003",
-          "size": 7740,
+          "size": 5682,
           "verifier": "0x00000000000000000000000000000000000081a3",
         },
         {
@@ -1018,11 +1018,11 @@ describe('getMaxGas', () => {
       }
 
       // shared: 12000 + 2 * 475 = 12950 (an empty `nonce_keys` is unpriced)
-      // tokens: 32 * 4 (key) + 32 (zero message) + 7740 * 4 (proof) = 31120
-      // bytes: 64 + 7740 = 7804
-      // standard: 12950 + 31120 * 4 + 13300 + 100 = 150830; floor: 12950 + 7804 * 64 = 512406
+      // tokens: 32 * 4 (key) + 32 (zero message) + 5682 * 4 (proof) = 22888
+      // bytes: 64 + 5682 = 5746
+      // standard: 12950 + 22888 * 4 + 21300 + 100 = 125902; floor: 12950 + 5746 * 64 = 380694
       expect(FrameTransaction.getMaxGas(leanSphincs)).toMatchInlineSnapshot(
-        `512406n`,
+        `380694n`,
       )
       expect(FrameTransaction.getMaxGas(signed)).toBe(
         FrameTransaction.getMaxGas(leanSphincs),
@@ -1031,7 +1031,7 @@ describe('getMaxGas', () => {
 
     test('matches the envelope intrinsic gas limit', () => {
       const limit = 16_777_216n
-      const executionGas = limit - 150_830n + 100n
+      const executionGas = limit - 125_902n + 100n
       const at = {
         ...leanSphincs,
         frames: [{ ...leanSphincs.frames[0], executionGas }],
