@@ -155,7 +155,8 @@ export function parseEventLogs<
     // that selector and differ in indexed parameters (ERC-20 vs ERC-721
     // `Transfer`). Check that against the whole ABI before `eventName`, so
     // an anonymous event never claims a log whose signature is known.
-    const plansBySelector = bySelector.get(topics[0]!)
+    // Hex is case-insensitive, and selectors are lowercase.
+    const plansBySelector = bySelector.get(topics[0]?.toLowerCase() as Hex)
     const candidates = (() => {
       if (plansBySelector) {
         if (!eventName) return plansBySelector

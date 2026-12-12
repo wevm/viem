@@ -39,6 +39,25 @@ test('Transfer()', () => {
   })
 })
 
+test('Transfer(): uppercase signature topic', () => {
+  expect(
+    decodeEventLog({
+      abi: [
+        { inputs: [], name: 'Transfer', type: 'event' },
+        { inputs: [], name: 'Approve', type: 'event' },
+      ],
+      topics: [
+        '0x406DADE31F7AE4B5DBC276258C28DDE5AE6D5C2773C5745802C493A2360E55E0',
+      ],
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "args": undefined,
+      "eventName": "Transfer",
+    }
+  `)
+})
+
 test('named args: Transfer(address,address,uint256)', () => {
   const event = decodeEventLog({
     abi: [

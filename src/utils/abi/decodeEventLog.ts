@@ -123,11 +123,13 @@ export function decodeEventLog<
   // Anonymous events omit the signature topic, so `topics[0]` is an indexed
   // argument. A signature match still wins when the log has one.
   const signature = topics[0]
-  const bySelector = signature
+  // Hex is case-insensitive, and selectors are lowercase.
+  const selector = signature?.toLowerCase()
+  const bySelector = selector
     ? events.find(
         (item) =>
           !item.anonymous &&
-          signature === toEventSelector(formatAbiItem(item) as EventDefinition),
+          selector === toEventSelector(formatAbiItem(item) as EventDefinition),
       )
     : undefined
   const candidates = bySelector
@@ -218,7 +220,7 @@ export function decodeEventLogWithPlan(
   const events = 'name' in abiItem ? [abiItem] : []
   if (events.length > 0 && signature && !abiItem.anonymous) {
     plan.selector ??= toEventSelector(formatAbiItem(abiItem) as EventDefinition)
-    if (signature === plan.selector)
+    if (signature.toLowerCase() === plan.selector)
       return decodeMatchedEventLog({
         argTopics: topics.slice(1),
         data,

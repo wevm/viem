@@ -1939,6 +1939,55 @@ test('args: strict', async () => {
   `)
 })
 
+test('uppercase signature topic', () => {
+  expect(
+    parseEventLogs({
+      abi,
+      logs: [
+        {
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          blockHash: null,
+          blockNumber: null,
+          data: '0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca',
+          logIndex: null,
+          removed: false,
+          topics: [
+            '0xDDF252AD1BE2C89B69C2B068FC378DAA952BA7F163C4A11628F55A4DF523B3EF',
+            '0x0000000000000000000000009A772018FBD77FCD2D25657E5C547BAFF3FD7D16',
+            '0x00000000000000000000000051C72848C68A965F66FA7A88855F9F7784502A7F',
+          ],
+          transactionHash: null,
+          transactionIndex: null,
+        },
+      ],
+    }),
+  ).toMatchInlineSnapshot(`
+    [
+      {
+        "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "args": {
+          "from": "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "value": 120434120394n,
+        },
+        "blockHash": null,
+        "blockNumber": null,
+        "data": "0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca",
+        "eventName": "Transfer",
+        "logIndex": null,
+        "removed": false,
+        "topics": [
+          "0xDDF252AD1BE2C89B69C2B068FC378DAA952BA7F163C4A11628F55A4DF523B3EF",
+          "0x0000000000000000000000009A772018FBD77FCD2D25657E5C547BAFF3FD7D16",
+          "0x00000000000000000000000051C72848C68A965F66FA7A88855F9F7784502A7F",
+        ],
+        "transactionHash": null,
+        "transactionIndex": null,
+      },
+    ]
+  `)
+})
+
 describe('RpcLog inputs', () => {
   test('formats hex-encoded RpcLog fields to native types', () => {
     const rpcLog = {
