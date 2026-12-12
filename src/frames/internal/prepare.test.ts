@@ -1,7 +1,7 @@
 import * as FrameProof_ox from 'ox/FrameProof'
 import * as Hex_ox from 'ox/Hex'
 import { privateKeyToAccount } from 'viem/accounts'
-import { Account, Frame } from 'viem/frames'
+import { Frame } from 'viem/frames'
 import { expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
 import type {
@@ -176,9 +176,9 @@ test('requires explicit verification for an account address', () => {
       account.address,
     ),
   ).toThrowErrorMatchingInlineSnapshot(`
-    [BaseError: Frame.verify: automatic execution approval requires a local private-key or leanSPHINCS account.
+    [BaseError: Frame.verify: automatic execution approval requires a local private-key account.
 
-    Pass an account created with \`privateKeyToAccount\` or \`Account.fromLeanSphincs\` as the transaction account, or add a verification frame with \`mode: 'verify'\` and \`flags: 'approveExecution'\` or \`'approveExecutionAndPayment'\`.
+    Pass an account created with \`privateKeyToAccount\` as the transaction account, or add a verification frame with \`mode: 'verify'\` and \`flags: 'approveExecution'\` or \`'approveExecutionAndPayment'\`.
 
     Version: viem@x.y.z]
   `)
@@ -396,61 +396,4 @@ test('inserts automatic verification after supplied proofs and expiry', () => {
   )
   expect(transaction.frames).toHaveLength(3)
   expect(transaction.proofs).toHaveLength(1)
-})
-
-test('inserts leanSPHINCS verification for a leanSPHINCS account', async () => {
-  const leanSphincs = await Account.fromLeanSphincs(`0x${'11'.repeat(32)}`, {
-    address: '0x00000000000000000000000000000000000000bb',
-  })
-
-  const prepared = FramePrepare.prepare(
-    {
-      frames: [
-        Frame.expiry(1_800_000_000),
-        Frame.calls([{ to: sponsor.address, value: 1n }]),
-      ],
-    },
-    leanSphincs,
-  )
-
-  expect(summarize(prepared)).toMatchInlineSnapshot(`
-    {
-      "frames": [
-        {
-          "flags": "none",
-          "mode": "verify",
-          "size": 8,
-          "to": "0x81413f0cf12e9b6a49b1d0439e081c577d57ffff",
-        },
-        {
-          "flags": "approveExecutionAndPayment",
-          "mode": "verify",
-          "to": "0x00000000000000000000000000000000000000bb",
-        },
-        {
-          "flags": undefined,
-          "mode": "sender",
-          "to": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-        },
-      ],
-      "proofs": [
-        {
-          "key": "0xba8bc144f41d1577acecbe3a3c16aaf471b490ab8596240a003f3f153145d0fa",
-          "size": 7740,
-          "verifier": "0x00000000000000000000000000000000000081a3",
-        },
-      ],
-    }
-  `)
-  expect(prepared.proofs).toStrictEqual([
-    {
-      commit: false,
-      executionGas: FrameProof_ox.verifierGas.leanSphincs,
-      key: leanSphincs.publicKey,
-      proof: Hex_ox.fromBytes(
-        new Uint8Array(FrameProof_ox.verifierProofSize.leanSphincs),
-      ),
-      verifier: FrameProof_ox.verifiers.leanSphincs,
-    },
-  ])
 })

@@ -21,6 +21,3 @@ holesky = "${HOLESKY_RPC_URL}"
 mainnet = { key = "${ETHERSCAN_API_KEY}" }
 sepolia = { key = "${ETHERSCAN_API_KEY}" }
 holesky = { key = "${ETHERSCAN_API_KEY}" }
-[lint]
-# forge lint parses Solidity only; Yul objects fail its parser.
-ignore = ["src/frames/LeanSphincsAccount.yul"]

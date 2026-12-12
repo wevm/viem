@@ -4,7 +4,6 @@ import * as Hex from 'ox/Hex'
 import type { Account, PrivateKeyAccount } from '../../accounts/types.js'
 import { BaseError } from '../../errors/base.js'
 import type { FrameProof } from '../../types/frame.js'
-import type { LeanSphincsAccount } from '../Account.js'
 import * as Frame from '../Frame.js'
 import * as FrameTransaction from './transaction.js'
 
@@ -40,18 +39,17 @@ export function prepare<
     !account ||
     typeof account === 'string' ||
     account.type !== 'local' ||
-    (account.source !== 'privateKey' && account.source !== 'leanSphincs') ||
+    account.source !== 'privateKey' ||
     !account.sign
   )
     throw new BaseError(
-      'Frame.verify: automatic execution approval requires a local private-key or leanSPHINCS account.',
+      'Frame.verify: automatic execution approval requires a local private-key account.',
       {
         metaMessages: [
-          "Pass an account created with `privateKeyToAccount` or `Account.fromLeanSphincs` as the transaction account, or add a verification frame with `mode: 'verify'` and `flags: 'approveExecution'` or `'approveExecutionAndPayment'`.",
+          "Pass an account created with `privateKeyToAccount` as the transaction account, or add a verification frame with `mode: 'verify'` and `flags: 'approveExecution'` or `'approveExecutionAndPayment'`.",
         ],
       },
     )
-  const leanSphincs = account.source === 'leanSphincs'
 
   // Declared proofs are allocated again; supplied proofs and the expiry
   // verifier stay ahead of the approval.
@@ -90,9 +88,7 @@ export function prepare<
       proofs,
       frames: [
         ...inputs.slice(0, offset),
-        leanSphincs
-          ? Frame.leanSphincs({ account: account as LeanSphincsAccount })
-          : Frame.verify({ account: account as PrivateKeyAccount }),
+        Frame.verify({ account: account as PrivateKeyAccount }),
         ...inputs.slice(offset),
       ],
     },
