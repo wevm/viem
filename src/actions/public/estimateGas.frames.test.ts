@@ -78,7 +78,7 @@ describe('frames: Frame', () => {
       frames: [Frame.verify({ account: accounts[0] })],
     })
 
-    expect(result).toMatchInlineSnapshot(`17238n`)
+    expect(result).toMatchInlineSnapshot(`21206n`)
   })
 })
 
@@ -89,7 +89,7 @@ describe('frames: explicit', () => {
       proofs: [proof],
     })
 
-    expect(result).toMatchInlineSnapshot(`17238n`)
+    expect(result).toMatchInlineSnapshot(`21206n`)
   })
 
   test('args: signed proof', async () => {
@@ -144,7 +144,7 @@ describe('frames: explicit', () => {
     } as const
 
     expect(await estimateGas(client, parameters)).toMatchInlineSnapshot(
-      `174636n`,
+      `174600n`,
     )
 
     await expect(

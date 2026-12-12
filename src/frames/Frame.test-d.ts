@@ -59,7 +59,6 @@ test('proofs prove claims and sign the claimed hash', () => {
     frame: { mode: 'verify', flags: 'approveExecution' },
     proofs: [
       {
-        commit: true,
         key: `0x${'aa'.repeat(32)}`,
         message: `0x${'11'.repeat(32)}`,
         verifier: 'leanSphincs',

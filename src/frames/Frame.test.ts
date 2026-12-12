@@ -235,7 +235,7 @@ describe('sign', () => {
     `)
   })
 
-  test('signs explicit-message proofs before signature-hash proofs', async () => {
+  test('signs each proof over its claimed hash', async () => {
     const prepared = transaction([
       custom([
         {
@@ -244,10 +244,9 @@ describe('sign', () => {
           placeholder: `0x${'00'.repeat(64)}`,
           verifier,
           async sign(options) {
-            const { hash, transaction } = options
+            const { hash } = options
 
-            // Carries the explicit-message proof it observed at signing time.
-            return Hex_ox.concat(hash, transaction.proofs![1]!.proof)
+            return Hex_ox.concat(hash, hash)
           },
         },
         {
@@ -275,7 +274,7 @@ describe('sign', () => {
     const payload = TxEnvelopeEip8141.getSignPayload(toEnvelope(request))
 
     expect(signed.hash).toBe(payload)
-    expect(signed.proofs).toEqual([Hex_ox.concat(payload, message), message])
+    expect(signed.proofs).toEqual([Hex_ox.concat(payload, payload), message])
     expect(
       request.proofs!.map((value) => {
         const { proof, ...claim } = value
@@ -284,14 +283,12 @@ describe('sign', () => {
     ).toMatchInlineSnapshot(`
       [
         {
-          "commit": false,
           "executionGas": 10000n,
           "key": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "proof": 64,
           "verifier": "0x00000000000000000000000000000000000000cc",
         },
         {
-          "commit": false,
           "executionGas": 10000n,
           "key": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "message": "0x1111111111111111111111111111111111111111111111111111111111111111",
@@ -302,45 +299,7 @@ describe('sign', () => {
     `)
   })
 
-  test('payloadsOnly signs only explicit-message proofs', async () => {
-    const prepared = transaction([
-      custom([
-        {
-          executionGas: 10_000n,
-          key,
-          placeholder: zero32,
-          verifier,
-          async sign() {
-            return `0x${'ff'.repeat(32)}`
-          },
-        },
-        {
-          executionGas: 10_000n,
-          key,
-          message,
-          placeholder: zero32,
-          verifier,
-          async sign(options) {
-            const { hash } = options
-
-            return hash
-          },
-        },
-      ]),
-    ])
-
-    const signed = await Frame.sign(prepared.frames[0]!, {
-      transaction: prepared,
-      payloadsOnly: true,
-    })
-
-    expect(signed).toEqual({
-      frame: prepared.frames[0],
-      proofs: [zero32, message],
-    })
-  })
-
-  test('commits committed proof digests to the signature hash', async () => {
+  test('elides proof bytes from the signature hash', async () => {
     const prepared = transaction([
       custom([
         {
@@ -355,7 +314,6 @@ describe('sign', () => {
           },
         },
         {
-          commit: true,
           executionGas: 10_000n,
           key,
           message,
@@ -379,10 +337,9 @@ describe('sign', () => {
     const unsigned = TxEnvelopeEip8141.getSignPayload(toEnvelope(prepared))
 
     expect(signed.proofs).toEqual([payload, '0xdeadbeef'])
-    expect(payload).not.toBe(unsigned)
+    expect(payload).toBe(unsigned)
     expect(request.proofs![1]).toMatchInlineSnapshot(`
       {
-        "commit": true,
         "executionGas": 10000n,
         "key": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "message": "0x1111111111111111111111111111111111111111111111111111111111111111",
@@ -390,41 +347,6 @@ describe('sign', () => {
         "verifier": "0x00000000000000000000000000000000000000cc",
       }
     `)
-  })
-
-  test('requires committed proofs of other frames first', async () => {
-    const committed = custom([
-      {
-        commit: true,
-        executionGas: 10_000n,
-        key,
-        message,
-        placeholder: '0x00000000',
-        verifier,
-        async sign() {
-          return '0xdeadbeef'
-        },
-      },
-    ])
-    const prepared = transaction([verifyFrame(), committed])
-
-    await expect(
-      Frame.sign(prepared.frames[0]!, { transaction: prepared }),
-    ).rejects.toThrowErrorMatchingInlineSnapshot(`
-      [BaseError: Frame.sign: committed proofs must be populated before signature-hash proofs.
-
-      Version: viem@x.y.z]
-    `)
-
-    const serialized = await account.signTransaction(prepared)
-    const envelope = TxEnvelopeEip8141.deserialize(
-      serialized as TxEnvelopeEip8141.Serialized,
-    )
-    const payload = TxEnvelopeEip8141.getSignPayload(envelope)
-    const [secp256k1, digest] = envelope.proofs!.map((proof) => proof.proof)
-
-    expect(digest).toBe('0xdeadbeef')
-    expect(recover(payload, secp256k1!)).toBe(account.address.toLowerCase())
   })
 
   test('error: signature-hash proof changes its placeholder length', async () => {
@@ -588,7 +510,6 @@ describe('from', () => {
         ],
         "proofs": [
           {
-            "commit": false,
             "executionGas": 3100n,
             "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
             "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",

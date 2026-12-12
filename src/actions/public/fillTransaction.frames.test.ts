@@ -48,13 +48,12 @@ describe('frames: Frame', () => {
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "gas": undefined,
-        "maxFee": 64194000000000n,
+        "maxFee": 63618000000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
         "nonceKeys": [],
         "proofs": [
           {
-            "commit": false,
             "executionGas": 3100n,
             "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
             "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
@@ -159,13 +158,12 @@ describe('frames: explicit', () => {
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "gas": undefined,
-        "maxFee": 64194000000000n,
+        "maxFee": 63618000000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
         "nonceKeys": [],
         "proofs": [
           {
-            "commit": false,
             "executionGas": 3100n,
             "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
             "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",

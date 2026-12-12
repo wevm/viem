@@ -160,7 +160,6 @@ describe('frames: explicit', () => {
         "maxFee": 10000000000000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
-        "nonceKeys": [],
         "to": null,
         "transactionIndex": 0,
         "type": "eip8141",
@@ -198,7 +197,7 @@ describe('frames: explicit', () => {
         "blobGasPrice": 1n,
         "blobGasUsed": 0n,
         "contractAddress": null,
-        "cumulativeGasUsed": 27873n,
+        "cumulativeGasUsed": 27681n,
         "frameReceipts": [
           {
             "executionGasUsed": 3100n,
@@ -233,7 +232,7 @@ describe('frames: explicit', () => {
           },
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "gasUsed": 27873n,
+        "gasUsed": 27681n,
         "logs": [
           {
             "address": "0xfffffffffffffffffffffffffffffffffffffffe",
@@ -245,7 +244,7 @@ describe('frames: explicit', () => {
               "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
               "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8",
             ],
-            "transactionHash": "0x8b4986fa10943960c3ed9a033656c48f05bc43fc1c8395812487e8387e149e35",
+            "transactionHash": "0x90368ec0f6ccd99613300fb9a1b2de44338bda9a6f1dc08fb703b7bb4b8d7bae",
             "transactionIndex": 0,
           },
         ],
@@ -253,7 +252,7 @@ describe('frames: explicit', () => {
         "payer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "status": "success",
         "to": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "transactionHash": "0x8b4986fa10943960c3ed9a033656c48f05bc43fc1c8395812487e8387e149e35",
+        "transactionHash": "0x90368ec0f6ccd99613300fb9a1b2de44338bda9a6f1dc08fb703b7bb4b8d7bae",
         "transactionIndex": 0,
         "type": "eip8141",
       }
@@ -339,7 +338,7 @@ describe('frames: explicit', () => {
         "blobGasPrice": 1n,
         "blobGasUsed": 0n,
         "contractAddress": null,
-        "cumulativeGasUsed": 37235n,
+        "cumulativeGasUsed": 37199n,
         "frameReceipts": [
           {
             "executionGasUsed": 3100n,
@@ -378,13 +377,13 @@ describe('frames: explicit', () => {
           },
         ],
         "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "gasUsed": 37235n,
+        "gasUsed": 37199n,
         "logs": [],
         "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
         "payer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "status": "reverted",
         "to": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "transactionHash": "0x689eb782eb6caae58c1ef983028f8ceb6719468a7f6eebf9e27dede3f66af4e3",
+        "transactionHash": "0x7d6939d588eacb5d68e486924a8b8595d907d198d669b726eb2aa1151a242d22",
         "transactionIndex": 0,
         "type": "eip8141",
       }

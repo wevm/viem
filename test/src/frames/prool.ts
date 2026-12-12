@@ -3,8 +3,8 @@ import { Server } from 'prool'
 import * as TestContainers from 'prool/testcontainers'
 import { GenericContainer, Wait } from 'testcontainers'
 
-export const image = 'ethpandaops/reth:bogota-devnet-3-4c84617'
-export const revision = '4c8461746d5168a52796917493a267edcfb70b72'
+export const image = 'ethpandaops/reth:hegota-devnet-0-5f26a52'
+export const revision = '5f26a52e15d2dd52d823fc44ad76138868de2cd0'
 
 export const port = Number(import.meta.env.VITE_FRAMES_PORT ?? 10545)
 export const rpcUrl = `http://localhost:${port}/${Number(import.meta.env.VITEST_POOL_ID ?? 1)}`

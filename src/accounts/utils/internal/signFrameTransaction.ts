@@ -30,24 +30,20 @@ export async function signFrameTransaction(
 export async function signFrames(transaction: TransactionSerializableEIP8141) {
   let request = FrameTransaction.resolve(transaction)
 
-  for (const payloadsOnly of [true, false])
-    for (const frame of request.frames)
-      if (
-        request.frameContext?.entries.some(
-          (entry) => entry.frame === frame && entry.proofs.length,
-        )
-      ) {
-        const signed = await Frame.sign(frame, {
-          transaction: request,
-          payloadsOnly,
-        })
-        request = FrameTransaction.resolve({
-          ...request,
-          frames: request.frames.map((candidate) =>
-            candidate === frame ? signed : candidate,
-          ),
-        })
-      }
+  for (const frame of request.frames)
+    if (
+      request.frameContext?.entries.some(
+        (entry) => entry.frame === frame && entry.proofs.length,
+      )
+    ) {
+      const signed = await Frame.sign(frame, { transaction: request })
+      request = FrameTransaction.resolve({
+        ...request,
+        frames: request.frames.map((candidate) =>
+          candidate === frame ? signed : candidate,
+        ),
+      })
+    }
 
   return request
 }

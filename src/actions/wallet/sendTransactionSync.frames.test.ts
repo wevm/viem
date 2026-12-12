@@ -62,7 +62,8 @@ describe('frames: Frame', () => {
     },
   )
 
-  test('uses explicit keyed sequences with a nonce manager', async () => {
+  // hegota-devnet-0 does not activate EIP-8250 keyed nonces.
+  test.skip('uses explicit keyed sequences with a nonce manager', async () => {
     const request = {
       nonce: 0,
       nonceKeys: [54321n],
@@ -97,7 +98,8 @@ describe('frames: Frame', () => {
     },
   )
 
-  test('prepares random keys once and sends them unchanged', async () => {
+  // hegota-devnet-0 does not activate EIP-8250 keyed nonces.
+  test.skip('prepares random keys once and sends them unchanged', async () => {
     const prepared = await prepareTransactionRequest(client, {
       nonceKeys: ['random', 1n, 'random'],
       frames: [Frame.calls([{ to: accounts[1].address, value: 1n }])],
@@ -122,7 +124,8 @@ describe('frames: Frame', () => {
     expect(direct.status).toMatchInlineSnapshot(`"success"`)
   })
 
-  test('keyed nonces advance independently of the account nonce', async () => {
+  // hegota-devnet-0 does not activate EIP-8250 keyed nonces.
+  test.skip('keyed nonces advance independently of the account nonce', async () => {
     const initial = await getTransactionCount(client, {
       address: accounts[0].address,
     })
@@ -150,7 +153,8 @@ describe('frames: Frame', () => {
     ).toEqual(initial)
   })
 
-  test('rejects keys at different sequences', async () => {
+  // hegota-devnet-0 does not activate EIP-8250 keyed nonces.
+  test.skip('rejects keys at different sequences', async () => {
     await sendTransactionSync(client, {
       nonceKeys: [789n],
       frames: [Frame.calls([{ to: accounts[1].address, value: 1n }])],
@@ -185,7 +189,7 @@ describe('frames: Frame', () => {
     const transaction = await getTransaction(client, {
       hash: receipt.transactionHash,
     })
-    expect(transaction.nonceKeys).toMatchInlineSnapshot(`[]`)
+    expect(transaction.nonceKeys).toMatchInlineSnapshot(`undefined`)
     expect(transaction.nonce).toEqual(nonce)
   })
 

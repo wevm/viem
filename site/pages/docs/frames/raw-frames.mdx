@@ -72,9 +72,9 @@ Each entry in a transaction's `proofs` asserts the claim `(verifier, key, messag
 
 ### Proof Placeholders
 
-The signature hash elides each uncommitted proof and commits only to its length, so sign with a zero placeholder of the final length, then replace it. A secp256k1 proof is the 65-byte encoding `yParity || r || s`.
+The signature hash elides each proof and commits only to its length, so sign with a zero placeholder of the final length, then replace it. A secp256k1 proof is the 65-byte encoding `yParity || r || s`.
 
-For protocol verifiers, `FrameProof.from` fills an omitted `proof` with a zero placeholder (65, 128, or 7,740 bytes) and an omitted `executionGas` with the verifier's cost. Set `commit: true` to commit the signature hash to the proof's digest; it requires an explicit `message`.
+For protocol verifiers, `FrameProof.from` fills an omitted `proof` with a zero placeholder (65, 128, or 7,740 bytes) and an omitted `executionGas` with the verifier's cost.
 
 ### Wire Encoding
 

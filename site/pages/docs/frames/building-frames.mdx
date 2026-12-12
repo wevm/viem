@@ -316,7 +316,7 @@ const verification = Frame.from(() => ({
 
 [`call`](/docs/actions/public/call), [`estimateGas`](/docs/actions/public/estimateGas), and [`fillTransaction`](/docs/actions/public/fillTransaction) send the placeholder during simulation. Prepared proofs keep the placeholder, and signing replaces it with the callback's result. Protocol verifiers (`secp256k1`, `p256`, and `leanSphincs`) default to zero placeholders, which Viem omits from simulations.
 
-The signature hash commits to the byte length of every proof without `commit`. A signature-hash `sign` callback must return exactly as many bytes as its `placeholder`, so pad variable-length witnesses to a fixed length.
+The signature hash commits to the byte length of every proof. A `sign` callback must return exactly as many bytes as its `placeholder`, so pad variable-length witnesses to a fixed length.
 
 ## Best Practices
 

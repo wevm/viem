@@ -181,13 +181,12 @@ describe('frames: explicit', () => {
           },
         ],
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "maxFee": 61179800000000n,
+        "maxFee": 60898200000000n,
         "maxPriorityFeePerGas": 1000000000n,
         "nonce": 0,
         "nonceKeys": [],
         "proofs": [
           {
-            "commit": false,
             "executionGas": 3100n,
             "key": "0x000000000000000000000000f39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
             "proof": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",

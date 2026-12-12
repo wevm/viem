@@ -895,7 +895,6 @@ test('eip8141 transaction', () => {
       "nonce": 0,
       "proofs": [
         {
-          "commit": false,
           "executionGas": 3100n,
           "key": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
           "proof": "0xaa",

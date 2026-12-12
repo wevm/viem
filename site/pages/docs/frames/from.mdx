@@ -164,9 +164,9 @@ A synchronous suffix hook receiving `{ frame, index, suffix }`. `index` starts a
 
 A claim added to the transaction's `proofs`, paired with a `sign` callback. `verifier` is a protocol verifier name (`secp256k1`, `p256`, or `leanSphincs`) or a contract verifier address. `key` is the 32-byte public key or the address that authorizes the message. `VERIFY` code checks the claim `(verifier, key, message)` with `HASCLAIM`.
 
-Omit `message` to claim the transaction's signature hash. `executionGas` defaults to the protocol verifier's cost, and `commit` commits the signature hash to the proof's digest; it requires `message`.
+Omit `message` to claim the transaction's signature hash. `executionGas` defaults to the protocol verifier's cost.
 
-`sign({ hash, transaction })` returns a promise of the proof bytes. `hash` is the explicit `message`, or the transaction's signature hash when `message` is omitted. Viem signs explicit-message proofs before signature-hash proofs. `transaction` contains finalized transaction fields; other proofs may still be unsigned when this callback runs. Signing and preparation errors propagate to the caller.
+`sign({ hash, transaction })` returns a promise of the proof bytes. `hash` is the explicit `message`, or the transaction's signature hash when `message` is omitted. `transaction` contains finalized transaction fields; other proofs may still be unsigned when this callback runs. Signing and preparation errors propagate to the caller.
 
 ### Proof Placeholders
 
@@ -192,13 +192,13 @@ const frame = Frame.from(() => ({
 }))
 ```
 
-A signature-hash `sign` callback must return exactly as many bytes as its placeholder, so pad variable-length proofs to a fixed length.
+A `sign` callback must return exactly as many bytes as its placeholder, so pad variable-length proofs to a fixed length.
 
 For `call`, `estimateGas`, and `fillTransaction`, including gas filling during `prepareTransactionRequest`, Viem sends an unsigned protocol-verifier proof as its claim only, with empty proof bytes, which nodes accept without a proof. Contract-verifier placeholders are sent as they are, so the verifier must accept them during simulation. `fillTransaction` returns `proofs` with their placeholders.
 
 ### Explicit Messages
 
-Set `message` to claim a 32-byte message other than the signature hash, such as a digest your account code reconstructs. Set `commit` to make the signature hash commit to the proof's digest, so the proof cannot be swapped after other signers sign.
+Set `message` to claim a 32-byte message other than the signature hash, such as a digest your account code reconstructs.
 
 ```ts twoslash
 import type { Hex } from 'viem'
@@ -215,10 +215,9 @@ const frame = Frame.from(() => ({
     key,
     verifier: 'p256',
     message, // [!code focus]
-    commit: true, // [!code focus]
     sign,
   }],
 }))
 ```
 
-Viem signs explicit-message proofs before computing the signature hash, which then covers their committed digests.
+The signature hash commits to every proof's claim and byte length, not its bytes, so proofs sign in any order.

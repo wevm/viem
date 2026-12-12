@@ -40,9 +40,8 @@ export function toProof(
   declaration: Frames.Proof,
   proof: Hex | undefined = declaration.placeholder,
 ): FrameProof {
-  const { commit, executionGas, key, message, verifier } = declaration
+  const { executionGas, key, message, verifier } = declaration
   return FrameProof_ox.from({
-    commit,
     executionGas,
     key: key.toLowerCase() as Hex,
     message,
@@ -348,7 +347,6 @@ function reallocate(
       actual.verifier.toLowerCase() !== expected.verifier.toLowerCase() ||
       actual.key.toLowerCase() !== expected.key.toLowerCase() ||
       actual.message?.toLowerCase() !== expected.message?.toLowerCase() ||
-      !!actual.commit !== !!expected.commit ||
       Hex_ox.size(actual.proof) !== Hex_ox.size(expected.proof)
     )
       throw new BaseError(
@@ -423,10 +421,13 @@ export function getMaxGas(transaction: Transaction): bigint {
     size += BigInt(Hex_ox.size(data))
   }
 
-  // Numeric nonces cannot reach the unpriced single-use sequence (2^64 - 1).
-  count(Rlp_ox.fromHex(nonceKeys.map(toRlpInteger)))
-  count(Rlp_ox.fromHex(toRlpInteger(nonce)))
-  shared += BigInt(nonceKeys.length) * 12_100n
+  // An empty `nonce_keys` is unpriced. Numeric nonces cannot reach the
+  // unpriced single-use sequence (2^64 - 1).
+  if (nonceKeys.length) {
+    count(Rlp_ox.fromHex(nonceKeys.map(toRlpInteger)))
+    count(Rlp_ox.fromHex(toRlpInteger(nonce)))
+    shared += BigInt(nonceKeys.length) * 12_100n
+  }
 
   for (const proof of proofs) {
     gas += proof.executionGas!

@@ -180,7 +180,6 @@ describe('resolve', () => {
   }>([
     { name: 'key', change: [{ key: `0x${'44'.repeat(32)}` }] },
     { name: 'message', change: [{ message }] },
-    { name: 'commit', change: [{ commit: true, message }] },
     { name: 'verifier', change: [{ verifier: 'p256' }] },
     { name: 'placeholder', change: [{ placeholder: `0x${'00'.repeat(64)}` }] },
     { name: 'executionGas', change: [{ executionGas: 1n }] },
@@ -526,7 +525,6 @@ describe('reallocate', () => {
         proof: Hex_ox.concat(proof.proof, '0x00'),
       }),
     },
-    { name: 'commit flag', proof: (proof) => ({ ...proof, commit: true }) },
     {
       name: 'verifier',
       proof: (proof) => ({ ...proof, verifier: FrameProof_ox.verifiers.p256 }),
@@ -568,7 +566,6 @@ describe('reallocate', () => {
     expect(result.proofs).toMatchInlineSnapshot(`
       [
         {
-          "commit": false,
           "executionGas": 9999n,
           "key": "0x2222222222222222222222222222222222222222222222222222222222222222",
           "proof": "0xababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
@@ -663,52 +660,6 @@ describe('Frame.sign', () => {
         }),
       ),
     ).toEqual([account.address, account.address])
-  })
-
-  test('requires committed proofs before signature-hash proofs', async () => {
-    const prepared = transaction([
-      Frame.from(() => ({ frame: { ...gas }, proofs: [proof()] })),
-      Frame.from(() => ({
-        frame: { ...gas },
-        proofs: [
-          proof({
-            commit: true,
-            executionGas: 5_000n,
-            message,
-            placeholder: '0x00',
-            verifier: contract,
-            sign: async () => '0xbb',
-          }),
-        ],
-      })),
-    ])
-
-    await expect(
-      Frame.sign(prepared.frames[0]!, { transaction: prepared }),
-    ).rejects.toThrowErrorMatchingInlineSnapshot(`
-      [BaseError: Frame.sign: committed proofs must be populated before signature-hash proofs.
-
-      Version: viem@x.y.z]
-    `)
-
-    const committed = await Frame.sign(prepared.frames[1]!, {
-      transaction: prepared,
-    })
-    const ready = FrameTransaction.resolve({
-      ...prepared,
-      frames: [prepared.frames[0]!, committed],
-    })
-    const canonical = await Frame.sign(ready.frames[0]!, { transaction: ready })
-    const result = FrameTransaction.resolve({
-      ...ready,
-      frames: [canonical, ready.frames[1]!],
-    })
-
-    expect(result.proofs!.map((proof) => proof.proof)).toEqual([
-      secp256k1Proof,
-      '0xbb',
-    ])
-    expect(canonical.hash).toBe(FrameTransaction.getHash(ready))
   })
 
   test.each(['chainId', 'nonce', 'maxFee', 'maxPriorityFeePerGas'] as const)(
@@ -957,7 +908,6 @@ describe('getSimulationProofs', () => {
       FrameTransaction.getSimulationProofs([proof])[0],
     ).toMatchInlineSnapshot(`
       {
-        "commit": false,
         "executionGas": 3100n,
         "key": "0x2222222222222222222222222222222222222222222222222222222222222222",
         "proof": "0x",
@@ -1018,9 +968,9 @@ describe('getMaxGas', () => {
 
   test('standard gas binds', () => {
     // shared: 12000 + 2 * 475 + 6000 (value transfer) = 18950
-    // tokens: rlp([]) = 0xc0 (4) + rlp(0) = 0x80 (4) = 8; bytes: 2
-    // standard: 18950 + 8 * 4 + 3100 = 22082; floor: 18950 + 2 * 64 = 19078
-    expect(FrameTransaction.getMaxGas(base)).toMatchInlineSnapshot(`22082n`)
+    // tokens: 0, since an empty `nonce_keys` and its sequence are unpriced
+    // standard: 18950 + 3100 = 22050; floor: 18950
+    expect(FrameTransaction.getMaxGas(base)).toMatchInlineSnapshot(`22050n`)
   })
 
   test('keyed nonce with frame data and state gas', () => {
@@ -1067,12 +1017,12 @@ describe('getMaxGas', () => {
         ],
       }
 
-      // shared: 12000 + 2 * 475 = 12950
-      // tokens: 8 (nonce) + 32 * 4 (key) + 32 (zero message) + 7740 * 4 (proof) = 31128
-      // bytes: 2 + 64 + 7740 = 7806
-      // standard: 12950 + 31128 * 4 + 13300 + 100 = 150862; floor: 12950 + 7806 * 64 = 512534
+      // shared: 12000 + 2 * 475 = 12950 (an empty `nonce_keys` is unpriced)
+      // tokens: 32 * 4 (key) + 32 (zero message) + 7740 * 4 (proof) = 31120
+      // bytes: 64 + 7740 = 7804
+      // standard: 12950 + 31120 * 4 + 13300 + 100 = 150830; floor: 12950 + 7804 * 64 = 512406
       expect(FrameTransaction.getMaxGas(leanSphincs)).toMatchInlineSnapshot(
-        `512534n`,
+        `512406n`,
       )
       expect(FrameTransaction.getMaxGas(signed)).toBe(
         FrameTransaction.getMaxGas(leanSphincs),
@@ -1081,7 +1031,7 @@ describe('getMaxGas', () => {
 
     test('matches the envelope intrinsic gas limit', () => {
       const limit = 16_777_216n
-      const executionGas = limit - 150_862n + 100n
+      const executionGas = limit - 150_830n + 100n
       const at = {
         ...leanSphincs,
         frames: [{ ...leanSphincs.frames[0], executionGas }],

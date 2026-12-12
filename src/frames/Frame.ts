@@ -30,8 +30,6 @@ type Transaction = internal.Transaction
  * Verification code checks the claim `(verifier, key, message)` with `HASCLAIM`.
  */
 export type Proof = {
-  /** Commits the signing hash to the proof's digest. Requires `message`. */
-  commit?: boolean | undefined
   /** Execution gas for the verifier. Defaults to the cost of a protocol verifier. */
   executionGas?: bigint | undefined
   /** The key that authorizes the message: a 32-byte public key, or an address. */
@@ -166,7 +164,7 @@ export async function sign(
   frame: Frame_ | Signed,
   options: sign.Options,
 ): Promise<Signed> {
-  const { transaction, payloadsOnly = false } = options
+  const { transaction } = options
 
   const frameIndex = transaction.frames.indexOf(frame)
   const resolved = internal.resolve(transaction)
@@ -206,27 +204,12 @@ export async function sign(
     proofs[slot] = { ...proofs[slot]!, proof }
   }
 
-  for (const [offset, declaration] of entry.proofs.entries())
-    if (declaration.message && unsigned(slots[offset]!))
-      await apply(declaration.message, offset)
-  if (payloadsOnly) return { frame: entry.frame, proofs: signedProofs() }
-
-  const canonical = entry.proofs.some((declaration) => !declaration.message)
-  if (
-    canonical &&
-    declarations.some(
-      (declaration, slot) =>
-        declaration?.commit && !slots.includes(slot) && unsigned(slot),
-    )
-  )
-    throw new BaseError(
-      'Frame.sign: committed proofs must be populated before signature-hash proofs.',
-    )
-
+  // The signature hash elides proof bytes, so proofs sign in any order.
   const hash = internal.getHash(request)
+  const canonical = entry.proofs.some((declaration) => !declaration.message)
   for (const [offset, declaration] of entry.proofs.entries())
-    if (!declaration.message && unsigned(slots[offset]!))
-      await apply(hash, offset)
+    if (unsigned(slots[offset]!))
+      await apply(declaration.message ?? hash, offset)
 
   return {
     frame: entry.frame,
@@ -239,8 +222,6 @@ export declare namespace sign {
   type Options = {
     /** The complete prepared transaction containing the selected frame. */
     transaction: TransactionSerializableEIP8141
-    /** @internal Finalizes explicit-message proofs before signature-hash proofs. */
-    payloadsOnly?: boolean | undefined
   }
 
   /** Errors from preparation validation, proof conversion, or the signing callback. */

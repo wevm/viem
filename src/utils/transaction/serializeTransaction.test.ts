@@ -166,10 +166,9 @@ describe('eip8141', () => {
     )
   })
 
-  test('committed proofs remain in the signing hash', () => {
+  test('proof bytes are elided from the signing hash', () => {
     const proof = (data: `0x${string}`) =>
       FrameProof.from({
-        commit: true,
         key: accounts[0].address,
         message: keccak256('0x01'),
         proof: data,
@@ -184,7 +183,7 @@ describe('eip8141', () => {
           }),
         ),
       )
-    expect(payload('0xaa')).not.toEqual(payload('0xbb'))
+    expect(payload('0xaa')).toEqual(payload('0xbb'))
   })
 
   test('outer signature', () => {
