@@ -1,5 +1,13 @@
 # viem
 
+## 2.58.14
+
+### Patch Changes
+
+- [#5814](https://github.com/wevm/viem/pull/5814) [`0d7f67e696745c23a83a4d9eddc33d68a8db0f89`](https://github.com/wevm/viem/commit/0d7f67e696745c23a83a4d9eddc33d68a8db0f89) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `getEnsAvatar` replacing only the first `{id}` placeholder of ERC-1155 and ERC-721 metadata URIs.
+
+- [#5812](https://github.com/wevm/viem/pull/5812) [`50c8a1d373473f25361ba5d07af00ce3031ed456`](https://github.com/wevm/viem/commit/50c8a1d373473f25361ba5d07af00ce3031ed456) Thanks [@HereForTheTechNFT](https://github.com/HereForTheTechNFT)! - Fixed `stateOverride` dropping an empty `state` (`state: []`), which clears the account storage, and not throwing `StateAssignmentConflictError` when it is set with `stateDiff`.
+
 ## 2.58.13
 
 ### Patch Changes
