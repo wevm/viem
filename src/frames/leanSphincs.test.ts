@@ -68,16 +68,7 @@ test('default', () => {
 test('leaves payment to a sponsor', () => {
   const prepared = FrameTransaction.resolve({
     frames: [
-      Frame.from(() => ({
-        frame: { mode: 'verify', flags: 'approvePayment', to: sponsor },
-        proofs: [
-          {
-            key: sponsor,
-            verifier: 'secp256k1',
-            sign: async () => `0x${'00'.repeat(65)}`,
-          },
-        ],
-      })),
+      { mode: 'verify', flags: 'approvePayment', to: sponsor },
       Frame.leanSphincs({ account }),
     ],
   })
@@ -103,7 +94,6 @@ test('leaves payment to a sponsor', () => {
         },
       ],
       "verifiers": [
-        "0x00000000000000000000000000000000000081a1",
         "0x00000000000000000000000000000000000081a3",
       ],
     }
