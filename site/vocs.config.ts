@@ -1087,8 +1087,13 @@ export default defineConfig({
         text: 'Frames',
         collapsed: true,
         items: [
+          {
+            text: 'Account.fromLeanSphincs',
+            link: '/docs/frames/account',
+          },
           { text: 'calls', link: '/docs/frames/calls' },
           { text: 'expiry', link: '/docs/frames/expiry' },
+          { text: 'leanSphincs', link: '/docs/frames/leanSphincs' },
           { text: 'verify', link: '/docs/frames/verify' },
           {
             text: 'Utilities',
