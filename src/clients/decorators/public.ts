@@ -93,6 +93,11 @@ import {
   getBlock,
 } from '../../actions/public/getBlock.js'
 import {
+  type GetBlockAccessListParameters,
+  type GetBlockAccessListReturnType,
+  getBlockAccessList,
+} from '../../actions/public/getBlockAccessList.js'
+import {
   type GetBlockNumberParameters,
   type GetBlockNumberReturnType,
   getBlockNumber,
@@ -732,6 +737,30 @@ export type PublicActions<
   getBlockReceipts: (
     args?: GetBlockReceiptsParameters | undefined,
   ) => Promise<GetBlockReceiptsReturnType<chain>>
+  /**
+   * Returns the [EIP-7928](https://eips.ethereum.org/EIPS/eip-7928) block access list of a block: every account accessed in the block, with its storage reads and its post-state (storage, balance, nonce, code) changes.
+   *
+   * - Docs: https://viem.sh/docs/actions/public/getBlockAccessList
+   * - JSON-RPC Methods: [`eth_getBlockAccessList`](https://github.com/ethereum/execution-apis/blob/main/src/eth/block.yaml)
+   *
+   * Returns `null` if the block is unknown or `blockTag: 'pending'` is requested. Nodes return a `ResourceNotFoundRpcError` for blocks before the Amsterdam fork.
+   *
+   * @param args - {@link GetBlockAccessListParameters}
+   * @returns The block access list. {@link GetBlockAccessListReturnType}
+   *
+   * @example
+   * import { createPublicClient, http } from 'viem'
+   * import { sepolia } from 'viem/chains'
+   *
+   * const client = createPublicClient({
+   *   chain: sepolia,
+   *   transport: http(),
+   * })
+   * const blockAccessList = await client.getBlockAccessList()
+   */
+  getBlockAccessList: (
+    args?: GetBlockAccessListParameters | undefined,
+  ) => Promise<GetBlockAccessListReturnType>
   /**
    * Returns the number of the most recent block seen.
    *
@@ -2387,6 +2416,7 @@ export function publicActions<
     getBalance: (args) => getBalance(client, args),
     getBlobBaseFee: () => getBlobBaseFee(client),
     getBlock: (args) => getBlock(client, args),
+    getBlockAccessList: (args) => getBlockAccessList(client, args),
     getBlockNumber: (args) => getBlockNumber(client, args),
     getBlockReceipts: (args) => getBlockReceipts(client, args),
     getBlockTransactionCount: (args) => getBlockTransactionCount(client, args),

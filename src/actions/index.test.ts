@@ -36,6 +36,7 @@ test('exports actions', () => {
       "getBalance": [Function],
       "getBlobBaseFee": [Function],
       "getBlock": [Function],
+      "getBlockAccessList": [Function],
       "getBlockNumber": [Function],
       "getBlockReceipts": [Function],
       "getBlockTransactionCount": [Function],
