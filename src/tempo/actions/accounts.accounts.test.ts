@@ -296,7 +296,7 @@ describe('updateConfigSync', () => {
           "to": "0xaacc000000000000000000000000000000000000",
           "transactionHash": Any<String>,
           "transactionIndex": Any<Number>,
-          "type": "0x76",
+          "type": "tempo",
         },
       }
     `,

@@ -57,6 +57,30 @@ test('bar(uint256)', () => {
   })
 })
 
+test('bar(uint256): uppercase hex', () => {
+  expect(
+    decodeFunctionData({
+      abi: [
+        {
+          inputs: [{ name: 'a', type: 'uint256' }],
+          name: 'bar',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+      ] as const,
+      data: '0x0423A1320000000000000000000000000000000000000000000000000000000000000001',
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "args": [
+        1n,
+      ],
+      "functionName": "bar",
+    }
+  `)
+})
+
 test('getVoter((uint256,bool,address,uint256))', () => {
   const result = decodeFunctionData({
     abi: [

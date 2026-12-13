@@ -1220,6 +1220,74 @@ describe('args: args', () => {
     `)
   })
 
+  test('named: indexed string (uppercase topic hash)', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'Tag',
+        inputs: [{ indexed: true, name: 'label', type: 'string' }],
+      },
+    ] as const
+    const [signature, hash] = encodeEventTopics({
+      abi,
+      eventName: 'Tag',
+      args: { label: 'hello' },
+    })
+    const log = {
+      ...baseLog,
+      data: '0x',
+      topics: [signature, `0x${hash!.slice(2).toUpperCase()}`],
+    } as Log
+
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { label: 'hello' },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { label: 'world' },
+    })
+
+    expect(mismatched).toEqual([])
+    expect(matched).toHaveLength(1)
+  })
+
+  test('named: indexed bytes (uppercase topic hash)', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'Foo',
+        inputs: [{ indexed: true, name: 'data', type: 'bytes' }],
+      },
+    ] as const
+    const [signature, hash] = encodeEventTopics({
+      abi,
+      eventName: 'Foo',
+      args: { data: '0x1234' },
+    })
+    const log = {
+      ...baseLog,
+      data: '0x',
+      topics: [signature, `0x${hash!.slice(2).toUpperCase()}`],
+    } as Log
+
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x1234' },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x5678' },
+    })
+
+    expect(mismatched).toEqual([])
+    expect(matched).toHaveLength(1)
+  })
+
   test('named: indexed string without topic (non-strict)', () => {
     const abi = [
       {
@@ -1936,6 +2004,55 @@ test('args: strict', async () => {
       "transactionHash": "0x5a85da72e82150fc8272f4baa637f0bb9e5b7159912650f2c11f45e7a2b6d1a5",
       "transactionIndex": 0,
     }
+  `)
+})
+
+test('uppercase signature topic', () => {
+  expect(
+    parseEventLogs({
+      abi,
+      logs: [
+        {
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          blockHash: null,
+          blockNumber: null,
+          data: '0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca',
+          logIndex: null,
+          removed: false,
+          topics: [
+            '0xDDF252AD1BE2C89B69C2B068FC378DAA952BA7F163C4A11628F55A4DF523B3EF',
+            '0x0000000000000000000000009A772018FBD77FCD2D25657E5C547BAFF3FD7D16',
+            '0x00000000000000000000000051C72848C68A965F66FA7A88855F9F7784502A7F',
+          ],
+          transactionHash: null,
+          transactionIndex: null,
+        },
+      ],
+    }),
+  ).toMatchInlineSnapshot(`
+    [
+      {
+        "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "args": {
+          "from": "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "value": 120434120394n,
+        },
+        "blockHash": null,
+        "blockNumber": null,
+        "data": "0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca",
+        "eventName": "Transfer",
+        "logIndex": null,
+        "removed": false,
+        "topics": [
+          "0xDDF252AD1BE2C89B69C2B068FC378DAA952BA7F163C4A11628F55A4DF523B3EF",
+          "0x0000000000000000000000009A772018FBD77FCD2D25657E5C547BAFF3FD7D16",
+          "0x00000000000000000000000051C72848C68A965F66FA7A88855F9F7784502A7F",
+        ],
+        "transactionHash": null,
+        "transactionIndex": null,
+      },
+    ]
   `)
 })
 

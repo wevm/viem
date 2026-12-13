@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 
 import { mainnet } from '../../chains/definitions/mainnet.js'
 import { createSiweMessage } from './createSiweMessage.js'
+import { parseSiweMessage } from './parseSiweMessage.js'
 import type { SiweMessage } from './types.js'
 
 const message = {
@@ -560,6 +561,60 @@ test('behavior: invalid resources', () => {
 
     Version: viem@x.y.z]
   `)
+})
+
+test('behavior: empty statement', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(Date.UTC(2023, 1, 1)))
+
+  // EIP-4361 `statement = *( reserved / unreserved / " " )`, so an empty
+  // statement is still a statement line: one line feed more than omitting it.
+  const message_ = createSiweMessage({ ...message, statement: '' })
+
+  expect(message_).toMatchInlineSnapshot(`
+    "example.com wants you to sign in with your Ethereum account:
+    0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+
+    URI: https://example.com/path
+    Version: 1
+    Chain ID: 1
+    Nonce: foobarbaz
+    Issued At: 2023-02-01T00:00:00.000Z"
+  `)
+  expect(createSiweMessage(parseSiweMessage(message_) as SiweMessage)).toBe(
+    message_,
+  )
+
+  vi.useRealTimers()
+})
+
+test('behavior: empty requestId', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(Date.UTC(2023, 1, 1)))
+
+  // EIP-4361 `request-id = *pchar`, so an empty request id is still a
+  // `Request ID` line, which is a different message from omitting it.
+  const message_ = createSiweMessage({ ...message, requestId: '' })
+
+  expect(message_).toMatchInlineSnapshot(`
+    "example.com wants you to sign in with your Ethereum account:
+    0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+    URI: https://example.com/path
+    Version: 1
+    Chain ID: 1
+    Nonce: foobarbaz
+    Issued At: 2023-02-01T00:00:00.000Z
+    Request ID: "
+  `)
+  expect(createSiweMessage(parseSiweMessage(message_) as SiweMessage)).toBe(
+    message_,
+  )
+
+  vi.useRealTimers()
 })
 
 test.each([

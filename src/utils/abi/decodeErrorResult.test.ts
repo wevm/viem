@@ -175,6 +175,31 @@ test('Error(string)', () => {
   })
 })
 
+test('Error(string): uppercase hex', () => {
+  expect(
+    decodeErrorResult({
+      data: '0x08C379A0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000047465737400000000000000000000000000000000000000000000000000000000',
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "abiItem": {
+        "inputs": [
+          {
+            "name": "message",
+            "type": "string",
+          },
+        ],
+        "name": "Error",
+        "type": "error",
+      },
+      "args": [
+        "test",
+      ],
+      "errorName": "Error",
+    }
+  `)
+})
+
 test.todo('Panic(uint256)')
 
 test('zero data', () => {

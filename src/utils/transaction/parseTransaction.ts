@@ -614,7 +614,7 @@ function parseTransactionLegacy(
   return transaction
 }
 
-type AssertCanonicalIntegersErrorType =
+export type AssertCanonicalIntegersErrorType =
   | IntegerOutOfRangeErrorType
   | RlpNonCanonicalErrorType
   | ErrorType
@@ -627,7 +627,7 @@ type AssertCanonicalIntegersErrorType =
  * empty string (Yellow Paper, Appendix B). Transaction integers are at most
  * 256 bits.
  */
-function assertCanonicalIntegers(integers: readonly unknown[]) {
+export function assertCanonicalIntegers(integers: readonly unknown[]) {
   assertByteStrings(integers)
   for (const value of integers) {
     if (typeof value !== 'string') continue
