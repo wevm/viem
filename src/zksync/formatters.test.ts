@@ -1164,7 +1164,7 @@ describe('transaction receipt', () => {
         "to": "0x8b791913eb07c32779a16750e3868aa8495f5964",
         "transactionHash": "0xe56c11904d690e1bd41a7e901df609c2dc011d1033415379193ebc4197f32fc6",
         "transactionIndex": 0,
-        "type": "0x71",
+        "type": "eip712",
       }
     `)
 
@@ -1211,9 +1211,37 @@ describe('transaction receipt', () => {
         "to": "0x8b791913eb07c32779a16750e3868aa8495f5964",
         "transactionHash": "0xe56c11904d690e1bd41a7e901df609c2dc011d1033415379193ebc4197f32fc6",
         "transactionIndex": 0,
-        "type": "0x71",
+        "type": "eip712",
       }
     `)
+
+    const formatType = (type: '0x2' | '0x71' | '0xff') =>
+      transactionReceipt.format({
+        transactionHash:
+          '0xe56c11904d690e1bd41a7e901df609c2dc011d1033415379193ebc4197f32fc6',
+        transactionIndex: '0x0',
+        blockHash:
+          '0xfd73aaef0e91fcd6c171056b235a2b0f17650dcbe17038d17f76bbf3980c4da2',
+        blockNumber: '0x8acd',
+        l1BatchTxIndex: null,
+        l1BatchNumber: null,
+        from: '0xef9e8e39782b1b544a6eb6db6aa85207bacb4c20',
+        to: '0x8b791913eb07c32779a16750e3868aa8495f5964',
+        cumulativeGasUsed: '0x0',
+        gasUsed: '0x318fd7',
+        contractAddress: null,
+        logs: [],
+        l2ToL1Logs: [],
+        status: '0x1',
+        root: '0xfd73aaef0e91fcd6c171056b235a2b0f17650dcbe17038d17f76bbf3980c4da2',
+        logsBloom: '0x0',
+        type,
+        effectiveGasPrice: '0xee6b280',
+      }).type
+
+    expect(formatType('0x71')).toMatchInlineSnapshot(`"eip712"`)
+    expect(formatType('0xff')).toMatchInlineSnapshot(`"priority"`)
+    expect(formatType('0x2')).toMatchInlineSnapshot(`"eip1559"`)
   })
 
   test('action', async () => {
@@ -1444,7 +1472,7 @@ describe('transaction receipt', () => {
         "to": "0x0000000000000000000000000000000000008006",
         "transactionHash": "0xec06ab90e8cbada2b205874567504ceed9e005df452a997472823a8b59cb30ec",
         "transactionIndex": 5,
-        "type": "0xff",
+        "type": "priority",
       }
     `)
   })
