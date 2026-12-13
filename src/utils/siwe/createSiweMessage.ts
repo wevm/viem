@@ -152,7 +152,9 @@ export function createSiweMessage(
     return domain
   })()
   const statement = (() => {
-    if (!parameters.statement) return ''
+    // An empty statement is a statement line (EIP-4361 `statement` is `*(...)`),
+    // which `parseSiweMessage` reads back as `""` rather than `undefined`.
+    if (parameters.statement === undefined) return ''
     return `${parameters.statement}\n`
   })()
   const prefix = `${origin} wants you to sign in with your Ethereum account:\n${address}\n\n${statement}`
@@ -162,7 +164,7 @@ export function createSiweMessage(
   if (expirationTime)
     suffix += `\nExpiration Time: ${expirationTime.toISOString()}`
   if (notBefore) suffix += `\nNot Before: ${notBefore.toISOString()}`
-  if (requestId) suffix += `\nRequest ID: ${requestId}`
+  if (requestId !== undefined) suffix += `\nRequest ID: ${requestId}`
   if (resources) {
     let content = '\nResources:'
     for (const resource of resources) {
