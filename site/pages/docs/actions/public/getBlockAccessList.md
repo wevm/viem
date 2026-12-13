@@ -22,7 +22,7 @@ const blockAccessList = await publicClient.getBlockAccessList()
 // @log:     storageChanges: [],
 // @log:     storageReads: [],
 // @log:     balanceChanges: [
-// @log:       { index: 1, value: 24939387424925880036648n },
+// @log:       { index: 1, value: 24899604011841791683880n },
 // @log:       ...
 // @log:     ],
 // @log:     nonceChanges: [],
@@ -56,7 +56,7 @@ Change `value`s are post-states: the value of the slot, balance or nonce after t
 
 ## Returns
 
-`BlockAccessList | null`
+[`BlockAccessList`](/docs/glossary/types#blockaccesslist)` | null`
 
 The block access list, or `null` if the block is unknown or `blockTag: 'pending'` is requested.
 
@@ -66,7 +66,7 @@ For blocks before the Amsterdam fork, nodes return a `ResourceNotFoundRpcError`.
 
 ### blockHash (optional)
 
-- **Type:** `Hash`
+- **Type:** [`Hash`](/docs/glossary/types#hash)
 
 Block access list of the block with the given hash.
 
