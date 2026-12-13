@@ -61,7 +61,7 @@ export type GetBlockAccessListErrorType =
  * @example
  * import { createPublicClient, http } from 'viem'
  * import { sepolia } from 'viem/chains'
- * import { getBlockAccessList } from 'viem/public'
+ * import { getBlockAccessList } from 'viem/actions'
  *
  * const client = createPublicClient({
  *   chain: sepolia,
