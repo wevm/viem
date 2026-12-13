@@ -72,7 +72,11 @@ export const formatters = {
   }),
   transactionReceipt: /*#__PURE__*/ defineTransactionReceipt({
     format(args: ZksyncRpcTransactionReceipt): ZksyncTransactionReceipt {
+      const receipt = {} as ZksyncTransactionReceipt
+      if (args.type === '0x71') receipt.type = 'eip712'
+      else if (args.type === '0xff') receipt.type = 'priority'
       return {
+        ...receipt,
         l1BatchNumber: args.l1BatchNumber
           ? hexToBigInt(args.l1BatchNumber)
           : null,

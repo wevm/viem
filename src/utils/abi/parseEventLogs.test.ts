@@ -1220,6 +1220,74 @@ describe('args: args', () => {
     `)
   })
 
+  test('named: indexed string (uppercase topic hash)', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'Tag',
+        inputs: [{ indexed: true, name: 'label', type: 'string' }],
+      },
+    ] as const
+    const [signature, hash] = encodeEventTopics({
+      abi,
+      eventName: 'Tag',
+      args: { label: 'hello' },
+    })
+    const log = {
+      ...baseLog,
+      data: '0x',
+      topics: [signature, `0x${hash!.slice(2).toUpperCase()}`],
+    } as Log
+
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { label: 'hello' },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { label: 'world' },
+    })
+
+    expect(mismatched).toEqual([])
+    expect(matched).toHaveLength(1)
+  })
+
+  test('named: indexed bytes (uppercase topic hash)', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'Foo',
+        inputs: [{ indexed: true, name: 'data', type: 'bytes' }],
+      },
+    ] as const
+    const [signature, hash] = encodeEventTopics({
+      abi,
+      eventName: 'Foo',
+      args: { data: '0x1234' },
+    })
+    const log = {
+      ...baseLog,
+      data: '0x',
+      topics: [signature, `0x${hash!.slice(2).toUpperCase()}`],
+    } as Log
+
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x1234' },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x5678' },
+    })
+
+    expect(mismatched).toEqual([])
+    expect(matched).toHaveLength(1)
+  })
+
   test('named: indexed string without topic (non-strict)', () => {
     const abi = [
       {

@@ -125,6 +125,35 @@ describe('formatTransaction', () => {
   })
 })
 
+describe('formatTransactionReceipt', () => {
+  test('behavior: mined receipt type', () => {
+    const formatType = (type: '0x2' | '0x76') =>
+      Formatters.formatTransactionReceipt({
+        blockHash:
+          '0x16e0c2c4b9b8058cebed67e6b8f0b609f07cf0d08e86779786ead0cfc8ad46d4',
+        blockNumber: '0x3311413',
+        contractAddress: null,
+        cumulativeGasUsed: '0xe944',
+        effectiveGasPrice: '0x23c34600',
+        feePayer: '0x322ccbd2b3ec361ed63b3796ec6d9883f436a8a2',
+        feeToken: '0x20c0000000000000000000000000000000000000',
+        from: '0x322ccbd2b3ec361ed63b3796ec6d9883f436a8a2',
+        gasUsed: '0xe944',
+        logs: [],
+        logsBloom: '0x0',
+        status: '0x1',
+        to: '0x20c0000000000000000000003158081efd85bfc2',
+        transactionHash:
+          '0xfd4d075d2f9787145f8e9feeb77cb3ccb842d9fbf067d6820a4ce7dbabc97918',
+        transactionIndex: '0x0',
+        type,
+      } as never).type
+
+    expect(formatType('0x76')).toMatchInlineSnapshot(`"tempo"`)
+    expect(formatType('0x2')).toMatchInlineSnapshot(`"eip1559"`)
+  })
+})
+
 describe('formatTransactionRequest', () => {
   test('behavior: account simulation', () => {
     const rpc = Formatters.formatTransactionRequest({

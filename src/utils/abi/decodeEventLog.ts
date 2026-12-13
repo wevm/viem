@@ -123,19 +123,27 @@ export function decodeEventLog<
   // Anonymous events omit the signature topic, so `topics[0]` is an indexed
   // argument. A signature match still wins when the log has one.
   const signature = topics[0]
-  // Hex is case-insensitive, and selectors are lowercase.
+  // Indexed inputs are not part of a selector, so several events can share one
+  // and differ only in which inputs are indexed (ERC-20 and ERC-721
+  // `Transfer`). Only the log tells them apart. Hex is case-insensitive, and
+  // selectors are lowercase.
   const selector = signature?.toLowerCase()
   const bySelector = selector
-    ? events.find(
+    ? events.filter(
         (item) =>
           !item.anonymous &&
           selector === toEventSelector(formatAbiItem(item) as EventDefinition),
       )
-    : undefined
-  const candidates = bySelector
-    ? [bySelector]
-    : anonymousCandidates(events, topics.length, eventName)
+    : []
+  if (bySelector.length > 0)
+    return decodeBySelector({
+      argTopics: topics.slice(1),
+      data,
+      items: bySelector,
+      strict,
+    }) as DecodeEventLogReturnType<abi, eventName, topics, data, strict>
 
+  const candidates = anonymousCandidates(events, topics.length, eventName)
   if (candidates.length > 1)
     throw new AbiEventAmbiguityError(candidates.map((item) => item.name))
   const abiItem = candidates[0]
@@ -145,7 +153,7 @@ export function decodeEventLog<
   }
 
   return decodeMatchedEventLog({
-    argTopics: abiItem.anonymous ? topics : topics.slice(1),
+    argTopics: topics,
     data,
     plan: toEventPlan(abiItem),
     strict,
@@ -258,6 +266,50 @@ function anonymousCandidates(
 
 function indexedCount(item: AbiEvent) {
   return item.inputs?.filter((input) => input.indexed).length ?? 0
+}
+
+function decodeBySelector({
+  argTopics,
+  data,
+  items,
+  strict,
+}: {
+  argTopics: readonly Hex[]
+  data: Hex | undefined
+  items: readonly AbiEvent[]
+  strict: boolean
+}): DecodeEventLogReturnType {
+  if (items.length === 1)
+    return decodeMatchedEventLog({
+      argTopics,
+      data,
+      plan: toEventPlan(items[0]!),
+      strict,
+    })
+
+  // Try each event sharing the selector until one decodes whole.
+  let error: unknown
+  for (const item of items) {
+    try {
+      return decodeMatchedEventLog({
+        argTopics,
+        data,
+        plan: toEventPlan(item),
+        strict: true,
+      })
+    } catch (err) {
+      error ??= err
+    }
+  }
+  if (strict) throw error
+
+  // None of them fits the log, so partially decode the first match.
+  return decodeMatchedEventLog({
+    argTopics,
+    data,
+    plan: toEventPlan(items[0]!),
+    strict: false,
+  })
 }
 
 function decodeMatchedEventLog({

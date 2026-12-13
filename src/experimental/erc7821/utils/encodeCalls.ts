@@ -7,10 +7,12 @@ import {
   type EncodeFunctionDataErrorType,
   encodeFunctionData,
 } from '../../../utils/abi/encodeFunctionData.js'
+import { type ConcatErrorType, concat } from '../../../utils/data/concat.js'
 
 export type EncodeCallsErrorType =
   | AbiParameters.encode.ErrorType
   | AbiParameters.from.ErrorType
+  | ConcatErrorType
   | EncodeFunctionDataErrorType
   | ErrorType
 
@@ -20,8 +22,16 @@ export function encodeCalls(
 ) {
   const calls = calls_.map((call_) => {
     const call = call_ as Call
+    const data = call.abi ? encodeFunctionData(call) : (call.data ?? '0x')
     return {
-      data: call.abi ? encodeFunctionData(call) : (call.data ?? '0x'),
+      data: call.dataSuffix
+        ? concat([
+            data,
+            call.dataSuffix.length % 2
+              ? `0x0${call.dataSuffix.slice(2)}`
+              : call.dataSuffix,
+          ])
+        : data,
       value: call.value ?? 0n,
       target: call.to,
     }

@@ -5,6 +5,7 @@ import * as Hex from 'ox/Hex'
 import {
   AccountOperation,
   Transaction as ox_Transaction,
+  TransactionReceipt as ox_TransactionReceipt,
   TransactionRequest as ox_TransactionRequest,
 } from 'ox/tempo'
 import type { Account as viem_Account } from '../accounts/types.js'
@@ -83,6 +84,9 @@ export function formatTransactionReceipt(
   return {
     ...transactionReceipt,
     operation: formatOperation(receipt.operation),
+    ...(receipt.type === ox_TransactionReceipt.toRpcType.tempo
+      ? { type: 'tempo' }
+      : {}),
     ...(receipt.status === 'pending'
       ? { status: 'pending', type: 'tempo' }
       : {}),

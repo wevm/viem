@@ -727,6 +727,288 @@ test('strict', () => {
   )
 })
 
+describe('behavior: events with identical selectors', () => {
+  const erc20Transfer = {
+    inputs: [
+      { indexed: true, name: 'from', type: 'address' },
+      { indexed: true, name: 'to', type: 'address' },
+      { indexed: false, name: 'value', type: 'uint256' },
+    ],
+    name: 'Transfer',
+    type: 'event',
+  } as const
+
+  const erc721Transfer = {
+    inputs: [
+      { indexed: true, name: 'from', type: 'address' },
+      { indexed: true, name: 'to', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' },
+    ],
+    name: 'Transfer',
+    type: 'event',
+  } as const
+
+  // USDC transfer of 38.979571 USDC, mainnet block 26617939.
+  const erc20Data: Hex =
+    '0x000000000000000000000000000000000000000000000000000000000252c7f3'
+  const erc20Topics: [Hex, Hex, Hex] = [
+    '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+    '0x0000000000000000000000003416cf6c708da44db2624d63ea0aaef7113527c6',
+    '0x000000000000000000000000f0e7d22e8e9391825b0b10941947e67bde730f2e',
+  ]
+
+  // BAYC transfer of token 5428, mainnet block 26615980.
+  const erc721Topics: [Hex, Hex, Hex, Hex] = [
+    '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+    '0x00000000000000000000000045f77b7de85494c75ff0617fedc682c1027ec3b9',
+    '0x0000000000000000000000002e85dc1ab2f3fc9cdf7287caeb96cd4fbe824604',
+    '0x0000000000000000000000000000000000000000000000000000000000001534',
+  ]
+
+  test('ERC-20 log', () => {
+    expect(
+      decodeEventLog({
+        abi: [erc20Transfer, erc721Transfer],
+        data: erc20Data,
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "value": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc721Transfer, erc20Transfer],
+        data: erc20Data,
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "value": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc721Transfer, erc20Transfer],
+        data: erc20Data,
+        eventName: 'Transfer',
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "value": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc20Transfer, erc721Transfer],
+        data: erc20Data,
+        strict: false,
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "value": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc721Transfer, erc20Transfer],
+        data: erc20Data,
+        strict: false,
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "value": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+  })
+
+  test('ERC-721 log', () => {
+    expect(
+      decodeEventLog({
+        abi: [erc20Transfer, erc721Transfer],
+        data: '0x',
+        topics: erc721Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x45F77B7dE85494C75Ff0617Fedc682C1027ec3B9",
+          "to": "0x2E85Dc1aB2F3fc9cDF7287caeb96cD4FBe824604",
+          "tokenId": 5428n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc721Transfer, erc20Transfer],
+        data: '0x',
+        topics: erc721Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x45F77B7dE85494C75Ff0617Fedc682C1027ec3B9",
+          "to": "0x2E85Dc1aB2F3fc9cDF7287caeb96cD4FBe824604",
+          "tokenId": 5428n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc20Transfer, erc721Transfer],
+        data: '0x',
+        strict: false,
+        topics: erc721Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x45F77B7dE85494C75Ff0617Fedc682C1027ec3B9",
+          "to": "0x2E85Dc1aB2F3fc9cDF7287caeb96cD4FBe824604",
+          "tokenId": 5428n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc721Transfer, erc20Transfer],
+        data: '0x',
+        strict: false,
+        topics: erc721Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x45F77B7dE85494C75Ff0617Fedc682C1027ec3B9",
+          "to": "0x2E85Dc1aB2F3fc9cDF7287caeb96cD4FBe824604",
+          "tokenId": 5428n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+  })
+
+  test('one event in the ABI', () => {
+    expect(
+      decodeEventLog({
+        abi: [erc20Transfer],
+        data: erc20Data,
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "value": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(() =>
+      decodeEventLog({
+        abi: [erc20Transfer],
+        data: '0x',
+        topics: erc721Topics,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [DecodeLogDataMismatch: Data size of 0 bytes is too small for non-indexed event parameters.
+
+      Params: (uint256 value)
+      Data:   0x (0 bytes)
+
+      Version: viem@x.y.z]
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc20Transfer],
+        data: '0x',
+        strict: false,
+        topics: erc721Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x45F77B7dE85494C75Ff0617Fedc682C1027ec3B9",
+          "to": "0x2E85Dc1aB2F3fc9cDF7287caeb96cD4FBe824604",
+        },
+        "eventName": "Transfer",
+      }
+    `)
+
+    expect(() =>
+      decodeEventLog({
+        abi: [erc721Transfer],
+        data: erc20Data,
+        topics: erc20Topics,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [DecodeLogTopicsMismatch: Expected a topic for indexed event parameter "tokenId" on event "Transfer(address from, address to, uint256 tokenId)".
+
+      Version: viem@x.y.z]
+    `)
+
+    expect(
+      decodeEventLog({
+        abi: [erc721Transfer],
+        data: erc20Data,
+        strict: false,
+        topics: erc20Topics,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "args": {
+          "from": "0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+          "to": "0xf0e7D22e8e9391825B0b10941947e67bDE730f2e",
+          "tokenId": 38979571n,
+        },
+        "eventName": "Transfer",
+      }
+    `)
+  })
+})
+
 describe('GitHub repros', () => {
   describe('https://github.com/wevm/viem/issues/4237', () => {
     test('mismatch in indexed parameters', () => {
