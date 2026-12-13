@@ -382,7 +382,6 @@ test('exports', () => {
       "getContractError",
       "defineBlock",
       "formatBlock",
-      "formatBlockAccessList",
       "formatLog",
       "defineTransaction",
       "formatTransaction",

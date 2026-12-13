@@ -44,7 +44,7 @@ export const publicClient = createPublicClient({
 
 :::
 
-### Block access indices
+### Block Access Indices
 
 Every change carries the `index` of the block access that produced it:
 

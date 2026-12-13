@@ -836,7 +836,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'eth_getBlockAccessList'
-    Parameters: [block: BlockNumber | BlockTag | Hash | BlockIdentifier]
+    Parameters: [block: BlockNumber | BlockTag | Hash]
     ReturnType: BlockAccessList | null
   },
   /**
