@@ -1,14 +1,16 @@
 import { Instance, Pool } from 'prool'
+import {
+  createPublicClient,
+  createTestClient,
+  http,
+  parseEther,
+  publicActions,
+  walletActions,
+} from 'viem'
+import { getBlockAccessList } from 'viem/actions'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
 import { foundry } from '../../chains/index.js'
-import { createPublicClient } from '../../clients/createPublicClient.js'
-import { createTestClient } from '../../clients/createTestClient.js'
-import { publicActions } from '../../clients/decorators/public.js'
-import { walletActions } from '../../clients/decorators/wallet.js'
-import { http } from '../../clients/transports/http.js'
-import { parseEther } from '../../utils/unit/parseEther.js'
-import { getBlockAccessList } from './getBlockAccessList.js'
 
 // The shared harness runs Prague; block access lists need Amsterdam.
 const pool = Pool.define({

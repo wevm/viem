@@ -1,9 +1,7 @@
+import { type BlockAccessList, createPublicClient, http } from 'viem'
+import { getBlockAccessList } from 'viem/actions'
 import { expectTypeOf, test } from 'vitest'
-
 import { anvilMainnet } from '~test/anvil.js'
-import { createPublicClient, http } from '../../index.js'
-import type { BlockAccessList } from '../../types/blockAccessList.js'
-import { getBlockAccessList } from './getBlockAccessList.js'
 
 const client = anvilMainnet.getClient()
 
