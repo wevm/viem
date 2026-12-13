@@ -1236,7 +1236,7 @@ describe('args: args', () => {
     const log = {
       ...baseLog,
       data: '0x',
-      topics: [signature, `0x${hash!.slice(2).toUpperCase()}`],
+      topics: [signature, `0x${(hash as Hex).slice(2).toUpperCase()}`],
     } as Log
 
     const matched = parseEventLogs({
@@ -1270,7 +1270,7 @@ describe('args: args', () => {
     const log = {
       ...baseLog,
       data: '0x',
-      topics: [signature, `0x${hash!.slice(2).toUpperCase()}`],
+      topics: [signature, `0x${(hash as Hex).slice(2).toUpperCase()}`],
     } as Log
 
     const matched = parseEventLogs({
