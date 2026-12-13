@@ -2,6 +2,7 @@ import { Instance, Pool } from 'prool'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
 import { foundry } from '../../chains/index.js'
+import { createPublicClient } from '../../clients/createPublicClient.js'
 import { createTestClient } from '../../clients/createTestClient.js'
 import { publicActions } from '../../clients/decorators/public.js'
 import { walletActions } from '../../clients/decorators/wallet.js'
@@ -109,10 +110,9 @@ test('args: blockTag', async () => {
 })
 
 test('behavior: client default block tag', async () => {
-  const pendingClient = createTestClient({
+  const pendingClient = createPublicClient({
     chain: foundry,
     experimental_blockTag: 'pending',
-    mode: 'anvil',
     transport: http(client.transport.url),
   })
 
