@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
-import { parseEther, parseGwei } from '../index.js'
+import { parseEther, parseGwei, toHex, toRlp } from '../index.js'
 import { parseTransaction } from './parsers.js'
 import { serializeTransaction } from './serializers.js'
 import type { TransactionSerializableDeposit } from './types/transaction.js'
@@ -89,6 +89,48 @@ describe('deposit', () => {
 
       Serialized Transaction: "0x7ef83aa018040f35752170c3339ddcd850f185c9cc46bdef4d6e1f2ab323f4d3d710431994977f82a600a1414e583f7f13623f1ac5d58b1c0b80808080"
       Missing Attributes: isSystemTx, data
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: integer with a leading zero byte', () => {
+    expect(() =>
+      parseTransaction(
+        `0x7e${toRlp([
+          baseTransaction.sourceHash,
+          baseTransaction.from,
+          '0x', // to
+          '0x0001', // mint
+          '0x', // value
+          toHex(21000), // gas
+          '0x', // isSystemTx
+          '0x', // data
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x0001\` has a leading zero byte.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: integer wider than 256 bits', () => {
+    expect(() =>
+      parseTransaction(
+        `0x7e${toRlp([
+          baseTransaction.sourceHash,
+          baseTransaction.from,
+          '0x', // to
+          '0x', // mint
+          toHex(2n ** 256n), // value
+          toHex(21000), // gas
+          '0x', // isSystemTx
+          '0x', // data
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
 
       Version: viem@x.y.z]
     `)

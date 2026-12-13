@@ -6,6 +6,7 @@ import { sliceHex } from '../utils/data/slice.js'
 import { hexToBigInt, hexToBool } from '../utils/encoding/fromHex.js'
 import type { GetSerializedTransactionType } from '../utils/transaction/getSerializedTransactionType.js'
 import {
+  assertCanonicalIntegers,
   type ParseTransactionErrorType as ParseTransactionErrorType_,
   type ParseTransactionReturnType as ParseTransactionReturnType_,
   parseTransaction as parseTransaction_,
@@ -77,6 +78,8 @@ function parseTransactionDeposit(
       serializedTransaction,
       type: 'deposit',
     })
+
+  assertCanonicalIntegers([mint, value, gas, isSystemTx])
 
   const transaction: TransactionSerializableDeposit = {
     sourceHash,
