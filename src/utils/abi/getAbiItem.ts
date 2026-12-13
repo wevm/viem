@@ -89,11 +89,13 @@ export function getAbiItem<
   const { abi, args = [], name } = parameters as unknown as GetAbiItemParameters
 
   const isSelector = isHex(name, { strict: false })
+  // Hex is case-insensitive, and selectors are lowercase.
+  const selector = isSelector ? name.toLowerCase() : undefined
   const abiItems = (abi as Abi).filter((abiItem) => {
-    if (isSelector) {
+    if (selector) {
       if (abiItem.type === 'function')
-        return toFunctionSelector(abiItem) === name
-      if (abiItem.type === 'event') return toEventSelector(abiItem) === name
+        return toFunctionSelector(abiItem) === selector
+      if (abiItem.type === 'event') return toEventSelector(abiItem) === selector
       return false
     }
     return 'name' in abiItem && abiItem.name === name

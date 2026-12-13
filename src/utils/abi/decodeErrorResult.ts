@@ -71,10 +71,12 @@ export function decodeErrorResult<const abi extends Abi | readonly unknown[]>(
   const signature = slice(data, 0, 4)
   if (signature === '0x') throw new AbiDecodingZeroDataError({ cause })
 
+  // Hex is case-insensitive, and selectors are lowercase.
+  const selector = signature.toLowerCase()
   const abi_ = [...(abi || []), solidityError, solidityPanic]
   const abiItem = abi_.find(
     (x) =>
-      x.type === 'error' && signature === toFunctionSelector(formatAbiItem(x)),
+      x.type === 'error' && selector === toFunctionSelector(formatAbiItem(x)),
   )
   if (!abiItem)
     throw new AbiErrorSignatureNotFoundError(signature, {

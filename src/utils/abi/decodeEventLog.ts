@@ -125,12 +125,14 @@ export function decodeEventLog<
   const signature = topics[0]
   // Indexed inputs are not part of a selector, so several events can share one
   // and differ only in which inputs are indexed (ERC-20 and ERC-721
-  // `Transfer`). Only the log tells them apart.
-  const bySelector = signature
+  // `Transfer`). Only the log tells them apart. Hex is case-insensitive, and
+  // selectors are lowercase.
+  const selector = signature?.toLowerCase()
+  const bySelector = selector
     ? events.filter(
         (item) =>
           !item.anonymous &&
-          signature === toEventSelector(formatAbiItem(item) as EventDefinition),
+          selector === toEventSelector(formatAbiItem(item) as EventDefinition),
       )
     : []
   if (bySelector.length > 0)
@@ -226,7 +228,7 @@ export function decodeEventLogWithPlan(
   const events = 'name' in abiItem ? [abiItem] : []
   if (events.length > 0 && signature && !abiItem.anonymous) {
     plan.selector ??= toEventSelector(formatAbiItem(abiItem) as EventDefinition)
-    if (signature === plan.selector)
+    if (signature.toLowerCase() === plan.selector)
       return decodeMatchedEventLog({
         argTopics: topics.slice(1),
         data,

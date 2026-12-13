@@ -1178,6 +1178,35 @@ test('overloads: selector chooses one of two matches', () => {
   `)
 })
 
+test('selector: uppercase hex', () => {
+  expect(
+    getAbiItem({
+      abi: parseAbi([
+        'function approve(address spender, uint256 amount)',
+        'function transfer(address to, uint256 amount)',
+      ]),
+      name: '0xA9059CBB',
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "inputs": [
+        {
+          "name": "to",
+          "type": "address",
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+        },
+      ],
+      "name": "transfer",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function",
+    }
+  `)
+})
+
 describe('getAmbiguousTypes', () => {
   test('string/address', () => {
     expect(
