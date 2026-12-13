@@ -281,7 +281,7 @@ function includesArgs(parameters: {
           input.type === 'string'
             ? stringToBytes(value as string)
             : toBytes(value as string)
-        return keccak256(bytes) === arg
+        return typeof arg === 'string' && keccak256(bytes) === arg.toLowerCase()
       }
       // Decoded `bytes` and `bytesN` are lowercase hex. Match either case,
       // same as the indexed `bytes` hash path.
