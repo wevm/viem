@@ -74,7 +74,7 @@ export async function getBlockAccessList<chain extends Chain | undefined>(
   {
     blockHash,
     blockNumber,
-    blockTag = 'latest',
+    blockTag = client.experimental_blockTag ?? 'latest',
   }: GetBlockAccessListParameters = {},
 ): Promise<GetBlockAccessListReturnType> {
   const blockNumberHex =

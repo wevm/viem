@@ -108,6 +108,17 @@ test('args: blockTag', async () => {
   expect(await getBlockAccessList(client, { blockTag: 'pending' })).toBeNull()
 })
 
+test('behavior: client default block tag', async () => {
+  const pendingClient = createTestClient({
+    chain: foundry,
+    experimental_blockTag: 'pending',
+    mode: 'anvil',
+    transport: http(client.transport.url),
+  })
+
+  expect(await getBlockAccessList(pendingClient)).toBeNull()
+})
+
 test('behavior: block without an access list', async () => {
   expect(await getBlockAccessList(client, { blockNumber: 0n })).toBeNull()
 })
