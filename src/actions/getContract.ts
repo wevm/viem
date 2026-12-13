@@ -764,7 +764,7 @@ export function getContract<
                 ...options,
                 account:
                   (options as EstimateContractGasParameters).account ??
-                  (walletClient as unknown as Client).account,
+                  walletClient?.account,
               } as any)
             }
           },

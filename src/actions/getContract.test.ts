@@ -94,7 +94,7 @@ describe('estimateGas', async () => {
     ).resolves.toBeDefined()
   })
 
-  test('account inherited from wallet client', async () => {
+  test('account inherited from wallet client or omitted', async () => {
     const contract1 = getContract({
       ...wagmiContractConfig,
       client: {
@@ -111,6 +111,19 @@ describe('estimateGas', async () => {
       },
     })
     await expect(contract2.estimateGas.mint()).resolves.toBeDefined()
+
+    const contract3 = getContract({
+      ...wagmiContractConfig,
+      client: {
+        public: publicClient,
+      },
+    })
+    expect(
+      await contract3.estimateGas.setApprovalForAll(
+        [accounts[1].address, true],
+        {},
+      ),
+    ).toMatchInlineSnapshot(`46126n`)
   })
 })
 
