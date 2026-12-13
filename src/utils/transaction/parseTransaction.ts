@@ -614,7 +614,7 @@ function parseTransactionLegacy(
   return transaction
 }
 
-export type AssertCanonicalIntegersErrorType =
+type AssertCanonicalIntegersErrorType =
   | IntegerOutOfRangeErrorType
   | RlpNonCanonicalErrorType
   | ErrorType
