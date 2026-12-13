@@ -111,6 +111,12 @@ export {
   getBlock,
 } from './public/getBlock.js'
 export {
+  type GetBlockAccessListErrorType,
+  type GetBlockAccessListParameters,
+  type GetBlockAccessListReturnType,
+  getBlockAccessList,
+} from './public/getBlockAccessList.js'
+export {
   type GetBlockNumberErrorType,
   type GetBlockNumberParameters,
   type GetBlockNumberReturnType,

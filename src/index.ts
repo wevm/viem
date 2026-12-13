@@ -164,6 +164,11 @@ export type {
   GetBlockReturnType,
 } from './actions/public/getBlock.js'
 export type {
+  GetBlockAccessListErrorType,
+  GetBlockAccessListParameters,
+  GetBlockAccessListReturnType,
+} from './actions/public/getBlockAccessList.js'
+export type {
   GetBlockNumberErrorType,
   GetBlockNumberParameters,
   GetBlockNumberReturnType,
@@ -1173,6 +1178,15 @@ export type {
   BlockTag,
   Uncle,
 } from './types/block.js'
+export type {
+  BlockAccessList,
+  BlockAccessListAccount,
+  BlockAccessListBalanceChange,
+  BlockAccessListCodeChange,
+  BlockAccessListNonceChange,
+  BlockAccessListSlotChanges,
+  BlockAccessListStorageChange,
+} from './types/blockAccessList.js'
 export type { Call, Calls } from './types/calls.js'
 export type {
   Capabilities,
@@ -1302,6 +1316,7 @@ export type {
   RpcAuthorization,
   RpcAuthorizationList,
   RpcBlock,
+  RpcBlockAccessList,
   RpcBlockIdentifier,
   RpcBlockNumber,
   RpcFeeHistory,
@@ -1727,6 +1742,10 @@ export {
   type FormattedBlock,
   formatBlock,
 } from './utils/formatters/block.js'
+export {
+  type FormatBlockAccessListErrorType,
+  formatBlockAccessList,
+} from './utils/formatters/blockAccessList.js'
 export { type FormatLogErrorType, formatLog } from './utils/formatters/log.js'
 export {
   type DefineTransactionErrorType,
