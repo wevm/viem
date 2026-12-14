@@ -58,6 +58,12 @@ A type for a [Block](/docs/glossary/terms#block).
 
 [See Type](https://github.com/wevm/viem/blob/main/src/types/block.ts)
 
+## `BlockAccessList`
+
+An [EIP-7928](https://eips.ethereum.org/EIPS/eip-7928) block access list: the accounts accessed in a block, with their storage reads and post-state changes.
+
+[See Type](https://github.com/wevm/viem/blob/main/src/types/blockAccessList.ts)
+
 ## `Chain`
 
 A type for a [Chain](/docs/glossary/terms#chain).

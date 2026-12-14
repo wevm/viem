@@ -13,6 +13,7 @@ import type { Capabilities, ChainIdToCapabilities } from './capabilities.js'
 import type { Hash, Hex, LogTopic } from './misc.js'
 import type {
   RpcBlock as Block,
+  RpcBlockAccessList as BlockAccessList,
   RpcBlockIdentifier as BlockIdentifier,
   RpcBlockNumber as BlockNumber,
   RpcFeeHistory as FeeHistory,
@@ -825,6 +826,18 @@ export type PublicRpcSchema = [
       block: BlockNumber | BlockTag | BlockIdentifier,
     ]
     ReturnType: Quantity
+  },
+  /**
+   * @description Returns the [EIP-7928](https://eips.ethereum.org/EIPS/eip-7928) block access list of a block, or `null` if the block is unknown or `pending`.
+   * @link https://github.com/ethereum/execution-apis/blob/main/src/eth/block.yaml
+   * @example
+   * provider.request({ method: 'eth_getBlockAccessList', params: ['latest'] })
+   * // => [{ address: '0x...', storageChanges: [], storageReads: [], balanceChanges: [...], nonceChanges: [...], codeChanges: [] }]
+   */
+  {
+    Method: 'eth_getBlockAccessList'
+    Parameters: [block: BlockNumber | BlockTag | Hash]
+    ReturnType: BlockAccessList | null
   },
   /**
    * @description Returns information about a block specified by hash

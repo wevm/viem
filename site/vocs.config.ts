@@ -374,6 +374,10 @@ export default defineConfig({
             items: [
               { text: 'getBlock', link: '/docs/actions/public/getBlock' },
               {
+                text: 'getBlockAccessList',
+                link: '/docs/actions/public/getBlockAccessList',
+              },
+              {
                 text: 'getBlockReceipts',
                 link: '/docs/actions/public/getBlockReceipts',
               },
