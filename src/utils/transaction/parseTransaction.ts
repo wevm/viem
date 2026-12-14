@@ -650,7 +650,7 @@ export function assertCanonicalIntegers(integers: readonly unknown[]) {
  *
  * Only the access list, authorization list and blob versioned hashes are lists.
  */
-function assertByteStrings(values: readonly unknown[]) {
+export function assertByteStrings(values: readonly unknown[]) {
   for (const value of values)
     if (Array.isArray(value))
       throw new RlpNonCanonicalError({

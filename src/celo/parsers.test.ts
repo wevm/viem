@@ -6,6 +6,7 @@ import {
   parseGwei,
   parseTransaction as parseTransaction_,
   serializeTransaction as serializeTransaction_,
+  toHex,
   toRlp,
 } from '../index.js'
 import { parseTransaction } from './parsers.js'
@@ -236,6 +237,31 @@ describe('should throw an error for invalid cip42 transactions', () => {
       Version: viem@x.y.z]
     `)
   })
+
+  test('error: integer with a leading zero byte', () => {
+    expect(() =>
+      parseTransaction(
+        `0x7c${toRlp([
+          toHex(42220), // chainId
+          '0x0001', // nonce
+          '0x01', // maxPriorityFeePerGas
+          '0x02', // maxFeePerGas
+          toHex(21000), // gas
+          '0x765de816845861e75a25fca122bb6898b8b1282a', // feeCurrency
+          '0x', // gatewayFeeRecipient
+          '0x', // gatewayFee
+          accounts[1].address, // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x0001\` has a leading zero byte.
+
+      Version: viem@x.y.z]
+    `)
+  })
 })
 
 describe('should parse a CIP64 transaction', () => {
@@ -406,6 +432,75 @@ describe('should throw an error for invalid cip64 transactions', () => {
 
       Serialized Transaction: "0x7bcb8080808080808080808080"
       Missing Attributes: r, s
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: integer with a leading zero byte', () => {
+    expect(() =>
+      parseTransaction(
+        `0x7b${toRlp([
+          toHex(42220), // chainId
+          '0x0001', // nonce
+          '0x01', // maxPriorityFeePerGas
+          '0x02', // maxFeePerGas
+          toHex(21000), // gas
+          accounts[1].address, // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+          '0x765de816845861e75a25fca122bb6898b8b1282a', // feeCurrency
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: integer \`0x0001\` has a leading zero byte.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: integer wider than 256 bits', () => {
+    expect(() =>
+      parseTransaction(
+        `0x7b${toRlp([
+          toHex(42220), // chainId
+          '0x', // nonce
+          '0x01', // maxPriorityFeePerGas
+          '0x02', // maxFeePerGas
+          toHex(21000), // gas
+          accounts[1].address, // to
+          toHex(2n ** 256n), // value
+          '0x', // data
+          [], // accessList
+          '0x765de816845861e75a25fca122bb6898b8b1282a', // feeCurrency
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [IntegerOutOfRangeError: Number "115792089237316195423570985008687907853269984665640564039457584007913129639936" is not in safe 256-bit unsigned integer range (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: list-valued `to`', () => {
+    expect(() =>
+      parseTransaction(
+        `0x7b${toRlp([
+          toHex(42220), // chainId
+          '0x', // nonce
+          '0x01', // maxPriorityFeePerGas
+          '0x02', // maxFeePerGas
+          toHex(21000), // gas
+          [accounts[1].address], // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+          '0x765de816845861e75a25fca122bb6898b8b1282a', // feeCurrency
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: expected a byte string, found a list.
 
       Version: viem@x.y.z]
     `)

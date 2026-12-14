@@ -9,6 +9,8 @@ import { hexToBigInt, hexToNumber } from '../utils/encoding/fromHex.js'
 import type { RecursiveArray } from '../utils/encoding/toRlp.js'
 import type { GetSerializedTransactionType } from '../utils/transaction/getSerializedTransactionType.js'
 import {
+  assertByteStrings,
+  assertCanonicalIntegers,
   type ParseTransactionReturnType as ParseTransactionReturnType_,
   parseAccessList,
   parseEIP155Signature,
@@ -105,6 +107,20 @@ function parseTransactionCIP42(
     })
   }
 
+  assertCanonicalIntegers([
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    gatewayFee,
+    value,
+    v,
+    r,
+    s,
+  ])
+  assertByteStrings([feeCurrency, gatewayFeeRecipient, to, data])
+
   const transaction: ExactPartial<TransactionSerializableCIP42> = {
     chainId: hexToNumber(chainId as Hex),
     type: 'cip42',
@@ -184,6 +200,19 @@ function parseTransactionCIP64(
       type: 'cip64',
     })
   }
+
+  assertCanonicalIntegers([
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    v,
+    r,
+    s,
+  ])
+  assertByteStrings([to, data, feeCurrency])
 
   const transaction: ExactPartial<TransactionSerializableCIP64> = {
     chainId: hexToNumber(chainId as Hex),
