@@ -1746,6 +1746,31 @@ describe('args: args', () => {
       expect(parseEmptyMember({ a: 'a' })).toMatchInlineSnapshot(`[]`)
     })
 
+    test('behavior: odd-length indexed bytes elements are left-padded', () => {
+      const abi_bytes = [
+        {
+          type: 'event',
+          name: 'WithBytes',
+          inputs: [{ indexed: true, name: 'b', type: 'bytes[]' }],
+        },
+      ] as const
+      const log = {
+        ...baseLog,
+        data: '0x',
+        topics: [
+          encodeEventTopics({ abi: abi_bytes })[0],
+          // ['0x0abc'] encoded in place.
+          keccak256(`0x0abc${'0'.repeat(60)}`),
+        ],
+      } as Log
+      const parse = (b: unknown) =>
+        parseEventLogs({ abi: abi_bytes as Abi, logs: [log], args: { b } })
+
+      expect(parse(['0xabc'])).toHaveLength(1)
+      expect(parse(['0x0abc'])).toHaveLength(1)
+      expect(parse(['0xabc0'])).toMatchInlineSnapshot(`[]`)
+    })
+
     test('behavior: non-indexed hex members match either case', () => {
       const abi_hex = [
         {

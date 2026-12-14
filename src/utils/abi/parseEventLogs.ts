@@ -385,7 +385,11 @@ function includesArgs(parameters: {
  */
 function encodeTopicValue(input: AbiEventParameter, value: unknown): Hex {
   if (input.type === 'string') return padInPlace(stringToHex(value as string))
-  if (input.type === 'bytes') return padInPlace(value as Hex)
+  if (input.type === 'bytes') {
+    // Odd-length hex is left-padded to whole bytes, matching `encodeAbiParameters`.
+    const hex = value as Hex
+    return padInPlace(hex.length % 2 ? `0x0${hex.slice(2)}` : hex)
+  }
 
   const array = arrayRegex.exec(input.type)
   if (array) {
