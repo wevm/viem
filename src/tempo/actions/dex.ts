@@ -1785,10 +1785,16 @@ export async function prepareSwap<
   for (const { balance, token } of balances) {
     const args = { amountOut: deficit, tokenIn: token, tokenOut }
     const quote = await getBuyQuote(client, args).catch((error) => {
-      // A revert means the DEX has no route for this pair; anything else is a real failure.
+      // A revert with data means the DEX has no route for this pair. Anything else,
+      // including an internal RPC error the client reports as a revert, is a real failure.
+      const revert =
+        error instanceof BaseError
+          ? error.walk((e) => e instanceof ContractFunctionRevertedError)
+          : null
       if (
-        error instanceof BaseError &&
-        error.walk((e) => e instanceof ContractFunctionRevertedError)
+        revert instanceof ContractFunctionRevertedError &&
+        revert.raw &&
+        revert.raw !== '0x'
       )
         return undefined
       throw error

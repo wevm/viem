@@ -1,4 +1,4 @@
-import { parseUnits } from 'viem'
+import { encodeFunctionData, http, parseUnits } from 'viem'
 import { Actions, Addresses, Tick } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import {
@@ -7,6 +7,8 @@ import {
   setupToken,
   setupTokenPair,
 } from '~test/tempo/config.js'
+import { rpcUrl } from '~test/tempo/prool.js'
+import { createHttpServer } from '~test/utils.js'
 
 const client = getClient({
   account: accounts[0],
@@ -1796,6 +1798,74 @@ describe('prepareSwap', () => {
         tokenOut: base,
       }),
     ])
+  })
+
+  test('behavior: throws when a quote fails without revert data', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const selector = encodeFunctionData(
+      Actions.dex.getBuyQuote.call({
+        amountOut: 1n,
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ).slice(0, 10)
+    // Forwards to the node, but fails quotes the way a broken provider does.
+    const server = await createHttpServer(async (req, res) => {
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) body += chunk
+      const request = JSON.parse(body)
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      const failQuote =
+        request.method === 'eth_call' &&
+        request.params[0].data?.startsWith(selector)
+      res.end(
+        failQuote
+          ? JSON.stringify({
+              error: { code: -32603, message: 'internal error' },
+              id: request.id,
+              jsonrpc: '2.0',
+            })
+          : await fetch(rpcUrl, {
+              body,
+              headers: { 'Content-Type': 'application/json' },
+              method: 'POST',
+            }).then((response) => response.text()),
+      )
+    })
+
+    const error = await Actions.dex
+      .prepareSwap(
+        getClient({
+          account: accounts[0],
+          transport: http(server.url, { retryCount: 0 }),
+        }),
+        {
+          account: accounts[6]!.address,
+          amountOut: parseUnits('100', 6),
+          tokenIn: [quote],
+          tokenOut: base,
+        },
+      )
+      .catch((error) => error)
+    await server.close()
+
+    // Viem reports the internal error as a revert, but it carries no revert data.
+    expect({
+      details: error.details,
+      name: error.name,
+    }).toMatchInlineSnapshot(`
+      {
+        "details": "internal error",
+        "name": "ContractFunctionExecutionError",
+      }
+    `)
   })
 
   test('behavior: validates options', async () => {
