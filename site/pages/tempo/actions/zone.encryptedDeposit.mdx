@@ -19,7 +19,7 @@ import { client } from './viem.config'
 
 const { receipt } = await client.zone.encryptedDepositSync({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   zoneId: 7,
 })
 
@@ -46,7 +46,7 @@ import { client } from './viem.config'
 
 const hash = await client.zone.encryptedDeposit({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   zoneId: 7,
 })
 const receipt = await client.waitForTransactionReceipt({ hash })
@@ -70,7 +70,7 @@ const prepared = await client.zone.encryptedDeposit.prepare({
   amount: parseUnits('100', 6),
   recipient: '0x0000000000000000000000000000000000000001',
   sender: broadcaster.account.address,
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   zoneId: 7,
 })
 

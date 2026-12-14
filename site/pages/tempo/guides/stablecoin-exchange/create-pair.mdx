@@ -29,7 +29,7 @@ Create a new pair for a base token with [`dex.createPairSync`](/tempo/actions/de
 import { client } from './viem.config'
 
 const { receipt, ...pair } = await client.dex.createPairSync({
-  base: '0x20c0000000000000000000000000000000000001',
+  base: '0x...', // your TIP-20 token
 })
 ```
 
@@ -53,8 +53,8 @@ import { Actions } from 'viem/tempo'
 import { client } from './viem.config'
 
 const { receipt } = await Actions.token.prepareUpdateQuoteTokenSync(client, {
-  token: '0x20c0000000000000000000000000000000000001',
-  quoteToken: '0x20c0000000000000000000000000000000000002',
+  token: '0x...', // your TIP-20 token
+  quoteToken: '0x20c0000000000000000000000000000000000000',
 })
 ```
 
@@ -77,7 +77,7 @@ import { Actions } from 'viem/tempo'
 import { client } from './viem.config'
 
 const { receipt } = await Actions.token.updateQuoteTokenSync(client, {
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x...', // your TIP-20 token
 })
 ```
 

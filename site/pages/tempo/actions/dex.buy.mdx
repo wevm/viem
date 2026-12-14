@@ -16,8 +16,8 @@ import { client } from './viem.config'
 const { receipt } = await client.dex.buySync({
   amountOut: parseUnits('100', 6),
   maxAmountIn: parseUnits('105', 6),
-  tokenIn: '0x20c0000000000000000000000000000000000001',
-  tokenOut: '0x20c0000000000000000000000000000000000002',
+  tokenIn: '0x20c0000000000000000000006a37DA5C996874BE',
+  tokenOut: '0x20c0000000000000000000000000000000000000',
 })
 
 console.log('Transaction hash:', receipt.transactionHash)
@@ -44,8 +44,8 @@ import { client } from './viem.config'
 const hash = await client.dex.buy({
   amountOut: parseUnits('100', 6),
   maxAmountIn: parseUnits('105', 6),
-  tokenIn: '0x20c0000000000000000000000000000000000001',
-  tokenOut: '0x20c0000000000000000000000000000000000002',
+  tokenIn: '0x20c0000000000000000000006a37DA5C996874BE',
+  tokenOut: '0x20c0000000000000000000000000000000000000',
 })
 const receipt = await client.waitForTransactionReceipt({ hash })
 ```

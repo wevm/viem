@@ -15,13 +15,13 @@ import { client } from './viem.config'
 const { rewardBalance, rewardPerToken, rewardRecipient } =
   await client.reward.getUserRewardInfo({
     account: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
-    token: '0x20c0000000000000000000000000000000000001',
+    token: '0x20c0000000000000000000000000000000000000',
   })
 
 console.log('Reward recipient:', rewardRecipient)
 // @log: Reward recipient: 0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb
 console.log('Reward balance:', rewardBalance)
-// @log: Reward balance: 1000000000000000000n
+// @log: Reward balance: 1000000n
 console.log('Reward per token:', rewardPerToken)
 // @log: Reward per token: 385802469135802469135n
 ```

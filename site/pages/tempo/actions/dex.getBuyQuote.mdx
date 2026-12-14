@@ -15,8 +15,8 @@ import { client } from './viem.config'
 
 const amountIn = await client.dex.getBuyQuote({
   amountOut: parseUnits('100', 6),
-  tokenIn: '0x20c0000000000000000000000000000000000001',
-  tokenOut: '0x20c0000000000000000000000000000000000002',
+  tokenIn: '0x20c0000000000000000000006a37DA5C996874BE',
+  tokenOut: '0x20c0000000000000000000000000000000000000',
 })
 
 console.log('Amount needed:', amountIn)

@@ -60,7 +60,7 @@ const keyAuthorization = await client.accessKey.signAuthorization({
 // 2. Attach keyAuthorization to any write action (can be sent with the access key)
 const { receipt } = await client.token.transferSync({
   account: accessKey,
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   to: '0xcafebabecafebabecafebabecafebabecafebabe',
   amount: 100n,
   keyAuthorization, // [!code hl]
@@ -88,7 +88,7 @@ const { receipt } = await client.accessKey.authorizeSync({
   expiry: Expiry.hours(1), // [!code focus]
   limits: [ // [!code focus]
     { // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      token: '0x20c0000000000000000000000000000000000000', // [!code focus]
       limit: 1000000n, // [!code focus]
     }, // [!code focus]
   ], // [!code focus]
@@ -114,7 +114,7 @@ const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   limits: [ // [!code focus]
     { // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      token: '0x20c0000000000000000000000000000000000000', // [!code focus]
       limit: parseUnits('1000', 6), // [!code focus]
       period: Period.months(1), // resets every month // [!code focus]
     }, // [!code focus]
@@ -143,13 +143,13 @@ const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   limits: [
     {
-      token: '0x20c0000000000000000000000000000000000001',
+      token: '0x20c0000000000000000000000000000000000000',
       limit: parseUnits('10000', 6),
     },
   ],
   scopes: [ // [!code focus]
     { // [!code focus]
-      address: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      address: '0x20c0000000000000000000000000000000000000', // [!code focus]
       selector: 'transfer(address,uint256)', // or "0xa9059cbb" // [!code focus]
       recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'], // optional // [!code focus]
     }, // [!code focus]
@@ -171,12 +171,12 @@ const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   limits: [
     {
-      token: '0x20c0000000000000000000000000000000000001',
+      token: '0x20c0000000000000000000000000000000000000',
       limit: parseUnits('10000', 6),
     },
   ],
   scopes: [ // [!code focus]
-    Scopes.tip20('0x20c0000000000000000000000000000000000001') // [!code focus]
+    Scopes.tip20('0x20c0000000000000000000000000000000000000') // [!code focus]
       .transfer({ // [!code focus]
         recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'], // [!code focus]
       }), // [!code focus]

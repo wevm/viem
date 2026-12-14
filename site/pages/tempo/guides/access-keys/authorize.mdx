@@ -76,7 +76,7 @@ const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   scopes: [
     {
-      address: '0x20c0000000000000000000000000000000000001',
+      address: '0x20c0000000000000000000000000000000000000',
       selector: 'transfer(address,uint256)',
       recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'],
     },
@@ -98,7 +98,7 @@ const accessKey = Account.fromP256(P256.randomPrivateKey(), {
 const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   scopes: [
-    Scopes.tip20('0x20c0000000000000000000000000000000000001')
+    Scopes.tip20('0x20c0000000000000000000000000000000000000')
       .transfer({
         recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'],
       }),
@@ -142,7 +142,7 @@ const { receipt } = await client.token.transferSync({
   amount: 100n,
   keyAuthorization,
   to: '0xcafebabecafebabecafebabecafebabecafebabe',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 

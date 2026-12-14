@@ -30,7 +30,7 @@ It returns `authorized` and a `blockedReason` describing why a transfer would fa
 import { client } from './viem.config'
 
 const { authorized, blockedReason } = await client.receivePolicy.validate({
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   sender: '0xcafebabecafebabecafebabecafebabecafebabe',
   receiver: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
 })
