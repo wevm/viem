@@ -12,9 +12,13 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
 import { foundry } from '../../chains/index.js'
 
-// The shared harness runs Prague; block access lists need Amsterdam.
+// The shared harness runs Prague; block access lists need Amsterdam. Fixed
+// timestamps keep the system contract storage in the list deterministic.
 const pool = Pool.define({
-  instance: Instance.anvil({ hardfork: 'Amsterdam' as never }),
+  instance: Instance.anvil({
+    hardfork: 'Amsterdam' as never,
+    timestamp: 1_700_000_000n,
+  }),
 })
 const createClient = (url: string) =>
   createTestClient({ chain: foundry, mode: 'anvil', transport: http(url) })
@@ -25,6 +29,7 @@ let receipt: Awaited<ReturnType<typeof client.waitForTransactionReceipt>>
 
 beforeAll(async () => {
   client = createClient((await pool.start(1)).url)
+  await client.setNextBlockTimestamp({ timestamp: 1_700_000_012n })
   const hash = await client.sendTransaction({
     account: accounts[0].address,
     to: accounts[1].address,
@@ -40,12 +45,7 @@ afterAll(async () => {
 test('default', async () => {
   const blockAccessList = await getBlockAccessList(client)
 
-  expect(
-    blockAccessList!.filter(
-      (account) =>
-        account.balanceChanges.length > 0 || account.nonceChanges.length > 0,
-    ),
-  ).toMatchInlineSnapshot(`
+  expect(blockAccessList).toMatchInlineSnapshot(`
     [
       {
         "address": "0x0000000000000000000000000000000000000000",
@@ -59,6 +59,86 @@ test('default', async () => {
         "nonceChanges": [],
         "storageChanges": [],
         "storageReads": [],
+      },
+      {
+        "address": "0x00000961ef480eb55e80d19ad83579a64c007002",
+        "balanceChanges": [],
+        "codeChanges": [],
+        "nonceChanges": [],
+        "storageChanges": [],
+        "storageReads": [
+          "0x0",
+          "0x1",
+          "0x2",
+          "0x3",
+        ],
+      },
+      {
+        "address": "0x000064d678505ad48f8ccb093bc65613800e8282",
+        "balanceChanges": [],
+        "codeChanges": [],
+        "nonceChanges": [],
+        "storageChanges": [],
+        "storageReads": [],
+      },
+      {
+        "address": "0x0000bbddc7ce488642fb579f8b00f3a590007251",
+        "balanceChanges": [],
+        "codeChanges": [],
+        "nonceChanges": [],
+        "storageChanges": [],
+        "storageReads": [
+          "0x0",
+          "0x1",
+          "0x2",
+          "0x3",
+        ],
+      },
+      {
+        "address": "0x0000bff46984e3725691fa540a8c7589300d8282",
+        "balanceChanges": [],
+        "codeChanges": [],
+        "nonceChanges": [],
+        "storageChanges": [],
+        "storageReads": [],
+      },
+      {
+        "address": "0x0000f90827f1c53a10cb7a02335b175320002935",
+        "balanceChanges": [],
+        "codeChanges": [],
+        "nonceChanges": [],
+        "storageChanges": [
+          {
+            "changes": [
+              {
+                "index": 0,
+                "value": "0xc56b8342e33b57477139f45874ae699b6fe1ca1a65d089b78c34dabc3206e07b",
+              },
+            ],
+            "key": "0x0",
+          },
+        ],
+        "storageReads": [],
+      },
+      {
+        "address": "0x000f3df6d732807ef1319fb7b8bb8522d0beac02",
+        "balanceChanges": [],
+        "codeChanges": [],
+        "nonceChanges": [],
+        "storageChanges": [
+          {
+            "changes": [
+              {
+                "index": 0,
+                "value": "0x6553f10c",
+              },
+            ],
+            "key": "0x1bc4",
+          },
+        ],
+        "storageReads": [
+          "0x3bc3",
+        ],
       },
       {
         "address": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
