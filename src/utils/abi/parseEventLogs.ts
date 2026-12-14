@@ -315,9 +315,11 @@ function includesArgs(parameters: {
       // An indexed `tuple` or array topic holds the keccak256 of the value
       // encoded in place. A hex string filter value is that hash already.
       if (isIndexedReference(input)) {
-        if (typeof value === 'string')
-          return value.toLowerCase() === (arg as string).toLowerCase()
-        return keccak256(encodeTopicValue(input, value)) === arg
+        const hash =
+          typeof value === 'string'
+            ? value.toLowerCase()
+            : keccak256(encodeTopicValue(input, value))
+        return typeof arg === 'string' && hash === arg.toLowerCase()
       }
       // A non-indexed `tuple` or array decodes to the value itself, which
       // `===` can never match. Compare canonical encodings instead.

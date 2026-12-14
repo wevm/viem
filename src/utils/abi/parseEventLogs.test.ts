@@ -1391,6 +1391,22 @@ describe('args: args', () => {
           '0xE90B7BCEB6E7DF5418FB78D8EE546E97C83A08BBCCC01A0644D599CCD2A7C2E0',
         ),
       ).toHaveLength(1)
+      // Uppercase topic hash in the log.
+      expect(
+        parseEventLogs({
+          abi,
+          logs: [
+            {
+              ...tupleLog,
+              topics: [
+                tupleLog.topics[0],
+                `0x${tupleLog.topics[1]!.slice(2).toUpperCase()}`,
+              ],
+            } as Log,
+          ],
+          args: { p: { x: 1n, y: 2n } },
+        }),
+      ).toHaveLength(1)
     })
 
     test('named: indexed arrays', () => {
