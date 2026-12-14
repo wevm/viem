@@ -1652,7 +1652,7 @@ describe('errors', () => {
 })
 
 describe('prepareSwap', () => {
-  test('only buys the shortfall and bounds the approval independently of the quote', async () => {
+  test('default', async () => {
     const { base, quote } = await setupTokenPair(client)
     await Actions.dex.placeSync(client, {
       amount: parseUnits('500', 6),
@@ -1660,27 +1660,64 @@ describe('prepareSwap', () => {
       token: base,
       type: 'sell',
     })
-    const { amount } = await Actions.token.getBalance(client, { token: base })
-    const args = {
-      account: client.account.address,
-      amountOut: amount,
-      tokenIn: [base, quote],
-      tokenOut: base,
-    }
-    const deficit = parseUnits('100', 6)
-    const maxAmountIn = parseUnits('100.5', 6)
-    const request = { ...args, amountOut: amount + deficit }
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
 
-    expect(await Actions.dex.prepareSwap(client, args)).toEqual([])
-    expect(
-      await Actions.dex.prepareSwap(client, {
-        ...request,
-        maxAmountIn: deficit,
-      }),
-    ).toBeUndefined()
     const calls = await Actions.dex.prepareSwap(client, {
-      ...request,
+      amountOut: held + parseUnits('100', 6),
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+
+    // The default cap is the 100 shortfall plus 1%, below the quote plus 1%.
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: parseUnits('101', 6),
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('100', 6),
+        maxAmountIn: parseUnits('101', 6),
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
+  })
+
+  test('behavior: returns an empty array when already funded', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    const { amount } = await Actions.token.getBalance(client, { token: base })
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: amount,
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+
+    expect(calls).toMatchInlineSnapshot(`[]`)
+  })
+
+  test('behavior: skips input tokens without a route', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    const { token: unpaired } = await setupToken(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
+    const maxAmountIn = parseUnits('100.5', 6)
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: held + parseUnits('100', 6),
       maxAmountIn,
+      tokenIn: [base, unpaired, quote],
+      tokenOut: base,
     })
 
     expect(calls).toEqual([
@@ -1690,38 +1727,104 @@ describe('prepareSwap', () => {
         token: quote,
       }),
       Actions.dex.buy.call({
-        amountOut: deficit,
+        amountOut: parseUnits('100', 6),
         maxAmountIn,
         tokenIn: quote,
         tokenOut: base,
       }),
     ])
+  })
 
-    const account = accounts[1].address
-    const available = parseUnits('100.2', 6)
-    await Actions.token.transferSync(client, {
-      amount: available,
-      to: account,
-      token: quote,
+  test('behavior: returns undefined when the quote exceeds maxAmountIn', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
     })
-    const bounded = await Actions.dex.prepareSwap(client, {
-      account,
-      amountOut: deficit,
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: held + parseUnits('100', 6),
+      maxAmountIn: parseUnits('100', 6),
       tokenIn: [quote],
       tokenOut: base,
     })
-    expect(bounded).toEqual([
+
+    expect(calls).toMatchInlineSnapshot(`undefined`)
+  })
+
+  test('behavior: caps spending at the input balance', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const account = accounts[5]!.address
+    const options = {
+      account,
+      amountOut: parseUnits('100', 6),
+      tokenIn: [quote],
+      tokenOut: base,
+    }
+
+    const unfunded = await Actions.dex.prepareSwap(client, options)
+    await Actions.token.transferSync(client, {
+      amount: parseUnits('100.5', 6),
+      to: account,
+      token: quote,
+    })
+    const calls = await Actions.dex.prepareSwap(client, options)
+
+    expect(unfunded).toMatchInlineSnapshot(`undefined`)
+    // The quote of about 100.1 fits, but the quote plus 1% exceeds the 100.5 balance.
+    expect(calls).toEqual([
       Actions.token.approve.call({
-        amount: available,
+        amount: parseUnits('100.5', 6),
         spender: Addresses.stablecoinDex,
         token: quote,
       }),
       Actions.dex.buy.call({
-        amountOut: deficit,
-        maxAmountIn: available,
+        amountOut: parseUnits('100', 6),
+        maxAmountIn: parseUnits('100.5', 6),
         tokenIn: quote,
         tokenOut: base,
       }),
     ])
+  })
+
+  test('behavior: validates options', async () => {
+    const options = {
+      amountOut: 1n,
+      tokenIn: ['0x20c0000000000000000000000000000000000001'],
+      tokenOut: '0x20c0000000000000000000000000000000000002',
+    } as const
+
+    await expect(
+      // @ts-expect-error missing account
+      Actions.dex.prepareSwap(getClient(), options),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: account is required.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, { ...options, slippage: 51 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: slippage must be between 0 and 50 percent.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, { ...options, amountOut: -1n }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: amountOut must not be negative.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, { ...options, maxAmountIn: 0n }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: maxAmountIn must be positive.]`,
+    )
   })
 })

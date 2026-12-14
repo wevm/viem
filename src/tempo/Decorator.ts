@@ -1798,7 +1798,7 @@ type DecoratorBase<
      * @returns An empty tuple if funded, two calls for a swap, or `undefined` if no route qualifies.
      */
     prepareSwap: (
-      parameters: dexActions.prepareSwap.Parameters,
+      parameters: dexActions.prepareSwap.Parameters<account>,
     ) => Promise<dexActions.prepareSwap.ReturnValue>
     /**
      * Sells a specific amount of tokens.

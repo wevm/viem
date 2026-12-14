@@ -3256,6 +3256,10 @@ export default defineConfig({
                   link: '/tempo/actions/dex.placeFlip',
                 },
                 {
+                  text: 'prepareSwap',
+                  link: '/tempo/actions/dex.prepareSwap',
+                },
+                {
                   text: 'sell',
                   link: '/tempo/actions/dex.sell',
                 },

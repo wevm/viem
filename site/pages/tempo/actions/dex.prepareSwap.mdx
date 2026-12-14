@@ -1,0 +1,186 @@
+# `dex.prepareSwap`
+
+Prepares the calls that top up an account's balance of a token to a target amount.
+
+Reads the account's balance of `tokenOut` and, when it falls short of `amountOut`, quotes an exact-output buy of the shortfall from each `tokenIn` in preference order. The first token whose quote fits `maxAmountIn` and the account's balance gets an approval and a [`dex.buy`](/tempo/actions/dex.buy) call. No transaction is sent.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  tokenIn: [
+    '0x20c0000000000000000000000000000000000001',
+    '0x20c0000000000000000000000000000000000002',
+  ],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+// @log: [
+// @log:   { address: '0x20c...0001', functionName: 'approve', args: ['0xdec0...0000', 101000000n], ... },
+// @log:   { address: '0xdec0...0000', functionName: 'swapExactAmountOut', args: ['0x20c...0001', '0x20c...0003', 100000000n, 101000000n], ... },
+// @log: ]
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/viem.config.ts:setup]
+```
+
+:::
+
+### Standalone Action
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { Actions } from 'viem/tempo'
+import { client } from './viem.config'
+
+const calls = await Actions.dex.prepareSwap(client, {
+  amountOut: parseUnits('100', 6),
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+## Recipes
+
+### Send the Prepared Calls
+
+Send the approval and buy in one transaction. An empty array means the account already holds `amountOut`, and `undefined` means no input token can cover the shortfall.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+
+if (!calls) throw new Error('No route covers the shortfall.') // [!code focus]
+if (calls.length > 0) await client.sendTransactionSync({ calls }) // [!code focus]
+```
+
+## Return Value
+
+`readonly [] | readonly [ApproveCall, BuyCall] | undefined`
+
+An empty array when the account already holds `amountOut`, the approval and buy calls, or `undefined` when no input token can cover the shortfall.
+
+## Parameters
+
+### account (optional)
+
+- **Type:** `Account | Address`
+- **Default:** `client.account`
+
+Account whose balances to read.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  account: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb', // [!code focus]
+  amountOut: parseUnits('100', 6),
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+### amountOut
+
+- **Type:** `bigint`
+
+Balance of `tokenOut` the account should hold after the swap. Only the shortfall is bought.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6), // [!code focus]
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+### maxAmountIn (optional)
+
+- **Type:** `bigint`
+- **Default:** The shortfall plus `slippage`
+
+Most `tokenIn` the buy may spend. The default assumes `tokenIn` and `tokenOut` trade near parity, so set it when they do not.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  maxAmountIn: parseUnits('102', 6), // [!code focus]
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+### slippage (optional)
+
+- **Type:** `number`
+- **Default:** `1`
+
+Percentage added to the quote for price movement, from 0 to 50, rounded to basis points. The approval and buy never exceed `maxAmountIn` or the account's balance.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  slippage: 0.5, // [!code focus]
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+### tokenIn
+
+- **Type:** `readonly Address[]`
+
+Tokens to spend, in preference order. Tokens without a route, or with too little balance, are skipped.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  tokenIn: [ // [!code focus]
+    '0x20c0000000000000000000000000000000000001', // [!code focus]
+    '0x20c0000000000000000000000000000000000002', // [!code focus]
+  ], // [!code focus]
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+### tokenOut
+
+- **Type:** `Address`
+
+Token to buy.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003', // [!code focus]
+})
+```

@@ -17,7 +17,8 @@ import {
 import { writeContractSync } from '../../actions/wallet/writeContractSync.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import type { BaseErrorType } from '../../errors/base.js'
+import { BaseError, type BaseErrorType } from '../../errors/base.js'
+import { ContractFunctionRevertedError } from '../../errors/contract.js'
 import type { Account } from '../../types/account.js'
 import type { Chain } from '../../types/chain.js'
 import type { ExtractAbiItem, GetEventArgs } from '../../types/contract.js'
@@ -1702,102 +1703,129 @@ export namespace placeSync {
 }
 
 /**
- * Prepares an approval and exact-output buy for the missing token balance.
- * Tries input tokens in order. The approval and buy share a maximum input
- * bounded by the available balance, spending cap, and quote plus slippage.
- * No transaction is submitted.
+ * Prepares the calls that top up an account's balance of a token to a target amount.
+ *
+ * Reads the account's balance of `tokenOut` and, when it falls short of `amountOut`,
+ * quotes an exact-output buy of the shortfall from each `tokenIn` in preference order.
+ * Returns an approval and a buy for the first token whose quote fits `maxAmountIn` and
+ * the account's balance. Does not submit a transaction.
  *
  * @example
  * ```ts
- * import { createWalletClient, http } from 'viem'
- * import { tempoModerato } from 'viem/chains'
+ * import { createClient, http, parseUnits } from 'viem'
+ * import { privateKeyToAccount } from 'viem/accounts'
+ * import { sendTransaction } from 'viem/actions'
+ * import { tempo } from 'viem/chains'
  * import { Actions } from 'viem/tempo'
  *
- * const account = '0x0000000000000000000000000000000000000001'
- * const client = createWalletClient({ account, chain: tempoModerato, transport: http() })
+ * const client = createClient({
+ *   account: privateKeyToAccount('0x...'),
+ *   chain: tempo,
+ *   transport: http(),
+ * })
+ *
  * const calls = await Actions.dex.prepareSwap(client, {
- *   account,
- *   amountOut: 1_000_000n,
- *   tokenIn: ['0x20c0000000000000000000000000000000000000'],
- *   tokenOut: '0x20c0000000000000000000006a37DA5C996874BE',
+ *   amountOut: parseUnits('100', 6),
+ *   tokenIn: ['0x20c...11', '0x20c...12'],
+ *   tokenOut: '0x20c...20',
  * })
  * if (!calls) throw new Error('No route')
- * if (calls.length) await client.sendTransaction({ calls })
+ * if (calls.length) await sendTransaction(client, { calls })
  * ```
  *
- * @param client - Client to read balances and quotes.
- * @param parameters - Account, target balance, input tokens, and spending limits.
- * @returns An empty tuple if funded, two calls for a swap, or `undefined` if no route qualifies.
+ * @param client - Client.
+ * @param parameters - Parameters.
+ * @returns An empty array when the account already holds `amountOut`, the approval and buy calls, or `undefined` when no input token can cover the shortfall.
  */
-export async function prepareSwap<chain extends Chain | undefined>(
-  client: Client<Transport, chain>,
-  parameters: prepareSwap.Parameters,
+export async function prepareSwap<
+  chain extends Chain | undefined,
+  account extends Account | undefined,
+>(
+  client: Client<Transport, chain, account>,
+  parameters: prepareSwap.Parameters<account>,
 ): Promise<prepareSwap.ReturnValue> {
-  const { account, amountOut, tokenIn, tokenOut, slippage = 1 } = parameters
+  const {
+    account: acc = client.account,
+    amountOut,
+    maxAmountIn,
+    slippage = 1,
+    tokenIn,
+    tokenOut,
+  } = parameters
+  const account = acc ? parseAccount(acc).address : undefined
+  if (!account) throw new Error('account is required.')
   if (!Number.isFinite(slippage) || slippage < 0 || slippage > 50)
-    throw new Error('Slippage must be between 0 and 50 percent.')
+    throw new Error('slippage must be between 0 and 50 percent.')
   if (amountOut < 0n) throw new Error('amountOut must not be negative.')
-  if (parameters.maxAmountIn !== undefined && parameters.maxAmountIn <= 0n)
+  if (maxAmountIn !== undefined && maxAmountIn <= 0n)
     throw new Error('maxAmountIn must be positive.')
+
   const candidates = tokenIn.filter(
     (token, index) =>
       !isAddressEqual(token, tokenOut) &&
       tokenIn.findIndex((t) => isAddressEqual(t, token)) === index,
   )
-  const balance = (token: Address) =>
-    readContract(client, {
-      ...tokenActions.getBalance.call({ account, token }),
-      account,
-    })
+  const balanceOf = (token: Address) =>
+    readContract(client, tokenActions.getBalance.call({ account, token }))
   const [held, balances] = await Promise.all([
-    balance(tokenOut),
-    Promise.allSettled(candidates.map(balance)),
+    balanceOf(tokenOut),
+    Promise.all(
+      candidates.map(async (token) => ({
+        balance: await balanceOf(token),
+        token,
+      })),
+    ),
   ])
   if (held >= amountOut) return []
+
   const deficit = amountOut - held
   const bps = BigInt(Math.round(slippage * 100))
-  const limit = (amount: bigint) => amount + (amount * bps) / 10000n
-  const cap = parameters.maxAmountIn ?? limit(deficit)
-  for (const [index, token] of candidates.entries()) {
-    const result = balances[index]
-    if (result?.status !== 'fulfilled' || result.value <= 0n) continue
+  const withSlippage = (amount: bigint) => amount + (amount * bps) / 10_000n
+  const cap = maxAmountIn ?? withSlippage(deficit)
+  for (const { balance, token } of balances) {
     const args = { amountOut: deficit, tokenIn: token, tokenOut }
-    const quote = await getBuyQuote(client, { ...args, account }).catch(
-      () => undefined,
-    )
-    if (!quote || quote > cap || quote > result.value) continue
-    const available = result.value < cap ? result.value : cap
-    const quotedLimit = limit(quote)
-    const maxAmountIn = quotedLimit < available ? quotedLimit : available
+    const quote = await getBuyQuote(client, args).catch((error) => {
+      // A revert means the DEX has no route for this pair; anything else is a real failure.
+      if (
+        error instanceof BaseError &&
+        error.walk((e) => e instanceof ContractFunctionRevertedError)
+      )
+        return undefined
+      throw error
+    })
+    if (quote === undefined || quote > cap || quote > balance) continue
+    // Never above the cap or the balance, and never below the quote.
+    let amount = withSlippage(quote)
+    if (cap < amount) amount = cap
+    if (balance < amount) amount = balance
     return [
       tokenActions.approve.call({
-        amount: maxAmountIn,
+        amount,
         spender: Addresses.stablecoinDex,
         token,
       }),
-      buy.call({ ...args, maxAmountIn }),
+      buy.call({ ...args, maxAmountIn: amount }),
     ]
   }
   return undefined
 }
 
 export namespace prepareSwap {
-  /** Inputs for preparing a swap without submitting it. */
-  export type Parameters = {
-    /** Account whose balances to check. */
-    account: Address
-    /** Desired total balance in output token units. */
+  export type Parameters<
+    account extends Account | undefined = Account | undefined,
+  > = GetAccountParameter<account> & {
+    /** Balance of `tokenOut` the account should hold after the swap. */
     amountOut: bigint
-    /** Absolute input cap. Defaults to the shortfall plus slippage, assuming parity in base units. */
+    /** Most `tokenIn` the buy may spend. Defaults to the shortfall plus slippage, which assumes `tokenIn` and `tokenOut` trade near parity. */
     maxAmountIn?: bigint | undefined
-    /** Percentage added to the quote, rounded to basis points. Defaults to 1. */
+    /** Percentage added to the quote for price movement, rounded to basis points. Defaults to 1. */
     slippage?: number | undefined
-    /** Input tokens in preference order. */
+    /** Tokens to spend, in preference order. */
     tokenIn: readonly Address[]
-    /** Token to acquire. */
+    /** Token to buy. */
     tokenOut: Address
   }
-  /** Already funded, approval and buy calls, or no eligible route. */
+
   export type ReturnValue =
     | readonly []
     | readonly [
@@ -1805,6 +1833,8 @@ export namespace prepareSwap {
         ReturnType<typeof buy.call>,
       ]
     | undefined
+
+  export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
 }
 
 /**
