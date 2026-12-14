@@ -18,6 +18,7 @@ import {
   getTransaction,
   getTransactionReceipt,
   readContract,
+  simulateContract,
   waitForTransactionReceipt,
   writeContract,
   writeContractSync,
@@ -1242,12 +1243,12 @@ describe('requestVerifiableWithdrawal', () => {
     expect(call.args[7]).toBe(revealTo)
   })
 
-  test('behavior: requests verifiable withdrawal without waiting', async () => {
+  test('behavior: zone rejects revealTo without waiting', async () => {
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
     const info = await zoneActions.getZoneInfo(zoneClient)
     const zoneToken = info.zoneTokens[0]!
     const amount = parseUnits('0.01', 6)
-    await ensureZoneBalance(zoneToken, amount * 2n)
+    await ensureZoneBalance(zoneToken, amount)
     const { publicKey } = Secp256k1.createKeyPair()
     const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
     const parameters = {
@@ -1263,34 +1264,35 @@ describe('requestVerifiableWithdrawal', () => {
     const receipt = await waitForTransactionReceipt(zoneClient, {
       hash,
     })
+    const [, call] = zoneActions.requestVerifiableWithdrawal.calls({
+      ...parameters,
+      to: account.address,
+    })
 
-    expect(receipt.status).toBe('success')
+    // Zones reject a non-empty `revealTo` from T15 (TIP-1202).
+    expect(receipt.status).toBe('reverted')
+    await expect(
+      simulateContract(zoneClient, { ...call, account } as never),
+    ).rejects.toThrow('InvalidRevealTo')
   }, 20_000)
 
-  test('behavior: requests verifiable withdrawal from zone', async () => {
+  test('behavior: zone rejects revealTo', async () => {
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
-
     const info = await zoneActions.getZoneInfo(zoneClient)
     const zoneToken = info.zoneTokens[0]!
-
-    const { publicKey: revealToKey } = Secp256k1.createKeyPair()
-    const compressed = PublicKey.compress(revealToKey)
-    const revealTo = PublicKey.toHex(compressed)
-
     const amount = parseUnits('0.01', 6)
     await ensureZoneBalance(zoneToken, amount)
+    const { publicKey } = Secp256k1.createKeyPair()
+    const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
-    const result = await zoneActions.requestVerifiableWithdrawalSync(
-      zoneClient,
-      {
-        token: zoneToken,
+    // Zones reject a non-empty `revealTo` from T15 (TIP-1202).
+    await expect(
+      zoneActions.requestVerifiableWithdrawalSync(zoneClient, {
         amount,
         revealTo,
-      },
-    )
-
-    expect(result.receipt).toBeDefined()
-    expect(result.receipt.status).toBe('success')
+        token: zoneToken,
+      }),
+    ).rejects.toThrow('reverted')
   }, 20_000)
 
   test('error: no account', async () => {

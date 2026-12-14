@@ -2075,6 +2075,9 @@ export namespace requestWithdrawalSync {
  *
  * The client must be connected to the **zone chain**.
  *
+ * From T15 ([TIP-1202](https://github.com/tempoxyz/tempo/pull/9882)), zones
+ * reject a non-empty `revealTo` with `InvalidRevealTo`, so the withdrawal reverts.
+ *
  * @example
  * ```ts
  * import { createClient } from 'viem'
@@ -2187,6 +2190,9 @@ export namespace requestVerifiableWithdrawal {
 /**
  * Requests a verifiable withdrawal from a zone to the parent Tempo chain and
  * waits for the transaction receipt.
+ *
+ * From T15 ([TIP-1202](https://github.com/tempoxyz/tempo/pull/9882)), zones
+ * reject a non-empty `revealTo` with `InvalidRevealTo`, so the withdrawal reverts.
  *
  * @example
  * ```ts
