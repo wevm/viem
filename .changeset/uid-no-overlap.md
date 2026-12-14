@@ -2,4 +2,4 @@
 'viem': patch
 ---
 
-Fixed `uid` returning overlapping values on consecutive calls by advancing past each value it returns.
+Fixed generated ids such as `client.uid` overlapping, since each id previously shared all but one character with the next.

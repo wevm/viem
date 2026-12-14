@@ -1,20 +1,29 @@
 /** Characters generated per refill. */
-const chunkSize = 512
+const size = 512
 
-let index = chunkSize
+const hexes = /*#__PURE__*/ Array.from({ length: 256 }, (_v, i) =>
+  i.toString(16).padStart(2, '0'),
+)
+
+let index = size
 let buffer = ''
 
 export function uid(length = 11) {
   if (index + length > buffer.length) {
     // Generate a whole chunk, and never less than one value of `length`.
-    const size = Math.max(chunkSize, length)
+    const target = Math.max(size, length)
     buffer = ''
     index = 0
-    for (let i = 0; i < Math.ceil(size / 2); i++)
-      buffer += ((256 + Math.random() * 256) | 0).toString(16).substring(1)
+    while (buffer.length < target) {
+      // Each random 32-bit word supplies 4 bytes (8 characters).
+      const word = (Math.random() * 2 ** 32) >>> 0
+      buffer +=
+        hexes[word & 255]! +
+        hexes[(word >>> 8) & 255] +
+        hexes[(word >>> 16) & 255] +
+        hexes[word >>> 24]
+    }
   }
-  const id = buffer.substring(index, index + length)
   // Advance past the value handed out, so consecutive values never overlap.
-  index += length
-  return id
+  return buffer.substring(index, (index += length))
 }
