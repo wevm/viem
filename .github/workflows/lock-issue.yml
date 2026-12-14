@@ -11,7 +11,7 @@ concurrency:
 jobs:
   lock-issue:
     if: ${{ github.repository_owner == 'wevm' }}
-    uses: wevm/actions/.github/workflows/lock-issue.yml@e0e99cfdac7c74eadc3ee7281015c0bf0496d6ac
+    uses: wevm/actions/.github/workflows/lock-issue.yml@a48ae01b0813ecd847b1edfaaff27c7271c9a6fb
     permissions:
       contents: read
       issues: write

@@ -35,7 +35,7 @@ jobs:
         uses: ./.github/actions/install-dependencies
 
       - name: Report bundle size
-        uses: wevm/actions/vendor/andresz1/size-limit-action/v1.8.0@e0e99cfdac7c74eadc3ee7281015c0bf0496d6ac
+        uses: wevm/actions/vendor/andresz1/size-limit-action/v1.8.0@a48ae01b0813ecd847b1edfaaff27c7271c9a6fb
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           package_manager: pnpm
