@@ -1,4 +1,4 @@
-/** Characters generated per refill. */
+/** Minimum characters generated per refill. */
 const chunkSize = 512
 
 let index = chunkSize
