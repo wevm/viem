@@ -76,6 +76,9 @@ Hide the sender behind a cryptographic commitment with
 keypair and pass its public key as `revealTo`; the holder of the matching private key can later reveal
 the sender.
 
+Zones reject a non-empty `revealTo` from T15
+([TIP-1202](https://github.com/tempoxyz/tempo/pull/9882)), so this recipe only works on zones before T15.
+
 :::code-group
 
 ```ts twoslash [example.ts]
