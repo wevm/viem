@@ -275,6 +275,42 @@ test('behavior: ABI gains a function after decoding', () => {
   ).toEqual({ args: [1n], functionName: 'bar' })
 })
 
+test('behavior: ABI item replaced in place after decoding', () => {
+  const abi: Abi[number][] = [
+    {
+      inputs: [],
+      name: 'foo',
+      outputs: [],
+      stateMutability: 'nonpayable',
+      type: 'function',
+    },
+  ]
+  decodeFunctionData({ abi, data: '0xc2985578' })
+
+  // The ABI is indexed once, so an item replaced at the same length is not seen.
+  abi[0] = {
+    inputs: [{ name: 'a', type: 'uint256' }],
+    name: 'bar',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  }
+
+  expect(() =>
+    decodeFunctionData({
+      abi,
+      data: '0x0423a1320000000000000000000000000000000000000000000000000000000000000001',
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiFunctionSignatureNotFoundError: Encoded function signature "0x0423a132" not found on ABI.
+    Make sure you are using the correct ABI and that the function exists on it.
+    You can look up the signature here: https://4byte.sourcify.dev/?q=0x0423a132.
+
+    Docs: https://viem.sh/docs/contract/decodeFunctionData
+    Version: viem@x.y.z]
+  `)
+})
+
 test('behavior: duplicate selectors decode as the first match', () => {
   expect(
     decodeFunctionData({
