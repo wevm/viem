@@ -1,3 +1,4 @@
+import type { Abi } from 'abitype'
 import { expect, test } from 'vitest'
 
 import { decodeErrorResult } from './decodeErrorResult.js'
@@ -239,6 +240,90 @@ test("errors: error doesn't exist", () => {
     You can look up the decoded signature here: https://4byte.sourcify.dev/?q=0xa3741467.
 
     Docs: https://viem.sh/docs/contract/decodeErrorResult
+    Version: viem@x.y.z]
+  `)
+})
+
+test('behavior: ABI gains an error after decoding', () => {
+  const abi: Abi[number][] = [{ inputs: [], name: 'Bar', type: 'error' }]
+  decodeErrorResult({ abi, data: '0xb0a378b0' })
+
+  abi.push({
+    inputs: [{ name: 'a', type: 'uint256' }],
+    name: 'Foo',
+    type: 'error',
+  })
+
+  expect(
+    decodeErrorResult({
+      abi,
+      data: '0x1176bd960000000000000000000000000000000000000000000000000000000000000001',
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "abiItem": {
+        "inputs": [
+          {
+            "name": "a",
+            "type": "uint256",
+          },
+        ],
+        "name": "Foo",
+        "type": "error",
+      },
+      "args": [
+        1n,
+      ],
+      "errorName": "Foo",
+    }
+  `)
+})
+
+test('behavior: ABI error matching `Error(string)` decodes before the built-in', () => {
+  const abi: Abi = [
+    {
+      inputs: [{ name: 'reason', type: 'string' }],
+      name: 'Error',
+      type: 'error',
+    },
+  ]
+
+  expect(
+    decodeErrorResult({
+      abi,
+      data: '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000026869000000000000000000000000000000000000000000000000000000000000',
+    }).abiItem,
+  ).toBe(abi[0])
+})
+
+test('behavior: malformed error after the match', () => {
+  const abi: Abi = [
+    { inputs: [], name: 'Bar', type: 'error' },
+    { inputs: [], name: 'Baz(', type: 'error' },
+  ]
+
+  expect(decodeErrorResult({ abi, data: '0xb0a378b0' }).errorName).toBe('Bar')
+  expect(decodeErrorResult({ abi, data: '0xb0a378b0' }).errorName).toBe('Bar')
+})
+
+test('errors: malformed error before the match', () => {
+  const abi: Abi = [
+    { inputs: [], name: 'Baz(', type: 'error' },
+    { inputs: [], name: 'Bar', type: 'error' },
+  ]
+
+  expect(() =>
+    decodeErrorResult({ abi, data: '0xb0a378b0' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    decodeErrorResult({ abi, data: '0xb0a378b0' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
     Version: viem@x.y.z]
   `)
 })

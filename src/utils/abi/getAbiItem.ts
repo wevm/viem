@@ -23,6 +23,13 @@ import {
   toFunctionSelector,
 } from '../hash/toFunctionSelector.js'
 import { getArrayComponents } from './encodeAbiParameters.js'
+import {
+  getSelectorIndex,
+  type SelectorIndex,
+} from './internal/selectorIndex.js'
+
+/** Functions and events of each ABI by selector. */
+const itemsCache = /*#__PURE__*/ new WeakMap<Abi, SelectorIndex>()
 
 export type GetAbiItemParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -91,15 +98,16 @@ export function getAbiItem<
   const isSelector = isHex(name, { strict: false })
   // Hex is case-insensitive, and selectors are lowercase.
   const selector = isSelector ? name.toLowerCase() : undefined
-  const abiItems = (abi as Abi).filter((abiItem) => {
-    if (selector) {
-      if (abiItem.type === 'function')
-        return toFunctionSelector(abiItem) === selector
-      if (abiItem.type === 'event') return toEventSelector(abiItem) === selector
-      return false
-    }
-    return 'name' in abiItem && abiItem.name === name
-  })
+  const abiItems = (() => {
+    if (!selector)
+      return (abi as Abi).filter(
+        (abiItem) => 'name' in abiItem && abiItem.name === name,
+      )
+    const index = getSelectorIndex(abi as Abi, itemsCache, toSelector)
+    if (!index)
+      return (abi as Abi).filter((abiItem) => toSelector(abiItem) === selector)
+    return index.get(selector as Hex) ?? []
+  })()
 
   if (abiItems.length === 0)
     return undefined as GetAbiItemReturnType<abi, name, args>
@@ -154,6 +162,12 @@ export function getAbiItem<
   if (matchedAbiItem)
     return matchedAbiItem as GetAbiItemReturnType<abi, name, args>
   return abiItems[0] as GetAbiItemReturnType<abi, name, args>
+}
+
+function toSelector(abiItem: Abi[number]) {
+  if (abiItem.type === 'function') return toFunctionSelector(abiItem)
+  if (abiItem.type === 'event') return toEventSelector(abiItem)
+  return undefined
 }
 
 type IsArgOfTypeErrorType = IsAddressErrorType | ErrorType

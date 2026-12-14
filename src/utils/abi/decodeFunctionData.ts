@@ -18,6 +18,13 @@ import {
   decodeAbiParameters,
 } from './decodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
+import {
+  getSelectorIndex,
+  type SelectorIndex,
+} from './internal/selectorIndex.js'
+
+/** Functions of each ABI by selector. */
+const functionsCache = /*#__PURE__*/ new WeakMap<Abi, SelectorIndex>()
 
 export type DecodeFunctionDataParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -59,12 +66,11 @@ export function decodeFunctionData<const abi extends Abi | readonly unknown[]>(
   const { abi, data } = parameters as DecodeFunctionDataParameters
   const signature = slice(data, 0, 4)
   // Hex is case-insensitive, and selectors are lowercase.
-  const selector = signature.toLowerCase()
-  const description = abi.find(
-    (x) =>
-      x.type === 'function' &&
-      selector === toFunctionSelector(formatAbiItem(x)),
-  )
+  const selector = signature.toLowerCase() as Hex
+  const functions = getSelectorIndex(abi, functionsCache, toSelector)
+  const description = functions
+    ? functions.get(selector)?.[0]
+    : abi.find((x) => toSelector(x) === selector)
   if (!description)
     throw new AbiFunctionSignatureNotFoundError(signature, {
       docsPath: '/docs/contract/decodeFunctionData',
@@ -77,4 +83,9 @@ export function decodeFunctionData<const abi extends Abi | readonly unknown[]>(
       ? decodeAbiParameters(description.inputs, slice(data, 4))
       : undefined) as readonly unknown[] | undefined,
   } as DecodeFunctionDataReturnType<abi>
+}
+
+function toSelector(x: Abi[number]) {
+  if (x.type !== 'function') return undefined
+  return toFunctionSelector(formatAbiItem(x))
 }
