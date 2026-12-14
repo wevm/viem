@@ -1,14 +1,20 @@
-const size = 256
-let index = size
-let buffer: string
+/** Characters generated per refill. */
+const chunkSize = 512
+
+let index = chunkSize
+let buffer = ''
 
 export function uid(length = 11) {
-  if (!buffer || index + length > size * 2) {
+  if (index + length > buffer.length) {
+    // Generate a whole chunk, and never less than one value of `length`.
+    const size = Math.max(chunkSize, length)
     buffer = ''
     index = 0
-    for (let i = 0; i < size; i++) {
+    for (let i = 0; i < Math.ceil(size / 2); i++)
       buffer += ((256 + Math.random() * 256) | 0).toString(16).substring(1)
-    }
   }
-  return buffer.substring(index, index++ + length)
+  const id = buffer.substring(index, index + length)
+  // Advance past the value handed out, so consecutive values never overlap.
+  index += length
+  return id
 }
