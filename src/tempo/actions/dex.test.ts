@@ -1696,5 +1696,32 @@ describe('prepareSwap', () => {
         tokenOut: base,
       }),
     ])
+
+    const account = accounts[1].address
+    const available = parseUnits('100.2', 6)
+    await Actions.token.transferSync(client, {
+      amount: available,
+      to: account,
+      token: quote,
+    })
+    const bounded = await Actions.dex.prepareSwap(client, {
+      account,
+      amountOut: deficit,
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+    expect(bounded).toEqual([
+      Actions.token.approve.call({
+        amount: available,
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: deficit,
+        maxAmountIn: available,
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
   })
 })

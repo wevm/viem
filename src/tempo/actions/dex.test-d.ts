@@ -1,14 +1,12 @@
+import { createClient, http } from 'viem'
+import { tempoModerato } from 'viem/chains'
+import { type Actions, tempoActions } from 'viem/tempo'
 import { expectTypeOf, test } from 'vitest'
-import { tempoModerato } from '../../chains/index.js'
-import { createClient } from '../../clients/createClient.js'
-import { http } from '../../clients/transports/http.js'
-import { decorator } from '../Decorator.js'
-import type * as dex from './dex.js'
 
 const client = createClient({
   chain: tempoModerato,
   transport: http(),
-}).extend(decorator())
+}).extend(tempoActions())
 
 test('prepareSwap returns zero or two calls, or no route', async () => {
   const args = {
@@ -18,6 +16,6 @@ test('prepareSwap returns zero or two calls, or no route', async () => {
     tokenOut: '0x20c0000000000000000000000000000000000002',
   } as const
   const calls = await client.dex.prepareSwap(args)
-  expectTypeOf(calls).toEqualTypeOf<dex.prepareSwap.ReturnValue>()
+  expectTypeOf(calls).toEqualTypeOf<Actions.dex.prepareSwap.ReturnValue>()
   expectTypeOf(calls?.length).toEqualTypeOf<0 | 2 | undefined>()
 })
