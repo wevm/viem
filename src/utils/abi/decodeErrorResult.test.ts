@@ -279,6 +279,27 @@ test('behavior: ABI gains an error after decoding', () => {
   `)
 })
 
+test('behavior: ABI with duplicate selectors reordered after decoding', () => {
+  const a = {
+    inputs: [{ name: 'a', type: 'uint256' }],
+    name: 'Foo',
+    type: 'error',
+  } as const
+  const b = {
+    inputs: [{ name: 'b', type: 'uint256' }],
+    name: 'Foo',
+    type: 'error',
+  } as const
+  const abi: Abi[number][] = [a, b]
+  const data =
+    '0x1176bd960000000000000000000000000000000000000000000000000000000000000001'
+  decodeErrorResult({ abi, data })
+
+  abi.reverse()
+
+  expect(decodeErrorResult({ abi, data }).abiItem).toBe(b)
+})
+
 test('behavior: ABI error matching `Error(string)` decodes before the built-in', () => {
   const abi: Abi = [
     {

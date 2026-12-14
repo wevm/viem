@@ -2,10 +2,10 @@ import type { Abi } from 'abitype'
 
 import type { Hex } from '../../../types/misc.js'
 
-/** ABI items by selector, and the ABI length they were indexed at. */
+/** ABI items by selector, and the ABI items they were indexed from. */
 export type SelectorIndex = {
+  abi: readonly Abi[number][]
   items: Map<Hex, Abi[number][]> | undefined
-  length: number
 }
 
 /**
@@ -23,8 +23,14 @@ export function getSelectorIndex(
   toSelector: (item: Abi[number]) => Hex | undefined,
 ): ReadonlyMap<Hex, readonly Abi[number][]> | undefined {
   const cached = cache.get(abi)
-  // An ABI that gained or lost items since it was indexed is indexed again.
-  if (cached && cached.length === abi.length) return cached.items
+  // An ABI whose items were added, removed, replaced, or reordered since it
+  // was indexed is indexed again.
+  if (
+    cached &&
+    cached.abi.length === abi.length &&
+    cached.abi.every((item, i) => item === abi[i])
+  )
+    return cached.items
 
   const items = (() => {
     try {
@@ -41,6 +47,6 @@ export function getSelectorIndex(
       return undefined
     }
   })()
-  cache.set(abi, { items, length: abi.length })
+  cache.set(abi, { abi: [...abi], items })
   return items
 }
