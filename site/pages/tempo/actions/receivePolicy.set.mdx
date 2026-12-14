@@ -62,7 +62,7 @@ import { client } from './viem.config'
 // 1. Create a whitelist of allowed tokens.
 const { policyId } = await client.policy.createSync({
   type: 'whitelist',
-  addresses: ['0x20c0000000000000000000000000000000000001'],
+  addresses: ['0x20c0000000000000000000000000000000000000'],
 })
 
 // 2. Only accept inbound transfers of those tokens (from any sender).

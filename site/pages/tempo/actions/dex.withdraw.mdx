@@ -15,7 +15,7 @@ import { client } from './viem.config'
 
 const { receipt } = await client.dex.withdrawSync({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000006a37DA5C996874BE',
 })
 
 console.log('Transaction hash:', receipt.transactionHash)
@@ -41,7 +41,7 @@ import { client } from './viem.config'
 
 const hash = await client.dex.withdraw({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000006a37DA5C996874BE',
 })
 const receipt = await client.waitForTransactionReceipt({ hash })
 ```

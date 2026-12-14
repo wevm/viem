@@ -21,7 +21,7 @@ const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
 const { receipt } = await client.zone.requestVerifiableWithdrawalSync({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   revealTo,
 })
 
@@ -52,7 +52,7 @@ const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
 const hash = await client.zone.requestVerifiableWithdrawal({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   revealTo,
 })
 const receipt = await client.waitForTransactionReceipt({ hash })

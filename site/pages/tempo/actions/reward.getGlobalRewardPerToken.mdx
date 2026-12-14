@@ -13,7 +13,7 @@ Gets the global reward per token value.
 import { client } from './viem.config'
 
 const rewardPerToken = await client.reward.getGlobalRewardPerToken({
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 
 console.log('Global reward per token:', rewardPerToken)
