@@ -1760,11 +1760,14 @@ export async function prepareSwap<
   if (maxAmountIn !== undefined && maxAmountIn <= 0n)
     throw new Error('maxAmountIn must be positive.')
 
-  const candidates = tokenIn.filter(
-    (token, index) =>
-      !isAddressEqual(token, tokenOut) &&
-      tokenIn.findIndex((t) => isAddressEqual(t, token)) === index,
-  )
+  // Drops `tokenOut` and repeats, keeping the first occurrence of each token.
+  const seen = new Set([tokenOut.toLowerCase()])
+  const candidates = tokenIn.filter((token) => {
+    const key = token.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
   const balanceOf = (token: Address) =>
     readContract(client, tokenActions.getBalance.call({ account, token }))
   const [held, balances] = await Promise.all([
