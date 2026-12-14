@@ -1,4 +1,5 @@
 import { BaseError } from '../../errors/base.js'
+import { InvalidSerializedTransactionError } from '../../errors/transaction.js'
 import type { Hex } from '../../types/misc.js'
 import {
   fromHex,
@@ -6,6 +7,7 @@ import {
   hexToBigInt,
   hexToNumber,
 } from '../../utils/index.js'
+import { assertCanonicalIntegers } from '../../utils/transaction/parseTransaction.js'
 import type { ZksyncTransactionSerializableEIP712 } from '../types/transaction.js'
 
 export function parseEip712Transaction(
@@ -33,6 +35,41 @@ export function parseEip712Transaction(
   }
 
   const raw = fromRlp(payload.slice(1)) as Hex[]
+  if (raw.length !== 16)
+    throw new InvalidSerializedTransactionError({
+      attributes: {
+        nonce: raw[0],
+        maxPriorityFeePerGas: raw[1],
+        maxFeePerGas: raw[2],
+        gas: raw[3],
+        to: raw[4],
+        value: raw[5],
+        data: raw[6],
+        v: raw[7],
+        r: raw[8],
+        s: raw[9],
+        chainId: raw[10],
+        from: raw[11],
+        gasPerPubdata: raw[12],
+        factoryDeps: raw[13],
+        customSignature: raw[14],
+        paymasterParams: raw[15],
+      },
+      serializedTransaction: transaction,
+      type: 'eip712',
+    })
+
+  assertCanonicalIntegers([
+    raw[0],
+    raw[1],
+    raw[2],
+    raw[3],
+    raw[5],
+    raw[7],
+    raw[10],
+    raw[12],
+  ])
+
   const paymasterParams = parsePaymasterArray(raw[15] as unknown as Hex[])
   return {
     type: 'eip712',
