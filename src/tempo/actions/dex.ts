@@ -41,6 +41,7 @@ import type {
 } from '../internal/types.js'
 import { defineCall } from '../internal/utils.js'
 import type { TransactionReceipt } from '../Transaction.js'
+import * as tokenActions from './token.js'
 
 /**
  * Order type for limit orders.
@@ -902,6 +903,86 @@ export namespace getBalance {
   }
 
   export type ErrorType = Errors.ExecutionErrorType | BaseErrorType
+}
+
+/**
+ * Prepares an approval and exact-output buy for the missing balance of a token.
+ * Tries input tokens in order. Returns an empty tuple when already funded and
+ * undefined when no route fits the spending limit. Does not submit a transaction.
+ */
+export async function prepareSwap<chain extends Chain | undefined>(
+  client: Client<Transport, chain>,
+  parameters: prepareSwap.Parameters,
+): Promise<prepareSwap.ReturnValue> {
+  const { account, amountOut, tokenIn, tokenOut, slippage = 1 } = parameters
+  if (!Number.isFinite(slippage) || slippage < 0 || slippage > 50)
+    throw new Error('Slippage must be between 0 and 50 percent.')
+  if (amountOut < 0n) throw new Error('amountOut must not be negative.')
+  if (parameters.maxAmountIn !== undefined && parameters.maxAmountIn <= 0n)
+    throw new Error('maxAmountIn must be positive.')
+  const candidates = tokenIn.filter(
+    (token, index) =>
+      !isAddressEqual(token, tokenOut) &&
+      tokenIn.findIndex((t) => isAddressEqual(t, token)) === index,
+  )
+  const balance = (token: Address) =>
+    readContract(client, {
+      ...tokenActions.getBalance.call({ account, token }),
+      account,
+    })
+  const [held, balances] = await Promise.all([
+    balance(tokenOut),
+    Promise.allSettled(candidates.map(balance)),
+  ])
+  if (held >= amountOut) return []
+  const deficit = amountOut - held
+  const bps = BigInt(Math.round(slippage * 100))
+  const limit = (amount: bigint) => amount + (amount * bps) / 10000n
+  const cap = parameters.maxAmountIn ?? limit(deficit)
+  for (const [index, token] of candidates.entries()) {
+    const result = balances[index]
+    if (result?.status !== 'fulfilled' || result.value <= 0n) continue
+    const args = { amountOut: deficit, tokenIn: token, tokenOut }
+    const quote = await getBuyQuote(client, { ...args, account }).catch(
+      () => undefined,
+    )
+    if (!quote || quote > cap) continue
+    const maxAmountIn = limit(quote) < cap ? limit(quote) : cap
+    if (result.value < maxAmountIn) continue
+    return [
+      tokenActions.approve.call({
+        amount: maxAmountIn,
+        spender: Addresses.stablecoinDex,
+        token,
+      }),
+      buy.call({ ...args, maxAmountIn }),
+    ]
+  }
+  return undefined
+}
+
+export namespace prepareSwap {
+  export type Parameters = {
+    /** Account whose balances to check. */
+    account: Address
+    /** Desired total balance in output token units. */
+    amountOut: bigint
+    /** Absolute input cap. Defaults to the shortfall plus slippage, assuming parity in base units. */
+    maxAmountIn?: bigint | undefined
+    /** Percentage added to the quote, rounded to basis points. Defaults to 1. */
+    slippage?: number | undefined
+    /** Input tokens in preference order. */
+    tokenIn: readonly Address[]
+    /** Token to acquire. */
+    tokenOut: Address
+  }
+  export type ReturnValue =
+    | readonly []
+    | readonly [
+        ReturnType<typeof tokenActions.approve.call>,
+        ReturnType<typeof buy.call>,
+      ]
+    | undefined
 }
 
 /**

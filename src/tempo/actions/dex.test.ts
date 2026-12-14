@@ -1,5 +1,5 @@
 import { parseUnits } from 'viem'
-import { Actions, Tick } from 'viem/tempo'
+import { Actions, Addresses, Tick } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import {
   accounts,
@@ -1648,5 +1648,53 @@ describe('errors', () => {
 
     expect(error).toBeInstanceOf(Actions.dex.DexPairNotFoundError)
     expect(error.tokens).toEqual([tokenIn, tokenOut])
+  })
+})
+
+describe('prepareSwap', () => {
+  test('only buys the shortfall and bounds the approval independently of the quote', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const { amount } = await Actions.token.getBalance(client, { token: base })
+    const args = {
+      account: client.account.address,
+      amountOut: amount,
+      tokenIn: [base, quote],
+      tokenOut: base,
+    }
+    const deficit = parseUnits('100', 6)
+    const maxAmountIn = parseUnits('100.5', 6)
+    const request = { ...args, amountOut: amount + deficit }
+
+    expect(await Actions.dex.prepareSwap(client, args)).toEqual([])
+    expect(
+      await Actions.dex.prepareSwap(client, {
+        ...request,
+        maxAmountIn: deficit,
+      }),
+    ).toBeUndefined()
+    const calls = await Actions.dex.prepareSwap(client, {
+      ...request,
+      maxAmountIn,
+    })
+
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: maxAmountIn,
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: deficit,
+        maxAmountIn,
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
   })
 })

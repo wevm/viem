@@ -1770,6 +1770,10 @@ type DecoratorBase<
     placeFlipSync: (
       parameters: dexActions.placeFlipSync.Parameters<chain, account>,
     ) => Promise<dexActions.placeFlipSync.ReturnValue>
+    /** Prepares swap calls to cover a missing token balance. */
+    prepareSwap: (
+      parameters: dexActions.prepareSwap.Parameters,
+    ) => Promise<dexActions.prepareSwap.ReturnValue>
     /**
      * Sells a specific amount of tokens.
      *
@@ -6519,6 +6523,7 @@ export function decorator() {
         'placeSync',
         'placeFlip',
         'placeFlipSync',
+        'prepareSwap',
         'sell',
         'sellSync',
         'withdraw',
