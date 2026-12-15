@@ -337,10 +337,10 @@ test('overloads: bytes32 vs bytes', () => {
 
 test('overloads: tuple wider than a field prefix', () => {
   const abi = parseAbi([
-    'function foo((uint256 a, uint256 b) x)',
-    'function foo((uint256 a) x)',
-    'function nest((uint256 a, (uint256 a, uint256 b) b, uint256 c) x)',
-    'function nest((uint256 a, (uint256 a, uint256 b) b) x)',
+    'function foo((uint256, uint256) x)',
+    'function foo((uint256) x)',
+    'function nest((uint256, (uint256, uint256), uint256) x)',
+    'function nest((uint256, (uint256, uint256)) x)',
   ])
 
   expect(

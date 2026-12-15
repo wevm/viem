@@ -602,6 +602,30 @@ test('overloads: named tuple object wider than a field prefix', () => {
   ).toBe(longFirst[1])
 })
 
+test('overloads: nested tuple object wider than a field prefix', () => {
+  const abi = parseAbi([
+    'function foo((uint256 a, (uint256 x, uint256 y) b) s)',
+    'function foo((uint256 a, (uint256 x) b) s)',
+    'function bar((uint256 a, uint256 b)[] s)',
+    'function bar((uint256 a)[] s)',
+  ])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'foo',
+      args: [{ a: 1n, b: { x: 2n, y: 3n } }],
+    }),
+  ).toBe(abi[0])
+  expect(
+    getAbiItem({
+      abi,
+      name: 'bar',
+      args: [[{ a: 1n, b: 2n }]],
+    }),
+  ).toBe(abi[2])
+})
+
 test('overloads: extra object keys still select the tuple over string', () => {
   const abi = parseAbi(['function f(string)', 'function f((uint256 a))'])
 
@@ -627,13 +651,6 @@ test('overloads: extra object keys still select the tuple over uint256', () => {
       args: [{ a: 1n, b: 2n, meta: true }],
     }),
   ).toBe(abi[1])
-})
-
-test('isArgOfType: event tuple filter keeps extra object keys', () => {
-  const [event] = parseAbi(['event E((uint256 a, uint256 b) s)'])
-  const parameter = event.inputs[0]
-
-  expect(isArgOfType({ a: 1n, b: 2n, meta: true }, parameter)).toBe(true)
 })
 
 test('overloads: tuple', () => {

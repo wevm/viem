@@ -137,11 +137,10 @@ export function getAbiItem<
         'inputs' in matchedAbiItem &&
         matchedAbiItem.inputs
       ) {
-        const values = args as readonly unknown[]
         const ambiguousTypes = getAmbiguousTypes(
           abiItem.inputs,
           matchedAbiItem.inputs,
-          values,
+          args as readonly unknown[],
         )
         if (ambiguousTypes)
           throw new AbiItemAmbiguityError(
@@ -154,10 +153,10 @@ export function getAbiItem<
               type: ambiguousTypes[1],
             },
           )
-        // Several tuples can match one object. Prefer the names that cover it.
+        // Several tuples can match one object. Prefer the one it fits exactly.
         if (
-          coversTupleObjectKeys(matchedAbiItem, values) &&
-          !coversTupleObjectKeys(abiItem, values)
+          matchedAbiItem.inputs.every((input, i) => fitsKeys(args[i], input)) &&
+          !abiItem.inputs.every((input, i) => fitsKeys(args[i], input))
         )
           continue
       }
@@ -194,7 +193,9 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
       return argType === 'string'
     default: {
       if (abiParameterType === 'tuple' && 'components' in abiParameter) {
-        if (!matchesTupleShape(arg, abiParameter.components)) return false
+        // An array has one entry per component. A longer one fits a wider tuple.
+        if (Array.isArray(arg) && arg.length !== abiParameter.components.length)
+          return false
         return Object.values(abiParameter.components).every(
           (component, index) => {
             return (
@@ -334,29 +335,27 @@ export function getAmbiguousTypes(
   return
 }
 
-/** An array arg must have one entry per tuple component. */
-function matchesTupleShape(
-  arg: unknown,
-  components: readonly AbiParameter[],
-): boolean {
-  return !Array.isArray(arg) || arg.length === components.length
-}
-
-/** True when every object arg's keys are component names of that input. */
-function coversTupleObjectKeys(
-  abiItem: AbiItem,
-  args: readonly unknown[],
-): boolean {
-  if (!('inputs' in abiItem) || !abiItem.inputs) return false
-  return abiItem.inputs.every((input, index) => {
-    const arg = args[index]
-    if (Array.isArray(arg) || typeof arg !== 'object' || arg === null)
-      return true
-    if (input.type !== 'tuple' || !('components' in input)) return false
-    const names = input.components.map((component) => component.name)
-    if (names.some((name) => !name)) return false
-    return Object.keys(arg).every((key) => names.includes(key))
-  })
+/** True when no object in `arg`, at any depth, has keys its tuple does not name. */
+function fitsKeys(arg: unknown, abiParameter: AbiParameter): boolean {
+  if (typeof arg !== 'object' || arg === null) return true
+  const arrayComponents = getArrayComponents(abiParameter.type)
+  if (arrayComponents)
+    return (arg as readonly unknown[]).every((x) =>
+      fitsKeys(x, {
+        ...abiParameter,
+        type: arrayComponents[1],
+      } as AbiParameter),
+    )
+  if (!('components' in abiParameter)) return true
+  const { components } = abiParameter
+  if (
+    !Array.isArray(arg) &&
+    Object.keys(arg).some((key) => !components.some((x) => x.name === key))
+  )
+    return false
+  return components.every((component, index) =>
+    fitsKeys(getComponentValue(arg, component, index), component),
+  )
 }
 
 /** Reads a tuple component's value by index from arrays and by name from objects, like `encodeAbiParameters`. */
