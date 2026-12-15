@@ -94,6 +94,24 @@ export const formatters = {
         l1GasUsed: args.l1GasUsed ? hexToBigInt(args.l1GasUsed) : null,
         l1Fee: args.l1Fee ? hexToBigInt(args.l1Fee) : null,
         l1FeeScalar: args.l1FeeScalar ? Number(args.l1FeeScalar) : null,
+        ...(typeof args.l1BlobBaseFee === 'string'
+          ? { l1BlobBaseFee: hexToBigInt(args.l1BlobBaseFee) }
+          : {}),
+        ...(typeof args.l1BaseFeeScalar === 'string'
+          ? { l1BaseFeeScalar: hexToBigInt(args.l1BaseFeeScalar) }
+          : {}),
+        ...(typeof args.l1BlobBaseFeeScalar === 'string'
+          ? { l1BlobBaseFeeScalar: hexToBigInt(args.l1BlobBaseFeeScalar) }
+          : {}),
+        ...(typeof args.operatorFeeScalar === 'string'
+          ? { operatorFeeScalar: hexToBigInt(args.operatorFeeScalar) }
+          : {}),
+        ...(typeof args.operatorFeeConstant === 'string'
+          ? { operatorFeeConstant: hexToBigInt(args.operatorFeeConstant) }
+          : {}),
+        ...(typeof args.daFootprintGasScalar === 'string'
+          ? { daFootprintGasScalar: hexToBigInt(args.daFootprintGasScalar) }
+          : {}),
       } as OpStackTransactionReceipt
     },
   }),
