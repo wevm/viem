@@ -14,9 +14,10 @@ export class LruMap<value = unknown> extends Map<string, value> {
   /** Number of moves to the newest end so far. */
   private moves = 0
   /**
-   * Keys from oldest to newest, created on the first eviction. Every key it
-   * yields is evicted, so it skips deleted entries once instead of on every
-   * eviction.
+   * Keys from oldest to newest, kept across consecutive evictions. Every key
+   * it yields is evicted, so it skips deleted entries once instead of on every
+   * eviction. Moves and deletes drop it, because an idle iterator keeps the
+   * map's replaced hash tables, and the entries in them, alive.
    */
   private oldest: MapIterator<string> | undefined
   /** Value of `moves` when each key last moved to the newest end. */
@@ -42,13 +43,15 @@ export class LruMap<value = unknown> extends Map<string, value> {
     }
     this.moveToNewest(key, value)
     if (this.maxSize && this.size > this.maxSize) {
-      this.oldest ??= super.keys()
-      this.delete(this.oldest.next().value!)
+      const oldest = (this.oldest ??= super.keys())
+      this.delete(oldest.next().value!)
+      this.oldest = oldest
     }
     return this
   }
 
   override delete(key: string) {
+    this.oldest = undefined
     this.stamps.delete(key)
     return super.delete(key)
   }
@@ -69,7 +72,7 @@ export class LruMap<value = unknown> extends Map<string, value> {
   }
 
   private moveToNewest(key: string, value: value) {
-    super.delete(key)
+    if (super.delete(key)) this.oldest = undefined
     super.set(key, value)
     this.stamps.set(key, ++this.moves)
   }

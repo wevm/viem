@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { expect, test } from 'vitest'
 import { LruMap } from './lru.js'
 
@@ -185,6 +187,31 @@ test('delete removes a key', () => {
       "a",
     ]
   `)
+})
+
+test('releases deleted values once eviction has started', async () => {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc')
+  const cache = new LruMap<object>(64)
+  for (let i = 0; i <= 64; i++) cache.set(`key${i}`, {})
+  for (const key of [...cache.keys()]) cache.delete(key)
+
+  const refs: WeakRef<object>[] = []
+  for (let round = 0; round < 20; round++) {
+    for (let i = 0; i < 48; i++) {
+      const value = {}
+      refs.push(new WeakRef(value))
+      cache.set(`${round}-${i}`, value)
+    }
+    for (const key of [...cache.keys()]) cache.delete(key)
+  }
+  for (let i = 0; i < 2; i++) {
+    await new Promise((resolve) => setTimeout(resolve))
+    gc()
+  }
+
+  // A plain `Map` can keep the last deleted values, so skip the last round.
+  expect(refs.slice(0, -48).filter((ref) => ref.deref()).length).toBe(0)
 })
 
 test('clear resets eviction', () => {
