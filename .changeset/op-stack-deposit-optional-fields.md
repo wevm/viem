@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-`viem/op-stack`: Deposit transaction formatters no longer add `isSystemTx` and `mint` keys set to `undefined` when the RPC response omits them.
+Fixed the `viem/op-stack` block and transaction formatters adding `isSystemTx` and `mint` keys set to `undefined` to deposit transactions whose RPC response omits them.

@@ -42,8 +42,6 @@ const block = {
         continue
       }
       if (formatted.typeHex !== '0x7e') continue
-      if (transaction.isSystemTx !== undefined)
-        formatted.isSystemTx = transaction.isSystemTx
       if (transaction.mint) formatted.mint = hexToBigInt(transaction.mint)
       formatted.sourceHash = transaction.sourceHash
       formatted.type = 'deposit'
@@ -63,8 +61,6 @@ export const formatters = {
     format(args: OpStackRpcTransaction): OpStackTransaction {
       const transaction = {} as OpStackTransaction
       if (args.type === '0x7e') {
-        if (args.isSystemTx !== undefined)
-          transaction.isSystemTx = args.isSystemTx
         if (args.mint) transaction.mint = hexToBigInt(args.mint)
         transaction.sourceHash = args.sourceHash
         transaction.type = 'deposit'

@@ -7,7 +7,10 @@ import { getTransactionReceipt } from '../actions/public/getTransactionReceipt.j
 import { optimism } from '../chains/index.js'
 import { createClient } from '../clients/createClient.js'
 import { http } from '../clients/transports/http.js'
-import type { OpStackRpcTransactionReceipt } from './types/transaction.js'
+import type {
+  OpStackRpcTransaction,
+  OpStackRpcTransactionReceipt,
+} from './types/transaction.js'
 
 const optimismClient = anvilOptimism.getClient()
 
@@ -520,40 +523,104 @@ describe('transaction (deposit)', () => {
 })
 
 describe('deposit: optional fields', () => {
+  const { block, transaction } = optimism.formatters!
   const rpc = {
-    type: '0x7e',
+    blockHash:
+      '0x40b65fabd4bdda5bb716b1a39e761d76a968d5cc54d887d05b47ac6c2c298846',
+    blockNumber: '0x1',
+    from: '0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001',
+    gas: '0x5208',
     hash: '0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822',
+    input: '0x',
+    maxFeePerGas: '0x0',
+    maxPriorityFeePerGas: '0x0',
+    nonce: '0x0',
+    r: '0x0',
+    s: '0x0',
     sourceHash:
       '0x0456be3615ad9f8bb63410c832db98c02d4fdeda0139f4f98186970aef5111df',
-    from: '0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001',
     to: '0x4200000000000000000000000000000000000015',
-    gas: '0x5208',
+    transactionIndex: '0x0',
+    type: '0x7e',
+    v: '0x0',
     value: '0x0',
-    input: '0x',
-  } as const
-  const { block, transaction } = optimism.formatters!
+    yParity: '0x0',
+  } satisfies OpStackRpcTransaction
 
   test('omitted `isSystemTx` and `mint` stay omitted', () => {
-    const formatted = [
-      transaction!.format(rpc as any),
-      block!.format({ transactions: [rpc] } as any).transactions[0],
-    ] as Record<string, unknown>[]
-    for (const tx of formatted) {
-      expect(Object.hasOwn(tx, 'isSystemTx')).toBe(false)
-      expect(Object.hasOwn(tx, 'mint')).toBe(false)
-    }
+    const formatted = transaction.format(rpc)
+
+    expect(
+      block.format({ transactions: [rpc] } as any).transactions[0],
+    ).toStrictEqual(formatted)
+    expect(formatted).toMatchInlineSnapshot(`
+      {
+        "blockHash": "0x40b65fabd4bdda5bb716b1a39e761d76a968d5cc54d887d05b47ac6c2c298846",
+        "blockNumber": 1n,
+        "chainId": undefined,
+        "from": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001",
+        "gas": 21000n,
+        "gasPrice": undefined,
+        "hash": "0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822",
+        "input": "0x",
+        "maxFeePerBlobGas": undefined,
+        "maxFeePerGas": 0n,
+        "maxPriorityFeePerGas": 0n,
+        "nonce": 0,
+        "r": "0x0",
+        "s": "0x0",
+        "sourceHash": "0x0456be3615ad9f8bb63410c832db98c02d4fdeda0139f4f98186970aef5111df",
+        "to": "0x4200000000000000000000000000000000000015",
+        "transactionIndex": 0,
+        "type": "deposit",
+        "typeHex": "0x7e",
+        "v": 0n,
+        "value": 0n,
+        "yParity": 0,
+      }
+    `)
   })
 
   test('explicit `isSystemTx` and `mint` are kept', () => {
-    const value = { ...rpc, isSystemTx: false, mint: '0x0' }
-    const formatted = [
-      transaction!.format(value as any),
-      block!.format({ transactions: [value] } as any).transactions[0],
-    ] as Record<string, unknown>[]
-    for (const tx of formatted) {
-      expect(tx.isSystemTx).toBe(false)
-      expect(tx.mint).toBe(0n)
-    }
+    const value = {
+      ...rpc,
+      isSystemTx: false,
+      mint: '0x0',
+    } satisfies OpStackRpcTransaction
+
+    const formatted = transaction.format(value)
+
+    expect(
+      block.format({ transactions: [value] } as any).transactions[0],
+    ).toStrictEqual(formatted)
+    expect(formatted).toMatchInlineSnapshot(`
+      {
+        "blockHash": "0x40b65fabd4bdda5bb716b1a39e761d76a968d5cc54d887d05b47ac6c2c298846",
+        "blockNumber": 1n,
+        "chainId": undefined,
+        "from": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001",
+        "gas": 21000n,
+        "gasPrice": undefined,
+        "hash": "0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822",
+        "input": "0x",
+        "isSystemTx": false,
+        "maxFeePerBlobGas": undefined,
+        "maxFeePerGas": 0n,
+        "maxPriorityFeePerGas": 0n,
+        "mint": 0n,
+        "nonce": 0,
+        "r": "0x0",
+        "s": "0x0",
+        "sourceHash": "0x0456be3615ad9f8bb63410c832db98c02d4fdeda0139f4f98186970aef5111df",
+        "to": "0x4200000000000000000000000000000000000015",
+        "transactionIndex": 0,
+        "type": "deposit",
+        "typeHex": "0x7e",
+        "v": 0n,
+        "value": 0n,
+        "yParity": 0,
+      }
+    `)
   })
 })
 
