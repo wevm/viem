@@ -290,12 +290,16 @@ export async function getWithdrawalStatus<
       args: [withdrawal.withdrawalHash],
     }).catch(fallbackIfReverted(1n))
 
-    proofSubmitter = await readContract(client, {
-      abi: portal2Abi,
-      address: portalAddress,
-      functionName: 'proofSubmitters',
-      args: [withdrawal.withdrawalHash, numProofSubmitters - 1n],
-    }).catch(fallbackIfReverted(withdrawal.sender))
+    // Without proof submitters, the withdrawal is unproven, so the sender is checked.
+    proofSubmitter =
+      numProofSubmitters === 0n
+        ? withdrawal.sender
+        : await readContract(client, {
+            abi: portal2Abi,
+            address: portalAddress,
+            functionName: 'proofSubmitters',
+            args: [withdrawal.withdrawalHash, numProofSubmitters - 1n],
+          }).catch(fallbackIfReverted(withdrawal.sender))
   } catch (error) {
     if (await finalized.catch(() => false)) return 'finalized'
     throw error
