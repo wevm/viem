@@ -37,5 +37,5 @@ test('null result', async () => {
   const client = { ...zksyncClientLocalNode }
   client.request = (async () => null) as typeof client.request
 
-  expect(await getL1BatchDetails(client, { number: 9_999_999_999 })).toBeNull()
+  expect(await getL1BatchDetails(client, { number: 4_000_000_000 })).toBeNull()
 })
