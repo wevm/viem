@@ -955,11 +955,13 @@ describe('sendTransaction', () => {
     })
 
     test('behavior: with access key', async () => {
-      const keyPair = await WebCryptoP256.createKeyPair()
-      const account = Account.fromWebCryptoP256(keyPair)
-      const accessKey = Account.fromWebCryptoP256(keyPair, {
-        access: account,
-      })
+      const account = Account.fromWebCryptoP256(
+        await WebCryptoP256.createKeyPair(),
+      )
+      const accessKey = Account.fromWebCryptoP256(
+        await WebCryptoP256.createKeyPair(),
+        { access: account },
+      )
 
       await setupFeeToken(client, { account })
 
