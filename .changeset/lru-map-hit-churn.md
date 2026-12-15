@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-Improved performance of the internal caches used by `getAddress`, `isAddress`, selector hashing, and request deduplication, whose hits and evictions took time proportional to the cache size once full.
+Improved `getAddress`, `isAddress`, address decoding, selector hashing, and request deduplication performance once their internal caches fill, by evicting in constant time and moving a cached key only after it ages into the older half of the cache instead of on every hit.
