@@ -335,6 +335,37 @@ test('overloads: bytes32 vs bytes', () => {
   `)
 })
 
+test('overloads: tuple wider than a field prefix', () => {
+  const abi = parseAbi([
+    'function foo((uint256 a, uint256 b) x)',
+    'function foo((uint256 a) x)',
+    'function nest((uint256 a, (uint256 a, uint256 b) b, uint256 c) x)',
+    'function nest((uint256 a, (uint256 a, uint256 b) b) x)',
+  ])
+
+  expect(
+    encodeFunctionData({
+      abi,
+      functionName: 'foo',
+      args: [[1n, 2n]],
+    }).slice(0, 10),
+  ).toBe('0xe8f26a69')
+  expect(
+    encodeFunctionData({
+      abi,
+      functionName: 'foo',
+      args: [[1n]],
+    }).slice(0, 10),
+  ).toBe('0xec8a819f')
+  expect(
+    encodeFunctionData({
+      abi,
+      functionName: 'nest',
+      args: [[1n, [2n, 3n], 4n]],
+    }).slice(0, 10),
+  ).toBe('0x0658569a')
+})
+
 test('errors: abi item not a function', () => {
   expect(() =>
     // @ts-expect-error abi has no functions

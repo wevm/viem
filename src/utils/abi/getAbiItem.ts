@@ -137,10 +137,11 @@ export function getAbiItem<
         'inputs' in matchedAbiItem &&
         matchedAbiItem.inputs
       ) {
+        const values = args as readonly unknown[]
         const ambiguousTypes = getAmbiguousTypes(
           abiItem.inputs,
           matchedAbiItem.inputs,
-          args as readonly unknown[],
+          values,
         )
         if (ambiguousTypes)
           throw new AbiItemAmbiguityError(
@@ -153,6 +154,12 @@ export function getAbiItem<
               type: ambiguousTypes[1],
             },
           )
+        // Several tuples can match one object. Prefer the names that cover it.
+        if (
+          coversTupleObjectKeys(matchedAbiItem, values) &&
+          !coversTupleObjectKeys(abiItem, values)
+        )
+          continue
       }
 
       matchedAbiItem = abiItem
@@ -186,7 +193,8 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
     case 'string':
       return argType === 'string'
     default: {
-      if (abiParameterType === 'tuple' && 'components' in abiParameter)
+      if (abiParameterType === 'tuple' && 'components' in abiParameter) {
+        if (!matchesTupleShape(arg, abiParameter.components)) return false
         return Object.values(abiParameter.components).every(
           (component, index) => {
             return (
@@ -198,6 +206,7 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
             )
           },
         )
+      }
 
       // `(u)int<M>`: (un)signed integer type of `M` bits, `0 < M <= 256`, `M % 8 == 0`
       // https://regexr.com/6v8hp
@@ -323,6 +332,31 @@ export function getAmbiguousTypes(
   }
 
   return
+}
+
+/** An array arg must have one entry per tuple component. */
+function matchesTupleShape(
+  arg: unknown,
+  components: readonly AbiParameter[],
+): boolean {
+  return !Array.isArray(arg) || arg.length === components.length
+}
+
+/** True when every object arg's keys are component names of that input. */
+function coversTupleObjectKeys(
+  abiItem: AbiItem,
+  args: readonly unknown[],
+): boolean {
+  if (!('inputs' in abiItem) || !abiItem.inputs) return false
+  return abiItem.inputs.every((input, index) => {
+    const arg = args[index]
+    if (Array.isArray(arg) || typeof arg !== 'object' || arg === null)
+      return true
+    if (input.type !== 'tuple' || !('components' in input)) return false
+    const names = input.components.map((component) => component.name)
+    if (names.some((name) => !name)) return false
+    return Object.keys(arg).every((key) => names.includes(key))
+  })
 }
 
 /** Reads a tuple component's value by index from arrays and by name from objects, like `encodeAbiParameters`. */
