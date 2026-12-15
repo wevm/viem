@@ -1543,8 +1543,8 @@ describe('legacy', () => {
     })
 
     test('chainId above Number.MAX_SAFE_INTEGER', () => {
-      // `9007199254740993` would round to `9007199254740992` as a JS number.
-      const chainId = BigInt(Number.MAX_SAFE_INTEGER) + 2n
+      // 2^53 is the smallest Chain ID that is not a safe integer.
+      const chainId = BigInt(Number.MAX_SAFE_INTEGER) + 1n
 
       // EIP-155 unsigned: `[..., chainId, 0x, 0x]`
       expect(() =>
@@ -1562,7 +1562,7 @@ describe('legacy', () => {
           ]),
         ),
       ).toThrowErrorMatchingInlineSnapshot(`
-        [IntegerOutOfRangeError: Number "9007199254740993n" is not in safe integer range (-9007199254740991 to 9007199254740991)
+        [IntegerOutOfRangeError: Number "9007199254740992n" is not in safe integer range (-9007199254740991 to 9007199254740991)
 
         Version: viem@x.y.z]
       `)
@@ -1583,7 +1583,7 @@ describe('legacy', () => {
           ]),
         ),
       ).toThrowErrorMatchingInlineSnapshot(`
-        [IntegerOutOfRangeError: Number "9007199254740993n" is not in safe integer range (-9007199254740991 to 9007199254740991)
+        [IntegerOutOfRangeError: Number "9007199254740992n" is not in safe integer range (-9007199254740991 to 9007199254740991)
 
         Version: viem@x.y.z]
       `)

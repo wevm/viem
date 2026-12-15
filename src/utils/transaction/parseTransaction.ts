@@ -606,15 +606,9 @@ function parseTransactionLegacy(
 
   // EIP-155: `v = chainId * 2 + 35 + yParity`.
   const chainId = (v - 35n) / 2n
-  if (chainId > 0n) {
-    if (chainId > BigInt(Number.MAX_SAFE_INTEGER))
-      throw new IntegerOutOfRangeError({
-        max: `${Number.MAX_SAFE_INTEGER}`,
-        min: `${Number.MIN_SAFE_INTEGER}`,
-        value: `${chainId}n`,
-      })
-    transaction.chainId = Number(chainId)
-  } else if (v !== 27n && v !== 28n) throw new InvalidLegacyVError({ v })
+  if (chainId > 0n)
+    transaction.chainId = hexToNumber(`0x${chainId.toString(16)}`)
+  else if (v !== 27n && v !== 28n) throw new InvalidLegacyVError({ v })
 
   transaction.v = v
   transaction.s = s as Hex
