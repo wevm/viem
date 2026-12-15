@@ -38,6 +38,10 @@ import {
   decodeAbiParameters,
 } from './decodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
+import {
+  getSelectorIndex,
+  type SelectorIndex,
+} from './internal/selectorIndex.js'
 
 export type DecodeEventLogParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -99,6 +103,9 @@ export type DecodeEventLogErrorType =
 
 const docsPath = '/docs/contract/decodeEventLog'
 
+/** Named, non-anonymous events of each ABI by selector. */
+const eventsCache = /*#__PURE__*/ new WeakMap<Abi, SelectorIndex>()
+
 export function decodeEventLog<
   const abi extends Abi | readonly unknown[],
   eventName extends ContractEventName<abi> | undefined = undefined,
@@ -117,9 +124,6 @@ export function decodeEventLog<
   } = parameters as DecodeEventLogParameters
 
   const strict = strict_ ?? true
-  const events = abi.filter(
-    (item): item is AbiEvent => item.type === 'event' && 'name' in item,
-  )
   // Anonymous events omit the signature topic, so `topics[0]` is an indexed
   // argument. A signature match still wins when the log has one.
   const signature = topics[0]
@@ -127,14 +131,13 @@ export function decodeEventLog<
   // and differ only in which inputs are indexed (ERC-20 and ERC-721
   // `Transfer`). Only the log tells them apart. Hex is case-insensitive, and
   // selectors are lowercase.
-  const selector = signature?.toLowerCase()
-  const bySelector = selector
-    ? events.filter(
-        (item) =>
-          !item.anonymous &&
-          selector === toEventSelector(formatAbiItem(item) as EventDefinition),
-      )
-    : []
+  const selector = signature?.toLowerCase() as Hex | undefined
+  const bySelector = (() => {
+    if (!selector) return []
+    const index = getSelectorIndex(abi, eventsCache, toSelector)
+    if (!index) return abi.filter((item) => toSelector(item) === selector)
+    return index.get(selector) ?? []
+  })() as readonly AbiEvent[]
   if (bySelector.length > 0)
     return decodeBySelector({
       argTopics: topics.slice(1),
@@ -143,6 +146,9 @@ export function decodeEventLog<
       strict,
     }) as DecodeEventLogReturnType<abi, eventName, topics, data, strict>
 
+  const events = abi.filter(
+    (item): item is AbiEvent => item.type === 'event' && 'name' in item,
+  )
   const candidates = anonymousCandidates(events, topics.length, eventName)
   if (candidates.length > 1)
     throw new AbiEventAmbiguityError(candidates.map((item) => item.name))
@@ -158,6 +164,12 @@ export function decodeEventLog<
     plan: toEventPlan(abiItem),
     strict,
   }) as DecodeEventLogReturnType<abi, eventName, topics, data, strict>
+}
+
+function toSelector(item: Abi[number]) {
+  if (item.type !== 'event' || !('name' in item) || item.anonymous)
+    return undefined
+  return toEventSelector(formatAbiItem(item) as EventDefinition)
 }
 
 /**

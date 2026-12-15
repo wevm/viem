@@ -1,4 +1,9 @@
-import { type AbiParameter, parseAbi, parseAbiParameters } from 'abitype'
+import {
+  type Abi,
+  type AbiParameter,
+  parseAbi,
+  parseAbiParameters,
+} from 'abitype'
 
 import { describe, expect, test } from 'vitest'
 
@@ -1204,6 +1209,58 @@ test('selector: uppercase hex', () => {
       "stateMutability": "nonpayable",
       "type": "function",
     }
+  `)
+})
+
+test('selector: ABI gains an item after lookup', () => {
+  const abi: Abi[number][] = [...parseAbi(['function foo()'])]
+  getAbiItem({ abi, name: '0xc2985578' })
+
+  abi.push(...parseAbi(['function bar(uint256)']))
+
+  expect(getAbiItem({ abi, name: '0x0423a132' })).toBe(abi[1])
+})
+
+test('selector: function and event lookups share an ABI', () => {
+  const abi = parseAbi([
+    'function foo()',
+    'event Transfer(address indexed from, address indexed to, uint256 value)',
+  ])
+
+  expect(getAbiItem({ abi, name: '0xc2985578' })).toBe(abi[0])
+  expect(
+    getAbiItem({
+      abi,
+      name: '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+    }),
+  ).toBe(abi[1])
+})
+
+test('selector: malformed item', () => {
+  const abi: Abi = [
+    ...parseAbi(['function foo()']),
+    {
+      inputs: [],
+      name: 'baz(',
+      outputs: [],
+      stateMutability: 'nonpayable',
+      type: 'function',
+    },
+  ]
+
+  expect(() =>
+    getAbiItem({ abi, name: '0xc2985578' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    getAbiItem({ abi, name: '0xc2985578' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
   `)
 })
 
