@@ -20,9 +20,6 @@ test('default', async () => {
       },
       "commitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
       "committedAt": 2023-02-14T14:30:03.759Z,
-      "executeTxHash": null,
-      "executedAt": null,
-      "l1BatchNumber": 0,
       "l1GasPrice": 0,
       "l1TxCount": 0,
       "l2FairGasPrice": 0,
@@ -34,4 +31,11 @@ test('default', async () => {
       "timestamp": 0,
     }
   `)
+})
+
+test('null result', async () => {
+  const client = { ...zksyncClientLocalNode }
+  client.request = (async () => null) as typeof client.request
+
+  expect(await getL1BatchDetails(client, { number: 9_999_999_999 })).toBeNull()
 })

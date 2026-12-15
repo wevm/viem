@@ -95,7 +95,6 @@ export const mockDetails = {
   timestamp: 0,
   l1TxCount: 0,
   l2TxCount: 0,
-  l1BatchNumber: 0,
   status: 'verified',
   commitTxHash:
     '0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c',
@@ -207,6 +206,7 @@ export const mockTransactionDetails = {
     '0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c',
   ethProveTxHash: null,
   ethExecuteTxHash: null,
+  ethPrecommitTxHash: null,
 }
 
 export const mockedGasEstimation = 123456789n

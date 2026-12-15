@@ -211,11 +211,9 @@ export type {
   ZksyncBlock,
   ZksyncBlockDetails,
   ZksyncNumberParameter,
-  ZksyncRpcBatchDetails,
   /** @deprecated Use `ZksyncRpcBlock` instead */
   ZksyncRpcBlock as ZkSyncRpcBlock,
   ZksyncRpcBlock,
-  ZksyncRpcBlockDetails,
 } from './types/block.js'
 export type { ChainEIP712 } from './types/chain.js'
 export type {
@@ -265,7 +263,6 @@ export type {
   /** @deprecated Use `ZksyncRpcTransaction` instead */
   ZksyncRpcTransaction as ZkSyncRpcTransaction,
   ZksyncRpcTransaction,
-  ZksyncRpcTransactionDetails,
   /** @deprecated Use `ZksyncRpcTransactionEIP712` instead */
   ZksyncRpcTransactionEIP712 as ZkSyncRpcTransactionEIP712,
   ZksyncRpcTransactionEIP712,

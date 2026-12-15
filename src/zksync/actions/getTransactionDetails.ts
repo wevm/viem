@@ -20,14 +20,28 @@ export async function getTransactionDetails<
   client: Client<Transport, chain, account, PublicZksyncRpcSchema>,
   parameters: GetTransactionDetailsParameters,
 ): Promise<GetTransactionDetailsReturnType> {
-  const { fee, gasPerPubdata, receivedAt, ...rest } = await client.request({
+  const result = await client.request({
     method: 'zks_getTransactionDetails',
     params: [parameters.txHash],
   })
+  if (result === null)
+    return result as unknown as GetTransactionDetailsReturnType
+  const {
+    ethCommitTxHash,
+    ethExecuteTxHash,
+    ethProveTxHash,
+    fee,
+    gasPerPubdata,
+    receivedAt,
+    ...rest
+  } = result
   return {
     ...rest,
     fee: hexToBigInt(fee),
     gasPerPubdata: hexToBigInt(gasPerPubdata),
     receivedAt: new Date(receivedAt),
+    ...(ethCommitTxHash === null ? {} : { ethCommitTxHash }),
+    ...(ethProveTxHash === null ? {} : { ethProveTxHash }),
+    ...(ethExecuteTxHash === null ? {} : { ethExecuteTxHash }),
   }
 }

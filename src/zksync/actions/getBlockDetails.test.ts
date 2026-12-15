@@ -19,18 +19,21 @@ test('default', async () => {
       },
       "commitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
       "committedAt": 2023-02-14T14:30:03.759Z,
-      "executeTxHash": null,
-      "executedAt": null,
       "l1BatchNumber": 0,
       "l1TxCount": 2,
       "l2TxCount": 3,
       "number": 0,
       "operatorAddress": "0xde03a0b5963f75f1c8485b355ff6d30f3093bde7",
       "protocolVersion": "Version19",
-      "proveTxHash": null,
-      "provenAt": null,
       "status": "verified",
       "timestamp": 1713435780,
     }
   `)
+})
+
+test('null result', async () => {
+  const client = { ...zksyncClientLocalNode }
+  client.request = (async () => null) as typeof client.request
+
+  expect(await getBlockDetails(client, { number: 9_999_999_999 })).toBeNull()
 })

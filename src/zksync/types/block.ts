@@ -15,10 +15,9 @@ export type ZksyncBatchDetails = Omit<
 
 export type ZksyncRpcBatchDetails = Omit<
   ZksyncRpcBlockDetails,
-  'operatorAddress' | 'protocolVersion'
+  'l1BatchNumber' | 'operatorAddress' | 'protocolVersion'
 > & {
-  l1GasPrice: number
-  l2FairGasPrice: number
+  commitment: Hash
 }
 
 export type ZksyncBlock<
@@ -45,12 +44,12 @@ export type ZksyncBlockDetails = {
   l2TxCount: number
   rootHash?: Hash
   status: string
-  commitTxHash: Hash | null
-  committedAt: Date | null
-  proveTxHash: Hash | null
-  provenAt: Date | null
-  executeTxHash: Hash | null
-  executedAt: Date | null
+  commitTxHash?: Hash
+  committedAt?: Date
+  proveTxHash?: Hash
+  provenAt?: Date
+  executeTxHash?: Hash
+  executedAt?: Date
   baseSystemContractsHashes: {
     bootloader: Hash
     default_aa: Hash
@@ -65,7 +64,7 @@ export type ZksyncRpcBlockDetails = {
   l1BatchNumber: number
   l1TxCount: number
   l2TxCount: number
-  rootHash?: Hash
+  rootHash: Hash
   status: string
   commitTxHash: Hash | null
   committedAt: string | null
@@ -76,9 +75,23 @@ export type ZksyncRpcBlockDetails = {
   baseSystemContractsHashes: {
     bootloader: Hash
     default_aa: Hash
+    evm_emulator: Hash | null
   }
   operatorAddress: Address
-  protocolVersion?: string
+  protocolVersion: string
+  l1GasPrice: number
+  l2FairGasPrice: number
+  fairPubdataPrice: number | null
+  commitChainId: number | null
+  commitTxFinality: string | null
+  executeChainId: number | null
+  executeTxFinality: string | null
+  precommitChainId: number | null
+  precommitTxFinality: string | null
+  precommitTxHash: Hash | null
+  precommittedAt: string | null
+  proveChainId: number | null
+  proveTxFinality: string | null
 }
 
 export type ZksyncRpcBlock<

@@ -147,9 +147,6 @@ test('getL1BatchDetails', async () => {
       },
       "commitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
       "committedAt": 2023-02-14T14:30:03.759Z,
-      "executeTxHash": null,
-      "executedAt": null,
-      "l1BatchNumber": 0,
       "l1GasPrice": 0,
       "l1TxCount": 0,
       "l2FairGasPrice": 0,
@@ -224,8 +221,7 @@ test('getTransactionDetails', async () => {
   expect(details).toMatchInlineSnapshot(`
     {
       "ethCommitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
-      "ethExecuteTxHash": null,
-      "ethProveTxHash": null,
+      "ethPrecommitTxHash": null,
       "fee": 10n,
       "gasPerPubdata": 50000n,
       "initiatorAddress": "0x000000000000000000000000000000000000800b",

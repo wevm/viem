@@ -133,7 +133,7 @@ export type PublicZksyncRpcSchema = [
   {
     Method: 'zks_getL1BatchDetails'
     Parameters: [number]
-    ReturnType: ZksyncRpcBatchDetails
+    ReturnType: ZksyncRpcBatchDetails | null
   },
   {
     Method: 'zks_getRawBlockTransactions'
@@ -143,12 +143,12 @@ export type PublicZksyncRpcSchema = [
   {
     Method: 'zks_getBlockDetails'
     Parameters: [number]
-    ReturnType: ZksyncRpcBlockDetails
+    ReturnType: ZksyncRpcBlockDetails | null
   },
   {
     Method: 'zks_getTransactionDetails'
     Parameters: [Hash]
-    ReturnType: ZksyncRpcTransactionDetails
+    ReturnType: ZksyncRpcTransactionDetails | null
   },
   {
     Method: 'zks_getBridgehubContract'

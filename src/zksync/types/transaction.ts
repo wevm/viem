@@ -319,6 +319,7 @@ export type ZksyncRpcTransactionDetails = {
   ethCommitTxHash: Hash | null
   ethProveTxHash: Hash | null
   ethExecuteTxHash: Hash | null
+  ethPrecommitTxHash: Hash | null
 }
 
 export type ZksyncTransactionDetails = {
@@ -328,7 +329,7 @@ export type ZksyncTransactionDetails = {
   gasPerPubdata: bigint
   initiatorAddress: Address
   receivedAt: Date
-  ethCommitTxHash: Hash | null
-  ethProveTxHash: Hash | null
-  ethExecuteTxHash: Hash | null
+  ethCommitTxHash?: Hash | undefined
+  ethProveTxHash?: Hash | undefined
+  ethExecuteTxHash?: Hash | undefined
 }
