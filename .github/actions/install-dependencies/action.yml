@@ -11,12 +11,12 @@ runs:
   using: "composite"
   steps:
     - name: Set up foundry
-      uses: wevm/actions/vendor/foundry-rs/foundry-toolchain/v1.9.2@e0e99cfdac7c74eadc3ee7281015c0bf0496d6ac
+      uses: wevm/actions/vendor/foundry-rs/foundry-toolchain/v1.9.2@a48ae01b0813ecd847b1edfaaff27c7271c9a6fb
       with:
         version: v1.8.7
 
     - name: Set up pnpm
-      uses: wevm/actions/.github/actions/pnpm@e0e99cfdac7c74eadc3ee7281015c0bf0496d6ac
+      uses: wevm/actions/.github/actions/pnpm@a48ae01b0813ecd847b1edfaaff27c7271c9a6fb
       with:
         node-version: 24.22.1
         skip-cache: ${{ inputs.skip-cache }}
