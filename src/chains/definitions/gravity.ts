@@ -7,7 +7,14 @@ export const gravity = /*#__PURE__*/ defineChain({
   nativeCurrency: { name: 'G', symbol: 'G', decimals: 18 },
   rpcUrls: {
     default: {
-      http: ['https://1625.rpc.thirdweb.com'],
+      http: ['https://l2-rpc.gravity.xyz'],
+    },
+  },
+  blockExplorers: {
+    default: {
+      name: 'Gravity Explorer',
+      url: 'https://l2-explorer.gravity.xyz',
+      apiUrl: 'https://api.l2-explorer.gravity.xyz/api',
     },
   },
   contracts: {
