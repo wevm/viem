@@ -134,7 +134,7 @@ export function createSiweMessage(
           `Provided value: ${statement}`,
         ],
       })
-    if (requestId && /[\r\n]/.test(requestId))
+    if (requestId && /[\r\n\u2028\u2029]/.test(requestId))
       throw new SiweInvalidMessageFieldError({
         field: 'requestId',
         metaMessages: [
