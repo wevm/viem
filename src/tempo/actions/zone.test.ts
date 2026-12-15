@@ -1230,7 +1230,8 @@ describe('setReaderSync', () => {
 
 describe('requestVerifiableWithdrawal', () => {
   // TIP-1202 rejects non-empty revealTo starting at T15.
-  const acceptsRevealTo = Number(/^T(\d+)/.exec(hardfork ?? '')?.[1]) < 15
+  const acceptsRevealTo =
+    !!hardfork && hardfork !== 'Tnext' && Number(hardfork.slice(1)) < 15
 
   test('behavior: encodes the same outbox requestWithdrawal call with revealTo', () => {
     const revealTo = '0x02abc'
