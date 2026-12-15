@@ -19,9 +19,14 @@ export async function getL1BatchDetails<
   client: Client<Transport, chain, account, PublicZksyncRpcSchema>,
   parameters: GetL1BatchDetailsParameters,
 ): Promise<GetL1BatchDetailsReturnType> {
-  const result = await client.request({
+  const { committedAt, executedAt, provenAt, ...rest } = await client.request({
     method: 'zks_getL1BatchDetails',
     params: [parameters.number],
   })
-  return result
+  return {
+    ...rest,
+    committedAt: committedAt === null ? null : new Date(committedAt),
+    provenAt: provenAt === null ? null : new Date(provenAt),
+    executedAt: executedAt === null ? null : new Date(executedAt),
+  }
 }

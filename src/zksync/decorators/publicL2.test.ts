@@ -7,14 +7,12 @@ import {
   mockAddress,
   mockAddresses,
   mockBaseTokenL1Address,
-  mockDetails,
   mockedGasEstimation,
   mockedL1BatchNumber,
   mockMainContractAddress,
   mockProofValues,
   mockRequestReturnData,
   mockTestnetPaymasterAddress,
-  mockTransactionDetails,
 } from '~test/zksync.js'
 import { createPublicClient } from '../../clients/createPublicClient.js'
 import { custom } from '../../clients/transports/custom.js'
@@ -141,7 +139,28 @@ test('getL1BatchDetails', async () => {
   const details = await mockedZksyncClient.getL1BatchDetails({
     number: 0,
   })
-  expect(details).to.equal(mockDetails)
+  expect(details).toMatchInlineSnapshot(`
+    {
+      "baseSystemContractsHashes": {
+        "bootloader": "0x010008bb22aea1e22373cb8d807b15c67eedd65523e9cba4cc556adfa504f7b8",
+        "default_aa": "0x01000563a7f32f1d97b4697f3bc996132433314b9b17351a7f7cd6073f618569",
+      },
+      "commitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
+      "committedAt": 2023-02-14T14:30:03.759Z,
+      "executeTxHash": null,
+      "executedAt": null,
+      "l1BatchNumber": 0,
+      "l1GasPrice": 0,
+      "l1TxCount": 0,
+      "l2FairGasPrice": 0,
+      "l2TxCount": 0,
+      "number": 0,
+      "proveTxHash": "0x424cdbfb877178a909fbbe6dca6ef131a752e6c91c8b24470d919e30c06e3692",
+      "provenAt": 2023-02-14T20:58:59.848Z,
+      "status": "verified",
+      "timestamp": 0,
+    }
+  `)
 })
 
 test('getL1BatchBlockRange', async () => {
@@ -202,7 +221,19 @@ test('getTransactionDetails', async () => {
     txHash:
       '0xcf89f4076eae08127daa1b2b9bab94a910d232b4a78b116554f7b29af19e35a4',
   })
-  expect(details).to.equal(mockTransactionDetails)
+  expect(details).toMatchInlineSnapshot(`
+    {
+      "ethCommitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
+      "ethExecuteTxHash": null,
+      "ethProveTxHash": null,
+      "fee": 10n,
+      "gasPerPubdata": 50000n,
+      "initiatorAddress": "0x000000000000000000000000000000000000800b",
+      "isL1Originated": true,
+      "receivedAt": 2024-04-18T10:36:57.435Z,
+      "status": "validated",
+    }
+  `)
 })
 
 test('getLogProof', async () => {

@@ -1,11 +1,11 @@
 import type { Address } from 'abitype'
 import type { Hash, Hex } from '../../types/misc.js'
-import type { ZksyncBatchDetails, ZksyncBlockDetails } from './block.js'
+import type { ZksyncRpcBatchDetails, ZksyncRpcBlockDetails } from './block.js'
 import type { ZksyncFee } from './fee.js'
 import type { MessageProof } from './proof.js'
 import type {
   TransactionRequest,
-  ZksyncTransactionDetails,
+  ZksyncRpcTransactionDetails,
 } from './transaction.js'
 
 export type CommonDataRawBlockTransaction = {
@@ -133,7 +133,7 @@ export type PublicZksyncRpcSchema = [
   {
     Method: 'zks_getL1BatchDetails'
     Parameters: [number]
-    ReturnType: ZksyncBatchDetails
+    ReturnType: ZksyncRpcBatchDetails
   },
   {
     Method: 'zks_getRawBlockTransactions'
@@ -143,12 +143,12 @@ export type PublicZksyncRpcSchema = [
   {
     Method: 'zks_getBlockDetails'
     Parameters: [number]
-    ReturnType: ZksyncBlockDetails
+    ReturnType: ZksyncRpcBlockDetails
   },
   {
     Method: 'zks_getTransactionDetails'
     Parameters: [Hash]
-    ReturnType: ZksyncTransactionDetails
+    ReturnType: ZksyncRpcTransactionDetails
   },
   {
     Method: 'zks_getBridgehubContract'

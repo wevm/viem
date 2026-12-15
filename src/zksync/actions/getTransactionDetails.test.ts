@@ -16,6 +16,9 @@ test('default', async () => {
   })
   expect(details).toMatchInlineSnapshot(`
     {
+      "ethCommitTxHash": "0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c",
+      "ethExecuteTxHash": null,
+      "ethProveTxHash": null,
       "fee": 10n,
       "gasPerPubdata": 50000n,
       "initiatorAddress": "0x000000000000000000000000000000000000800b",

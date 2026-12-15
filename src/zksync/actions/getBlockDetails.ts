@@ -19,9 +19,14 @@ export async function getBlockDetails<
   client: Client<Transport, chain, account, PublicZksyncRpcSchema>,
   parameters: GetBlockDetailsParameters,
 ): Promise<GetBlockDetailsReturnType> {
-  const result = await client.request({
+  const { committedAt, executedAt, provenAt, ...rest } = await client.request({
     method: 'zks_getBlockDetails',
     params: [parameters.number],
   })
-  return result
+  return {
+    ...rest,
+    committedAt: committedAt === null ? null : new Date(committedAt),
+    provenAt: provenAt === null ? null : new Date(provenAt),
+    executedAt: executedAt === null ? null : new Date(executedAt),
+  }
 }

@@ -976,6 +976,7 @@ export type {
   /** @deprecated Use `ZksyncRpcTransaction` instead */
   ZksyncRpcTransaction as ZkSyncRpcTransaction,
   ZksyncRpcTransaction,
+  ZksyncRpcTransactionDetails,
   /** @deprecated Use `ZksyncRpcTransactionEIP712` instead */
   ZksyncRpcTransactionEIP712 as ZkSyncRpcTransactionEIP712,
   ZksyncRpcTransactionEIP712,

@@ -58,6 +58,13 @@ export const mockBlockDetails = {
   l1TxCount: 2,
   l2TxCount: 3,
   status: 'verified',
+  commitTxHash:
+    '0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c',
+  committedAt: '2023-02-14T14:30:03.759400Z',
+  proveTxHash: null,
+  provenAt: null,
+  executeTxHash: null,
+  executedAt: null,
   baseSystemContractsHashes: {
     bootloader:
       '0x010008bb22aea1e22373cb8d807b15c67eedd65523e9cba4cc556adfa504f7b8',
@@ -90,6 +97,14 @@ export const mockDetails = {
   l2TxCount: 0,
   l1BatchNumber: 0,
   status: 'verified',
+  commitTxHash:
+    '0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c',
+  committedAt: '2023-02-14T14:30:03.759400Z',
+  proveTxHash:
+    '0x424cdbfb877178a909fbbe6dca6ef131a752e6c91c8b24470d919e30c06e3692',
+  provenAt: '2023-02-14T20:58:59.848993Z',
+  executeTxHash: null,
+  executedAt: null,
   l1GasPrice: 0,
   l2FairGasPrice: 0,
   baseSystemContractsHashes: {
@@ -184,10 +199,14 @@ export const mockTestnetPaymasterAddress =
 export const mockTransactionDetails = {
   isL1Originated: true,
   status: 'validated',
-  fee: 10n,
-  gasPerPubdata: 50000n,
+  fee: '0xa',
+  gasPerPubdata: '0xc350',
   initiatorAddress: '0x000000000000000000000000000000000000800b',
-  receivedAt: new Date(1713436617435),
+  receivedAt: '2024-04-18T10:36:57.435Z',
+  ethCommitTxHash:
+    '0x33143afba6c91f77d18b0d7a50248e6255461ec0e0cd80a06d3bd86f2686768c',
+  ethProveTxHash: null,
+  ethExecuteTxHash: null,
 }
 
 export const mockedGasEstimation = 123456789n

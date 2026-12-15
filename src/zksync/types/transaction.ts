@@ -309,6 +309,18 @@ export type ZksyncRawBlockTransactions = {
   rawBytes?: string | undefined
 }[]
 
+export type ZksyncRpcTransactionDetails = {
+  isL1Originated: boolean
+  status: string
+  fee: Hex
+  gasPerPubdata: Hex
+  initiatorAddress: Address
+  receivedAt: string
+  ethCommitTxHash: Hash | null
+  ethProveTxHash: Hash | null
+  ethExecuteTxHash: Hash | null
+}
+
 export type ZksyncTransactionDetails = {
   isL1Originated: boolean
   status: string
@@ -316,7 +328,7 @@ export type ZksyncTransactionDetails = {
   gasPerPubdata: bigint
   initiatorAddress: Address
   receivedAt: Date
-  ethCommitTxHash?: Hash | undefined
-  ethProveTxHash?: Hash | undefined
-  ethExecuteTxHash?: Hash | undefined
+  ethCommitTxHash: Hash | null
+  ethProveTxHash: Hash | null
+  ethExecuteTxHash: Hash | null
 }

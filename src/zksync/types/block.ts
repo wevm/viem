@@ -13,6 +13,14 @@ export type ZksyncBatchDetails = Omit<
   l2FairGasPrice: number
 }
 
+export type ZksyncRpcBatchDetails = Omit<
+  ZksyncRpcBlockDetails,
+  'operatorAddress' | 'protocolVersion'
+> & {
+  l1GasPrice: number
+  l2FairGasPrice: number
+}
+
 export type ZksyncBlock<
   includeTransactions extends boolean = boolean,
   blockTag extends BlockTag = BlockTag,
@@ -37,12 +45,34 @@ export type ZksyncBlockDetails = {
   l2TxCount: number
   rootHash?: Hash
   status: string
-  commitTxHash?: Hash
-  committedAt?: Date
-  proveTxHash?: Hash
-  provenAt?: Date
-  executeTxHash?: Hash
-  executedAt?: Date
+  commitTxHash: Hash | null
+  committedAt: Date | null
+  proveTxHash: Hash | null
+  provenAt: Date | null
+  executeTxHash: Hash | null
+  executedAt: Date | null
+  baseSystemContractsHashes: {
+    bootloader: Hash
+    default_aa: Hash
+  }
+  operatorAddress: Address
+  protocolVersion?: string
+}
+
+export type ZksyncRpcBlockDetails = {
+  number: number
+  timestamp: number
+  l1BatchNumber: number
+  l1TxCount: number
+  l2TxCount: number
+  rootHash?: Hash
+  status: string
+  commitTxHash: Hash | null
+  committedAt: string | null
+  proveTxHash: Hash | null
+  provenAt: string | null
+  executeTxHash: Hash | null
+  executedAt: string | null
   baseSystemContractsHashes: {
     bootloader: Hash
     default_aa: Hash
