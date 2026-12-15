@@ -1229,7 +1229,7 @@ describe('setReaderSync', () => {
 })
 
 describe('requestVerifiableWithdrawal', () => {
-  // TIP-1202 rejects non-empty revealTo starting at T15.
+  // Zones reject a non-empty revealTo from T15 (TIP-1202).
   const acceptsRevealTo =
     !!hardfork && hardfork !== 'Tnext' && Number(hardfork.slice(1)) < 15
 
