@@ -20,3 +20,13 @@ describe('LruMap: read keys across a full map', () => {
     cache.get(`key${i++ % 8192}`)
   })
 })
+
+describe('LruMap: insert into a full map', () => {
+  const cache = new LruMap<number>(8192)
+  for (let i = 0; i < 8192; i++) cache.set(`key${i}`, i)
+  let i = 8192
+
+  bench('viem: `LruMap.set`', () => {
+    cache.set(`key${i}`, i++)
+  })
+})
