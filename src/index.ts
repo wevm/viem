@@ -905,6 +905,8 @@ export {
   type InvalidAbiEncodingTypeErrorType,
   InvalidArrayError,
   type InvalidArrayErrorType,
+  InvalidBytesValueError,
+  type InvalidBytesValueErrorType,
   InvalidDefinitionTypeError,
   type InvalidDefinitionTypeErrorType,
   UnsupportedPackedAbiType,

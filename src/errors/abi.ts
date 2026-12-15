@@ -491,6 +491,26 @@ export class InvalidArrayError extends BaseError {
   }
 }
 
+export type InvalidBytesValueErrorType = InvalidBytesValueError & {
+  name: 'InvalidBytesValueError'
+}
+export class InvalidBytesValueError extends BaseError {
+  constructor({ type, value }: { type: string; value: unknown }) {
+    // Strings are shown as given; other values only by their type.
+    const given =
+      typeof value === 'string'
+        ? `"${value}"`
+        : Array.isArray(value)
+          ? 'array'
+          : value instanceof Uint8Array
+            ? 'Uint8Array'
+            : typeof value
+    super(`Expected a hex value for \`${type}\`, got ${given}.`, {
+      name: 'InvalidBytesValueError',
+    })
+  }
+}
+
 export type InvalidDefinitionTypeErrorType = InvalidDefinitionTypeError & {
   name: 'InvalidDefinitionTypeError'
 }

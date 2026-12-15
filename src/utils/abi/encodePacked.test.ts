@@ -257,6 +257,24 @@ test('error: bytes size mismatch', () => {
   `)
 })
 
+test('error: invalid bytes value', () => {
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['bytes'], ['hello']),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidBytesValueError: Expected a hex value for \`bytes\`, got "hello".
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['bytes2'], ['0xzzzz']),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidBytesValueError: Expected a hex value for \`bytes2\`, got "0xzzzz".
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('error: unsupported type', () => {
   expect(
     // @ts-expect-error

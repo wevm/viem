@@ -188,6 +188,7 @@ test('exports', () => {
       "InvalidAbiDecodingTypeError",
       "InvalidAbiEncodingTypeError",
       "InvalidArrayError",
+      "InvalidBytesValueError",
       "InvalidDefinitionTypeError",
       "UnsupportedPackedAbiType",
       "InvalidAddressError",

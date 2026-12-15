@@ -15,6 +15,8 @@ import {
   type AbiEncodingLengthMismatchErrorType,
   BytesSizeMismatchError,
   type BytesSizeMismatchErrorType,
+  InvalidBytesValueError,
+  type InvalidBytesValueErrorType,
   UnsupportedPackedAbiType,
 } from '../../errors/abi.js'
 import {
@@ -25,6 +27,7 @@ import type { ErrorType } from '../../errors/utils.js'
 import type { Hex } from '../../types/misc.js'
 import { type IsAddressErrorType, isAddress } from '../address/isAddress.js'
 import { type ConcatHexErrorType, concatHex } from '../data/concat.js'
+import { isHex } from '../data/isHex.js'
 import { type PadErrorType, pad } from '../data/pad.js'
 import {
   type BoolToHexErrorType,
@@ -80,6 +83,7 @@ type EncodeErrorType =
   | BoolToHexErrorType
   | BytesSizeMismatchErrorType
   | InvalidAddressErrorType
+  | InvalidBytesValueErrorType
   | IsAddressErrorType
   | NumberToHexErrorType
   | PadErrorType
@@ -102,6 +106,8 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
   if (type === 'string') return stringToHex(value as string)
   if (type === 'bytes') {
     const hex = value as Hex
+    if (!isHex(hex))
+      throw new InvalidBytesValueError({ type: type as string, value })
     // Odd-length hex is left-padded to whole bytes, matching `hexToBytes`.
     return hex.length % 2 ? `0x0${hex.slice(2)}` : hex
   }
@@ -121,6 +127,8 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
   const bytesMatch = (type as string).match(bytesRegex)
   if (bytesMatch) {
     const [_type, size] = bytesMatch
+    if (!isHex(value))
+      throw new InvalidBytesValueError({ type: type as string, value })
     if (Number.parseInt(size, 10) !== ((value as Hex).length - 2) / 2)
       throw new BytesSizeMismatchError({
         expectedSize: Number.parseInt(size, 10),

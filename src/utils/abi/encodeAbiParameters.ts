@@ -15,6 +15,8 @@ import {
   type InvalidAbiEncodingTypeErrorType,
   InvalidArrayError,
   type InvalidArrayErrorType,
+  InvalidBytesValueError,
+  type InvalidBytesValueErrorType,
 } from '../../errors/abi.js'
 import {
   InvalidAddressError,
@@ -29,6 +31,7 @@ import type { ErrorType } from '../../errors/utils.js'
 import type { Hex } from '../../types/misc.js'
 import { type IsAddressErrorType, isAddress } from '../address/isAddress.js'
 import { type ConcatHexErrorType, concatHex } from '../data/concat.js'
+import { isHex } from '../data/isHex.js'
 import { type PadHexErrorType, padHex } from '../data/pad.js'
 import { type SizeErrorType, size } from '../data/size.js'
 import {
@@ -237,12 +240,7 @@ function encode(compiled: CompiledParam, value: unknown): string {
   }
   if (kind === 'bytes') {
     const { size } = compiled
-    if (
-      typeof value === 'string' &&
-      value.length % 2 === 0 &&
-      value.startsWith('0x') &&
-      value.indexOf('0x', 2) === -1
-    ) {
+    if (typeof value === 'string' && value.length % 2 === 0 && isHex(value)) {
       const data = value.slice(2)
       const length = data.length / 2
       if (size === 0)
@@ -373,6 +371,7 @@ type TupleAbiParameter = AbiParameter & { components: readonly AbiParameter[] }
 type EncodeBytesErrorType =
   | AbiEncodingBytesSizeMismatchErrorType
   | ConcatHexErrorType
+  | InvalidBytesValueErrorType
   | PadHexErrorType
   | NumberToHexErrorType
   | SizeErrorType
@@ -382,6 +381,8 @@ function encodeBytes<const param extends AbiParameter>(
   value: Hex,
   { param }: { param: param },
 ): PreparedParam {
+  if (!isHex(value))
+    throw new InvalidBytesValueError({ type: param.type, value })
   const [, paramSize] = param.type.split('bytes')
   // Odd-length hex is left-padded to whole bytes, matching `hexToBytes`.
   const hex: Hex = value.length % 2 ? `0x0${value.slice(2)}` : value

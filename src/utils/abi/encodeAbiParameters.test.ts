@@ -1813,6 +1813,27 @@ test('invalid bytes', () => {
   `)
 })
 
+test('invalid bytes value', () => {
+  expect(() =>
+    encodeAbiParameters([{ name: 'x', type: 'bytes' }], ['0xzzzz']),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidBytesValueError: Expected a hex value for \`bytes\`, got "0xzzzz".
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodeAbiParameters(
+      [{ name: 'x', type: 'bytes4' }],
+      /* @ts-expect-error */
+      [new Uint8Array([0xde, 0xad, 0xbe, 0xef])],
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidBytesValueError: Expected a hex value for \`bytes4\`, got Uint8Array.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('integer out of range', () => {
   expect(() =>
     encodeAbiParameters(
