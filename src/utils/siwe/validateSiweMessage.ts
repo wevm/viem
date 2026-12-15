@@ -94,7 +94,8 @@ export function validateSiweMessage(
   try {
     if (!message.address) return false
     if (!isAddress(message.address, { strict: false })) return false
-    if (address && !isAddressEqual(message.address, address)) return false
+    if (address !== undefined && !isAddressEqual(message.address, address))
+      return false
   } catch {
     return false
   }
