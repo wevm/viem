@@ -99,6 +99,22 @@ test('behavior: nonce mismatch', () => {
   ).toBeFalsy()
 })
 
+test('behavior: empty domain, nonce or scheme', () => {
+  expect([
+    validateSiweMessage({ domain: '', message }),
+    validateSiweMessage({ nonce: '', message }),
+    validateSiweMessage({ scheme: '', message }),
+    validateSiweMessage({ domain: undefined, nonce: undefined, message }),
+  ]).toMatchInlineSnapshot(`
+    [
+      false,
+      false,
+      false,
+      true,
+    ]
+  `)
+})
+
 test('behavior: nonce shorter than 8 characters', () => {
   const parsed =
     parseSiweMessage(`example.com wants you to sign in with your Ethereum account:
