@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated ENI Testnet is retired; its RPC now serves chain 174. */
 export const eniTestnet = /*#__PURE__*/ defineChain({
   id: 6_912_115,
   name: 'ENI Testnet',

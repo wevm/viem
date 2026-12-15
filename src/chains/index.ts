@@ -1,7 +1,7 @@
 export type { Chain } from '../types/chain.js'
 // biome-ignore lint/performance/noBarrelFile: entrypoint module
 export {
-  /** @deprecated Use `zeroGGalileoTestnet` instead. */
+  /** @deprecated Use `zeroGTestnet` instead. */
   zeroG,
 } from './definitions/0g.js'
 /** @deprecated Use `zeroGTestnet` instead. */
@@ -102,6 +102,7 @@ export { bsc } from './definitions/bsc.js'
 export { bscGreenfield } from './definitions/bscGreenfield.js'
 export { bscTestnet } from './definitions/bscTestnet.js'
 export { bsquared } from './definitions/bsquared.js'
+/** @deprecated B2 Testnet is retired; its RPC now serves chain 1163. */
 export { bsquaredTestnet } from './definitions/bsquaredTestnet.js'
 export { btr } from './definitions/btr.js'
 export { btrTestnet } from './definitions/btrTestnet.js'
@@ -141,6 +142,7 @@ export { creditCoin3Testnet } from './definitions/creditCoin3Testnet.js'
 export { cronos } from './definitions/cronos.js'
 export { cronosTestnet } from './definitions/cronosTestnet.js'
 export { cronoszkEVM } from './definitions/cronoszkEVM.js'
+/** @deprecated Cronos zkEVM Testnet is retired; its RPC now serves chain 240. */
 export { cronoszkEVMTestnet } from './definitions/cronoszkEVMTestnet.js'
 export { crossbell } from './definitions/crossbell.js'
 export { crossfi } from './definitions/crossfi.js'
@@ -191,6 +193,7 @@ export { electroneumTestnet } from './definitions/electroneumTestnet.js'
 export { elysiumTestnet } from './definitions/elysiumTestnet.js'
 export { energy } from './definitions/energy.js'
 export { eni } from './definitions/eni.js'
+/** @deprecated ENI Testnet is retired; its RPC now serves chain 174. */
 export { eniTestnet } from './definitions/eniTestnet.js'
 export { enuls } from './definitions/enuls.js'
 export { eon } from './definitions/eon.js'
@@ -209,7 +212,7 @@ export { expanse } from './definitions/expanse.js'
 export { exsat } from './definitions/exSat.js'
 export { exsatTestnet } from './definitions/exSatTestnet.js'
 export { fantom } from './definitions/fantom.js'
-/** @deprecated Use `sonicTestnet` instead. */
+/** @deprecated Sonic's current testnet is chain 14601. */
 export { fantomSonicTestnet } from './definitions/fantomSonicTestnet.js'
 export { fantomTestnet } from './definitions/fantomTestnet.js'
 export { fibo } from './definitions/fibo.js'
@@ -236,6 +239,7 @@ export { forta } from './definitions/forta.js'
 /** @deprecated Use `anvil` instead. */
 export { foundry } from './definitions/foundry.js'
 export { fraxtal } from './definitions/fraxtal.js'
+/** @deprecated Fraxtal Testnet is retired; its RPC now serves chain 2523. */
 export { fraxtalTestnet } from './definitions/fraxtalTestnet.js'
 export { funkiMainnet } from './definitions/funkiMainnet.js'
 export { funkiSepolia } from './definitions/funkiSepolia.js'
@@ -313,6 +317,7 @@ export { injectiveTestnet } from './definitions/injectiveTestnet.js'
 export { ink } from './definitions/ink.js'
 export { inkSepolia } from './definitions/inkSepolia.js'
 export { iota } from './definitions/iota.js'
+/** @deprecated IOTA EVM Testnet is retired; its RPC now serves chain 1076. */
 export { iotaTestnet } from './definitions/iotaTestnet.js'
 export { iotex } from './definitions/iotex.js'
 export { iotexTestnet } from './definitions/iotexTestnet.js'
@@ -615,8 +620,9 @@ export { soneiumMinato } from './definitions/soneiumMinato.js'
 export { songbird } from './definitions/songbird.js'
 export { songbirdTestnet } from './definitions/songbirdTestnet.js'
 export { sonic } from './definitions/sonic.js'
-/** @deprecated Use `sonicTestnet` instead. */
+/** @deprecated Sonic's current testnet is chain 14601. */
 export { sonicBlazeTestnet } from './definitions/sonicBlazeTestnet.js'
+/** @deprecated Sonic Testnet is retired; its RPC now serves chain 14601. */
 export { sonicTestnet } from './definitions/sonicTestnet.js'
 export { sophon } from './definitions/sophon.js'
 export { sophonTestnet } from './definitions/sophonTestnet.js'
@@ -757,6 +763,7 @@ export { xphereTestnet } from './definitions/xphereTestnet.js'
 export { xpla } from './definitions/xpla.js'
 export { xrOne } from './definitions/xrOne.js'
 export { xrplevm } from './definitions/xrplevm.js'
+/** @deprecated Use `xrplevmTestnet` instead. */
 export { xrplevmDevnet } from './definitions/xrplevmDevnet.js'
 export { xrplevmTestnet } from './definitions/xrplevmTestnet.js'
 export { xrSepolia } from './definitions/xrSepolia.js'
@@ -800,6 +807,7 @@ export {
 export {
   /** @deprecated Use `zksync` instead */
   zksyncSepoliaTestnet as zkSyncSepoliaTestnet,
+  /** @deprecated Use `zksyncEraTestnet` instead. */
   zksyncSepoliaTestnet,
 } from './definitions/zksyncSepoliaTestnet.js'
 export { zkXPLA } from './definitions/zkXPLA.js'

@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated IOTA EVM Testnet is retired; its RPC now serves chain 1076. */
 export const iotaTestnet = /*#__PURE__*/ defineChain({
   id: 1075,
   name: 'IOTA EVM Testnet',
