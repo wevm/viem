@@ -1,18 +1,31 @@
 import {
   type AbiFunction,
+  type Address,
   createClient,
   decodeFunctionData,
   type EncodeFunctionResultParameters,
+  encodeErrorResult,
   encodeFunctionResult,
   type Hex,
   http,
   multicall3Abi,
   pad,
+  parseAbi,
   toFunctionSelector,
+  zeroAddress,
+  zeroHash,
 } from 'viem'
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from 'vitest'
 import { anvilMainnet, anvilOptimism } from '~test/anvil.js'
-import { createRpcProxy } from '~test/utils.js'
+import { createHttpServer, createRpcProxy } from '~test/utils.js'
 import { getTransactionReceipt, reset } from '../../actions/index.js'
 import * as readContractModule from '../../actions/public/readContract.js'
 import { mainnet, optimism } from '../../chains/index.js'
@@ -409,6 +422,223 @@ test('behavior: reads the game and finalized state concurrently with the proof s
       ],
     ]
   `)
+})
+
+describe('proof submitter lookup', () => {
+  const abi = [
+    ...multicall3Abi,
+    ...parseAbi([
+      'function version() view returns (string)',
+      'function gameCount() view returns (uint256)',
+      'function respectedGameType() view returns (uint32)',
+      'function findLatestGames(uint32,uint256,uint256) view returns ((uint256 index,bytes32 metadata,uint64 timestamp,bytes32 rootClaim,bytes extraData)[])',
+      'function l2SequenceNumber() view returns (uint256)',
+      'function finalizedWithdrawals(bytes32) view returns (bool)',
+      'function numProofSubmitters(bytes32) view returns (uint256)',
+      'function proofSubmitters(bytes32,uint256) view returns (address)',
+      'function provenWithdrawals(bytes32,address) view returns (address,uint64)',
+      'function checkWithdrawal(bytes32,address) view',
+      'error Unproven()',
+    ]),
+  ]
+  const [portalAddress, disputeGameFactoryAddress, game, sender, prover] = [
+    '11',
+    '22',
+    '33',
+    '44',
+    '55',
+  ].map((byte) => `0x${byte.repeat(20)}` as Address)
+
+  async function readStatus({
+    failNumProofSubmitters = false,
+    failProofSubmitters = false,
+    finalized = false,
+    revertProofSubmitters = false,
+  }: {
+    failNumProofSubmitters?: boolean | undefined
+    failProofSubmitters?: boolean | undefined
+    finalized?: boolean | undefined
+    revertProofSubmitters?: boolean | undefined
+  } = {}) {
+    const server = await createHttpServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const { id, method, params } = JSON.parse(body)
+      const reply = (fields: { error?: unknown; result?: unknown }) => {
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ jsonrpc: '2.0', id, ...fields }))
+      }
+      try {
+        if (method !== 'eth_call' || !params?.[0]?.data)
+          return reply({
+            error: { code: -32601, message: method },
+          })
+        const { functionName, args } = decodeFunctionData({
+          abi,
+          data: params[0].data,
+        })
+        const ok = (result: unknown) =>
+          reply({
+            result: encodeFunctionResult({
+              abi,
+              functionName,
+              result,
+            } as EncodeFunctionResultParameters),
+          })
+        const rateLimited = () => {
+          res.writeHead(429, { 'Content-Type': 'text/plain' })
+          res.end('rate limited')
+        }
+
+        switch (functionName) {
+          case 'version':
+            return ok('3.11.0')
+          case 'respectedGameType':
+            return ok(0)
+          case 'gameCount':
+            return ok(1n)
+          case 'findLatestGames':
+            return ok([
+              {
+                extraData: '0x',
+                index: 0n,
+                metadata: `0x${'00'.repeat(12)}${game.slice(2)}`,
+                rootClaim: zeroHash,
+                timestamp: 40n,
+              },
+            ])
+          case 'aggregate3':
+            return ok(
+              (args[0] as readonly unknown[]).map(() => ({
+                returnData: encodeFunctionResult({
+                  abi,
+                  functionName: 'l2SequenceNumber',
+                  result: 101n,
+                }),
+                success: true,
+              })),
+            )
+          case 'finalizedWithdrawals':
+            return ok(finalized)
+          case 'numProofSubmitters':
+            if (failNumProofSubmitters) return rateLimited()
+            return ok(1n)
+          case 'proofSubmitters':
+            if (failProofSubmitters) return rateLimited()
+            if (revertProofSubmitters)
+              return reply({
+                error: {
+                  code: 3,
+                  data: '0x',
+                  message: 'execution reverted',
+                },
+              })
+            return ok(prover)
+          case 'provenWithdrawals':
+            return ok(args[1] === prover ? [game, 1000n] : [zeroAddress, 0n])
+          case 'checkWithdrawal':
+            if (args[1] === prover) return reply({ result: '0x' })
+            return reply({
+              error: {
+                code: 3,
+                data: encodeErrorResult({ abi, errorName: 'Unproven' }),
+                message: 'execution reverted',
+              },
+            })
+          default:
+            return reply({
+              error: { code: -32601, message: functionName },
+            })
+        }
+      } catch (error) {
+        if (!res.headersSent)
+          reply({
+            error: { code: -32603, message: String(error) },
+          })
+      }
+    })
+    onTestFinished(() => server.close())
+
+    return getWithdrawalStatus(
+      createClient({
+        chain: mainnet,
+        transport: http(server.url, { retryCount: 0 }),
+      }),
+      {
+        disputeGameFactoryAddress,
+        l2BlockNumber: 100n,
+        portalAddress,
+        sender,
+        withdrawalHash: zeroHash,
+      },
+    )
+  }
+
+  test('ready-to-finalize when proven by another address', async () => {
+    expect(await readStatus()).toMatchInlineSnapshot(`"ready-to-finalize"`)
+  })
+
+  test('error: proofSubmitters HTTP 429', async () => {
+    await expect(
+      readStatus({ failProofSubmitters: true }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [ContractFunctionExecutionError: HTTP request failed.
+
+      Status: 429
+      URL: http://localhost
+      Request body: {"method":"eth_call","params":[{"data":"0xa3860f4800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000","to":"0x1111111111111111111111111111111111111111"},"latest"]}
+       
+      Raw Call Arguments:
+        to:    0x1111111111111111111111111111111111111111
+        data:  0xa3860f4800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+       
+      Contract Call:
+        address:   0x0000000000000000000000000000000000000000
+        function:  proofSubmitters(bytes32, uint256)
+        args:                     (0x0000000000000000000000000000000000000000000000000000000000000000, 0)
+
+      Docs: https://viem.sh/docs/contract/readContract
+      Details: "rate limited"
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: numProofSubmitters HTTP 429', async () => {
+    await expect(
+      readStatus({ failNumProofSubmitters: true }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [ContractFunctionExecutionError: HTTP request failed.
+
+      Status: 429
+      URL: http://localhost
+      Request body: {"method":"eth_call","params":[{"data":"0x513747ab0000000000000000000000000000000000000000000000000000000000000000","to":"0x1111111111111111111111111111111111111111"},"latest"]}
+       
+      Raw Call Arguments:
+        to:    0x1111111111111111111111111111111111111111
+        data:  0x513747ab0000000000000000000000000000000000000000000000000000000000000000
+       
+      Contract Call:
+        address:   0x0000000000000000000000000000000000000000
+        function:  numProofSubmitters(bytes32 _withdrawalHash)
+        args:                        (0x0000000000000000000000000000000000000000000000000000000000000000)
+
+      Docs: https://viem.sh/docs/contract/readContract
+      Details: "rate limited"
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('behavior: unproven when proofSubmitters reverts', async () => {
+    expect(
+      await readStatus({ revertProofSubmitters: true }),
+    ).toMatchInlineSnapshot(`"ready-to-prove"`)
+  })
+
+  test('behavior: finalized when proofSubmitters HTTP 429', async () => {
+    expect(
+      await readStatus({ failProofSubmitters: true, finalized: true }),
+    ).toMatchInlineSnapshot(`"finalized"`)
+  })
 })
 
 describe('legacy (portal v2)', () => {
