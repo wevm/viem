@@ -663,3 +663,28 @@ test.each([
     }),
   ).toThrowError()
 })
+
+test('behavior: invalid issuedAt, expirationTime or notBefore', () => {
+  // `Date#toISOString` writes these as `±YYYYYY` and not as an RFC 3339 `date-time`.
+  for (const field of ['issuedAt', 'expirationTime', 'notBefore'] as const) {
+    for (const date of [
+      new Date(Date.UTC(10000, 0, 1)),
+      new Date(Date.UTC(-1, 0, 1)),
+      new Date('foo'),
+    ])
+      expect(() =>
+        createSiweMessage({ ...message, [field]: date }),
+      ).toThrowError(`Invalid Sign-In with Ethereum message field "${field}".`)
+  }
+})
+
+test('behavior: boundary years', () => {
+  const issuedAt = new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 999))
+  expect(createSiweMessage({ ...message, issuedAt })).toContain(
+    'Issued At: 9999-12-31T23:59:59.999Z',
+  )
+  const notBefore = new Date('0000-01-01T00:00:00.000Z')
+  expect(createSiweMessage({ ...message, issuedAt, notBefore })).toContain(
+    'Not Before: 0000-01-01T00:00:00.000Z',
+  )
+})

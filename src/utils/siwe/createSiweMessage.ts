@@ -143,6 +143,25 @@ export function createSiweMessage(
           `Provided value: ${requestId}`,
         ],
       })
+    // `Date#toISOString` writes a year outside `0000`-`9999` as `±YYYYYY`, which
+    // is not an RFC 3339 `date-time`, so `parseSiweMessage` cannot read it back.
+    for (const [field, value] of [
+      ['issuedAt', issuedAt],
+      ['expirationTime', expirationTime],
+      ['notBefore', notBefore],
+    ] as const) {
+      if (!value) continue
+      const year = value.getUTCFullYear()
+      if (year >= 0 && year <= 9999) continue
+      throw new SiweInvalidMessageFieldError({
+        field,
+        metaMessages: [
+          '- Date must be a valid date between the years 0000 and 9999.',
+          '',
+          `Provided value: ${Number.isNaN(year) ? 'Invalid Date' : value.toISOString()}`,
+        ],
+      })
+    }
   }
 
   // Construct message
