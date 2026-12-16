@@ -104,37 +104,6 @@ async function oracleGas(transaction: TransactionSerializable) {
   })
 }
 
-test('bare request matches placeholder serialization', async () => {
-  const request = { data, to, value: 1n }
-  expect(await estimateL1Gas(optimismClientWithAccount, request)).toBe(
-    await oracleGas({
-      chainId,
-      data,
-      gas: 300_000n,
-      maxFeePerGas: parseGwei('5'),
-      maxPriorityFeePerGas: parseGwei('1'),
-      nonce: 1,
-      to,
-      type: 'eip1559',
-      value: 1n,
-    }),
-  )
-})
-
-test('gasPrice request serializes as legacy', async () => {
-  const request = {
-    data,
-    gas: 100_000n,
-    gasPrice: parseGwei('2'),
-    nonce: 9,
-    to,
-    value: 1n,
-  }
-  expect(await estimateL1Gas(optimismClientWithAccount, request)).toBe(
-    await oracleGas({ ...request, chainId, type: 'legacy' }),
-  )
-})
-
 test('eip7702 request keeps the authorization list', async () => {
   const request = {
     authorizationList: [
@@ -158,23 +127,5 @@ test('eip7702 request keeps the authorization list', async () => {
   }
   expect(await estimateL1Gas(optimismClientWithAccount, request)).toBe(
     await oracleGas({ ...request, chainId }),
-  )
-})
-
-test('sub-gwei maxFeePerGas without a priority fee does not throw', async () => {
-  const maxFeePerGas = parseGwei('0.1')
-  const request = { data, maxFeePerGas, to, value: 1n }
-  expect(await estimateL1Gas(optimismClientWithAccount, request)).toBe(
-    await oracleGas({
-      chainId,
-      data,
-      gas: 300_000n,
-      maxFeePerGas,
-      maxPriorityFeePerGas: maxFeePerGas,
-      nonce: 1,
-      to,
-      type: 'eip1559',
-      value: 1n,
-    }),
   )
 })

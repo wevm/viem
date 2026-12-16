@@ -178,3 +178,21 @@ test('sub-gwei maxFeePerGas without a priority fee does not throw', async () => 
     }),
   )
 })
+
+test('priority fee above the placeholder fee cap does not throw', async () => {
+  const maxPriorityFeePerGas = parseGwei('10')
+  const request = { data, maxPriorityFeePerGas, to, value: 1n }
+  expect(await estimateL1Fee(optimismClientWithAccount, request)).toBe(
+    await oracleFee({
+      chainId,
+      data,
+      gas: 300_000n,
+      maxFeePerGas: maxPriorityFeePerGas,
+      maxPriorityFeePerGas,
+      nonce: 1,
+      to,
+      type: 'eip1559',
+      value: 1n,
+    }),
+  )
+})

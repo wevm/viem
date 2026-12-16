@@ -1,4 +1,3 @@
-import { InvalidSerializableTransactionError } from '../../errors/transaction.js'
 import type { Chain } from '../../types/chain.js'
 import type { Hex } from '../../types/misc.js'
 import type {
@@ -29,25 +28,31 @@ export type L1FeeTransactionRequest = UnionOmit<
 const placeholderFee = parseGwei('5')
 const placeholderPriorityFee = parseGwei('1')
 
+/** Serializes the unsigned transaction that the gas price oracle prices, keeping the request's type, gas, nonce, and fees. */
 export function serializeL1Transaction(
   args: L1FeeTransactionRequest,
   chain: Chain | null | undefined,
 ): Hex {
-  let type: 'legacy' | 'eip2930' | 'eip1559' | 'eip7702' = 'eip1559'
-  try {
-    const inferred = getTransactionType(args as TransactionSerializable)
-    if (
-      inferred === 'legacy' ||
-      inferred === 'eip2930' ||
-      inferred === 'eip1559' ||
-      inferred === 'eip7702'
-    )
-      type = inferred
-  } catch (error) {
-    if (!(error instanceof InvalidSerializableTransactionError)) throw error
-  }
+  const { authorizationList, gasPrice, maxFeePerGas, maxPriorityFeePerGas } =
+    args
+
+  // A request without a type or fee fields is priced as eip1559, without
+  // `getTransactionType`, which throws for it.
+  const inferred =
+    args.type ||
+    authorizationList !== undefined ||
+    gasPrice !== undefined ||
+    maxFeePerGas !== undefined ||
+    maxPriorityFeePerGas !== undefined
+      ? getTransactionType(args as TransactionSerializable)
+      : 'eip1559'
+  const type =
+    inferred === 'legacy' || inferred === 'eip2930' || inferred === 'eip7702'
+      ? inferred
+      : 'eip1559'
 
   const shared = {
+    accessList: args.accessList,
     chainId: chain?.id ?? 1,
     data: args.data,
     gas: args.gas ?? (args.data ? 300_000n : 21_000n),
@@ -59,22 +64,24 @@ export function serializeL1Transaction(
   if (type === 'legacy' || type === 'eip2930')
     return serializeTransaction({
       ...shared,
-      accessList: args.accessList,
-      gasPrice: args.gasPrice ?? placeholderFee,
+      gasPrice: gasPrice ?? placeholderFee,
       type,
     } as TransactionSerializable)
 
-  const maxFeePerGas = args.maxFeePerGas ?? placeholderFee
+  // The placeholders stay within each other's bounds, so a request with only
+  // one of the fees does not fail the tip-above-cap check.
+  const maxFee =
+    maxFeePerGas ??
+    (maxPriorityFeePerGas && maxPriorityFeePerGas > placeholderFee
+      ? maxPriorityFeePerGas
+      : placeholderFee)
   return serializeTransaction({
     ...shared,
-    accessList: args.accessList,
-    authorizationList: type === 'eip7702' ? args.authorizationList : undefined,
-    maxFeePerGas,
+    authorizationList: type === 'eip7702' ? authorizationList : undefined,
+    maxFeePerGas: maxFee,
     maxPriorityFeePerGas:
-      args.maxPriorityFeePerGas ??
-      (maxFeePerGas < placeholderPriorityFee
-        ? maxFeePerGas
-        : placeholderPriorityFee),
+      maxPriorityFeePerGas ??
+      (maxFee < placeholderPriorityFee ? maxFee : placeholderPriorityFee),
     type,
   } as TransactionSerializable)
 }

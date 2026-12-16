@@ -18,7 +18,7 @@ import { contracts } from '../contracts.js'
 import {
   type L1FeeTransactionRequest,
   serializeL1Transaction,
-} from '../utils/serializeL1Transaction.js'
+} from '../internal/serializeL1Transaction.js'
 
 export type EstimateL1GasParameters<
   chain extends Chain | undefined = Chain | undefined,
