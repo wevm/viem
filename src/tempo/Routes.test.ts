@@ -62,21 +62,41 @@ function action(
       typeof value === 'bigint' ? value.toString() : value,
     ),
   )
-  return typedDataAction({
-    ...json,
-    types: {
-      ...json.types,
-      EIP712Domain: [
-        { name: 'name', type: 'string' },
-        { name: 'chainId', type: 'uint256' },
-        { name: 'verifyingContract', type: 'address' },
-      ],
+  return typedDataAction(
+    {
+      ...json,
+      types: {
+        ...json.types,
+        EIP712Domain: [
+          { name: 'name', type: 'string' },
+          { name: 'chainId', type: 'uint256' },
+          { name: 'verifyingContract', type: 'address' },
+        ],
+      },
     },
-  })
+    order,
+  )
 }
 
-function typedDataAction(typedData: Routes.TypedData): Routes.TypedDataAction {
-  return { type: 'evm:typedData', typedData }
+/** An action as a Routes response carries it, with amounts as decimal strings. */
+function typedDataAction(
+  typedData: Routes.TypedData,
+  order?: Routes.Order,
+): Routes.TypedDataAction {
+  return {
+    ...(order
+      ? {
+          order: {
+            ...order,
+            amountIn: order.amountIn.toString(),
+            amountOut: order.amountOut.toString(),
+            dstChainId: order.dstChainId.toString(),
+          },
+        }
+      : {}),
+    type: 'evm:typedData',
+    typedData,
+  }
 }
 
 test('exports through tempo entrypoint', () => {
@@ -296,7 +316,7 @@ describe('verify: evm:typedData', () => {
   test('eip3009', () => {
     const order = live({ scheme: 'eip3009' })
 
-    expect(Routes.verify(action(order), { ...options, order })).toEqual(order)
+    expect(Routes.verify(action(order), options)).toEqual(order)
   })
 
   test('rejects an order of other terms', () => {
@@ -358,10 +378,10 @@ describe('verify: evm:typedData', () => {
         {},
       ],
       eip3009Recipient: [
-        action(eip3009),
-        { order: { ...eip3009, recipient: other } },
+        { ...action(eip3009), order: { ...eip3009, recipient: other } },
+        {},
       ],
-      eip3009WithoutOrder: [action(eip3009), {}],
+      eip3009WithoutOrder: [typedDataAction(action(eip3009).typedData), {}],
       escrow: [action(order, { escrow: other }), {}],
       extraField: [
         typedDataAction({

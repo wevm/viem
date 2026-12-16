@@ -105,6 +105,8 @@ export type CallsAction = {
 
 /** Routes `evm:typedData` action: an order the sender authorizes. */
 export type TypedDataAction = {
+  /** Order the typed data authorizes. The typed data of an `eip3009` action names only its ID. */
+  order?: Record<string, unknown> | undefined
   type: 'evm:typedData'
   /** Typed data the sender signs. */
   typedData: TypedData
@@ -228,7 +230,8 @@ export declare namespace getTypedData {
  * An `evm:typedData` action is rebuilt from its order and the given escrow,
  * and must match exactly. The order must name the caller's sender, tokens,
  * amount, destination chain, recipient and filler, pay at least
- * `minimumReceived`, and lapse within bounded times.
+ * `minimumReceived`, and lapse within bounded times. An `eip3009` action
+ * must carry its order as `order`, as its typed data names only the order ID.
  *
  * An `evm:calls` action must only make calls the given call scopes allow,
  * send no more native value than `maxValue`, and not call the sender itself
@@ -281,7 +284,7 @@ export function verify(
   options: verify.CallsOptions | verify.OrderOptions,
 ): Order | void {
   if (action.type === 'evm:typedData' && 'escrow' in options)
-    return verifyOrder(action.typedData, options)
+    return verifyOrder(action, options)
   if (action.type === 'evm:calls' && 'scopes' in options)
     return verifyCalls(action.calls, options)
   throw new VerifyError({ reason: 'action' })
@@ -319,15 +322,18 @@ function verifyCalls(
 }
 
 function verifyOrder(
-  typedData: TypedData,
+  action: TypedDataAction,
   options: verify.OrderOptions,
 ): Order {
+  const { typedData } = action
   const { chainId, escrow } = options
   const { domain, message, primaryType } = typedData
 
   const order = (() => {
-    if (primaryType === 'PermitWitnessTransferFrom') return parse(message)
-    if (primaryType === 'ReceiveWithAuthorization') return options.order
+    if (primaryType === 'PermitWitnessTransferFrom')
+      return parse(message.witness, 'permit2')
+    if (primaryType === 'ReceiveWithAuthorization')
+      return parse(action.order, 'eip3009')
     throw new VerifyError({ reason: 'typedData' })
   })()
   if (!order) throw new VerifyError({ reason: 'order' })
@@ -413,8 +419,6 @@ export declare namespace verify {
     filler: Address
     /** Lowest amount the recipient may be paid, in destination token base units. */
     minimumReceived: bigint
-    /** Order the action authorizes. Required for `eip3009` actions, which carry only its ID. */
-    order?: Order | undefined
     /** Account that is paid on Tempo. */
     recipient: Address
     /** Account that signs the action. */
@@ -445,30 +449,30 @@ function witness(order: Order) {
   }
 }
 
-function parse(message: TypedData['message']): Order | undefined {
+/** Reads an order as a Routes response carries it, with the scheme by number or name. */
+function parse(value: unknown, scheme: Scheme): Order | undefined {
   try {
-    const witness = message.witness as Record<string, string | number>
-    const scheme = schemes[Number(witness.scheme)]
-    const dstChainId = Number(witness.dstChainId)
-    const fillDeadline = Number(witness.fillDeadline)
+    const order = value as Record<string, string | number>
+    const dstChainId = Number(order.dstChainId)
+    const fillDeadline = Number(order.fillDeadline)
     if (
-      scheme !== 'permit2' ||
+      (order.scheme !== scheme && order.scheme !== schemes.indexOf(scheme)) ||
       !Number.isSafeInteger(dstChainId) ||
       !Number.isSafeInteger(fillDeadline)
     )
       return undefined
     return {
-      amountIn: BigInt(witness.amountIn!),
-      amountOut: BigInt(witness.amountOut!),
+      amountIn: BigInt(order.amountIn!),
+      amountOut: BigInt(order.amountOut!),
       dstChainId,
       fillDeadline,
-      filler: witness.filler as Address,
-      outToken: witness.outToken as Address,
-      payer: witness.payer as Address,
-      recipient: witness.recipient as Address,
-      salt: witness.salt as Hex,
+      filler: order.filler as Address,
+      outToken: order.outToken as Address,
+      payer: order.payer as Address,
+      recipient: order.recipient as Address,
+      salt: order.salt as Hex,
       scheme,
-      token: witness.token as Address,
+      token: order.token as Address,
     }
   } catch {
     return undefined

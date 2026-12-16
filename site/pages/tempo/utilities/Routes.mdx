@@ -37,8 +37,8 @@ const order = Routes.verify(action, {
 ```
 
 :::info
-An `eip3009` action carries only the ID of its order. Pass the order as `order` so that
-`Routes.verify` can check that the ID is the hash of the order.
+The typed data of an `eip3009` action names only the ID of its order. `Routes.verify` reads the
+order from the action's `order` field and checks that the ID is its hash.
 :::
 
 ### Verify Calls
@@ -140,12 +140,6 @@ Most native value the calls of an `evm:calls` action may send in total.
 - **Type:** `bigint`
 
 Lowest amount the recipient may be paid, in destination token base units.
-
-### order
-
-- **Type:** `Routes.Order | undefined`
-
-Order the action authorizes. Required for `eip3009` actions.
 
 ### recipient
 
