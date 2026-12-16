@@ -177,7 +177,7 @@ test('eip7702 request keeps the authorization list', async () => {
   )
 })
 
-test('unsigned authorizations are priced as signed', async () => {
+test('unsigned and partially signed authorizations are priced as signed', async () => {
   const authorizations = [accounts[1], accounts[2]].map(({ address }) => ({
     address,
     chainId: 10,
@@ -204,7 +204,11 @@ test('unsigned authorizations are priced as signed', async () => {
   expect(
     await estimateL1Fee(optimismClientWithAccount, {
       ...request,
-      authorizationList: authorizations,
+      // A partial signature serializes without any signature fields.
+      authorizationList: [
+        authorizations[0]!,
+        { ...authorizations[1]!, r: signed[1]!.r },
+      ],
     }),
   ).toBe(await oracleFee({ ...request, authorizationList: signed, chainId }))
 })

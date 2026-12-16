@@ -83,9 +83,12 @@ export function serializeL1Transaction(
       type === 'eip7702'
         ? authorizationList?.map((authorization, index) =>
             // The oracle adds the size of the transaction's own signature, but
-            // not the signatures inside authorizations, so an unsigned one is
-            // priced with a distinct, incompressible placeholder signature.
-            authorization.r === undefined
+            // not the signatures inside authorizations, so one without a full
+            // signature is priced with a distinct, incompressible placeholder.
+            authorization.r === undefined ||
+            authorization.s === undefined ||
+            (authorization.yParity === undefined &&
+              authorization.v === undefined)
               ? {
                   ...authorization,
                   r: keccak256(numberToHex(index * 2)),
