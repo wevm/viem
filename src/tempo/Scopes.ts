@@ -1,12 +1,11 @@
 import type { Address } from 'abitype'
 import * as AbiItem from 'ox/AbiItem'
-import * as OxAddress from 'ox/Address'
 import * as Hex from 'ox/Hex'
 import type { KeyAuthorization } from 'ox/tempo'
 import { BaseError } from '../errors/base.js'
-import * as Addresses from './Addresses.js'
 import * as Selectors from './Selectors.js'
 
+/** Call checked by {@link assertCalls}. */
 export type Call = {
   /** Calldata of the call. */
   data?: Hex.Hex | undefined
@@ -78,17 +77,16 @@ export type Tip20<address extends Address = Address> = Contract<
  * Asserts that every call is allowed by the given call scopes.
  *
  * Calls are matched the same way the AccountKeychain matches them: by target,
- * then selector, then recipient (the first ABI `address` argument). Calls to
- * the account itself, to the AccountKeychain or ConfigurableAccount
- * precompiles, contract creations, and calls that send native value are
- * always rejected.
+ * then selector, then recipient (the first argument). A target without
+ * selector scopes allows any selector, and a selector without recipients
+ * allows any recipient. Contract creations and calls that send native value
+ * are always rejected, as the chain rejects them for scoped access keys.
  *
  * @example
  * ```ts
  * import { Scopes } from 'viem/tempo'
  *
  * Scopes.assertCalls(calls, {
- *   account: '0xcafebabecafebabecafebabecafebabecafebabe',
  *   scopes: [Scopes.tip20('0x20c0000000000000000000000000000000000000').transfer()],
  * })
  * ```
@@ -102,7 +100,24 @@ export function assertCalls(
   calls: readonly Call[],
   options: assertCalls.Options,
 ): void {
-  const { account, scopes } = options
+  // Group the scopes as the AccountKeychain stores them: by target, then by
+  // selector. A target without selectors allows any selector.
+  const targets = new Map<
+    string,
+    Map<string, (readonly Address[] | undefined)[]>
+  >()
+  for (const { address, recipients, selector } of options.scopes) {
+    const target = address.toLowerCase()
+    const selectors = targets.get(target) ?? new Map()
+    targets.set(target, selectors)
+    if (!selector) continue
+    const key = selector.startsWith('0x')
+      ? selector.toLowerCase()
+      : AbiItem.getSelector(selector)
+    const rules = selectors.get(key) ?? []
+    rules.push(recipients)
+    selectors.set(key, rules)
+  }
 
   for (const [index, call] of calls.entries()) {
     const { data = '0x', to, value = 0n } = call
@@ -111,42 +126,29 @@ export function assertCalls(
 
     if (!to) throw reject('create')
     if (value > 0n) throw reject('value')
-    if (OxAddress.isEqual(to, account)) throw reject('account')
-    if (
-      OxAddress.isEqual(to, Addresses.accountKeychain) ||
-      OxAddress.isEqual(to, Addresses.configurableAccount)
-    )
-      throw reject('precompile')
 
-    const targets = scopes.filter((scope) =>
-      OxAddress.isEqual(scope.address, to),
-    )
-    if (targets.length === 0) throw reject('target')
-
-    // A target with no selector rules allows any selector.
-    const rules = targets.filter((scope) => scope.selector)
-    if (rules.length === 0) continue
+    const selectors = targets.get(to.toLowerCase())
+    if (!selectors) throw reject('target')
+    if (selectors.size === 0) continue
 
     const selector =
       Hex.size(data) >= 4 ? Hex.slice(data, 0, 4).toLowerCase() : undefined
-    const selectors = rules.filter(
-      (scope) => resolveSelector(scope.selector!) === selector,
-    )
-    if (selectors.length === 0) throw reject('selector')
+    const rules = selector ? selectors.get(selector) : undefined
+    if (!rules) throw reject('selector')
 
-    // A selector rule with no recipients allows any recipient.
-    if (selectors.some((scope) => !scope.recipients?.length)) continue
+    // A selector without recipients allows any recipient.
+    if (rules.some((recipients) => !recipients?.length)) continue
 
+    // The recipient is the first 32-byte argument, which must be a
+    // zero-padded address.
     const recipient =
       Hex.size(data) >= 36 && BigInt(Hex.slice(data, 4, 16)) === 0n
-        ? Hex.slice(data, 16, 36)
+        ? Hex.slice(data, 16, 36).toLowerCase()
         : undefined
     if (
       !recipient ||
-      !selectors.some((scope) =>
-        scope.recipients?.some((address) =>
-          OxAddress.isEqual(address, recipient),
-        ),
+      !rules.some((recipients) =>
+        recipients?.some((address) => address.toLowerCase() === recipient),
       )
     )
       throw reject('recipient')
@@ -155,8 +157,6 @@ export function assertCalls(
 
 export declare namespace assertCalls {
   type Options = {
-    /** Account the calls are sent from. */
-    account: Address
     /** Call scopes the calls must match. */
     scopes: readonly KeyAuthorization.Scope[]
   }
@@ -227,16 +227,8 @@ export function tip20<address extends Address>(
   return contract(address, Selectors.tip20)
 }
 
-function resolveSelector(selector: string) {
-  if (selector.startsWith('0x')) return selector.toLowerCase()
-  return AbiItem.getSelector(selector)
-}
-
 const reasons = {
-  account: 'The call targets the account itself.',
   create: 'The call creates a contract.',
-  precompile:
-    'The call targets the AccountKeychain or ConfigurableAccount precompile.',
   recipient: 'The recipient is not allowed by the call scopes.',
   selector: 'The selector is not allowed by the call scopes.',
   target: 'The target is not allowed by the call scopes.',

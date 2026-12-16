@@ -148,7 +148,7 @@ describe('assertCalls', () => {
   test('target scope allows any selector', () => {
     Scopes.assertCalls(
       [{ to: pathUsd }, { data: transfer(recipient), to: pathUsd, value: 0n }],
-      { account, scopes: [Scopes.target(pathUsd).any()] },
+      { scopes: [Scopes.target(pathUsd).any()] },
     )
   })
 
@@ -160,54 +160,81 @@ describe('assertCalls', () => {
           to: `0x${pathUsd.slice(2).toUpperCase()}`,
         },
       ],
-      { account, scopes: [Scopes.tip20(pathUsd).transfer()] },
+      { scopes: [Scopes.tip20(pathUsd).transfer()] },
     )
   })
 
   test('selector scope with signature', () => {
     Scopes.assertCalls([{ data: transfer(recipient), to: pathUsd }], {
-      account,
       scopes: [{ address: pathUsd, selector: 'transfer(address,uint256)' }],
     })
   })
 
   test('recipient scope', () => {
-    Scopes.assertCalls([{ data: transfer(recipient), to: pathUsd }], {
-      account,
-      scopes: [
-        Scopes.tip20(pathUsd).transfer({ recipients: [other] }),
-        Scopes.tip20(pathUsd).transfer({ recipients: [recipient] }),
+    Scopes.assertCalls(
+      [
+        { data: transfer(recipient), to: pathUsd },
+        { data: transfer(other), to: pathUsd },
       ],
-    })
+      {
+        scopes: [
+          Scopes.tip20(pathUsd).transfer({ recipients: [other, recipient] }),
+        ],
+      },
+    )
   })
 
-  test('selector scope without recipients allows any recipient', () => {
-    Scopes.assertCalls([{ data: transfer(recipient), to: pathUsd }], {
-      account,
-      scopes: [
-        Scopes.tip20(pathUsd).transfer({ recipients: [other] }),
-        Scopes.tip20(pathUsd).transfer(),
+  test('multiple selector scopes on one target', () => {
+    Scopes.assertCalls(
+      [
+        { data: transfer(other), to: pathUsd },
+        {
+          data: encodeFunctionData({
+            abi: Abis.tip20,
+            args: [recipient, 1n],
+            functionName: 'approve',
+          }),
+          to: pathUsd,
+        },
       ],
-    })
+      {
+        scopes: [
+          Scopes.tip20(pathUsd).transfer(),
+          Scopes.tip20(pathUsd).approve({ recipients: [recipient] }),
+        ],
+      },
+    )
+  })
+
+  test('scoped account and precompile targets', () => {
+    Scopes.assertCalls(
+      [
+        { to: account },
+        { to: Addresses.accountKeychain },
+        { to: Addresses.configurableAccount },
+      ],
+      {
+        scopes: [
+          Scopes.target(account).any(),
+          Scopes.target(Addresses.accountKeychain).any(),
+          Scopes.target(Addresses.configurableAccount).any(),
+        ],
+      },
+    )
   })
 
   test('rejects', () => {
     const scopes = [
-      Scopes.target(account).any(),
-      Scopes.target(Addresses.accountKeychain).any(),
-      Scopes.target(Addresses.configurableAccount).any(),
       Scopes.target(other).any(),
       Scopes.target(pathUsd).any(),
       Scopes.tip20(pathUsd).transfer({ recipients: [recipient] }),
     ]
     const cases = {
-      account: { to: account },
-      accountKeychain: { to: Addresses.accountKeychain },
-      configurableAccount: { to: Addresses.configurableAccount },
       create: { data: '0x6000' },
       value: { to: other, value: 1n },
       target: { to: recipient },
       selector: { data: '0x095ea7b3', to: pathUsd },
+      selectorEmpty: { to: pathUsd },
       selectorShort: { data: '0xa9059c', to: pathUsd },
       recipient: { data: transfer(other), to: pathUsd },
       recipientDirty: {
@@ -220,7 +247,7 @@ describe('assertCalls', () => {
     const reasons = Object.fromEntries(
       Object.entries(cases).map(([name, call]) => {
         try {
-          Scopes.assertCalls([call], { account, scopes })
+          Scopes.assertCalls([call], { scopes })
           return [name, undefined]
         } catch (error) {
           return [name, (error as Scopes.CallNotAllowedError).reason]
@@ -230,14 +257,12 @@ describe('assertCalls', () => {
 
     expect(reasons).toMatchInlineSnapshot(`
       {
-        "account": "account",
-        "accountKeychain": "precompile",
-        "configurableAccount": "precompile",
         "create": "create",
         "recipient": "recipient",
         "recipientDirty": "recipient",
         "recipientShort": "recipient",
         "selector": "selector",
+        "selectorEmpty": "selector",
         "selectorShort": "selector",
         "target": "target",
         "value": "value",
@@ -252,7 +277,7 @@ describe('assertCalls', () => {
           { data: transfer(recipient), to: pathUsd },
           { data: transfer(other), to: pathUsd, value: 1n },
         ],
-        { account, scopes: [Scopes.tip20(pathUsd).transfer()] },
+        { scopes: [Scopes.tip20(pathUsd).transfer()] },
       ),
     ).toThrowErrorMatchingInlineSnapshot(`
       [Scopes.CallNotAllowedError: Call 1 is not allowed.
@@ -268,7 +293,7 @@ describe('assertCalls', () => {
 
   test('empty scopes reject every call', () => {
     expect(() =>
-      Scopes.assertCalls([{ to: pathUsd }], { account, scopes: [] }),
+      Scopes.assertCalls([{ to: pathUsd }], { scopes: [] }),
     ).toThrowErrorMatchingInlineSnapshot(`
       [Scopes.CallNotAllowedError: Call 0 is not allowed.
 
