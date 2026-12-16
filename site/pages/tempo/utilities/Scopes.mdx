@@ -87,9 +87,8 @@ for scoped access keys.
 
 ### Check a Transaction
 
-Use `Scopes.assertTransaction` to check a whole transaction before signing it. It checks the calls
-like `Scopes.assertCalls`, and rejects a transaction that carries an authorization list or a key
-authorization.
+Use `Scopes.assertTransaction` to check a transaction request before signing it. It reads the calls
+the same way the transaction is serialized, then checks them like `Scopes.assertCalls`.
 
 ```ts twoslash
 import { encodeFunctionData } from 'viem'
@@ -154,9 +153,8 @@ Asserts that every call is allowed by the given call scopes. Throws a
 
 - **Type:** `(transaction: Scopes.Transaction, options: Scopes.assertTransaction.Options) => void`
 
-Asserts that a transaction is allowed by the given call scopes. Throws a
-`Scopes.TransactionNotAllowedError` when the transaction carries an authorization list or a key
-authorization, and a `Scopes.CallNotAllowedError` for the first call that is not allowed.
+Asserts that every call of a transaction is allowed by the given call scopes. Throws a
+`Scopes.CallNotAllowedError` for the first call that is not allowed.
 
 ## Parameters
 
@@ -198,11 +196,11 @@ Selector map used by [`Scopes.contract`](#scopescontract). Generated selector ma
 - **Type:** `Scopes.Transaction`
 
 Transaction checked by [`Scopes.assertTransaction`](#scopesasserttransaction). Its calls are read
-from `calls`, or from `to`, `data`, and `value` when `calls` is empty.
+from `calls`, or from `to`, `data`, and `value` when `calls` is empty. A transaction without `to` or
+`data` is a call to the zero address.
 
 ## Errors
 
 | Error | Description |
 | --- | --- |
 | `Scopes.CallNotAllowedError` | A call is not allowed by the call scopes. Its `reason` is one of `create`, `recipient`, `selector`, `target`, or `value`. |
-| `Scopes.TransactionNotAllowedError` | A transaction carries an authorization list or a key authorization. Its `reason` is `authorizationList` or `keyAuthorization`. |

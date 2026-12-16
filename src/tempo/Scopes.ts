@@ -2,6 +2,7 @@ import type { Address } from 'abitype'
 import * as AbiItem from 'ox/AbiItem'
 import * as Hex from 'ox/Hex'
 import { type KeyAuthorization, TempoAddress } from 'ox/tempo'
+import { zeroAddress } from '../constants/address.js'
 import { BaseError } from '../errors/base.js'
 import * as Selectors from './Selectors.js'
 
@@ -17,12 +18,8 @@ export type Call = {
 
 /** Transaction checked by {@link assertTransaction}. */
 export type Transaction = Call & {
-  /** Authorizations carried by the transaction. */
-  authorizationList?: readonly unknown[] | undefined
-  /** Calls of the transaction. */
+  /** Calls of the transaction. Its `to`, `data`, and `value` form the only call when empty. */
   calls?: readonly Call[] | undefined
-  /** Key authorization carried by the transaction. */
-  keyAuthorization?: unknown
 }
 
 export type Selector = NonNullable<KeyAuthorization.Scope['selector']>
@@ -175,10 +172,12 @@ export declare namespace assertCalls {
 }
 
 /**
- * Asserts that a transaction is allowed by the given call scopes.
+ * Asserts that every call of a transaction is allowed by the given call
+ * scopes.
  *
- * Checks the calls of the transaction with {@link assertCalls}, and rejects
- * a transaction that carries an authorization list or a key authorization.
+ * Reads the calls the same way the transaction is serialized: `calls`, or a
+ * single call from `to`, `data`, and `value` when `calls` is empty. Then
+ * checks them with {@link assertCalls}.
  *
  * @example
  * ```ts
@@ -198,21 +197,17 @@ export function assertTransaction(
   transaction: Transaction,
   options: assertTransaction.Options,
 ): void {
-  const { authorizationList, calls, data, keyAuthorization, to, value } =
-    transaction
-
-  if (authorizationList?.length)
-    throw new TransactionNotAllowedError({ reason: 'authorizationList' })
-  if (keyAuthorization !== undefined && keyAuthorization !== null)
-    throw new TransactionNotAllowedError({ reason: 'keyAuthorization' })
-
-  assertCalls(calls?.length ? calls : [{ data, to, value }], options)
+  const { calls, data, to, value } = transaction
+  // A transaction without `to` or calldata is serialized as a call to the
+  // zero address.
+  const target = to || (!data || data === '0x' ? zeroAddress : undefined)
+  assertCalls(calls?.length ? calls : [{ data, to: target, value }], options)
 }
 
 export declare namespace assertTransaction {
   type Options = assertCalls.Options
 
-  type ErrorType = assertCalls.ErrorType | TransactionNotAllowedError
+  type ErrorType = assertCalls.ErrorType
 }
 
 /**
@@ -324,36 +319,4 @@ export declare namespace CallNotAllowedError {
   }
 
   type Reason = keyof typeof reasons
-}
-
-const transactionReasons = {
-  authorizationList: 'The transaction carries an authorization list.',
-  keyAuthorization: 'The transaction carries a key authorization.',
-} as const
-
-/**
- * Thrown when a transaction is not allowed.
- *
- * @experimental
- */
-export class TransactionNotAllowedError extends BaseError {
-  /** Why the transaction was rejected. */
-  reason: TransactionNotAllowedError.Reason
-
-  constructor(parameters: TransactionNotAllowedError.Parameters) {
-    const { reason } = parameters
-    super('Transaction is not allowed.', {
-      metaMessages: [transactionReasons[reason]],
-      name: 'Scopes.TransactionNotAllowedError',
-    })
-    this.reason = reason
-  }
-}
-
-export declare namespace TransactionNotAllowedError {
-  type Parameters = {
-    reason: Reason
-  }
-
-  type Reason = keyof typeof transactionReasons
 }
