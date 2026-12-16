@@ -177,8 +177,12 @@ test('eip7702 request keeps the authorization list', async () => {
   )
 })
 
-test('unsigned authorization is priced as signed', async () => {
-  const authorization = { address: accounts[1].address, chainId: 10, nonce: 1 }
+test('unsigned authorizations are priced as signed', async () => {
+  const authorizations = [accounts[1], accounts[2]].map(({ address }) => ({
+    address,
+    chainId: 10,
+    nonce: 1,
+  }))
   const request = {
     data,
     gas: 300_000n,
@@ -189,16 +193,20 @@ test('unsigned authorization is priced as signed', async () => {
     type: 'eip7702' as const,
     value: 1n,
   }
-  const signed = await privateKeyToAccount(
-    accounts[0].privateKey,
-  ).signAuthorization(authorization)
+  const signed = await Promise.all(
+    authorizations.map((authorization, index) =>
+      privateKeyToAccount(accounts[index]!.privateKey).signAuthorization(
+        authorization,
+      ),
+    ),
+  )
 
   expect(
     await estimateL1Fee(optimismClientWithAccount, {
       ...request,
-      authorizationList: [authorization],
+      authorizationList: authorizations,
     }),
-  ).toBe(await oracleFee({ ...request, authorizationList: [signed], chainId }))
+  ).toBe(await oracleFee({ ...request, authorizationList: signed, chainId }))
 })
 
 test('sub-gwei maxFeePerGas without a priority fee does not throw', async () => {
