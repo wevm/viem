@@ -85,6 +85,31 @@ Contract creations and calls that send native value are always rejected, as the 
 for scoped access keys.
 :::
 
+### Check a Transaction
+
+Use `Scopes.assertTransaction` to check a whole transaction before signing it. It checks the calls
+like `Scopes.assertCalls`, and rejects a transaction that carries an authorization list or a key
+authorization.
+
+```ts twoslash
+import { encodeFunctionData } from 'viem'
+import { Abis, Scopes } from 'viem/tempo'
+
+const token = '0x20c0000000000000000000000000000000000000'
+const recipient = '0xcafebabecafebabecafebabecafebabecafebabe'
+
+const data = encodeFunctionData({
+  abi: Abis.tip20,
+  args: [recipient, 1n],
+  functionName: 'transfer',
+})
+
+Scopes.assertTransaction(
+  { calls: [{ data, to: token }] },
+  { scopes: [Scopes.tip20(token).transfer({ recipients: [recipient] })] },
+)
+```
+
 ## Return Type
 
 Each builder returns a scope object.
@@ -125,6 +150,14 @@ target, or `target.selector(selector, options)` to allow a specific selector.
 Asserts that every call is allowed by the given call scopes. Throws a
 `Scopes.CallNotAllowedError` for the first call that is not allowed.
 
+### `Scopes.assertTransaction`
+
+- **Type:** `(transaction: Scopes.Transaction, options: Scopes.assertTransaction.Options) => void`
+
+Asserts that a transaction is allowed by the given call scopes. Throws a
+`Scopes.TransactionNotAllowedError` when the transaction carries an authorization list or a key
+authorization, and a `Scopes.CallNotAllowedError` for the first call that is not allowed.
+
 ## Parameters
 
 ### address
@@ -150,7 +183,8 @@ Optional recipient allowlist for selectors that support recipient restrictions.
 
 - **Type:** `readonly Scope[]`
 
-Call scopes the calls passed to [`Scopes.assertCalls`](#scopesassertcalls) must match.
+Call scopes the calls passed to [`Scopes.assertCalls`](#scopesassertcalls) or
+[`Scopes.assertTransaction`](#scopesasserttransaction) must match.
 
 ### selectors
 
@@ -159,8 +193,16 @@ Call scopes the calls passed to [`Scopes.assertCalls`](#scopesassertcalls) must 
 Selector map used by [`Scopes.contract`](#scopescontract). Generated selector maps are exported from
 [`Selectors`](/tempo/utilities/Selectors).
 
+### transaction
+
+- **Type:** `Scopes.Transaction`
+
+Transaction checked by [`Scopes.assertTransaction`](#scopesasserttransaction). Its calls are read
+from `calls`, or from `to`, `data`, and `value` when `calls` is empty.
+
 ## Errors
 
 | Error | Description |
 | --- | --- |
 | `Scopes.CallNotAllowedError` | A call is not allowed by the call scopes. Its `reason` is one of `create`, `recipient`, `selector`, `target`, or `value`. |
+| `Scopes.TransactionNotAllowedError` | A transaction carries an authorization list or a key authorization. Its `reason` is `authorizationList` or `keyAuthorization`. |

@@ -7,6 +7,7 @@ import * as Addresses from './Addresses.js'
 import { Scopes as TempoScopes } from './index.js'
 import * as Scopes from './Scopes.js'
 import * as Selectors from './Selectors.js'
+import type * as Transaction from './Transaction.js'
 
 const pathUsd = '0x20c0000000000000000000000000000000000001'
 const recipient = '0x0000000000000000000000000000000000000001'
@@ -299,6 +300,93 @@ describe('assertCalls', () => {
 
       The target is not allowed by the call scopes.
       To: 0x20c0000000000000000000000000000000000001
+
+      Version: viem@x.y.z]
+    `)
+  })
+})
+
+describe('assertTransaction', () => {
+  const options: Scopes.assertTransaction.Options = {
+    scopes: [Scopes.tip20(pathUsd).transfer()],
+  }
+
+  test('calls', () => {
+    Scopes.assertTransaction(
+      {
+        authorizationList: [],
+        calls: [{ data: transfer(recipient), to: pathUsd }],
+        keyAuthorization: null,
+      },
+      options,
+    )
+  })
+
+  test('single call', () => {
+    Scopes.assertTransaction(
+      { data: transfer(recipient), to: `tempox${pathUsd}` },
+      options,
+    )
+  })
+
+  test('type: transaction compatibility', () => {
+    const check = (
+      request: Transaction.TransactionRequestTempo,
+      serializable: Transaction.TransactionSerializableTempo,
+    ) => {
+      Scopes.assertTransaction(request, options)
+      Scopes.assertTransaction(serializable, options)
+    }
+    expectTypeOf(check).toBeFunction()
+  })
+
+  test('rejects', () => {
+    const cases = {
+      authorizationList: {
+        authorizationList: [{}],
+        calls: [{ data: transfer(recipient), to: pathUsd }],
+      },
+      keyAuthorization: {
+        calls: [{ data: transfer(recipient), to: pathUsd }],
+        keyAuthorization: {},
+      },
+      calls: { calls: [{ data: transfer(recipient), to: other }] },
+      empty: {},
+      singleCall: { data: transfer(recipient), to: other },
+    } as const satisfies Record<string, Scopes.Transaction>
+
+    const reasons = Object.fromEntries(
+      Object.entries(cases).map(([name, transaction]) => {
+        try {
+          Scopes.assertTransaction(transaction, options)
+          return [name, undefined]
+        } catch (error) {
+          const { name: error_, reason } = error as
+            | Scopes.CallNotAllowedError
+            | Scopes.TransactionNotAllowedError
+          return [name, `${error_}: ${reason}`]
+        }
+      }),
+    )
+
+    expect(reasons).toMatchInlineSnapshot(`
+      {
+        "authorizationList": "Scopes.TransactionNotAllowedError: authorizationList",
+        "calls": "Scopes.CallNotAllowedError: target",
+        "empty": "Scopes.CallNotAllowedError: create",
+        "keyAuthorization": "Scopes.TransactionNotAllowedError: keyAuthorization",
+        "singleCall": "Scopes.CallNotAllowedError: target",
+      }
+    `)
+  })
+
+  test('error', () => {
+    expect(() =>
+      Scopes.assertTransaction({ authorizationList: [{}] }, options),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [Scopes.TransactionNotAllowedError: Transaction is not allowed.
+
+      The transaction carries an authorization list.
 
       Version: viem@x.y.z]
     `)

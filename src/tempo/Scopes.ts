@@ -1,7 +1,7 @@
 import type { Address } from 'abitype'
 import * as AbiItem from 'ox/AbiItem'
 import * as Hex from 'ox/Hex'
-import type { KeyAuthorization } from 'ox/tempo'
+import { type KeyAuthorization, TempoAddress } from 'ox/tempo'
 import { BaseError } from '../errors/base.js'
 import * as Selectors from './Selectors.js'
 
@@ -10,9 +10,19 @@ export type Call = {
   /** Calldata of the call. */
   data?: Hex.Hex | undefined
   /** Target of the call. Omitted for contract creation. */
-  to?: Address | undefined
+  to?: TempoAddress.Address | null | undefined
   /** Native value sent with the call. */
   value?: bigint | undefined
+}
+
+/** Transaction checked by {@link assertTransaction}. */
+export type Transaction = Call & {
+  /** Authorizations carried by the transaction. */
+  authorizationList?: readonly unknown[] | undefined
+  /** Calls of the transaction. */
+  calls?: readonly Call[] | undefined
+  /** Key authorization carried by the transaction. */
+  keyAuthorization?: unknown
 }
 
 export type Selector = NonNullable<KeyAuthorization.Scope['selector']>
@@ -127,7 +137,7 @@ export function assertCalls(
     if (!to) throw reject('create')
     if (value > 0n) throw reject('value')
 
-    const selectors = targets.get(to.toLowerCase())
+    const selectors = targets.get(TempoAddress.resolve(to).toLowerCase())
     if (!selectors) throw reject('target')
     if (selectors.size === 0) continue
 
@@ -162,6 +172,47 @@ export declare namespace assertCalls {
   }
 
   type ErrorType = CallNotAllowedError
+}
+
+/**
+ * Asserts that a transaction is allowed by the given call scopes.
+ *
+ * Checks the calls of the transaction with {@link assertCalls}, and rejects
+ * a transaction that carries an authorization list or a key authorization.
+ *
+ * @example
+ * ```ts
+ * import { Scopes } from 'viem/tempo'
+ *
+ * Scopes.assertTransaction(request, {
+ *   scopes: [Scopes.tip20('0x20c0000000000000000000000000000000000000').transfer()],
+ * })
+ * ```
+ *
+ * @param transaction - Transaction to check.
+ * @param options - Options.
+ *
+ * @experimental
+ */
+export function assertTransaction(
+  transaction: Transaction,
+  options: assertTransaction.Options,
+): void {
+  const { authorizationList, calls, data, keyAuthorization, to, value } =
+    transaction
+
+  if (authorizationList?.length)
+    throw new TransactionNotAllowedError({ reason: 'authorizationList' })
+  if (keyAuthorization !== undefined && keyAuthorization !== null)
+    throw new TransactionNotAllowedError({ reason: 'keyAuthorization' })
+
+  assertCalls(calls?.length ? calls : [{ data, to, value }], options)
+}
+
+export declare namespace assertTransaction {
+  type Options = assertCalls.Options
+
+  type ErrorType = assertCalls.ErrorType | TransactionNotAllowedError
 }
 
 /**
@@ -273,4 +324,36 @@ export declare namespace CallNotAllowedError {
   }
 
   type Reason = keyof typeof reasons
+}
+
+const transactionReasons = {
+  authorizationList: 'The transaction carries an authorization list.',
+  keyAuthorization: 'The transaction carries a key authorization.',
+} as const
+
+/**
+ * Thrown when a transaction is not allowed.
+ *
+ * @experimental
+ */
+export class TransactionNotAllowedError extends BaseError {
+  /** Why the transaction was rejected. */
+  reason: TransactionNotAllowedError.Reason
+
+  constructor(parameters: TransactionNotAllowedError.Parameters) {
+    const { reason } = parameters
+    super('Transaction is not allowed.', {
+      metaMessages: [transactionReasons[reason]],
+      name: 'Scopes.TransactionNotAllowedError',
+    })
+    this.reason = reason
+  }
+}
+
+export declare namespace TransactionNotAllowedError {
+  type Parameters = {
+    reason: Reason
+  }
+
+  type Reason = keyof typeof transactionReasons
 }
