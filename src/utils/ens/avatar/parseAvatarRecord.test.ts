@@ -64,6 +64,11 @@ test('default', async () => {
   )
 })
 
+test('http ipfs gateway url, no custom gateway', async () => {
+  const record = `${ipfsGateway.url}/ipfs/QmbUCe7JMPsG39FRaLaJ9VwSKrE74PzEb1s4DKuEkARepS`
+  expect(await parseAvatarRecord(client, { record })).toBe(record)
+})
+
 describe('nft', () => {
   test('default ({id} template)', async () => {
     const { contractAddress } = await deployEnsAvatarTokenUri({

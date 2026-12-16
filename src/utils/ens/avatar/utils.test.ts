@@ -213,7 +213,21 @@ describe('resolveAvatarUri()', () => {
     {
       uri: 'https://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
       expected:
-        'https://ipfs.io/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
+        'https://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
+    },
+    {
+      uri: 'https://rainbow.pinata.cloud/ipns/github.com/avatar.png',
+      expected: 'https://rainbow.pinata.cloud/ipns/github.com/avatar.png',
+    },
+    {
+      uri: 'http://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
+      expected:
+        'http://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
+    },
+    {
+      uri: 'https://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB?filename=avatar.png',
+      expected:
+        'https://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB?filename=avatar.png',
     },
   ])('ipfs: resolveAvatarUri($uri) -> $expected', ({ uri, expected }) => {
     expect(resolveAvatarUri({ uri })).toStrictEqual({
@@ -227,6 +241,16 @@ describe('resolveAvatarUri()', () => {
     expect(
       resolveAvatarUri({
         uri: 'ipfs://ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
+        gatewayUrls: { ipfs: 'https://example.com' },
+      }),
+    ).toStrictEqual({
+      uri: 'https://example.com/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
+      isOnChain: false,
+      isEncoded: false,
+    })
+    expect(
+      resolveAvatarUri({
+        uri: 'https://rainbow.pinata.cloud/ipfs/QmZHKZDavkvNfA9gSAg7HALv8jF7BJaKjUc9U2LSuvUySB',
         gatewayUrls: { ipfs: 'https://example.com' },
       }),
     ).toStrictEqual({
