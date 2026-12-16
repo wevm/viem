@@ -57,6 +57,39 @@ const scopes = [
 ]
 ```
 
+### Check Calls
+
+Use `Scopes.assertCalls` to check calls against call scopes before signing them. Calls are matched
+by target, then selector, then recipient.
+
+```ts twoslash
+import { Scopes } from 'viem/tempo'
+
+const token = '0x20c0000000000000000000000000000000000000'
+
+Scopes.assertCalls(
+  [
+    {
+      data: '0xa9059cbb000000000000000000000000cafebabecafebabecafebabecafebabecafebabe0000000000000000000000000000000000000000000000000000000000000001',
+      to: token,
+    },
+  ],
+  {
+    account: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+    scopes: [
+      Scopes.tip20(token).transfer({
+        recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'],
+      }),
+    ],
+  },
+)
+```
+
+:::info
+Calls to the account itself, calls to the AccountKeychain or ConfigurableAccount precompiles,
+contract creations, and calls that send native value are always rejected.
+:::
+
 ## Return Type
 
 Each builder returns a scope object.
@@ -90,7 +123,20 @@ Creates a typed scope builder from any selector map.
 Creates a scope builder for an arbitrary target. Use `target.any()` to allow any selector on the
 target, or `target.selector(selector, options)` to allow a specific selector.
 
+### `Scopes.assertCalls`
+
+- **Type:** `(calls: readonly Scopes.Call[], options: Scopes.assertCalls.Options) => void`
+
+Asserts that every call is allowed by the given call scopes. Throws a
+`Scopes.CallNotAllowedError` for the first call that is not allowed.
+
 ## Parameters
+
+### account
+
+- **Type:** `Address`
+
+Account the calls are sent from, used by [`Scopes.assertCalls`](#scopesassertcalls).
 
 ### address
 
@@ -105,8 +151,27 @@ Contract address the access key can call.
 Selector map used by [`Scopes.contract`](#scopescontract). Generated selector maps are exported from
 [`Selectors`](/tempo/utilities/Selectors).
 
+### calls
+
+- **Type:** `readonly Scopes.Call[]`
+
+Calls checked by [`Scopes.assertCalls`](#scopesassertcalls). Each call has an optional `to`, `data`,
+and `value`.
+
 ### recipients
 
 - **Type:** `readonly Address[] | undefined`
 
 Optional recipient allowlist for selectors that support recipient restrictions.
+
+### scopes
+
+- **Type:** `readonly Scope[]`
+
+Call scopes the calls passed to [`Scopes.assertCalls`](#scopesassertcalls) must match.
+
+## Errors
+
+| Error | Description |
+| --- | --- |
+| `Scopes.CallNotAllowedError` | A call is not allowed by the call scopes. Its `reason` is one of `account`, `create`, `precompile`, `recipient`, `selector`, `target`, or `value`. |
