@@ -135,6 +135,21 @@ test('gasPrice request serializes as legacy', async () => {
   )
 })
 
+test('gasPrice request with an access list serializes as eip2930', async () => {
+  const request = {
+    accessList: [{ address: to, storageKeys: [`0x${'01'.repeat(32)}`] }],
+    data,
+    gas: 100_000n,
+    gasPrice: parseGwei('2'),
+    nonce: 9,
+    to,
+    value: 1n,
+  } as const
+  expect(await estimateL1Fee(optimismClientWithAccount, request)).toBe(
+    await oracleFee({ ...request, chainId, type: 'eip2930' }),
+  )
+})
+
 test('eip7702 request keeps the authorization list', async () => {
   const request = {
     authorizationList: [
