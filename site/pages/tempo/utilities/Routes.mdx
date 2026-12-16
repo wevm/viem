@@ -1,0 +1,179 @@
+# `Routes`
+
+Verifies Tempo Routes actions before the sender signs them.
+
+:::warning
+This API is experimental and may change in future releases.
+:::
+
+## Usage
+
+A Routes transfer returns an `action` for the sender to sign. Use `Routes.verify` to check the
+action against the transfer your application asked for, with values your application holds. It
+throws unless the action is verified.
+
+### Verify an Order
+
+An `evm:typedData` action authorizes an order: the sender signs typed data and sends no
+transaction. `Routes.verify` rebuilds the typed data from the order and requires an exact match.
+
+```ts twoslash
+import { Routes } from 'viem/tempo'
+
+declare const action: Routes.TypedDataAction
+// ---cut---
+const order = Routes.verify(action, {
+  amount: 100_000_000n,
+  chainId: 8453,
+  destinationChainId: 4217,
+  destinationToken: '0x20c0000000000000000000006a37da5c996874be',
+  escrow: '0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589',
+  filler: '0xF111111111111111111111111111111111111111',
+  minimumReceived: 99_500_000n,
+  recipient: '0xcafebabecafebabecafebabecafebabecafebabe',
+  sender: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+  sourceToken: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+})
+```
+
+:::info
+An `eip3009` action carries only the ID of its order. Pass the order as `order` so that
+`Routes.verify` can check that the ID is the hash of the order.
+:::
+
+### Verify Calls
+
+An `evm:calls` action is a list of calls the sender submits. `Routes.verify` checks the calls
+against [call scopes](/tempo/utilities/Scopes) for the contracts you expect the route to call.
+
+```ts twoslash
+import { Routes, Scopes } from 'viem/tempo'
+
+declare const action: Routes.CallsAction
+// ---cut---
+const token = '0x20c0000000000000000000000000000000000000'
+const bridge = '0xcafebabecafebabecafebabecafebabecafebabe'
+
+Routes.verify(action, {
+  scopes: [
+    Scopes.tip20(token).approve({ recipients: [bridge] }),
+    Scopes.target(bridge).selector('depositWithId(address,uint256,uint256)'),
+  ],
+  sender: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+})
+```
+
+:::info
+Calls to the sender itself and to the AccountKeychain and ConfigurableAccount precompiles are
+always rejected, as are calls that send more native value than `maxValue`.
+:::
+
+## Functions
+
+### `Routes.verify`
+
+- **Type:** `(action: Routes.Action, options: Routes.verify.OrderOptions | Routes.verify.CallsOptions) => Routes.Order | void`
+
+Verifies a Routes action against the transfer the caller asked for. Returns the verified order of
+an `evm:typedData` action.
+
+### `Routes.getOrderId`
+
+- **Type:** `(order: Routes.Order) => Hex`
+
+Computes the ID of an order: its EIP-712 struct hash, which is the nonce of the authorization the
+payer signs.
+
+### `Routes.getTypedData`
+
+- **Type:** `(order: Routes.Order, options: Routes.getTypedData.Options) => Routes.TypedData`
+
+Builds the typed data the payer of an order signs.
+
+## Parameters
+
+### amount
+
+- **Type:** `bigint`
+
+Amount the sender pays, in source token base units.
+
+### chainId
+
+- **Type:** `number`
+
+Chain ID of the source chain.
+
+### destinationChainId
+
+- **Type:** `number`
+
+Chain ID of the Tempo chain the recipient is paid on.
+
+### destinationToken
+
+- **Type:** `Address`
+
+Token the recipient is paid.
+
+### escrow
+
+- **Type:** `Address`
+
+Escrow the sender authorizes on the source chain.
+
+### filler
+
+- **Type:** `Address`
+
+Account that pays the recipient.
+
+### maxValue
+
+- **Type:** `bigint | undefined`
+- **Default:** `0n`
+
+Most native value the calls of an `evm:calls` action may send in total.
+
+### minimumReceived
+
+- **Type:** `bigint`
+
+Lowest amount the recipient may be paid, in destination token base units.
+
+### order
+
+- **Type:** `Routes.Order | undefined`
+
+Order the action authorizes. Required for `eip3009` actions.
+
+### recipient
+
+- **Type:** `Address`
+
+Account that is paid on Tempo.
+
+### scopes
+
+- **Type:** `readonly Scope[]`
+
+[Call scopes](/tempo/utilities/Scopes) every call of an `evm:calls` action must match.
+
+### sender
+
+- **Type:** `Address`
+
+Account that signs the action.
+
+### sourceToken
+
+- **Type:** `Address`
+
+Source token.
+
+## Errors
+
+| Error | Description |
+| --- | --- |
+| `Routes.VerifyError` | The action is not verified. Its `reason` names the check that failed, such as `recipient`, `minimumReceived`, `typedData`, or `value`. |
+| `Scopes.CallNotAllowedError` | A call of an `evm:calls` action is not allowed by the call scopes. |
