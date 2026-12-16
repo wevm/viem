@@ -280,12 +280,7 @@ export async function simulateBlocks<
 
           let error: Error | undefined
           // VM error (e.g. out of gas, invalid opcode): surface the node's message.
-          if (
-            data === '0x' &&
-            call.error &&
-            call.error.code !== 3 &&
-            !call.error.data
-          )
+          if (data === '0x' && call.error && call.error.code !== 3)
             error = new BaseError(call.error.message)
           else if (data === '0x') error = new AbiDecodingZeroDataError()
           else if (data) error = new RawContractError({ data })
