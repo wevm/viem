@@ -676,6 +676,21 @@ test('behavior: invalid issuedAt, expirationTime or notBefore', () => {
         createSiweMessage({ ...message, [field]: date }),
       ).toThrowError(`Invalid Sign-In with Ethereum message field "${field}".`)
   }
+
+  expect(() =>
+    createSiweMessage({
+      ...message,
+      expirationTime: new Date(Date.UTC(10000, 0, 1)),
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "expirationTime".
+
+    - Date must be a valid date between the years 0000 and 9999.
+
+    Provided value: +010000-01-01T00:00:00.000Z
+
+    Version: viem@x.y.z]
+  `)
 })
 
 test('behavior: boundary years', () => {
