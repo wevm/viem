@@ -336,7 +336,6 @@ test('behavior: vm error', async () => {
     Contract Call:
       address:  0x0000000000000000000000000000000000000000
 
-    Details: vm execution error: invalid 0xFE opcode
     Version: viem@x.y.z],
         "gasUsed": 100000n,
         "logs": [],
@@ -350,7 +349,6 @@ test('behavior: vm error', async () => {
     Contract Call:
       address:  0x0000000000000000000000000000000000000000
 
-    Details: out of gas
     Version: viem@x.y.z],
         "gasUsed": 100000n,
         "logs": [],
