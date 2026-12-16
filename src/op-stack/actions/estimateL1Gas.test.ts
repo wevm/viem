@@ -1,17 +1,17 @@
 import { Hex } from 'ox'
-import { expect, test } from 'vitest'
-import { anvilOptimism } from '~test/anvil.js'
-import { accounts } from '~test/constants.js'
-import { readContract } from '../../actions/public/readContract.js'
-import { optimism } from '../../chains/index.js'
 import {
   createClient,
   http,
   parseGwei,
+  serializeTransaction,
   type TransactionRequestEIP1559,
-} from '../../index.js'
-import type { TransactionSerializable } from '../../types/transaction.js'
-import { serializeTransaction } from '../../utils/transaction/serializeTransaction.js'
+  type TransactionSerializable,
+} from 'viem'
+import { readContract } from 'viem/actions'
+import { expect, test } from 'vitest'
+import { anvilOptimism } from '~test/anvil.js'
+import { accounts } from '~test/constants.js'
+import { optimism } from '../../chains/index.js'
 import { gasPriceOracleAbi } from '../abis.js'
 import { contracts } from '../contracts.js'
 import { estimateL1Gas } from './estimateL1Gas.js'
