@@ -1,8 +1,15 @@
-import { beforeAll, test, vi } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
 import { anvilMainnet, anvilOptimism } from '~test/anvil.js'
-import { getTransactionReceipt, reset } from '../../actions/index.js'
-
+import {
+  getBlock,
+  getTransactionReceipt,
+  mine,
+  reset,
+  setNextBlockTimestamp,
+} from '../../actions/index.js'
 import { getWithdrawals, optimism } from '../../op-stack/index.js'
+import { wait } from '../../utils/wait.js'
+import { getTimeToFinalize } from './getTimeToFinalize.js'
 import { waitToFinalize } from './waitToFinalize.js'
 
 const client = anvilMainnet.getClient()
@@ -22,15 +29,29 @@ test('default', async () => {
 
   const [withdrawal] = getWithdrawals(receipt)
 
-  vi.setSystemTime(new Date(1702993989000))
+  const deadline = 1702993991n
+  await setNextBlockTimestamp(client, { timestamp: deadline - 1n })
+  await mine(client, { blocks: 1 })
 
-  await waitToFinalize(client, {
-    ...withdrawal!,
-    targetChain: optimism,
-  })
+  // Load the fork state up front, so that the first check is fast.
+  await getTimeToFinalize(client, { ...withdrawal!, targetChain: optimism })
 
-  vi.useRealTimers()
-}, 20000)
+  const [timestamp] = await Promise.all([
+    waitToFinalize(client, {
+      ...withdrawal!,
+      targetChain: optimism,
+    }).then(async () => (await getBlock(client)).timestamp),
+    // Pass the deadline between the second check (after 11 seconds) and the
+    // third (after 22 seconds).
+    (async () => {
+      await wait(16_000)
+      await setNextBlockTimestamp(client, { timestamp: deadline + 1n })
+      await mine(client, { blocks: 1 })
+    })(),
+  ])
+
+  expect(timestamp).toBe(deadline + 1n)
+}, 40_000)
 
 test('ready to finalize', async () => {
   const receipt = await getTransactionReceipt(optimismClient, {
@@ -39,12 +60,11 @@ test('ready to finalize', async () => {
 
   const [withdrawal] = getWithdrawals(receipt)
 
-  vi.setSystemTime(new Date(1702993991000))
+  await setNextBlockTimestamp(client, { timestamp: 1702993993n })
+  await mine(client, { blocks: 1 })
 
   await waitToFinalize(client, {
     ...withdrawal!,
     targetChain: optimism,
   })
-
-  vi.useRealTimers()
-}, 20000)
+})

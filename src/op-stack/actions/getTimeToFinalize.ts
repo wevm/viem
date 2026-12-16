@@ -1,4 +1,8 @@
 import {
+  type GetBlockErrorType,
+  getBlock,
+} from '../../actions/public/getBlock.js'
+import {
   type MulticallErrorType,
   multicall,
 } from '../../actions/public/multicall.js'
@@ -44,6 +48,7 @@ export type GetTimeToFinalizeReturnType = {
   timestamp: number
 }
 export type GetTimeToFinalizeErrorType =
+  | GetBlockErrorType
   | MulticallErrorType
   | ReadContractErrorType
   | ErrorType
@@ -111,25 +116,30 @@ export async function getTimeToFinalize<
       if (chain) return targetChain!.contracts.l2OutputOracle[chain.id].address
       return Object.values(targetChain!.contracts.l2OutputOracle)[0].address
     })()
-    const [[_outputRoot, proveTimestamp, _l2OutputIndex], period] =
-      await multicall(client, {
-        allowFailure: false,
-        contracts: [
-          {
-            abi: portalAbi,
-            address: portalAddress,
-            functionName: 'provenWithdrawals',
-            args: [withdrawalHash],
-          },
-          {
-            abi: l2OutputOracleAbi,
-            address: l2OutputOracleAddress,
-            functionName: 'FINALIZATION_PERIOD_SECONDS',
-          },
-        ],
-      })
+    const [block, [[_outputRoot, proveTimestamp, _l2OutputIndex], period]] =
+      await Promise.all([
+        getBlock(client),
+        multicall(client, {
+          allowFailure: false,
+          contracts: [
+            {
+              abi: portalAbi,
+              address: portalAddress,
+              functionName: 'provenWithdrawals',
+              args: [withdrawalHash],
+            },
+            {
+              abi: l2OutputOracleAbi,
+              address: l2OutputOracleAddress,
+              functionName: 'FINALIZATION_PERIOD_SECONDS',
+            },
+          ],
+        }),
+      ])
 
-    const secondsSinceProven = Date.now() / 1000 - Number(proveTimestamp)
+    // The portal checks the deadline against the block timestamp, which trails
+    // the local clock.
+    const secondsSinceProven = Number(block.timestamp - proveTimestamp)
     const secondsToFinalize = Number(period) - secondsSinceProven
 
     const seconds = Math.floor(
@@ -177,12 +187,14 @@ export async function getTimeToFinalize<
   // The withdrawal can only be finalized once the proof's dispute game is
   // resolved and its finality delay has passed, so also read the game.
   const [
+    block,
     resolvedAt,
     createdAt,
     expectedResolution,
     maxClockDuration,
     disputeGameFinalityDelaySeconds,
   ] = await Promise.all([
+    getBlock(client),
     readContract(client, {
       abi: disputeGameAbi,
       address: disputeGameProxy,
@@ -212,7 +224,9 @@ export async function getTimeToFinalize<
     }),
   ])
 
-  const now = Date.now() / 1000
+  // The portal checks the deadlines against the block timestamp, which trails
+  // the local clock.
+  const now = Number(block.timestamp)
 
   // When the game is not resolved yet, estimate when it will be: the expected
   // resolution reported by the game, or the end of an unchallenged root claim's clock.
