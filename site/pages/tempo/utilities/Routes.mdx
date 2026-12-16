@@ -8,9 +8,8 @@ This API is experimental and may change in future releases.
 
 ## Usage
 
-A Routes transfer returns an `action` for the sender to sign. Use `Routes.verify` to check the
-action against the transfer your application asked for, with values your application holds. It
-throws unless the action is verified.
+A Routes transfer returns an `action` for the sender to sign. Check it before signing, with values
+your application holds and not with other fields of the same response.
 
 ### Verify an Order
 
@@ -26,8 +25,8 @@ const order = Routes.verify(action, {
   amount: 100_000_000n,
   chainId: 8453,
   destinationChainId: 4217,
-  destinationToken: '0x20c0000000000000000000006a37da5c996874be',
-  escrow: '0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589',
+  destinationToken: '0x20c0000000000000000000006a37DA5C996874BE',
+  escrow: '0x1234567890123456789012345678901234567890',
   filler: '0xF111111111111111111111111111111111111111',
   minimumReceived: 99_500_000n,
   recipient: '0xcafebabecafebabecafebabecafebabecafebabe',
@@ -41,9 +40,9 @@ The typed data of an `eip3009` action names only the ID of its order. `Routes.ve
 order from the action's `order` field and checks that the ID is its hash.
 :::
 
-### Verify Calls
+### Allow Calls
 
-An `evm:calls` action is a list of calls the sender submits. `Routes.verify` checks the calls
+An `evm:calls` action is a list of calls the sender submits. `Routes.assertCalls` checks the calls
 against [call scopes](/tempo/utilities/Scopes) for the contracts you expect the route to call.
 
 ```ts twoslash
@@ -54,7 +53,7 @@ declare const action: Routes.CallsAction
 const token = '0x20c0000000000000000000000000000000000000'
 const bridge = '0xcafebabecafebabecafebabecafebabecafebabe'
 
-Routes.verify(action, {
+Routes.assertCalls(action, {
   scopes: [
     Scopes.tip20(token).approve({ recipients: [bridge] }),
     Scopes.target(bridge).selector('depositWithId(address,uint256,uint256)'),
@@ -63,19 +62,30 @@ Routes.verify(action, {
 })
 ```
 
-:::info
-Calls to the sender itself and to the AccountKeychain and ConfigurableAccount precompiles are
-always rejected, as are calls that send more native value than `maxValue`.
+:::warning
+`Routes.assertCalls` is a call allowlist, not a verification of the transfer. It checks the target
+and selector of each call and the recipient of a TIP-20 call. It does not check amounts or other
+arguments, such as the destination recipient of a bridge deposit.
 :::
+
+Calls to the sender itself are always rejected, as are calls that send more native value than
+`maxValue`. Calls to the AccountKeychain and ConfigurableAccount precompiles are rejected too; they
+exist on Tempo only.
 
 ## Functions
 
 ### `Routes.verify`
 
-- **Type:** `(action: Routes.Action, options: Routes.verify.OrderOptions | Routes.verify.CallsOptions) => Routes.Order | void`
+- **Type:** `(action: Routes.TypedDataAction, options: Routes.verify.Options) => Routes.Order`
 
-Verifies a Routes action against the transfer the caller asked for. Returns the verified order of
-an `evm:typedData` action.
+Verifies that an `evm:typedData` action authorizes the transfer the caller asked for. Returns the
+verified order.
+
+### `Routes.assertCalls`
+
+- **Type:** `(action: Routes.CallsAction, options: Routes.assertCalls.Options) => void`
+
+Asserts that the calls of an `evm:calls` action are allowed by the given call scopes.
 
 ### `Routes.getOrderId`
 
@@ -120,13 +130,13 @@ Token the recipient is paid.
 
 - **Type:** `Address`
 
-Escrow the sender authorizes on the source chain.
+Escrow the sender authorizes on the source chain. Pass it from your own configuration.
 
 ### filler
 
 - **Type:** `Address`
 
-Account that pays the recipient.
+Account that pays the recipient. Pass it from your own configuration.
 
 ### maxValue
 
@@ -140,6 +150,14 @@ Most native value the calls of an `evm:calls` action may send in total.
 - **Type:** `bigint`
 
 Lowest amount the recipient may be paid, in destination token base units.
+
+### proofBudget
+
+- **Type:** `number | undefined`
+- **Default:** `0`
+
+Seconds the authorization must outlive the fill deadline by: the proof budget of the escrow,
+without which the order cannot settle.
 
 ### recipient
 
@@ -169,5 +187,5 @@ Source token.
 
 | Error | Description |
 | --- | --- |
-| `Routes.VerifyError` | The action is not verified. Its `reason` names the check that failed, such as `recipient`, `minimumReceived`, `typedData`, or `value`. |
+| `Routes.VerifyError` | The action is rejected. Its `reason` names the check that failed, such as `recipient`, `minimumReceived`, `typedData`, or `value`. |
 | `Scopes.CallNotAllowedError` | A call of an `evm:calls` action is not allowed by the call scopes. |

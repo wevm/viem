@@ -7,7 +7,7 @@ import { Routes as TempoRoutes } from './index.js'
 import * as Routes from './Routes.js'
 import * as Scopes from './Scopes.js'
 
-const escrow = '0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589'
+const escrow = '0x1234567890123456789012345678901234567890'
 const other = '0x0000000000000000000000000000000000000002'
 
 const order = {
@@ -16,7 +16,7 @@ const order = {
   dstChainId: 4217,
   fillDeadline: 1767225600,
   filler: '0xF111111111111111111111111111111111111111',
-  outToken: '0x20C0000000000000000000006a37DA5c996874bE',
+  outToken: Addresses.ousd,
   payer: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
   recipient: '0xcafebabecafebabecafebabecafebabecafebabe',
   salt: '0x00000000000000000000000000000000000000000000000000000000000000aa',
@@ -35,7 +35,7 @@ const options = {
   recipient: order.recipient,
   sender: order.payer,
   sourceToken: order.token,
-} as const satisfies Routes.verify.OrderOptions
+} as const satisfies Routes.verify.Options
 
 const tokenDomain = { name: 'USD Coin', version: '2' }
 
@@ -141,7 +141,7 @@ describe('getTypedData', () => {
             "amount": 100000000n,
             "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           },
-          "spender": "0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589",
+          "spender": "0x1234567890123456789012345678901234567890",
           "witness": {
             "amountIn": 100000000n,
             "amountOut": 99500000n,
@@ -240,7 +240,7 @@ describe('getTypedData', () => {
       }
     `)
     expect(hashTypedData(typedData as never)).toMatchInlineSnapshot(
-      `"0xf545707edbccdd55a489223d824a874df959ab401b886a27f856fe273e255307"`,
+      `"0xb130f48cafd27bd0eaf479c22b68c255820d38c8294b5254cb77160f2fde44b7"`,
     )
   })
 
@@ -261,7 +261,7 @@ describe('getTypedData', () => {
         "message": {
           "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
           "nonce": "0xb5f992b85f2c6bc40523a83918fdef9d7b024de7cd59e6ce2fbcd0225a089a7f",
-          "to": "0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589",
+          "to": "0x1234567890123456789012345678901234567890",
           "validAfter": 0n,
           "validBefore": 1767227400n,
           "value": 100000000n,
@@ -298,12 +298,12 @@ describe('getTypedData', () => {
       }
     `)
     expect(hashTypedData(typedData as never)).toMatchInlineSnapshot(
-      `"0x30ff6286d6e1c41eb576dd93a39d33362afe931bcb62696578d6757b32910f2c"`,
+      `"0x37bb9d23249aea517f496914ab61f889e10a227a97ea3976082ed504c6a9ece9"`,
     )
   })
 })
 
-describe('verify: evm:typedData', () => {
+describe('verify', () => {
   test('permit2', () => {
     const order = live()
 
@@ -441,11 +441,38 @@ describe('verify: evm:typedData', () => {
     `)
   })
 
+  test('proofBudget', () => {
+    const order = live()
+
+    Routes.verify(action(order), { ...options, proofBudget: 1800 })
+    expect(() =>
+      Routes.verify(action(order), { ...options, proofBudget: 1801 }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [Routes.VerifyError: Routes action was rejected.
+
+      The order or its authorization lapses out of bounds.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('rejects another action', () => {
+    expect(() =>
+      Routes.verify({ calls: [], type: 'evm:calls' } as never, options),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [Routes.VerifyError: Routes action was rejected.
+
+      The action is malformed or of another type.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
   test('error', () => {
     expect(() =>
       Routes.verify(action(live({ recipient: other })), options),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [Routes.VerifyError: Routes action is not verified.
+      [Routes.VerifyError: Routes action was rejected.
 
       The order pays another recipient.
 
@@ -454,7 +481,7 @@ describe('verify: evm:typedData', () => {
   })
 })
 
-describe('verify: evm:calls', () => {
+describe('assertCalls', () => {
   const bridge = '0x0000000000000000000000000000000000000b1d'
   const approve = encodeFunctionData({
     abi: Abis.tip20,
@@ -468,18 +495,18 @@ describe('verify: evm:calls', () => {
       Scopes.target(bridge).selector(deposit),
     ],
     sender: order.payer,
-  } as const satisfies Routes.verify.CallsOptions
+  } as const satisfies Routes.assertCalls.Options
   const calls = [
     { data: approve, to: order.token, value: '0x0' },
     { data: deposit, to: bridge, value: '0x0' },
   ]
 
   test('default', () => {
-    Routes.verify({ calls, type: 'evm:calls' }, options)
+    Routes.assertCalls({ calls, type: 'evm:calls' }, options)
   })
 
   test('maxValue', () => {
-    Routes.verify(
+    Routes.assertCalls(
       {
         calls: [calls[0]!, { ...calls[1]!, value: '0x64' }],
         type: 'evm:calls',
@@ -525,7 +552,10 @@ describe('verify: evm:calls', () => {
     const reasons = Object.fromEntries(
       Object.entries(cases).map(([name, calls]) => {
         try {
-          Routes.verify({ calls, type: 'evm:calls' }, { ...options, scopes })
+          Routes.assertCalls(
+            { calls, type: 'evm:calls' },
+            { ...options, scopes },
+          )
           return [name, undefined]
         } catch (error) {
           const { name: error_, reason } = error as
@@ -552,22 +582,13 @@ describe('verify: evm:calls', () => {
     `)
   })
 
-  test('rejects an action the options do not verify', () => {
+  test('rejects another action', () => {
     expect(() =>
-      Routes.verify(action(live()) as never, options),
+      Routes.assertCalls(action(live()) as never, options),
     ).toThrowErrorMatchingInlineSnapshot(`
-      [Routes.VerifyError: Routes action is not verified.
+      [Routes.VerifyError: Routes action was rejected.
 
-      The action is not one the given options verify.
-
-      Version: viem@x.y.z]
-    `)
-    expect(() =>
-      Routes.verify({ type: 'solana:transaction' } as never, options),
-    ).toThrowErrorMatchingInlineSnapshot(`
-      [Routes.VerifyError: Routes action is not verified.
-
-      The action is not one the given options verify.
+      The action is malformed or of another type.
 
       Version: viem@x.y.z]
     `)

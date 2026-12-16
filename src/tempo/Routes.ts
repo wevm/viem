@@ -86,9 +86,6 @@ export type Order = {
   token: Address
 }
 
-/** Routes action the sender signs on an EVM source chain. */
-export type Action = CallsAction | TypedDataAction
-
 /** Routes `evm:calls` action: calls the sender submits. */
 export type CallsAction = {
   /** Calls in submission order. */
@@ -161,7 +158,7 @@ export function getOrderId(order: Order): Hex {
  * const typedData = Routes.getTypedData(order, {
  *   chainId: 8453,
  *   deadline: 1767225600,
- *   escrow: '0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589',
+ *   escrow: '0x1234567890123456789012345678901234567890',
  * })
  * ```
  *
@@ -224,42 +221,25 @@ export declare namespace getTypedData {
 }
 
 /**
- * Verifies a Routes action against the transfer the caller asked for, before
- * the sender signs it. Throws unless the action is verified.
+ * Asserts that the calls of a Routes `evm:calls` action are allowed, before
+ * the sender signs them.
  *
- * An `evm:typedData` action is rebuilt from its order and the given escrow,
- * and must match exactly. The order must name the caller's sender, tokens,
- * amount, destination chain, recipient and filler, pay at least
- * `minimumReceived`, and lapse within bounded times. An `eip3009` action
- * must carry its order as `order`, as its typed data names only the order ID.
+ * This is a call allowlist, not a verification of the transfer: every call
+ * must match the given call scopes (target, selector, and the recipient of
+ * a TIP-20 call), the calls must send no more native value than `maxValue`,
+ * and no call may target the sender itself. Amounts and the other arguments
+ * of a call, such as the destination recipient of a bridge deposit, are not
+ * checked.
  *
- * An `evm:calls` action must only make calls the given call scopes allow,
- * send no more native value than `maxValue`, and not call the sender itself
- * or the AccountKeychain and ConfigurableAccount precompiles.
- *
- * @example
- * ```ts
- * import { Routes } from 'viem/tempo'
- *
- * const order = Routes.verify(transfer.action, {
- *   amount: 100_000_000n,
- *   chainId: 8453,
- *   destinationChainId: 4217,
- *   destinationToken: '0x20C0000000000000000000006a37DA5c996874bE',
- *   escrow: '0x87BceAd6f0233C46f0dB64eE48dF8291d1C7a589',
- *   filler: '0xF111111111111111111111111111111111111111',
- *   minimumReceived: 99_500_000n,
- *   recipient: '0xcafebabecafebabecafebabecafebabecafebabe',
- *   sender: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
- *   sourceToken: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
- * })
- * ```
+ * Calls to the AccountKeychain and ConfigurableAccount precompiles are
+ * rejected too. They exist on Tempo only, so this does nothing on another
+ * source chain.
  *
  * @example
  * ```ts
  * import { Routes, Scopes } from 'viem/tempo'
  *
- * Routes.verify(transfer.action, {
+ * Routes.assertCalls(transfer.action, {
  *   scopes: [
  *     Scopes.tip20(token).approve({ recipients: [bridge] }),
  *     Scopes.target(bridge).selector('depositWithId(address,uint256,uint256)'),
@@ -269,35 +249,19 @@ export declare namespace getTypedData {
  * ```
  *
  * @param action - Action of the transfer.
- * @param options - The transfer the caller asked for.
- * @returns The verified order of an `evm:typedData` action.
+ * @param options - Options.
  *
  * @experimental
  */
-export function verify(
-  action: TypedDataAction,
-  options: verify.OrderOptions,
-): Order
-export function verify(action: CallsAction, options: verify.CallsOptions): void
-export function verify(
-  action: Action,
-  options: verify.CallsOptions | verify.OrderOptions,
-): Order | void {
-  if (action.type === 'evm:typedData' && 'escrow' in options)
-    return verifyOrder(action, options)
-  if (action.type === 'evm:calls' && 'scopes' in options)
-    return verifyCalls(action.calls, options)
-  throw new VerifyError({ reason: 'action' })
-}
-
-function verifyCalls(
-  calls: CallsAction['calls'],
-  options: verify.CallsOptions,
+export function assertCalls(
+  action: CallsAction,
+  options: assertCalls.Options,
 ): void {
   const { maxValue = 0n, scopes, sender } = options
+  if (action.type !== 'evm:calls') throw new VerifyError({ reason: 'action' })
 
   let value = 0n
-  for (const call of calls) {
+  for (const call of action.calls) {
     if (
       !/^0x[0-9a-fA-F]{40}$/.test(call.to) ||
       !/^0x([0-9a-fA-F]{2})*$/.test(call.data) ||
@@ -316,17 +280,72 @@ function verifyCalls(
 
   // Native value is bounded above, so the calls are matched without it.
   Scopes.assertCalls(
-    calls.map(({ data, to }) => ({ data: data as Hex, to: to as Address })),
+    action.calls.map(({ data, to }) => ({
+      data: data as Hex,
+      to: to as Address,
+    })),
     { scopes },
   )
 }
 
-function verifyOrder(
+export declare namespace assertCalls {
+  type Options = {
+    /** Most native value the calls may send in total. Defaults to `0n`. */
+    maxValue?: bigint | undefined
+    /** Call scopes every call must match. */
+    scopes: Scopes.assertCalls.Options['scopes']
+    /** Account that signs the action. */
+    sender: Address
+  }
+
+  type ErrorType = Scopes.assertCalls.ErrorType | VerifyError
+}
+
+/**
+ * Verifies that a Routes `evm:typedData` action authorizes the transfer the
+ * caller asked for, before the sender signs it. Throws unless it does.
+ *
+ * The typed data is rebuilt from the order and the given escrow, and must
+ * match exactly. The order must name the caller's sender, tokens, amount,
+ * destination chain, recipient and filler, pay at least `minimumReceived`,
+ * and lapse within bounded times. An `eip3009` action must carry its order
+ * as `order`, as its typed data names only the order ID.
+ *
+ * Pass the escrow and filler from your own configuration, not from the
+ * response that carries the action.
+ *
+ * @example
+ * ```ts
+ * import { Routes } from 'viem/tempo'
+ *
+ * const order = Routes.verify(transfer.action, {
+ *   amount: 100_000_000n,
+ *   chainId: 8453,
+ *   destinationChainId: 4217,
+ *   destinationToken: '0x20c0000000000000000000006a37DA5C996874BE',
+ *   escrow: '0x1234567890123456789012345678901234567890',
+ *   filler: '0xF111111111111111111111111111111111111111',
+ *   minimumReceived: 99_500_000n,
+ *   recipient: '0xcafebabecafebabecafebabecafebabecafebabe',
+ *   sender: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+ *   sourceToken: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+ * })
+ * ```
+ *
+ * @param action - Action of the transfer.
+ * @param options - The transfer the caller asked for.
+ * @returns The verified order.
+ *
+ * @experimental
+ */
+export function verify(
   action: TypedDataAction,
-  options: verify.OrderOptions,
+  options: verify.Options,
 ): Order {
+  if (action.type !== 'evm:typedData')
+    throw new VerifyError({ reason: 'action' })
   const { typedData } = action
-  const { chainId, escrow } = options
+  const { chainId, escrow, proofBudget = 0 } = options
   const { domain, message, primaryType } = typedData
 
   const order = (() => {
@@ -386,7 +405,7 @@ function verifyOrder(
   if (
     order.fillDeadline <= now ||
     order.fillDeadline > now + maxFillWithin ||
-    deadline < order.fillDeadline ||
+    deadline < order.fillDeadline + proofBudget ||
     deadline > order.fillDeadline + maxPullWindow
   )
     throw new VerifyError({ reason: 'deadline' })
@@ -395,16 +414,7 @@ function verifyOrder(
 }
 
 export declare namespace verify {
-  type CallsOptions = {
-    /** Most native value the calls may send in total. Defaults to `0n`. */
-    maxValue?: bigint | undefined
-    /** Call scopes every call must match. */
-    scopes: Scopes.assertCalls.Options['scopes']
-    /** Account that signs the action. */
-    sender: Address
-  }
-
-  type OrderOptions = {
+  type Options = {
     /** Amount the sender pays, in source token base units. */
     amount: bigint
     /** Chain ID of the source chain. */
@@ -419,6 +429,12 @@ export declare namespace verify {
     filler: Address
     /** Lowest amount the recipient may be paid, in destination token base units. */
     minimumReceived: bigint
+    /**
+     * Seconds the authorization must outlive the fill deadline by: the proof
+     * budget of the escrow, without which the order cannot settle. Defaults
+     * to `0`.
+     */
+    proofBudget?: number | undefined
     /** Account that is paid on Tempo. */
     recipient: Address
     /** Account that signs the action. */
@@ -427,7 +443,7 @@ export declare namespace verify {
     sourceToken: Address
   }
 
-  type ErrorType = Scopes.assertCalls.ErrorType | VerifyError
+  type ErrorType = VerifyError
 }
 
 function witness(order: Order) {
@@ -504,7 +520,7 @@ function normalize(value: unknown): string {
 const reasons = {
   account:
     'A call targets the sender or a precompile that controls the account.',
-  action: 'The action is not one the given options verify.',
+  action: 'The action is malformed or of another type.',
   amount: 'The order pulls another amount.',
   deadline: 'The order or its authorization lapses out of bounds.',
   destinationChainId: 'The order pays on another chain.',
@@ -520,8 +536,7 @@ const reasons = {
 } as const
 
 /**
- * Thrown when a Routes action does not match the transfer the caller asked
- * for.
+ * Thrown when a Routes action is rejected.
  *
  * @experimental
  */
@@ -531,7 +546,7 @@ export class VerifyError extends BaseError {
 
   constructor(parameters: VerifyError.Parameters) {
     const { reason } = parameters
-    super('Routes action is not verified.', {
+    super('Routes action was rejected.', {
       metaMessages: [reasons[reason]],
       name: 'Routes.VerifyError',
     })
