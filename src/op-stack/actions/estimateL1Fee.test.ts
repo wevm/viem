@@ -7,6 +7,7 @@ import {
   type TransactionRequestEIP1559,
   type TransactionSerializable,
 } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
 import { readContract } from 'viem/actions'
 import { expect, test } from 'vitest'
 import { anvilOptimism } from '~test/anvil.js'
@@ -174,6 +175,30 @@ test('eip7702 request keeps the authorization list', async () => {
   expect(await estimateL1Fee(optimismClientWithAccount, request)).toBe(
     await oracleFee({ ...request, chainId }),
   )
+})
+
+test('unsigned authorization is priced as signed', async () => {
+  const authorization = { address: accounts[1].address, chainId: 10, nonce: 1 }
+  const request = {
+    data,
+    gas: 300_000n,
+    maxFeePerGas: parseGwei('5'),
+    maxPriorityFeePerGas: parseGwei('1'),
+    nonce: 1,
+    to,
+    type: 'eip7702' as const,
+    value: 1n,
+  }
+  const signed = await privateKeyToAccount(
+    accounts[0].privateKey,
+  ).signAuthorization(authorization)
+
+  expect(
+    await estimateL1Fee(optimismClientWithAccount, {
+      ...request,
+      authorizationList: [authorization],
+    }),
+  ).toBe(await oracleFee({ ...request, authorizationList: [signed], chainId }))
 })
 
 test('sub-gwei maxFeePerGas without a priority fee does not throw', async () => {

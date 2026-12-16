@@ -27,6 +27,14 @@ export type L1FeeTransactionRequest = UnionOmit<
 // See: https://github.com/ethereum-optimism/optimism/blob/54d02df55523c9e1b4b38ed082c12a42087323a0/packages/contracts-bedrock/src/L2/GasPriceOracle.sol#L242-L248.
 const placeholderFee = parseGwei('5')
 const placeholderPriorityFee = parseGwei('1')
+// The oracle adds the size of the transaction's own signature, but not the
+// signatures inside authorizations, so an unsigned authorization is priced with
+// a placeholder signature of full size.
+const placeholderSignature = {
+  r: '0x78dd2aa1ecba83903f79e3380e4bb9e7c7e4e009549633334bb682d12a5e6453',
+  s: '0x7b23c2dd75023d34168481a16df358ba1357cd38647c7a37b7e82e343ebea8f5',
+  yParity: 1,
+} as const
 
 /** Serializes the unsigned transaction that the gas price oracle prices, keeping the request's type, gas, nonce, and fees. */
 export function serializeL1Transaction(
@@ -77,7 +85,14 @@ export function serializeL1Transaction(
       : placeholderFee)
   return serializeTransaction({
     ...shared,
-    authorizationList: type === 'eip7702' ? authorizationList : undefined,
+    authorizationList:
+      type === 'eip7702'
+        ? authorizationList?.map((authorization) =>
+            authorization.r === undefined
+              ? { ...authorization, ...placeholderSignature }
+              : authorization,
+          )
+        : undefined,
     maxFeePerGas: maxFee,
     maxPriorityFeePerGas:
       maxPriorityFeePerGas ??
