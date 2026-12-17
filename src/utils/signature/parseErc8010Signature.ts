@@ -4,6 +4,7 @@ import type { ErrorType } from '../../errors/utils.js'
 import type { SignedAuthorization } from '../../types/authorization.js'
 import type { Hex } from '../../types/misc.js'
 import type { OneOf, Prettify } from '../../types/utils.js'
+import { hexToNumber } from '../encoding/fromHex.js'
 import { numberToHex } from '../encoding/toHex.js'
 import {
   type IsErc8010SignatureErrorType,
@@ -56,7 +57,8 @@ export function parseErc8010Signature(
     authorization: {
       address: authorization_ox.address,
       chainId: authorization_ox.chainId,
-      nonce: Number(authorization_ox.nonce),
+      // Throws instead of rounding a nonce above `Number.MAX_SAFE_INTEGER`.
+      nonce: hexToNumber(numberToHex(authorization_ox.nonce)),
       r: numberToHex(authorization_ox.r, { size: 32 }),
       s: numberToHex(authorization_ox.s, { size: 32 }),
       yParity: authorization_ox.yParity,

@@ -1,3 +1,4 @@
+import { SignatureErc8010 } from 'ox/erc8010'
 import { expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
 import { signMessage } from '../../accounts/index.js'
@@ -32,4 +33,34 @@ test('default', async () => {
       "signature": "0xa461f509887bd19e312c0c58467ce8ff8e300d3c1a90b608a760c5b80318eaf15fe57c96f9175d6cd4daad4663763baa7e78836e067d0163e9a2ccf2ff753f5b1b",
     }
   `)
+})
+
+test('behavior: authorization nonce above the safe integer range', () => {
+  const wrap = (nonce: bigint) =>
+    SignatureErc8010.wrap({
+      authorization: {
+        address: '0x0000000000000000000000000000000000000000',
+        chainId: 1,
+        nonce,
+        r: 1n,
+        s: 2n,
+        yParity: 0,
+      },
+      signature: `0x${'11'.repeat(64)}1b`,
+    })
+
+  // The largest nonce a `number` holds is read back exactly.
+  expect(
+    (
+      parseErc8010Signature(wrap(BigInt(Number.MAX_SAFE_INTEGER))) as {
+        authorization: { nonce: number }
+      }
+    ).authorization.nonce,
+  ).toBe(Number.MAX_SAFE_INTEGER)
+
+  // A larger one cannot be held by a `number`, and was rounded to another nonce.
+  for (const nonce of [2n ** 53n, 2n ** 53n + 1n, 2n ** 64n - 1n])
+    expect(() => parseErc8010Signature(wrap(nonce))).toThrowError(
+      'is not in safe integer range',
+    )
 })
