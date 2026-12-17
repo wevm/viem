@@ -595,15 +595,19 @@ function parseTransactionLegacy(
       ? hexToBigInt(chainIdOrV_ as Hex)
       : 0n
 
+  // A Chain ID above `Number.MAX_SAFE_INTEGER` would round to another chain,
+  // so throw instead, as the typed transaction parsers do.
   if (s === '0x' && r === '0x') {
-    if (chainIdOrV > 0) transaction.chainId = Number(chainIdOrV)
+    if (chainIdOrV > 0) transaction.chainId = hexToNumber(chainIdOrV_ as Hex)
     return transaction
   }
 
   const v = chainIdOrV
 
-  const chainId: number | undefined = Number((v - 35n) / 2n)
-  if (chainId > 0) transaction.chainId = chainId
+  // EIP-155: `v = chainId * 2 + 35 + yParity`.
+  const chainId = (v - 35n) / 2n
+  if (chainId > 0n)
+    transaction.chainId = hexToNumber(`0x${chainId.toString(16)}`)
   else if (v !== 27n && v !== 28n) throw new InvalidLegacyVError({ v })
 
   transaction.v = v
