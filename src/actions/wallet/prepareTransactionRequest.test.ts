@@ -2272,6 +2272,52 @@ describe('with `eth_fillTransaction`', () => {
     `)
   })
 
+  test('args: fees (chain `estimateFeesPerGas`)', async () => {
+    await setup()
+
+    const client_ = createClient({
+      chain: {
+        ...anvilMainnet.chain,
+        fees: {
+          async estimateFeesPerGas() {
+            return {
+              maxFeePerGas: parseGwei('20'),
+              maxPriorityFeePerGas: parseGwei('2'),
+            }
+          },
+        },
+      },
+      transport: http(),
+    })
+    const prepare = (
+      fees: { maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint } = {},
+    ) =>
+      prepareTransactionRequest(client_, {
+        account: sourceAccount.address,
+        parameters: ['fees'],
+        to: targetAccount.address,
+        type: 'eip1559',
+        ...fees,
+      }).then(({ maxFeePerGas, maxPriorityFeePerGas }) => ({
+        maxFeePerGas,
+        maxPriorityFeePerGas,
+      }))
+
+    // Fees set on the request are kept, as they are without the hook.
+    expect(await prepare()).toEqual({
+      maxFeePerGas: parseGwei('20'),
+      maxPriorityFeePerGas: parseGwei('2'),
+    })
+    expect(await prepare({ maxFeePerGas: parseGwei('15') })).toEqual({
+      maxFeePerGas: parseGwei('15'),
+      maxPriorityFeePerGas: parseGwei('2'),
+    })
+    expect(await prepare({ maxPriorityFeePerGas: parseGwei('1') })).toEqual({
+      maxFeePerGas: parseGwei('19'),
+      maxPriorityFeePerGas: parseGwei('1'),
+    })
+  })
+
   test('args: parameters', async () => {
     await setup()
 
