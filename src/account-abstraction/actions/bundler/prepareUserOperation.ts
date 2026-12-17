@@ -481,12 +481,24 @@ export async function prepareUserOperation<
       // If the Bundler Client has a `estimateFeesPerGas` hook, run it.
       // Return only the fees. A copy of `request` taken here would overwrite
       // the `callData` that `dataSuffix` is appended to below.
-      if (bundlerClient?.userOperation?.estimateFeesPerGas)
-        return bundlerClient.userOperation.estimateFeesPerGas({
+      if (bundlerClient?.userOperation?.estimateFeesPerGas) {
+        const fees = await bundlerClient.userOperation.estimateFeesPerGas({
           account,
           bundlerClient,
           userOperation: request as UserOperation,
         })
+        // Keep the fees that the request sets, as the estimate below does.
+        return {
+          maxFeePerGas:
+            typeof parameters.maxFeePerGas === 'bigint'
+              ? parameters.maxFeePerGas
+              : fees.maxFeePerGas,
+          maxPriorityFeePerGas:
+            typeof parameters.maxPriorityFeePerGas === 'bigint'
+              ? parameters.maxPriorityFeePerGas
+              : fees.maxPriorityFeePerGas,
+        }
+      }
 
       // Otherwise, we will need to estimate the fees to fill the fee properties.
       try {
