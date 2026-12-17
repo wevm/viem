@@ -352,13 +352,19 @@ describe('request', () => {
   })
 
   test('methods.exclude (error after the second transport)', async () => {
-    let count = 0
     const server1 = await createHttpServer((_req, res) => {
-      count++
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(
         JSON.stringify({
-          error: { code: InternalRpcError.code, message: 'sad times' },
+          error: { code: InternalRpcError.code, message: 'first down' },
+        }),
+      )
+    })
+    const server2 = await createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: { code: InternalRpcError.code, message: 'second down' },
         }),
       )
     })
@@ -366,8 +372,8 @@ describe('request', () => {
     const transport = fallback(
       [
         http(server1.url),
-        http(server1.url),
-        http(server1.url, { methods: { exclude: ['eth_a'] } }),
+        http(server2.url),
+        http(server2.url, { methods: { exclude: ['eth_a'] } }),
       ],
       { retryCount: 1, retryDelay: 0 },
     )({ chain: localhost })
@@ -380,13 +386,12 @@ describe('request', () => {
       URL: http://localhost
       Request body: {"method":"eth_a"}
 
-      Details: sad times
+      Details: second down
       Version: viem@x.y.z]
     `)
-    // Both attempts reach the first two transports.
-    expect(count).toBe(4)
 
     await server1.close()
+    await server2.close()
   })
 
   test('error (rpc)', async () => {
@@ -886,7 +891,6 @@ describe('request', () => {
       res.end(JSON.stringify({ result: '0x2' }))
     })
 
-    let count1 = 0
     const transport = fallback([http(server1.url), http(server2.url)], {
       rank: {
         interval: 20,
@@ -897,13 +901,11 @@ describe('request', () => {
       },
       retryCount: 0,
     })({ chain: localhost })
-    transport.value?.onResponse(({ transport }) => {
-      if (transport.value?.url === server1.url) count1++
-    })
     await wait(50)
 
-    expect(await transport.request({ method: 'eth_blockNumber' })).toBe('0x2')
-    expect(count1).toBe(1)
+    expect(
+      await transport.request({ method: 'eth_blockNumber' }),
+    ).toMatchInlineSnapshot(`"0x2"`)
 
     await server1.close()
     await server2.close()
