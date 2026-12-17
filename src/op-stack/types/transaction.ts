@@ -136,7 +136,10 @@ export type OpStackTransactionReceiptOverrides = {
   operatorFeeConstant?: bigint | null | undefined
   daFootprintGasScalar?: bigint | null | undefined
 }
-export type OpStackTransactionReceipt = TransactionReceipt &
+export type OpStackTransactionReceipt<
+  status = 'success' | 'reverted',
+  type = OpStackTransactionType,
+> = TransactionReceipt<bigint, number, status, type> &
   OpStackTransactionReceiptOverrides
 
 export type OpStackTransactionSerializable = OneOf<
