@@ -2272,6 +2272,66 @@ describe('with `eth_fillTransaction`', () => {
     `)
   })
 
+  test('args: fees (chain `estimateFeesPerGas`)', async () => {
+    await setup()
+
+    const client_ = createClient({
+      chain: {
+        ...anvilMainnet.chain,
+        fees: {
+          async estimateFeesPerGas() {
+            return {
+              maxFeePerGas: parseGwei('20'),
+              maxPriorityFeePerGas: parseGwei('2'),
+            }
+          },
+        },
+      },
+      transport: http(),
+    })
+    // `eth_fillTransaction` would fill the fees before the hook runs.
+    supportsFillTransaction.set(client_.uid, false)
+
+    const fees = {
+      none: {},
+      maxFeePerGas: { maxFeePerGas: parseGwei('15') },
+      maxPriorityFeePerGas: { maxPriorityFeePerGas: parseGwei('1') },
+    }
+    const results = Object.fromEntries(
+      await Promise.all(
+        Object.entries(fees).map(async ([name, fees]) => {
+          const { maxFeePerGas, maxPriorityFeePerGas } =
+            await prepareTransactionRequest(client_, {
+              account: sourceAccount.address,
+              parameters: ['fees'],
+              to: targetAccount.address,
+              type: 'eip1559',
+              ...fees,
+            })
+          return [name, { maxFeePerGas, maxPriorityFeePerGas }]
+        }),
+      ),
+    )
+
+    // Fees set on the request are kept, as they are without the hook.
+    expect(results).toMatchInlineSnapshot(`
+      {
+        "maxFeePerGas": {
+          "maxFeePerGas": 15000000000n,
+          "maxPriorityFeePerGas": 2000000000n,
+        },
+        "maxPriorityFeePerGas": {
+          "maxFeePerGas": 19000000000n,
+          "maxPriorityFeePerGas": 1000000000n,
+        },
+        "none": {
+          "maxFeePerGas": 20000000000n,
+          "maxPriorityFeePerGas": 2000000000n,
+        },
+      }
+    `)
+  })
+
   test('args: parameters', async () => {
     await setup()
 
