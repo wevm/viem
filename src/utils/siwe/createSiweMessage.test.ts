@@ -590,6 +590,15 @@ test('behavior: empty statement', () => {
   vi.useRealTimers()
 })
 
+test('behavior: invalid requestId (unicode line separators)', () => {
+  // `parseSiweMessage` cannot read back a `Request ID` with `U+2028`/`U+2029`,
+  // as `.` does not match them, so they are rejected like `statement` does.
+  for (const requestId of ['foo\u2028bar', 'foo\u2029bar'])
+    expect(() => createSiweMessage({ ...message, requestId })).toThrow(
+      'Request ID must not include a line break.',
+    )
+})
+
 test('behavior: empty requestId', () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(Date.UTC(2023, 1, 1)))
