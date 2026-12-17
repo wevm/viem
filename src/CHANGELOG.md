@@ -1,5 +1,73 @@
 # viem
 
+## 2.58.14
+
+### Patch Changes
+
+- [#5843](https://github.com/wevm/viem/pull/5843) [`cf17a9f56d2b91f5c6364ddb12532c29090b1e6d`](https://github.com/wevm/viem/commit/cf17a9f56d2b91f5c6364ddb12532c29090b1e6d) Thanks [@jxom](https://github.com/jxom)! - Improved `decodeFunctionData`, `decodeErrorResult`, `decodeEventLog`, and `getAbiItem` (by selector) performance by indexing ABI items by selector once per ABI instead of formatting every item on each call.
+
+- [#5831](https://github.com/wevm/viem/pull/5831) [`8c6d6939293a1aaea3143cbe1561d2c0c3a285b5`](https://github.com/wevm/viem/commit/8c6d6939293a1aaea3143cbe1561d2c0c3a285b5) Thanks [@jxom](https://github.com/jxom)! - Added `getBlockAccessList` action for [EIP-7928](https://eips.ethereum.org/EIPS/eip-7928) block access lists (`eth_getBlockAccessList`).
+
+- [#5885](https://github.com/wevm/viem/pull/5885) [`ca54d52d80d9e320063dfc60d693a91d8f73664d`](https://github.com/wevm/viem/commit/ca54d52d80d9e320063dfc60d693a91d8f73664d) Thanks [@jxom](https://github.com/jxom)! - Updated `ox` to `0.16.7`, which derives SLH-DSA-SHAKE-128s (`0x06`) Tempo addresses with the [TIP-1190](https://tips.sh/1190) Keccak-256 derivation the Tempo node now uses, so every `Account.fromSlhDsa128` address changes, and allows direct SLH-DSA-SHAKE-128s signers in Tempo authorization lists.
+
+- [#5820](https://github.com/wevm/viem/pull/5820) [`9b2b46a8bf3492cd90188dd6ac5743864c5bc9f3`](https://github.com/wevm/viem/commit/9b2b46a8bf3492cd90188dd6ac5743864c5bc9f3) Thanks [@Olexandr88](https://github.com/Olexandr88)! - Matched function, error, and event selectors case-insensitively in `decodeFunctionData`, `decodeErrorResult`, `decodeEventLog`, `parseEventLogs`, and `getAbiItem`.
+
+- [#5850](https://github.com/wevm/viem/pull/5850) [`e64b6f04fe421ea32d0b7a8cb4e7c1cd875a1ec4`](https://github.com/wevm/viem/commit/e64b6f04fe421ea32d0b7a8cb4e7c1cd875a1ec4) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Deprecated testnet chains whose networks were retired and whose default RPCs now serve other chains.
+
+- [#5814](https://github.com/wevm/viem/pull/5814) [`0d7f67e696745c23a83a4d9eddc33d68a8db0f89`](https://github.com/wevm/viem/commit/0d7f67e696745c23a83a4d9eddc33d68a8db0f89) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `getEnsAvatar` replacing only the first `{id}` placeholder of ERC-1155 and ERC-721 metadata URIs.
+
+- [#5887](https://github.com/wevm/viem/pull/5887) [`c1bda74286a796dc9593ba701308f35f973e14ab`](https://github.com/wevm/viem/commit/c1bda74286a796dc9593ba701308f35f973e14ab) Thanks [@jxom](https://github.com/jxom)! - Fixed `getEnsAvatar` rewriting `http(s)://<host>/ipfs/...` and `/ipns/...` avatar, NFT metadata, and image URLs onto `https://ipfs.io` when `assetGatewayUrls.ipfs` is not passed.
+
+- [#5829](https://github.com/wevm/viem/pull/5829) [`36d4a20688dee4fc9db7caa5fd15cf293a6b4859`](https://github.com/wevm/viem/commit/36d4a20688dee4fc9db7caa5fd15cf293a6b4859) Thanks [@azharpratama](https://github.com/azharpratama)! - Fixed `parseEventLogs` matching indexed `string` and `bytes` topic hashes case-insensitively when log topics contain uppercase hex.
+
+- [#5870](https://github.com/wevm/viem/pull/5870) [`85ef4eb889bfeec9afc74c78625b30a1b802cd76`](https://github.com/wevm/viem/commit/85ef4eb889bfeec9afc74c78625b30a1b802cd76) Thanks [@jxom](https://github.com/jxom)! - Fixed `getAbiItem` picking a shorter tuple overload when a wider tuple argument, as an array or an object, also fit it.
+
+- [#5830](https://github.com/wevm/viem/pull/5830) [`5ca3fe6858527982199ee4b0be99858b757fe23f`](https://github.com/wevm/viem/commit/5ca3fe6858527982199ee4b0be99858b757fe23f) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `contract.estimateGas` from `getContract` throwing a `TypeError` when the contract has only a Public Client and no `account` is passed.
+
+- [#5852](https://github.com/wevm/viem/pull/5852) [`037711c60181c0831e9a35e553d7951370147c91`](https://github.com/wevm/viem/commit/037711c60181c0831e9a35e553d7951370147c91) Thanks [@jxom](https://github.com/jxom)! - Fixed `gravity` (Gravity Alpha Mainnet, chain 1625) defaulting to `https://rpc.gravity.xyz` and `https://explorer.gravity.xyz`, which now serve Gravity Mainnet (chain 127001), by pointing it at Gravity's Alpha archive endpoints.
+
+- [#5853](https://github.com/wevm/viem/pull/5853) [`d33598d6b5649ef6096c20c2f35edf20f6810099`](https://github.com/wevm/viem/commit/d33598d6b5649ef6096c20c2f35edf20f6810099) Thanks [@fonecc](https://github.com/fonecc)! - Fixed an evicted request clearing a newer in-flight request with the same deduplication key when it settled.
+
+- [#5859](https://github.com/wevm/viem/pull/5859) [`bacf3f7717635a82ec8a7d0f4769f5e591974bab`](https://github.com/wevm/viem/commit/bacf3f7717635a82ec8a7d0f4769f5e591974bab) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseTransaction` rounding a legacy transaction's Chain ID above `Number.MAX_SAFE_INTEGER` instead of throwing `IntegerOutOfRangeError`, as it already does for typed transactions.
+
+- [#5846](https://github.com/wevm/viem/pull/5846) [`cc18e8c17ae198babcfc3c97bdef204459f34ede`](https://github.com/wevm/viem/commit/cc18e8c17ae198babcfc3c97bdef204459f34ede) Thanks [@jxom](https://github.com/jxom)! - Improved `getAddress`, `isAddress`, address decoding, selector hashing, and request deduplication performance once their internal caches fill, by evicting in constant time and moving a cached key only after it ages into the older half of the cache instead of on every hit.
+
+- [#5834](https://github.com/wevm/viem/pull/5834) [`66cec7a752104570ad4f3a9461838d7f7c2f2578`](https://github.com/wevm/viem/commit/66cec7a752104570ad4f3a9461838d7f7c2f2578) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseEventLogs` silently dropping every log when `args` filtered on a `tuple` or array parameter, indexed or not.
+
+- [#5821](https://github.com/wevm/viem/pull/5821) [`4bdc772389a0ad156c50aa4204016298311bde1f`](https://github.com/wevm/viem/commit/4bdc772389a0ad156c50aa4204016298311bde1f) Thanks [@whatsgood200](https://github.com/whatsgood200)! - Fixed `parseTransaction` from `viem/op-stack` accepting deposit transaction integers with leading zero bytes or wider than 256 bits.
+
+- [#5857](https://github.com/wevm/viem/pull/5857) [`5f34fbaa076fb9571532ac81b19035a878a7e3fa`](https://github.com/wevm/viem/commit/5f34fbaa076fb9571532ac81b19035a878a7e3fa) Thanks [@jxom](https://github.com/jxom)! - Fixed the `viem/op-stack` block and transaction formatters adding `isSystemTx` and `mint` keys set to `undefined` to deposit transactions whose RPC response omits them.
+
+- [#5884](https://github.com/wevm/viem/pull/5884) [`5a03e7ce26208c2b1f2abccd5e3869166634b9ae`](https://github.com/wevm/viem/commit/5a03e7ce26208c2b1f2abccd5e3869166634b9ae) Thanks [@siddhant-k08](https://github.com/siddhant-k08)! - Fixed `getTimeToFinalize`, `getWithdrawalStatus`, and `waitToFinalize` from `viem/op-stack` reporting a withdrawal as ready to finalize before the latest L1 block passed the deadline.
+
+- [#5875](https://github.com/wevm/viem/pull/5875) [`ad04e13bbfe98c1623c730566fdd1a114fb0e7ac`](https://github.com/wevm/viem/commit/ad04e13bbfe98c1623c730566fdd1a114fb0e7ac) Thanks [@jxom](https://github.com/jxom)! - Fixed OP Stack `estimateL1Fee` and `estimateL1Gas` so a prepared request keeps its type, gas, nonce, and fees, and a request with only `gasPrice` serializes as legacy.
+
+- [#5863](https://github.com/wevm/viem/pull/5863) [`03d08a128239a9dbd83f3577fd6a1e540c9a2ce2`](https://github.com/wevm/viem/commit/03d08a128239a9dbd83f3577fd6a1e540c9a2ce2) Thanks [@jxom](https://github.com/jxom)! - Fixed `getWithdrawalStatus` reporting `ready-to-prove` when a `proofSubmitters` or `numProofSubmitters` read fails after transport retries.
+
+- [#5873](https://github.com/wevm/viem/pull/5873) [`dcd323c1499ca4eb2543c19226356c1d2d959f5b`](https://github.com/wevm/viem/commit/dcd323c1499ca4eb2543c19226356c1d2d959f5b) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed OP Stack transaction receipts leaving `l1BaseFeeScalar`, `l1BlobBaseFee`, `l1BlobBaseFeeScalar`, `operatorFeeScalar`, `operatorFeeConstant`, and `daFootprintGasScalar` as hex strings.
+
+- [#5812](https://github.com/wevm/viem/pull/5812) [`50c8a1d373473f25361ba5d07af00ce3031ed456`](https://github.com/wevm/viem/commit/50c8a1d373473f25361ba5d07af00ce3031ed456) Thanks [@HereForTheTechNFT](https://github.com/HereForTheTechNFT)! - Fixed `stateOverride` dropping an empty `state` (`state: []`), which clears the account storage, and not throwing `StateAssignmentConflictError` when it is set with `stateDiff`.
+
+- [#5818](https://github.com/wevm/viem/pull/5818) [`987fb311af9e28f8d8d60464f1695e396a2cb1db`](https://github.com/wevm/viem/commit/987fb311af9e28f8d8d60464f1695e396a2cb1db) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `prepareUserOperation`, `sendUserOperation`, `estimateUserOperationGas`, and the ERC-7821 `execute`, `executeBatches`, `encodeCalls`, `encodeExecuteData`, and `encodeExecuteBatchesData` dropping a call's `dataSuffix`.
+
+- [#5826](https://github.com/wevm/viem/pull/5826) [`33fdd634d54c92a2e3fb2629e4c6affbd46618c5`](https://github.com/wevm/viem/commit/33fdd634d54c92a2e3fb2629e4c6affbd46618c5) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed `decodeEventLog` decoding a log against the wrong event when an ABI held several events sharing a selector, such as the ERC-20 and ERC-721 `Transfer`.
+
+- [#5883](https://github.com/wevm/viem/pull/5883) [`165c6d94b486c126897f50f46cb5b3f9e781b331`](https://github.com/wevm/viem/commit/165c6d94b486c126897f50f46cb5b3f9e781b331) Thanks [@jxom](https://github.com/jxom)! - Fixed `simulateBlocks` and `simulateCalls` reporting a VM error (e.g. out of gas, invalid opcode) as "returned no data"; the node's error message is now kept.
+
+- [#5880](https://github.com/wevm/viem/pull/5880) [`03ff5e947699934be2dab3f14abda9f3d1f3b99b`](https://github.com/wevm/viem/commit/03ff5e947699934be2dab3f14abda9f3d1f3b99b) Thanks [@jxom](https://github.com/jxom)! - Fixed `createSiweMessage` to throw `SiweInvalidMessageFieldError` for an `issuedAt`, `expirationTime` or `notBefore` outside the years `0000` to `9999` instead of writing a date-time that `parseSiweMessage` cannot read.
+
+- [#5866](https://github.com/wevm/viem/pull/5866) [`e8e92f7e6ee4cdbb51f61476e205016443cbee47`](https://github.com/wevm/viem/commit/e8e92f7e6ee4cdbb51f61476e205016443cbee47) Thanks [@jxom](https://github.com/jxom)! - Fixed `validateSiweMessage` and `verifySiweMessage` skipping the `address`, `domain`, `nonce` and `scheme` checks when the expected value was an empty string.
+
+- [#5825](https://github.com/wevm/viem/pull/5825) [`3a1f64aae49d6761710ecb7a28053a4550010e6a`](https://github.com/wevm/viem/commit/3a1f64aae49d6761710ecb7a28053a4550010e6a) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed `createSiweMessage` dropping an empty `statement` and an empty `requestId`, which EIP-4361 allows and `parseSiweMessage` already keeps.
+
+- [#5861](https://github.com/wevm/viem/pull/5861) [`82448eda32cddbaa478fc5dd33f351118e4eef29`](https://github.com/wevm/viem/commit/82448eda32cddbaa478fc5dd33f351118e4eef29) Thanks [@jxom](https://github.com/jxom)! - Fixed `createSiweMessage` accepting a `requestId` with `U+2028` or `U+2029`, which `parseSiweMessage` cannot read back.
+
+- [#5822](https://github.com/wevm/viem/pull/5822) [`17b500135e2478712b578afadff8416ab1f892f9`](https://github.com/wevm/viem/commit/17b500135e2478712b578afadff8416ab1f892f9) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed Tempo transaction receipts returning the raw hex `type` (`0x76`) instead of `tempo`.
+
+- [#5827](https://github.com/wevm/viem/pull/5827) [`9356d017408c908679c27b25e02f4cf2712abbac`](https://github.com/wevm/viem/commit/9356d017408c908679c27b25e02f4cf2712abbac) Thanks [@zpoken-dev](https://github.com/zpoken-dev)! - Fixed `parseTransaction` accepting a transaction field that is an RLP list instead of a byte string, which now throws `RlpNonCanonicalError`.
+
+- [#5817](https://github.com/wevm/viem/pull/5817) [`3e8e250b79bdbdce4b49c84df0efa517a1b563b2`](https://github.com/wevm/viem/commit/3e8e250b79bdbdce4b49c84df0efa517a1b563b2) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed ZKsync transaction receipts returning the raw hex `type` (`0x71`, `0xff`) instead of `eip712` / `priority`.
+
 ## 2.58.13
 
 ### Patch Changes
