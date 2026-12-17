@@ -127,10 +127,13 @@ export function fallback<const transports extends readonly Transport[]>(
         key,
         name,
         async request({ method, params }, options) {
-          let includes: boolean | undefined
+          // Ranking can reorder the transports while a request is in flight,
+          // so the request keeps the order it started with. Otherwise it could
+          // skip a transport or try the same one twice.
+          const ordered = transports
 
           const fetch = async (i = 0): Promise<any> => {
-            const transport = transports[i]({
+            const transport = ordered[i]({
               ...rest,
               chain,
               retryCount: 0,
@@ -176,10 +179,10 @@ export function fallback<const transports extends readonly Transport[]>(
                 throw err
 
               // If we've reached the end of the fallbacks, throw the error.
-              if (i === transports.length - 1) throw err
+              if (i === ordered.length - 1) throw err
 
-              // Check if at least one other transport includes the method
-              includes ??= transports.slice(i + 1).some((transport) => {
+              // Check if at least one remaining transport includes the method
+              const includes = ordered.slice(i + 1).some((transport) => {
                 const { include, exclude } =
                   transport({ chain }).config.methods || {}
                 if (include) return include.includes(method)
