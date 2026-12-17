@@ -1,9 +1,8 @@
+import { concat, encodeFunctionData } from 'viem'
 import { expect, test } from 'vitest'
 import { usdcContractConfig } from '~test/abis.js'
 
 import { anvilOptimism } from '~test/anvil.js'
-import { encodeFunctionData } from '../../utils/abi/encodeFunctionData.js'
-import { concat } from '../../utils/data/concat.js'
 import { estimateContractL1Fee } from './estimateContractL1Fee.js'
 import { estimateL1Fee } from './estimateL1Fee.js'
 
@@ -22,12 +21,14 @@ test('default', async () => {
 })
 
 test('args: dataSuffix (client)', async () => {
-  const dataSuffix = '0xcafebabe'
+  // Long and incompressible, so the suffix lifts the L1 fee above its floor.
+  const dataSuffix = `0x${Array.from({ length: 200 }, (_, index) =>
+    index.toString(16).padStart(2, '0'),
+  ).join('')}` as const
   const account = '0xc8373edfad6d5c5f600b6b2507f78431c5271ff5'
   const address = '0x0b2c639c533813f4aa9d7837caf62653d097ff85'
   const args = [account, 1n] as const
 
-  // The fee is estimated over the calldata that is sent, suffix included.
   expect(
     await estimateContractL1Fee(anvilOptimism.getClient({ dataSuffix }), {
       ...usdcContractConfig,
