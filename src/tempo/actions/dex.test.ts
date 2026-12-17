@@ -1,5 +1,5 @@
-import { parseUnits } from 'viem'
-import { Actions, Tick } from 'viem/tempo'
+import { encodeFunctionData, http, parseUnits } from 'viem'
+import { Actions, Addresses, Tick } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import {
   accounts,
@@ -7,6 +7,8 @@ import {
   setupToken,
   setupTokenPair,
 } from '~test/tempo/config.js'
+import { rpcUrl } from '~test/tempo/prool.js'
+import { createHttpServer } from '~test/utils.js'
 
 const client = getClient({
   account: accounts[0],
@@ -1648,5 +1650,251 @@ describe('errors', () => {
 
     expect(error).toBeInstanceOf(Actions.dex.DexPairNotFoundError)
     expect(error.tokens).toEqual([tokenIn, tokenOut])
+  })
+})
+
+describe('prepareSwap', () => {
+  test('default', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: held + parseUnits('100', 6),
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+
+    // The default cap is the 100 shortfall plus 1%, below the quote plus 1%.
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: parseUnits('101', 6),
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('100', 6),
+        maxAmountIn: parseUnits('101', 6),
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
+  })
+
+  test('behavior: returns an empty array when already funded', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    const { amount } = await Actions.token.getBalance(client, { token: base })
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: amount,
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+
+    expect(calls).toMatchInlineSnapshot(`[]`)
+  })
+
+  test('behavior: skips input tokens without a route', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    const { token: unpaired } = await setupToken(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
+    const maxAmountIn = parseUnits('100.5', 6)
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: held + parseUnits('100', 6),
+      maxAmountIn,
+      tokenIn: [base, unpaired, quote],
+      tokenOut: base,
+    })
+
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: maxAmountIn,
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('100', 6),
+        maxAmountIn,
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
+  })
+
+  test('behavior: returns undefined when the quote exceeds maxAmountIn', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: held + parseUnits('100', 6),
+      maxAmountIn: parseUnits('100', 6),
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+
+    expect(calls).toMatchInlineSnapshot(`undefined`)
+  })
+
+  test('behavior: caps spending at the input balance', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const account = accounts[5]!.address
+    const options = {
+      account,
+      amountOut: parseUnits('100', 6),
+      tokenIn: [quote],
+      tokenOut: base,
+    }
+
+    const unfunded = await Actions.dex.prepareSwap(client, options)
+    await Actions.token.transferSync(client, {
+      amount: parseUnits('100.5', 6),
+      to: account,
+      token: quote,
+    })
+    const calls = await Actions.dex.prepareSwap(client, options)
+
+    expect(unfunded).toMatchInlineSnapshot(`undefined`)
+    // The quote of about 100.1 fits, but the quote plus 1% exceeds the 100.5 balance.
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: parseUnits('100.5', 6),
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('100', 6),
+        maxAmountIn: parseUnits('100.5', 6),
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
+  })
+
+  test('behavior: throws when a quote fails without revert data', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const selector = encodeFunctionData(
+      Actions.dex.getBuyQuote.call({
+        amountOut: 1n,
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ).slice(0, 10)
+    // Forwards to the node, but fails quotes the way a broken provider does.
+    const server = await createHttpServer(async (req, res) => {
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) body += chunk
+      const request = JSON.parse(body)
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      const failQuote =
+        request.method === 'eth_call' &&
+        request.params[0].data?.startsWith(selector)
+      res.end(
+        failQuote
+          ? JSON.stringify({
+              error: { code: -32603, message: 'internal error' },
+              id: request.id,
+              jsonrpc: '2.0',
+            })
+          : await fetch(rpcUrl, {
+              body,
+              headers: { 'Content-Type': 'application/json' },
+              method: 'POST',
+            }).then((response) => response.text()),
+      )
+    })
+
+    const error = await Actions.dex
+      .prepareSwap(
+        getClient({
+          account: accounts[0],
+          transport: http(server.url, { retryCount: 0 }),
+        }),
+        {
+          account: accounts[6]!.address,
+          amountOut: parseUnits('100', 6),
+          tokenIn: [quote],
+          tokenOut: base,
+        },
+      )
+      .catch((error) => error)
+    await server.close()
+
+    // Viem reports the internal error as a revert, but it carries no revert data.
+    expect({
+      details: error.details,
+      name: error.name,
+    }).toMatchInlineSnapshot(`
+      {
+        "details": "internal error",
+        "name": "ContractFunctionExecutionError",
+      }
+    `)
+  })
+
+  test('behavior: validates options', async () => {
+    const options = {
+      amountOut: 1n,
+      tokenIn: ['0x20c0000000000000000000000000000000000001'],
+      tokenOut: '0x20c0000000000000000000000000000000000002',
+    } as const
+
+    await expect(
+      // @ts-expect-error missing account
+      Actions.dex.prepareSwap(getClient(), options),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: account is required.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, { ...options, slippage: 51 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: slippage must be between 0 and 50 percent.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, { ...options, amountOut: -1n }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: amountOut must not be negative.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, { ...options, maxAmountIn: 0n }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: maxAmountIn must be positive.]`,
+    )
   })
 })
