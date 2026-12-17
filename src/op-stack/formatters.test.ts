@@ -7,7 +7,10 @@ import { getTransactionReceipt } from '../actions/public/getTransactionReceipt.j
 import { optimism } from '../chains/index.js'
 import { createClient } from '../clients/createClient.js'
 import { http } from '../clients/transports/http.js'
-import type { OpStackRpcTransactionReceipt } from './types/transaction.js'
+import type {
+  OpStackRpcTransaction,
+  OpStackRpcTransactionReceipt,
+} from './types/transaction.js'
 
 const optimismClient = anvilOptimism.getClient()
 
@@ -145,7 +148,6 @@ describe('block', () => {
             "gasPrice": undefined,
             "hash": "0xf169b1021e555a1088b69e693938efd32a98231417eda1fb024de83aad98663a",
             "input": "0x015d8eb900000000000000000000000000000000000000000000000000000000010b6402000000000000000000000000000000000000000000000000000000006492207b000000000000000000000000000000000000000000000000000000033601dfdd1eca1cc72d59c84864665457586b5e8910fb78a19fbffd1a23190862dc7f9dd900000000000000000000000000000000000000000000000000000000000000000000000000000000000000006887246668a3b87f54deb3b94ba47a6f63f3298500000000000000000000000000000000000000000000000000000000000000bc00000000000000000000000000000000000000000000000000000000000a6fe0",
-            "isSystemTx": undefined,
             "maxFeePerBlobGas": undefined,
             "maxFeePerGas": 0n,
             "maxPriorityFeePerGas": 0n,
@@ -171,7 +173,6 @@ describe('block', () => {
             "gasPrice": undefined,
             "hash": "0xf169b1021e555a1088b69e693938efd32a98231417eda1fb024de83aad98663a",
             "input": "0x015d8eb900000000000000000000000000000000000000000000000000000000010b6402000000000000000000000000000000000000000000000000000000006492207b000000000000000000000000000000000000000000000000000000033601dfdd1eca1cc72d59c84864665457586b5e8910fb78a19fbffd1a23190862dc7f9dd900000000000000000000000000000000000000000000000000000000000000000000000000000000000000006887246668a3b87f54deb3b94ba47a6f63f3298500000000000000000000000000000000000000000000000000000000000000bc00000000000000000000000000000000000000000000000000000000000a6fe0",
-            "isSystemTx": undefined,
             "maxFeePerBlobGas": undefined,
             "maxFeePerGas": 0n,
             "maxPriorityFeePerGas": 0n,
@@ -300,7 +301,6 @@ describe('block', () => {
         "gasPrice": 0n,
         "hash": "0xf169b1021e555a1088b69e693938efd32a98231417eda1fb024de83aad98663a",
         "input": "0x015d8eb900000000000000000000000000000000000000000000000000000000010b6402000000000000000000000000000000000000000000000000000000006492207b000000000000000000000000000000000000000000000000000000033601dfdd1eca1cc72d59c84864665457586b5e8910fb78a19fbffd1a23190862dc7f9dd900000000000000000000000000000000000000000000000000000000000000000000000000000000000000006887246668a3b87f54deb3b94ba47a6f63f3298500000000000000000000000000000000000000000000000000000000000000bc00000000000000000000000000000000000000000000000000000000000a6fe0",
-        "isSystemTx": undefined,
         "maxFeePerBlobGas": undefined,
         "maxFeePerGas": undefined,
         "maxPriorityFeePerGas": undefined,
@@ -469,11 +469,9 @@ describe('transaction (deposit)', () => {
         "gasPrice": undefined,
         "hash": "0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822",
         "input": "0x",
-        "isSystemTx": undefined,
         "maxFeePerBlobGas": undefined,
         "maxFeePerGas": 1n,
         "maxPriorityFeePerGas": 2n,
-        "mint": undefined,
         "nonce": 3,
         "r": "0xf5272819865bb23110822bedd12b4f14a9b89ca113e280d40ec06c83d126090e",
         "s": "0xaaa4249c6b174d714cd6d1eaf1a15a9549769addfcc6d846524f1f8ce38178a",
@@ -504,7 +502,6 @@ describe('transaction (deposit)', () => {
         "gasPrice": 0n,
         "hash": "0x97f8e79b683df44ae2cc2e9f6eeebd2febdd6f0aeda71f184e6b297cbe7f620b",
         "input": "0x015d8eb900000000000000000000000000000000000000000000000000000000010b62c6000000000000000000000000000000000000000000000000000000006492119f000000000000000000000000000000000000000000000000000000078e016aff6b099ac98f4d1e69a45ad7bccba81386deddee0569412aafb388d8c1510f9e0800000000000000000000000000000000000000000000000000000000000000020000000000000000000000006887246668a3b87f54deb3b94ba47a6f63f3298500000000000000000000000000000000000000000000000000000000000000bc00000000000000000000000000000000000000000000000000000000000a6fe0",
-        "isSystemTx": undefined,
         "maxFeePerBlobGas": undefined,
         "maxFeePerGas": undefined,
         "maxPriorityFeePerGas": undefined,
@@ -513,6 +510,108 @@ describe('transaction (deposit)', () => {
         "r": "0x0",
         "s": "0x0",
         "sourceHash": "0x3fd7eb0bfa68ab126d745d17de615819430e1a6e922f65e5c06418569eb8dee1",
+        "to": "0x4200000000000000000000000000000000000015",
+        "transactionIndex": 0,
+        "type": "deposit",
+        "typeHex": "0x7e",
+        "v": 0n,
+        "value": 0n,
+        "yParity": 0,
+      }
+    `)
+  })
+})
+
+describe('deposit: optional fields', () => {
+  const { block, transaction } = optimism.formatters!
+  const rpc = {
+    blockHash:
+      '0x40b65fabd4bdda5bb716b1a39e761d76a968d5cc54d887d05b47ac6c2c298846',
+    blockNumber: '0x1',
+    from: '0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001',
+    gas: '0x5208',
+    hash: '0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822',
+    input: '0x',
+    maxFeePerGas: '0x0',
+    maxPriorityFeePerGas: '0x0',
+    nonce: '0x0',
+    r: '0x0',
+    s: '0x0',
+    sourceHash:
+      '0x0456be3615ad9f8bb63410c832db98c02d4fdeda0139f4f98186970aef5111df',
+    to: '0x4200000000000000000000000000000000000015',
+    transactionIndex: '0x0',
+    type: '0x7e',
+    v: '0x0',
+    value: '0x0',
+    yParity: '0x0',
+  } satisfies OpStackRpcTransaction
+
+  test('omitted `isSystemTx` and `mint` stay omitted', () => {
+    const formatted = transaction.format(rpc)
+
+    expect(
+      block.format({ transactions: [rpc] } as any).transactions[0],
+    ).toStrictEqual(formatted)
+    expect(formatted).toMatchInlineSnapshot(`
+      {
+        "blockHash": "0x40b65fabd4bdda5bb716b1a39e761d76a968d5cc54d887d05b47ac6c2c298846",
+        "blockNumber": 1n,
+        "chainId": undefined,
+        "from": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001",
+        "gas": 21000n,
+        "gasPrice": undefined,
+        "hash": "0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822",
+        "input": "0x",
+        "maxFeePerBlobGas": undefined,
+        "maxFeePerGas": 0n,
+        "maxPriorityFeePerGas": 0n,
+        "nonce": 0,
+        "r": "0x0",
+        "s": "0x0",
+        "sourceHash": "0x0456be3615ad9f8bb63410c832db98c02d4fdeda0139f4f98186970aef5111df",
+        "to": "0x4200000000000000000000000000000000000015",
+        "transactionIndex": 0,
+        "type": "deposit",
+        "typeHex": "0x7e",
+        "v": 0n,
+        "value": 0n,
+        "yParity": 0,
+      }
+    `)
+  })
+
+  test('explicit `isSystemTx` and `mint` are kept', () => {
+    const value = {
+      ...rpc,
+      isSystemTx: false,
+      mint: '0x0',
+    } satisfies OpStackRpcTransaction
+
+    const formatted = transaction.format(value)
+
+    expect(
+      block.format({ transactions: [value] } as any).transactions[0],
+    ).toStrictEqual(formatted)
+    expect(formatted).toMatchInlineSnapshot(`
+      {
+        "blockHash": "0x40b65fabd4bdda5bb716b1a39e761d76a968d5cc54d887d05b47ac6c2c298846",
+        "blockNumber": 1n,
+        "chainId": undefined,
+        "from": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0001",
+        "gas": 21000n,
+        "gasPrice": undefined,
+        "hash": "0x64241d12d64bb6106a9e818d83d4c9f5d49ebef3c6180e58979bf5894461f822",
+        "input": "0x",
+        "isSystemTx": false,
+        "maxFeePerBlobGas": undefined,
+        "maxFeePerGas": 0n,
+        "maxPriorityFeePerGas": 0n,
+        "mint": 0n,
+        "nonce": 0,
+        "r": "0x0",
+        "s": "0x0",
+        "sourceHash": "0x0456be3615ad9f8bb63410c832db98c02d4fdeda0139f4f98186970aef5111df",
         "to": "0x4200000000000000000000000000000000000015",
         "transactionIndex": 0,
         "type": "deposit",
