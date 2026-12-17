@@ -281,19 +281,29 @@ export async function getWithdrawalStatus<
   })
   finalized.catch(() => {})
 
-  const numProofSubmitters = await readContract(client, {
-    abi: portal2Abi,
-    address: portalAddress,
-    functionName: 'numProofSubmitters',
-    args: [withdrawal.withdrawalHash],
-  }).catch(() => 1n)
+  let proofSubmitter: Address
+  try {
+    const numProofSubmitters = await readContract(client, {
+      abi: portal2Abi,
+      address: portalAddress,
+      functionName: 'numProofSubmitters',
+      args: [withdrawal.withdrawalHash],
+    }).catch(fallbackIfReverted(1n))
 
-  const proofSubmitter = await readContract(client, {
-    abi: portal2Abi,
-    address: portalAddress,
-    functionName: 'proofSubmitters',
-    args: [withdrawal.withdrawalHash, numProofSubmitters - 1n],
-  }).catch(() => withdrawal.sender)
+    // Without proof submitters, the withdrawal is unproven, so the sender is checked.
+    proofSubmitter =
+      numProofSubmitters === 0n
+        ? withdrawal.sender
+        : await readContract(client, {
+            abi: portal2Abi,
+            address: portalAddress,
+            functionName: 'proofSubmitters',
+            args: [withdrawal.withdrawalHash, numProofSubmitters - 1n],
+          }).catch(fallbackIfReverted(withdrawal.sender))
+  } catch (error) {
+    if (await finalized.catch(() => false)) return 'finalized'
+    throw error
+  }
 
   const [
     disputeGameResult,
@@ -453,4 +463,12 @@ export async function getWithdrawalStatus<
   if (finalizedResult.status === 'rejected') throw finalizedResult.reason
 
   return 'ready-to-finalize'
+}
+
+/** Uses `fallback` when the portal reverts, and rethrows transport and other read errors. */
+function fallbackIfReverted<const fallback>(fallback: fallback) {
+  return (error: ReadContractErrorType) => {
+    if (error.cause instanceof ContractFunctionRevertedError) return fallback
+    throw error
+  }
 }

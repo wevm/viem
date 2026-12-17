@@ -411,6 +411,143 @@ test('behavior: reads the game and finalized state concurrently with the proof s
   `)
 })
 
+describe('proof submitter reads', () => {
+  const unproven = {
+    gameLimit: 10,
+    l2BlockNumber: 159615611n,
+    l2Timestamp: 1794830000n,
+    sender: '0x0000000000000000000000000000000000000001',
+    targetChain: optimism,
+    withdrawalHash:
+      '0x0000000000000000000000000000000000000000000000000000000000000003',
+  } as const
+  const one = { result: pad('0x01', { size: 32 }) }
+  const rateLimited = { error: { code: -32005, message: 'rate limited' } }
+
+  // Forwards every request to the fork, except the proof submitter reads it
+  // has a reply for.
+  async function getClient(replies: {
+    numProofSubmitters?: typeof one | typeof rateLimited | undefined
+    proofSubmitters?:
+      | typeof rateLimited
+      | { error: { code: number; data: Hex; message: string } }
+      | undefined
+  }) {
+    const url = await createRpcProxy(
+      anvilMainnet.rpcUrl.http,
+      ({ method, params }) => {
+        if (method !== 'eth_call') return undefined
+        const [{ data }] = params as [{ data: Hex }]
+        if (data.startsWith(toFunctionSelector('numProofSubmitters(bytes32)')))
+          return replies.numProofSubmitters
+        if (
+          data.startsWith(
+            toFunctionSelector('proofSubmitters(bytes32,uint256)'),
+          )
+        )
+          return replies.proofSubmitters
+        return undefined
+      },
+    )
+    return createClient({
+      chain: mainnet,
+      transport: http(url, { retryCount: 0 }),
+    })
+  }
+
+  beforeAll(async () => {
+    await reset(client, {
+      blockNumber: 26430000n,
+      jsonRpcUrl: anvilMainnet.forkUrl,
+    })
+  })
+
+  test('error: numProofSubmitters read fails', async () => {
+    const client = await getClient({ numProofSubmitters: rateLimited })
+
+    await expect(
+      getWithdrawalStatus(client, unproven),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [ContractFunctionExecutionError: Request exceeds defined limit.
+
+      URL: http://localhost
+      Request body: {"method":"eth_call","params":[{"data":"0x513747ab0000000000000000000000000000000000000000000000000000000000000003","to":"0xbEb5Fc579115071764c7423A4f12eDde41f106Ed"},"latest"]}
+       
+      Raw Call Arguments:
+        to:    0xbEb5Fc579115071764c7423A4f12eDde41f106Ed
+        data:  0x513747ab0000000000000000000000000000000000000000000000000000000000000003
+       
+      Contract Call:
+        address:   0x0000000000000000000000000000000000000000
+        function:  numProofSubmitters(bytes32 _withdrawalHash)
+        args:                        (0x0000000000000000000000000000000000000000000000000000000000000003)
+
+      Docs: https://viem.sh/docs/contract/readContract
+      Details: rate limited
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: proofSubmitters read fails', async () => {
+    const client = await getClient({
+      numProofSubmitters: one,
+      proofSubmitters: rateLimited,
+    })
+
+    await expect(
+      getWithdrawalStatus(client, unproven),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [ContractFunctionExecutionError: Request exceeds defined limit.
+
+      URL: http://localhost
+      Request body: {"method":"eth_call","params":[{"data":"0xa3860f4800000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000","to":"0xbEb5Fc579115071764c7423A4f12eDde41f106Ed"},"latest"]}
+       
+      Raw Call Arguments:
+        to:    0xbEb5Fc579115071764c7423A4f12eDde41f106Ed
+        data:  0xa3860f4800000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000
+       
+      Contract Call:
+        address:   0x0000000000000000000000000000000000000000
+        function:  proofSubmitters(bytes32, uint256)
+        args:                     (0x0000000000000000000000000000000000000000000000000000000000000003, 0)
+
+      Docs: https://viem.sh/docs/contract/readContract
+      Details: rate limited
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('behavior: falls back to the sender when proofSubmitters reverts', async () => {
+    const client = await getClient({
+      numProofSubmitters: one,
+      proofSubmitters: { error: { code: 3, data: '0x', message: 'reverted' } },
+    })
+
+    expect(await getWithdrawalStatus(client, unproven)).toMatchInlineSnapshot(
+      `"ready-to-prove"`,
+    )
+  })
+
+  test('behavior: finalized when a proof submitter read fails', async () => {
+    await reset(client, {
+      blockNumber: 21890440n,
+      jsonRpcUrl: anvilMainnet.forkUrl,
+    })
+    const finalizedClient = await getClient({ numProofSubmitters: rateLimited })
+
+    expect(
+      await getWithdrawalStatus(finalizedClient, {
+        gameLimit: 10,
+        l2BlockNumber: 21890440n,
+        sender: '0x7F6a4DfFcE8aE3AD8b75a35b6e2FB611b93Ca1DB',
+        targetChain: optimism,
+        withdrawalHash:
+          '0x1CD56A12D477EDB091DDECAC56A29D51AD61A9920BE8FCF1EE62BA00AF2B8E55',
+      }),
+    ).toMatchInlineSnapshot(`"finalized"`)
+  })
+})
+
 describe('legacy (portal v2)', () => {
   beforeAll(async () => {
     await reset(client, {
