@@ -59,6 +59,11 @@ export async function waitToFinalize<
   client: Client<Transport, chain, account>,
   parameters: WaitToFinalizeParameters<chain, chainOverride>,
 ): Promise<WaitToFinalizeReturnType> {
-  const { seconds } = await getTimeToFinalize(client, parameters)
-  await wait(seconds * 1000)
+  // The latest block can still be behind the deadline after waiting, so check
+  // again until it is past it.
+  while (true) {
+    const { seconds } = await getTimeToFinalize(client, parameters)
+    if (seconds === 0) return
+    await wait(seconds * 1000)
+  }
 }

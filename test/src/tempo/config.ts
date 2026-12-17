@@ -39,6 +39,10 @@ export const configurableAccounts =
     't14',
   )
 
+/** Whether the local node enables TIP-1190 SLH-DSA owners (dev genesis `slhDsaTime`). */
+export const slhDsa =
+  configurableAccounts && import.meta.env.VITE_TEMPO_SLH_DSA === 'true'
+
 /** Whether the test chain serves the ValidatorConfig V1 precompile (removed in T15). */
 export const validatorConfigV1 =
   nodeEnv !== 'localnet' ||

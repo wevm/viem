@@ -105,7 +105,17 @@ test('upgrade returns the installed config', async () => {
   const result = await client.accounts.upgradeSync(parameters)
 
   expectTypeOf(hash).toEqualTypeOf<`0x${string}`>()
-  expectTypeOf(result.config).toEqualTypeOf<AccountConfig.Config | undefined>()
+  expectTypeOf(result.config.version).toEqualTypeOf<bigint>()
+  // The installed config passes to `Account.fromConfig` as is.
+  Account.fromConfig(result.config)
+  // A reverted receipt carries no config when the action does not throw.
+  const reverted = await client.accounts.upgradeSync({
+    ...parameters,
+    throwOnReceiptRevert: false,
+  })
+  expectTypeOf(reverted.config).toEqualTypeOf<
+    Actions.accounts.upgradeSync.Success['config'] | undefined
+  >()
   if (result.config)
     expectTypeOf(result.commitment).toEqualTypeOf<`0x${string}`>()
   await client.accounts.upgrade({
@@ -117,6 +127,9 @@ test('upgrade returns the installed config', async () => {
     // @ts-expect-error Batch the upgrade with `upgrade.call` in `calls` instead.
     calls: [],
   })
+  // Owners can be accounts or addresses, and `threshold` defaults to `1`.
+  await client.accounts.upgradeSync({ account: root, owners: [owner] })
+  await client.accounts.upgradeSync({ account: root, owners: [owner.address] })
 })
 
 test('deriveAccount and verifyHash return precompile results', async () => {

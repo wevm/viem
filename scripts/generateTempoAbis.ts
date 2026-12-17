@@ -313,6 +313,15 @@ function earnAdapter(): SourceAdapter {
   }
   const repository = 'https://github.com/tempoxyz/earn.git'
   const marker = '// Source: tempoxyz/earn@'
+  // The repository also holds Card and Zone router contracts, and engines Viem has not adopted yet.
+  const earnSources = [
+    'src/earn/core/',
+    'src/earn/engines/erc4626/',
+    'src/earn/engines/veda/',
+    'src/earn/rewards/',
+    'src/earn/router/',
+    'src/interfaces/earn/engines/',
+  ]
 
   return {
     name: 'earn',
@@ -322,12 +331,13 @@ function earnAdapter(): SourceAdapter {
       const artifacts = getArtifacts(checkout)
       const abiGroups = new Map<string, FoundryArtifact[]>()
       for (const artifact of artifacts) {
+        if (!earnSources.some((source) => artifact.source.startsWith(source)))
+          continue
         if (
           artifact.kind !== 'contract' &&
-          !artifact.source.startsWith('src/interfaces/engines/IEarnEngine')
+          !artifact.source.startsWith('src/interfaces/earn/engines/IEarnEngine')
         )
           continue
-        if (artifact.source.startsWith('src/demo/')) continue
         // Auxiliary deployments are not part of Viem's Earn action ABI surface.
         if (/(Registry|Solver)$/.test(artifact.name)) continue
         const exportName = abiExportName(artifact.name)
@@ -360,11 +370,21 @@ function earnAdapter(): SourceAdapter {
       const base = (
         markerIndex === -1 ? currentAbis : currentAbis.slice(0, markerIndex)
       ).trimEnd()
+      // Keep the Zone and propAMM sections that follow when regenerating only Earn.
+      const zoneIndex = currentAbis.indexOf('// Source: tempoxyz/zones@')
+      const rest =
+        markerIndex !== -1 && zoneIndex > markerIndex
+          ? `\n${currentAbis.slice(zoneIndex)}`
+          : ''
 
       const deployables = artifacts
         .filter(
           (artifact) =>
-            artifact.kind === 'contract' && artifact.bytecode.length > 2,
+            artifact.kind === 'contract' &&
+            artifact.bytecode.length > 2 &&
+            [...earnSources, 'src/demo/'].some((source) =>
+              artifact.source.startsWith(source),
+            ),
         )
         .sort((a, b) => compareStrings(a.name, b.name))
       const contracts = deployables.map(
@@ -377,7 +397,7 @@ function earnAdapter(): SourceAdapter {
         `  ${abiGroups.size} ABI exports and ${deployables.length} deploy artifacts at ${commit.slice(0, 7)}`,
       )
       return [
-        { content: `${base}\n\n${abiSlice}`, path: outputs.abis },
+        { content: `${base}\n\n${abiSlice}${rest}`, path: outputs.abis },
         { content: contractsOutput, path: outputs.contracts },
       ]
     },
@@ -535,7 +555,10 @@ function earnAdapter(): SourceAdapter {
 
   function routerCallbackDataParameter(checkout: string) {
     const zone = Path.join(checkout, 'src/interfaces/external/tempo/IZone.sol')
-    const router = Path.join(checkout, 'src/router/SingleZoneEarnRouter.sol')
+    const router = Path.join(
+      checkout,
+      'src/earn/router/SingleZoneEarnRouter.sol',
+    )
     const encrypted = structComponents(zone, 'EncryptedDepositPayload')
     const zoneReturn = structComponents(router, 'ZoneReturn', {
       EncryptedDepositPayload: encrypted,
@@ -595,6 +618,10 @@ function zonesAdapter(): SourceAdapter {
     'crates/contracts/src/precompiles/outbox.rs',
   ] as const
   const interfaceSource = 'crates/contracts/src/runtime/interfaces/IZone.sol'
+  // `tempoxyz/zones` is archived; Zone contracts added since live in the Tempo repository.
+  const tempoRepository = 'https://raw.githubusercontent.com/tempoxyz/tempo'
+  const tempoRepositoryApi = 'https://api.github.com/repos/tempoxyz/tempo'
+  const tempoSources = ['crates/contracts/src/zones/zone_identity.rs'] as const
   const runtimeInterfaces = [
     { exportName: 'zoneMessenger', name: 'IZoneMessenger' },
     { exportName: 'zoneVerifier', name: 'IVerifier' },
@@ -603,17 +630,25 @@ function zonesAdapter(): SourceAdapter {
     name: 'zones',
     async generate(context) {
       const commit = await getLatestCommit(repositoryApi)
-      const [sourceFiles, interfaceContent] = await Promise.all([
-        Promise.all(
-          sources.map(async (file) => ({
-            content: await getText(`${repository}/${commit}/${file}`),
-            file,
-          })),
-        ),
-        getText(`${repository}/${commit}/${interfaceSource}`),
-      ])
+      // `TEMPO_REF` pins a branch or commit ahead of Tempo main.
+      const tempoCommit = await getLatestCommit(
+        tempoRepositoryApi,
+        process.env.TEMPO_REF ?? 'HEAD',
+      )
+      const [sourceFiles, tempoSourceFiles, interfaceContent] =
+        await Promise.all([
+          Promise.all(
+            sources.map((file) => getText(`${repository}/${commit}/${file}`)),
+          ),
+          Promise.all(
+            tempoSources.map((file) =>
+              getText(`${tempoRepository}/${tempoCommit}/${file}`),
+            ),
+          ),
+          getText(`${repository}/${commit}/${interfaceSource}`),
+        ])
       const definitions = parseSolInterfaces(
-        sourceFiles.map(({ content }) => content).join('\n\n'),
+        [...sourceFiles, ...tempoSourceFiles].join('\n\n'),
       )
       const solidityDefinitions = parseSolidityInterfaces(interfaceContent)
       for (const { exportName, name } of runtimeInterfaces) {
@@ -668,7 +703,7 @@ function zonesAdapter(): SourceAdapter {
           selectorExport(abi, generatedAbi.exportName),
         )
       }
-      const sourceHeader = `// Source: tempoxyz/zones@${commit}`
+      const sourceHeader = `// Source: tempoxyz/zones@${commit}, tempoxyz/tempo@${tempoCommit}`
       const previousHeader = abis.indexOf('// Source: tempoxyz/zones@')
       const previousHeaderEnd = abis.indexOf('\n', previousHeader)
       const propAmmIndex = abis.indexOf('// Source: tempoxyz/propAMM@')
@@ -1041,16 +1076,16 @@ const context: AdapterContext = {
     return generated.get(path) ?? Fs.readFileSync(path, 'utf8')
   },
 }
-const source = process.argv[2]
+const sources = process.argv.slice(2)
 // `errors` only regenerates `coreErrors` from the current ABIs.
-if (
-  source &&
-  source !== 'errors' &&
-  !adapters.some((adapter) => adapter.name === source)
-)
-  throw new Error(`Unknown ABI source: ${source}.`)
+for (const source of sources)
+  if (
+    source !== 'errors' &&
+    !adapters.some((adapter) => adapter.name === source)
+  )
+    throw new Error(`Unknown ABI source: ${source}.`)
 for (const adapter of adapters.filter(
-  (adapter) => !source || adapter.name === source,
+  (adapter) => sources.length === 0 || sources.includes(adapter.name),
 )) {
   const files = await adapter.generate(context)
   for (const file of files) generated.set(file.path, file.content)

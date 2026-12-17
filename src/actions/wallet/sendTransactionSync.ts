@@ -241,8 +241,13 @@ export async function sendTransactionSync<
       if (parameters.to === null) return undefined
 
       // If no `to` exists, and we are sending a EIP-7702 transaction, use the
-      // address of the first authorization in the list.
-      if (authorizationList && authorizationList.length > 0)
+      // address of the first authorization in the list. Tempo authorizations
+      // carry a nested `signature` and go with `calls`, so they infer nothing.
+      if (
+        authorizationList &&
+        authorizationList.length > 0 &&
+        !('signature' in authorizationList[0]!)
+      )
         return await recoverAuthorizationAddress({
           authorization: authorizationList[0],
         }).catch(() => {

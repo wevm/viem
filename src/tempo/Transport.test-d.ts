@@ -1,5 +1,5 @@
-import { createClient, http, rpcSchema } from 'viem'
-import { Relay, Store, withRelay } from 'viem/tempo'
+import { createClient, http, rpcSchema, type WebSocketTransport } from 'viem'
+import { Relay, Store, webSocket, withRelay, Zone } from 'viem/tempo'
 import { expectTypeOf, test } from 'vitest'
 
 test('local relay preserves transport attributes, capabilities, and RPC schemas', () => {
@@ -59,4 +59,21 @@ test('local relay preserves transport attributes, capabilities, and RPC schemas'
   expectTypeOf(nested.transport.type).toEqualTypeOf<'relay'>()
   // @ts-expect-error Sponsorship policy belongs to remote mode.
   withRelay(http(), { plugins: [], policy: 'sign-only' })
+})
+
+test('webSocket returns a webSocket transport with Zone options', () => {
+  const transport = webSocket('wss://zone.example', {
+    keepAlive: false,
+    reconnect: { attempts: 1 },
+    store: Store.memory(),
+  })
+  expectTypeOf(transport).toEqualTypeOf<WebSocketTransport>()
+
+  const client = createClient({ chain: Zone.a, transport })
+  expectTypeOf(client.transport.type).toEqualTypeOf<'webSocket'>()
+  expectTypeOf(client.transport.subscribe).toBeFunction()
+  expectTypeOf(client.transport.getRpcClient).toBeFunction()
+
+  // @ts-expect-error `store` must be a Store.
+  webSocket('wss://zone.example', { store: 'memory' })
 })

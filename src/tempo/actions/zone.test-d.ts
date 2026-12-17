@@ -231,3 +231,90 @@ test('waitForTempoBlock returns zone info', async () => {
 
   expectTypeOf(info).toEqualTypeOf<zoneActions.getZoneInfo.ReturnType>()
 })
+
+test('ZoneIdentity reads return typed values', async () => {
+  expectTypeOf(
+    await zoneActions.canRead(zoneClient, {
+      address: '0x0000000000000000000000000000000000000002',
+    }),
+  ).toEqualTypeOf<boolean>()
+  expectTypeOf(
+    await zoneActions.getOrg(zoneClient, {
+      address: '0x0000000000000000000000000000000000000002',
+    }),
+  ).toEqualTypeOf<bigint>()
+  expectTypeOf(
+    await zoneActions.getOrgAdmin(zoneClient, { orgId: 1n }),
+  ).toEqualTypeOf<Address>()
+
+  expectTypeOf(
+    await decoratedZoneClient.zone.canRead({
+      address: '0x0000000000000000000000000000000000000002',
+    }),
+  ).toEqualTypeOf<boolean>()
+  expectTypeOf(
+    await decoratedZoneClient.zone.getOrg({
+      address: '0x0000000000000000000000000000000000000002',
+    }),
+  ).toEqualTypeOf<bigint>()
+  expectTypeOf(
+    await decoratedZoneClient.zone.getOrgAdmin({ orgId: 1n }),
+  ).toEqualTypeOf<Address>()
+})
+
+test('setReader returns a hash and setReaderSync returns readers', async () => {
+  const hash = await zoneActions.setReader(zoneClient, {
+    orgId: 1n,
+    readers: ['0x0000000000000000000000000000000000000002'],
+  })
+  expectTypeOf(hash).toEqualTypeOf<Hash>()
+
+  const result = await zoneActions.setReaderSync(zoneClient, {
+    allowed: false,
+    orgId: 1n,
+    readers: ['0x0000000000000000000000000000000000000002'],
+    throwOnReceiptRevert: false,
+  })
+  expectTypeOf(result).toEqualTypeOf<zoneActions.setReaderSync.ReturnValue>()
+  expectTypeOf(result.receipt).toEqualTypeOf<TransactionReceipt>()
+  expectTypeOf(result.readers[0]!).toEqualTypeOf<{
+    orgId: bigint
+    reader: Address
+    allowed: boolean
+  }>()
+
+  const decorated = await decoratedZoneClient.zone.setReaderSync({
+    orgId: 1n,
+    readers: ['0x0000000000000000000000000000000000000002'],
+  })
+  expectTypeOf(decorated).toEqualTypeOf<zoneActions.setReaderSync.ReturnValue>()
+
+  // @ts-expect-error `readers` is required.
+  await zoneActions.setReader(zoneClient, { orgId: 1n })
+  await zoneActions.setReader(zoneClient, {
+    orgId: 1n,
+    // @ts-expect-error `readers` is an array.
+    readers: '0x0000000000000000000000000000000000000002',
+  })
+})
+
+test('deriveDepositAddresses returns addresses', async () => {
+  const result = await zoneActions.deriveDepositAddresses(zoneClient, {
+    masterId: '0x01020304',
+    userTags: [0, 1],
+    version: 1,
+  })
+  expectTypeOf(
+    result,
+  ).toEqualTypeOf<zoneActions.deriveDepositAddresses.ReturnValue>()
+  expectTypeOf(result.addresses).toEqualTypeOf<readonly Address[]>()
+  expectTypeOf(result.version).toEqualTypeOf<number>()
+
+  const decorated = await decoratedZoneClient.zone.deriveDepositAddresses({
+    masterId: '0x01020304',
+    userTags: [0],
+  })
+  expectTypeOf(
+    decorated,
+  ).toEqualTypeOf<zoneActions.deriveDepositAddresses.ReturnValue>()
+})

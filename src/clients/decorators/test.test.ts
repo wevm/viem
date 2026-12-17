@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { usdcContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts, address } from '~test/constants.js'
 import { parseEther } from '../../utils/unit/parseEther.js'
@@ -25,9 +26,14 @@ test('default', async () => {
     testActions({ mode: 'anvil' })(testClient as any),
   ).toMatchInlineSnapshot(`
     {
+      "addBalance": [Function],
+      "dealErc20": [Function],
+      "dropAllTransactions": [Function],
       "dropTransaction": [Function],
       "dumpState": [Function],
       "getAutomine": [Function],
+      "getIntervalMining": [Function],
+      "getMetadata": [Function],
       "getTxpoolContent": [Function],
       "getTxpoolStatus": [Function],
       "impersonateAccount": [Function],
@@ -36,15 +42,21 @@ test('default', async () => {
       "loadState": [Function],
       "mine": [Function],
       "removeBlockTimestampInterval": [Function],
+      "removePoolTransactions": [Function],
+      "reorg": [Function],
       "reset": [Function],
       "revert": [Function],
+      "rollback": [Function],
       "sendUnsignedTransaction": [Function],
+      "setAutoImpersonate": [Function],
       "setAutomine": [Function],
       "setBalance": [Function],
       "setBlockGasLimit": [Function],
       "setBlockTimestampInterval": [Function],
+      "setChainId": [Function],
       "setCode": [Function],
       "setCoinbase": [Function],
+      "setErc20Allowance": [Function],
       "setIntervalMining": [Function],
       "setLoggingEnabled": [Function],
       "setMinGasPrice": [Function],
@@ -53,6 +65,7 @@ test('default', async () => {
       "setNonce": [Function],
       "setRpcUrl": [Function],
       "setStorageAt": [Function],
+      "setTime": [Function],
       "snapshot": [Function],
       "stopImpersonatingAccount": [Function],
     }
@@ -60,6 +73,29 @@ test('default', async () => {
 })
 
 describe('smoke test', () => {
+  test('addBalance', async () => {
+    expect(
+      await testClient.addBalance({
+        address: accounts[8].address,
+        value: parseEther('1'),
+      }),
+    ).toBeUndefined()
+  })
+
+  test('dealErc20', async () => {
+    expect(
+      await testClient.dealErc20({
+        address: accounts[8].address,
+        amount: 69n,
+        token: usdcContractConfig.address,
+      }),
+    ).toBeUndefined()
+  })
+
+  test('dropAllTransactions', async () => {
+    expect(await testClient.dropAllTransactions()).toBeUndefined()
+  })
+
   test('dropTransaction', async () => {
     const hash = await client.sendTransaction({
       account: accounts[6].address,
@@ -72,6 +108,10 @@ describe('smoke test', () => {
   // TODO: Anvil sometimes stops interval mining when automining is programatically set.
   test.skip('getAutomine', async () => {
     expect(await testClient.getAutomine()).toBeDefined()
+  })
+
+  test('getMetadata', async () => {
+    expect(await testClient.getMetadata()).toBeDefined()
   })
 
   test('getTxpoolContent', async () => {
@@ -110,6 +150,20 @@ describe('smoke test', () => {
     expect(await testClient.removeBlockTimestampInterval()).toBeUndefined()
   })
 
+  test('removePoolTransactions', async () => {
+    expect(
+      await testClient.removePoolTransactions({
+        address: accounts[6].address,
+      }),
+    ).toBeUndefined()
+  })
+
+  test('reorg', async () => {
+    await testClient.mine({ blocks: 1 })
+
+    expect(await testClient.reorg({ depth: 1 })).toBeUndefined()
+  })
+
   test('reset', async () => {
     expect(
       await testClient.reset({ blockNumber: anvilMainnet.forkBlockNumber }),
@@ -121,6 +175,11 @@ describe('smoke test', () => {
     expect(await testClient.revert({ id })).toBeUndefined()
   })
 
+  test('rollback', async () => {
+    await testClient.mine({ blocks: 1 })
+    expect(await testClient.rollback()).toBeUndefined()
+  })
+
   test('sendUnsignedTransaction', async () => {
     expect(
       await testClient.sendUnsignedTransaction({
@@ -129,6 +188,11 @@ describe('smoke test', () => {
         value: parseEther('1'),
       }),
     ).toBeDefined()
+  })
+
+  test('setAutoImpersonate', async () => {
+    expect(await testClient.setAutoImpersonate(true)).toBeUndefined()
+    expect(await testClient.setAutoImpersonate(false)).toBeUndefined()
   })
 
   // TODO: Anvil sometimes stops interval mining when automining is programatically set.
@@ -160,6 +224,14 @@ describe('smoke test', () => {
     })
   })
 
+  test('setChainId', async () => {
+    try {
+      expect(await testClient.setChainId({ chainId: 1337 })).toBeUndefined()
+    } finally {
+      await testClient.setChainId({ chainId: anvilMainnet.chain.id })
+    }
+  })
+
   test('setCode', async () => {
     await testClient.setCode({
       address: '0xff9c1b15b16263c61d017ee9f65c50e4ae0113d7',
@@ -171,6 +243,17 @@ describe('smoke test', () => {
     await testClient.setCoinbase({
       address: '0x50821B3b78Da0255Ba2b7B6d62ae1f389EB987A4',
     })
+  })
+
+  test('setErc20Allowance', async () => {
+    expect(
+      await testClient.setErc20Allowance({
+        amount: 69n,
+        owner: accounts[8].address,
+        spender: accounts[7].address,
+        token: usdcContractConfig.address,
+      }),
+    ).toBeUndefined()
   })
 
   test('setIntervalMining', async () => {
@@ -228,6 +311,13 @@ describe('smoke test', () => {
       value:
         '0x0000000000000000000000000000000000000000000000000000000000003039',
     })
+  })
+
+  test('setTime', async () => {
+    const block = await client.getBlock({ blockTag: 'latest' })
+    expect(
+      await testClient.setTime({ timestamp: block.timestamp + 100n }),
+    ).toBeUndefined()
   })
 
   test('snapshot', async () => {

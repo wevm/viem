@@ -1,5 +1,5 @@
 // biome-ignore lint/performance/noBarrelFile: entrypoint module
-export { Bytes, PublicKey, Secp256k1 } from 'ox'
+export { Bytes, PublicKey, Secp256k1, SlhDsaShake128s } from 'ox'
 // Export types required for inference.
 export type {
   /** @deprecated */
@@ -45,11 +45,10 @@ export type {
   HttpTransportConfig,
   HttpTransportErrorType,
 } from '../clients/transports/http.js'
-export {
-  type WebSocketTransport,
-  type WebSocketTransportConfig,
-  type WebSocketTransportErrorType,
-  webSocket,
+export type {
+  WebSocketTransport,
+  WebSocketTransportConfig,
+  WebSocketTransportErrorType,
 } from '../clients/transports/webSocket.js'
 export * as Abis from './Abis.js'
 export * as Account from './Account.js'
@@ -137,7 +136,9 @@ export {
   http,
   /** Transport that `withRelay` returns for a remote relay. */
   type Relay as RelayTransport,
+  type WebSocketConfig,
   walletNamespaceCompat,
+  webSocket,
   withFeePayer,
   withRelay,
 } from './Transport.js'

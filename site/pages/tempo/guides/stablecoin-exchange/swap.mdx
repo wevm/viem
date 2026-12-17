@@ -31,8 +31,8 @@ returns the output for an exact input.
 import { parseUnits } from 'viem'
 import { client } from './viem.config'
 
-const tokenIn = '0x20c0000000000000000000000000000000000001'
-const tokenOut = '0x20c0000000000000000000000000000000000002'
+const tokenIn = '0x20c0000000000000000000006a37DA5C996874BE'
+const tokenOut = '0x20c0000000000000000000000000000000000000'
 
 const amountIn = await client.dex.getBuyQuote({
   amountOut: parseUnits('100', 6),
@@ -61,8 +61,8 @@ import { parseUnits } from 'viem'
 import { client } from './viem.config'
 
 const { receipt } = await client.dex.buySync({
-  tokenIn: '0x20c0000000000000000000000000000000000001',
-  tokenOut: '0x20c0000000000000000000000000000000000002',
+  tokenIn: '0x20c0000000000000000000006a37DA5C996874BE',
+  tokenOut: '0x20c0000000000000000000000000000000000000',
   amountOut: parseUnits('100', 6),
   maxAmountIn: parseUnits('105', 6),
 })
@@ -90,8 +90,8 @@ import { client } from './viem.config'
 const { receipt } = await client.dex.sellSync({
   amountIn: parseUnits('100', 6),
   minAmountOut: parseUnits('95', 6),
-  tokenIn: '0x20c0000000000000000000000000000000000001',
-  tokenOut: '0x20c0000000000000000000000000000000000002',
+  tokenIn: '0x20c0000000000000000000006a37DA5C996874BE',
+  tokenOut: '0x20c0000000000000000000000000000000000000',
 })
 ```
 

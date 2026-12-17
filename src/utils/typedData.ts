@@ -8,6 +8,8 @@ import { InvalidAddressError } from '../errors/address.js'
 import {
   InvalidDomainError,
   InvalidPrimaryTypeError,
+  InvalidStringValueError,
+  type InvalidStringValueErrorType,
   InvalidStructTypeError,
   InvalidTypedDataTypeError,
 } from '../errors/typedData.js'
@@ -70,6 +72,7 @@ export function serializeTypedData<
 
 export type ValidateTypedDataErrorType =
   | HashDomainErrorType
+  | InvalidStringValueErrorType
   | IsAddressErrorType
   | NumberToHexErrorType
   | SizeErrorType
@@ -106,6 +109,15 @@ export function validateTypedData<
 
       if (type === 'address' && typeof value === 'string' && !isAddress(value))
         throw new InvalidAddressError({ address: value })
+
+      // A missing value is left to the encoder.
+      if (
+        type === 'string' &&
+        value !== undefined &&
+        value !== null &&
+        typeof value !== 'string'
+      )
+        throw new InvalidStringValueError({ value })
 
       const bytesMatch = type.match(bytesRegex)
       if (bytesMatch) {
@@ -203,13 +215,30 @@ function validateField(
   type: string,
   types: Record<string, readonly TypedDataParameter[]>,
 ) {
-  const baseType = type.replace(/(\[[0-9]*\])+$/, '')
+  const baseType = stripArraySuffix(type)
   if (baseType === 'int' || baseType === 'uint')
     throw new InvalidTypedDataTypeError({ type })
   // A field type must be a struct defined in `types` or an EIP-712 atomic or
   // dynamic type, so a type such as `uint7` or `bytes0` is not hashed.
   if (!Object.hasOwn(types, baseType) && !isSolidityType(baseType))
     throw new InvalidTypedDataTypeError({ type })
+}
+
+/**
+ * Removes every trailing array suffix (`[]` or `[N]`) from a type, so
+ * `Foo[2][]` becomes `Foo`. Scans backward from the end, which stays linear in
+ * the length of the type.
+ *
+ * @internal
+ */
+export function stripArraySuffix(type: string) {
+  let end = type.length
+  while (type[end - 1] === ']') {
+    const start = type.lastIndexOf('[', end - 2)
+    if (start === -1 || !/^[0-9]*$/.test(type.slice(start + 1, end - 1))) break
+    end = start
+  }
+  return type.slice(0, end)
 }
 
 /** @internal */

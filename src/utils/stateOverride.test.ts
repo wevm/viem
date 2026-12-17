@@ -28,6 +28,10 @@ describe('serializeStateMapping', () => {
     expect(serializeStateMapping(undefined)).toMatchInlineSnapshot('undefined')
   })
 
+  test('empty', () => {
+    expect(serializeStateMapping([])).toMatchInlineSnapshot('{}')
+  })
+
   test('error: invalid key', () => {
     const stateMapping: StateMapping = [
       {
@@ -145,11 +149,32 @@ describe('serializeAccountStateOverride', () => {
     `)
   })
 
+  test('args: state (empty)', () => {
+    expect(serializeAccountStateOverride({ state: [] })).toMatchInlineSnapshot(`
+      {
+        "state": {},
+      }
+    `)
+  })
+
   test('error: state conflict', () => {
     expect(() =>
       serializeAccountStateOverride({
         stateDiff: [{ slot: `0x${fourTwenty}`, value: `0x${fourTwenty}` }],
         state: [{ slot: `0x${fourTwenty}`, value: `0x${fourTwenty}` }],
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [StateAssignmentConflictError: state and stateDiff are set on the same account.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('error: state conflict (empty state)', () => {
+    expect(() =>
+      serializeAccountStateOverride({
+        stateDiff: [{ slot: `0x${fourTwenty}`, value: `0x${fourTwenty}` }],
+        state: [],
       }),
     ).toThrowErrorMatchingInlineSnapshot(`
       [StateAssignmentConflictError: state and stateDiff are set on the same account.

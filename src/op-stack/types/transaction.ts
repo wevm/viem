@@ -65,6 +65,12 @@ export type OpStackRpcTransactionReceiptOverrides = {
   l1GasUsed: Hex | null
   l1Fee: Hex | null
   l1FeeScalar: `${number}` | null
+  l1BaseFeeScalar?: Hex | null | undefined
+  l1BlobBaseFee?: Hex | null | undefined
+  l1BlobBaseFeeScalar?: Hex | null | undefined
+  operatorFeeScalar?: Hex | null | undefined
+  operatorFeeConstant?: Hex | null | undefined
+  daFootprintGasScalar?: Hex | null | undefined
 }
 export type OpStackRpcTransactionReceipt = RpcTransactionReceipt &
   OpStackRpcTransactionReceiptOverrides
@@ -123,6 +129,12 @@ export type OpStackTransactionReceiptOverrides = {
   l1GasUsed: bigint | null
   l1Fee: bigint | null
   l1FeeScalar: number | null
+  l1BaseFeeScalar?: bigint | null | undefined
+  l1BlobBaseFee?: bigint | null | undefined
+  l1BlobBaseFeeScalar?: bigint | null | undefined
+  operatorFeeScalar?: bigint | null | undefined
+  operatorFeeConstant?: bigint | null | undefined
+  daFootprintGasScalar?: bigint | null | undefined
 }
 export type OpStackTransactionReceipt = TransactionReceipt &
   OpStackTransactionReceiptOverrides

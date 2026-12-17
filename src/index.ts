@@ -164,6 +164,11 @@ export type {
   GetBlockReturnType,
 } from './actions/public/getBlock.js'
 export type {
+  GetBlockAccessListErrorType,
+  GetBlockAccessListParameters,
+  GetBlockAccessListReturnType,
+} from './actions/public/getBlockAccessList.js'
+export type {
   GetBlockNumberErrorType,
   GetBlockNumberParameters,
   GetBlockNumberReturnType,
@@ -374,6 +379,15 @@ export type {
   WatchPendingTransactionsReturnType,
 } from './actions/public/watchPendingTransactions.js'
 export type {
+  AddBalanceErrorType,
+  AddBalanceParameters,
+} from './actions/test/addBalance.js'
+export type {
+  DealErc20ErrorType,
+  DealErc20Parameters,
+} from './actions/test/dealErc20.js'
+export type { DropAllTransactionsErrorType } from './actions/test/dropAllTransactions.js'
+export type {
   DropTransactionErrorType,
   DropTransactionParameters,
 } from './actions/test/dropTransaction.js'
@@ -385,6 +399,14 @@ export type {
   GetAutomineErrorType,
   GetAutomineReturnType,
 } from './actions/test/getAutomine.js'
+export type {
+  GetIntervalMiningErrorType,
+  GetIntervalMiningReturnType,
+} from './actions/test/getIntervalMining.js'
+export type {
+  GetMetadataErrorType,
+  GetMetadataReturnType,
+} from './actions/test/getMetadata.js'
 export type {
   GetTxpoolContentErrorType,
   GetTxpoolContentReturnType,
@@ -412,16 +434,29 @@ export type {
 } from './actions/test/loadState.js'
 export type { MineErrorType, MineParameters } from './actions/test/mine.js'
 export type { RemoveBlockTimestampIntervalErrorType } from './actions/test/removeBlockTimestampInterval.js'
+export type {
+  RemovePoolTransactionsErrorType,
+  RemovePoolTransactionsParameters,
+} from './actions/test/removePoolTransactions.js'
+export type {
+  ReorgErrorType,
+  ReorgParameters,
+} from './actions/test/reorg.js'
 export type { ResetErrorType, ResetParameters } from './actions/test/reset.js'
 export type {
   RevertErrorType,
   RevertParameters,
 } from './actions/test/revert.js'
 export type {
+  RollbackErrorType,
+  RollbackParameters,
+} from './actions/test/rollback.js'
+export type {
   SendUnsignedTransactionErrorType,
   SendUnsignedTransactionParameters,
   SendUnsignedTransactionReturnType,
 } from './actions/test/sendUnsignedTransaction.js'
+export type { SetAutoImpersonateErrorType } from './actions/test/setAutoImpersonate.js'
 export type { SetAutomineErrorType } from './actions/test/setAutomine.js'
 export type {
   SetBalanceErrorType,
@@ -436,6 +471,10 @@ export type {
   SetBlockTimestampIntervalParameters,
 } from './actions/test/setBlockTimestampInterval.js'
 export type {
+  SetChainIdErrorType,
+  SetChainIdParameters,
+} from './actions/test/setChainId.js'
+export type {
   SetCodeErrorType,
   SetCodeParameters,
 } from './actions/test/setCode.js'
@@ -443,6 +482,10 @@ export type {
   SetCoinbaseErrorType,
   SetCoinbaseParameters,
 } from './actions/test/setCoinbase.js'
+export type {
+  SetErc20AllowanceErrorType,
+  SetErc20AllowanceParameters,
+} from './actions/test/setErc20Allowance.js'
 export type {
   SetIntervalMiningErrorType,
   SetIntervalMiningParameters,
@@ -469,6 +512,10 @@ export type {
   SetStorageAtErrorType,
   SetStorageAtParameters,
 } from './actions/test/setStorageAt.js'
+export type {
+  SetTimeErrorType,
+  SetTimeParameters,
+} from './actions/test/setTime.js'
 export type { SnapshotErrorType } from './actions/test/snapshot.js'
 export type {
   StopImpersonatingAccountErrorType,
@@ -698,6 +745,7 @@ export {
   erc6492SignatureValidatorAbi,
   /** @deprecated use `erc6492SignatureValidatorAbi` instead. */
   erc6492SignatureValidatorAbi as universalSignatureValidatorAbi,
+  erc6909Abi,
   multicall3Abi,
   weth9Abi,
 } from './constants/abis.js'
@@ -1097,6 +1145,8 @@ export {
   type InvalidDomainErrorType,
   InvalidPrimaryTypeError,
   type InvalidPrimaryTypeErrorType,
+  InvalidStringValueError,
+  type InvalidStringValueErrorType,
   InvalidStructTypeError,
   type InvalidStructTypeErrorType,
   InvalidTypedDataTypeError,
@@ -1128,6 +1178,7 @@ export type {
   BlockTag,
   Uncle,
 } from './types/block.js'
+export type { BlockAccessList } from './types/blockAccessList.js'
 export type { Call, Calls } from './types/calls.js'
 export type {
   Capabilities,
@@ -1257,6 +1308,7 @@ export type {
   RpcAuthorization,
   RpcAuthorizationList,
   RpcBlock,
+  RpcBlockAccessList,
   RpcBlockIdentifier,
   RpcBlockNumber,
   RpcFeeHistory,

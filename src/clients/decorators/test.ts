@@ -1,4 +1,13 @@
 import {
+  type AddBalanceParameters,
+  addBalance,
+} from '../../actions/test/addBalance.js'
+import {
+  type DealErc20Parameters,
+  dealErc20,
+} from '../../actions/test/dealErc20.js'
+import { dropAllTransactions } from '../../actions/test/dropAllTransactions.js'
+import {
   type DropTransactionParameters,
   dropTransaction,
 } from '../../actions/test/dropTransaction.js'
@@ -10,6 +19,14 @@ import {
   type GetAutomineReturnType,
   getAutomine,
 } from '../../actions/test/getAutomine.js'
+import {
+  type GetIntervalMiningReturnType,
+  getIntervalMining,
+} from '../../actions/test/getIntervalMining.js'
+import {
+  type GetMetadataReturnType,
+  getMetadata,
+} from '../../actions/test/getMetadata.js'
 import {
   type GetTxpoolContentReturnType,
   getTxpoolContent,
@@ -37,13 +54,23 @@ import {
 } from '../../actions/test/loadState.js'
 import { type MineParameters, mine } from '../../actions/test/mine.js'
 import { removeBlockTimestampInterval } from '../../actions/test/removeBlockTimestampInterval.js'
+import {
+  type RemovePoolTransactionsParameters,
+  removePoolTransactions,
+} from '../../actions/test/removePoolTransactions.js'
+import { type ReorgParameters, reorg } from '../../actions/test/reorg.js'
 import { type ResetParameters, reset } from '../../actions/test/reset.js'
 import { type RevertParameters, revert } from '../../actions/test/revert.js'
+import {
+  type RollbackParameters,
+  rollback,
+} from '../../actions/test/rollback.js'
 import {
   type SendUnsignedTransactionParameters,
   type SendUnsignedTransactionReturnType,
   sendUnsignedTransaction,
 } from '../../actions/test/sendUnsignedTransaction.js'
+import { setAutoImpersonate } from '../../actions/test/setAutoImpersonate.js'
 import { setAutomine } from '../../actions/test/setAutomine.js'
 import {
   type SetBalanceParameters,
@@ -57,11 +84,19 @@ import {
   type SetBlockTimestampIntervalParameters,
   setBlockTimestampInterval,
 } from '../../actions/test/setBlockTimestampInterval.js'
+import {
+  type SetChainIdParameters,
+  setChainId,
+} from '../../actions/test/setChainId.js'
 import { type SetCodeParameters, setCode } from '../../actions/test/setCode.js'
 import {
   type SetCoinbaseParameters,
   setCoinbase,
 } from '../../actions/test/setCoinbase.js'
+import {
+  type SetErc20AllowanceParameters,
+  setErc20Allowance,
+} from '../../actions/test/setErc20Allowance.js'
 import {
   type SetIntervalMiningParameters,
   setIntervalMining,
@@ -88,6 +123,7 @@ import {
   type SetStorageAtParameters,
   setStorageAt,
 } from '../../actions/test/setStorageAt.js'
+import { type SetTimeParameters, setTime } from '../../actions/test/setTime.js'
 import { snapshot } from '../../actions/test/snapshot.js'
 import {
   type StopImpersonatingAccountParameters,
@@ -101,6 +137,68 @@ import type { TestClientMode } from '../createTestClient.js'
 import type { Transport } from '../transports/createTransport.js'
 
 export type TestActions = {
+  /**
+   * Increases the balance of an account. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/addBalance
+   *
+   * @param args – {@link AddBalanceParameters}
+   *
+   * @example
+   * import { createTestClient, http, parseEther } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.addBalance({
+   *   address: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   *   value: parseEther('1'),
+   * })
+   */
+  addBalance: (args: AddBalanceParameters) => Promise<void>
+  /**
+   * Sets the ERC-20 token balance of an account. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/dealErc20
+   *
+   * @param args – {@link DealErc20Parameters}
+   *
+   * @example
+   * import { createTestClient, http, parseUnits } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.dealErc20({
+   *   address: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   *   amount: parseUnits('100', 6),
+   *   token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+   * })
+   */
+  dealErc20: (args: DealErc20Parameters) => Promise<void>
+  /**
+   * Removes all transactions from the mempool. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/dropAllTransactions
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.dropAllTransactions()
+   */
+  dropAllTransactions: () => Promise<void>
   /**
    * Removes a transaction from the mempool.
    *
@@ -161,6 +259,44 @@ export type TestActions = {
    * const isAutomining = await client.getAutomine()
    */
   getAutomine: () => Promise<GetAutomineReturnType>
+  /**
+   * Returns the node's mining interval in seconds. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/getIntervalMining
+   *
+   * @returns The fixed mining interval in whole seconds, or `null` unless the node mines only on an interval. {@link GetIntervalMiningReturnType}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   chain: foundry,
+   *   mode: 'anvil',
+   *   transport: http(),
+   * })
+   * const interval = await client.getIntervalMining()
+   */
+  getIntervalMining: () => Promise<GetIntervalMiningReturnType>
+  /**
+   * Returns metadata about the node, including its instance identifier and forked network. Only supported by Anvil and Hardhat.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/getMetadata
+   *
+   * @returns Node metadata. {@link GetMetadataReturnType}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * const metadata = await client.getMetadata()
+   */
+  getMetadata: () => Promise<GetMetadataReturnType>
   /**
    * Returns the details of all transactions currently pending for inclusion in the next block(s), as well as the ones that are being scheduled for future execution only.
    *
@@ -318,6 +454,50 @@ export type TestActions = {
    */
   removeBlockTimestampInterval: () => Promise<void>
   /**
+   * Removes all transactions sent by an account from the mempool. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/removePoolTransactions
+   *
+   * @param args – {@link RemovePoolTransactionsParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.removePoolTransactions({
+   *   address: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   * })
+   */
+  removePoolTransactions: (
+    args: RemovePoolTransactionsParameters,
+  ) => Promise<void>
+  /**
+   * Replaces the latest blocks with new blocks, optionally containing the given transactions. The chain keeps its height. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/reorg
+   *
+   * @param args – {@link ReorgParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.reorg({ depth: 2 })
+   */
+  reorg: <chain extends Chain | undefined>(
+    args: ReorgParameters<chain>,
+  ) => Promise<void>
+  /**
    * Resets fork back to its original state.
    *
    * - Docs: https://viem.sh/docs/actions/test/reset
@@ -356,6 +536,25 @@ export type TestActions = {
    */
   revert: (args: RevertParameters) => Promise<void>
   /**
+   * Removes blocks from the head of the chain. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/rollback
+   *
+   * @param args – {@link RollbackParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.rollback({ depth: 2 })
+   */
+  rollback: (args?: RollbackParameters | undefined) => Promise<void>
+  /**
    * Executes a transaction regardless of the signature.
    *
    * - Docs: https://viem.sh/docs/actions/test/sendUnsignedTransaction
@@ -381,6 +580,25 @@ export type TestActions = {
   sendUnsignedTransaction: <chain extends Chain | undefined>(
     args: SendUnsignedTransactionParameters<chain>,
   ) => Promise<SendUnsignedTransactionReturnType>
+  /**
+   * Enables or disables impersonation of every account. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setAutoImpersonate
+   *
+   * @param args - Whether to impersonate every account.
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setAutoImpersonate(true)
+   */
+  setAutoImpersonate: (args: boolean) => Promise<void>
   /**
    * Enables or disables the automatic mining of new blocks with each new transaction submitted to the network.
    *
@@ -461,6 +679,25 @@ export type TestActions = {
     args: SetBlockTimestampIntervalParameters,
   ) => Promise<void>
   /**
+   * Sets the chain ID of the node. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setChainId
+   *
+   * @param args – {@link SetChainIdParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setChainId({ chainId: 1337 })
+   */
+  setChainId: (args: SetChainIdParameters) => Promise<void>
+  /**
    * Modifies the bytecode stored at an account's address.
    *
    * - Docs: https://viem.sh/docs/actions/test/setCode
@@ -503,6 +740,30 @@ export type TestActions = {
    * })
    */
   setCoinbase: (args: SetCoinbaseParameters) => Promise<void>
+  /**
+   * Sets the ERC-20 allowance an owner grants to a spender. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setErc20Allowance
+   *
+   * @param args – {@link SetErc20AllowanceParameters}
+   *
+   * @example
+   * import { createTestClient, http, parseUnits } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setErc20Allowance({
+   *   amount: parseUnits('100', 6),
+   *   owner: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+   *   spender: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8',
+   *   token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+   * })
+   */
+  setErc20Allowance: (args: SetErc20AllowanceParameters) => Promise<void>
   /**
    * Sets the automatic mining interval (in seconds) of blocks. Setting the interval to 0 will disable automatic mining.
    *
@@ -673,6 +934,25 @@ export type TestActions = {
    */
   setStorageAt: (args: SetStorageAtParameters) => Promise<void>
   /**
+   * Sets the node's clock to the given timestamp. Following blocks continue from it. Only supported by Anvil.
+   *
+   * - Docs: https://viem.sh/docs/actions/test/setTime
+   *
+   * @param args – {@link SetTimeParameters}
+   *
+   * @example
+   * import { createTestClient, http } from 'viem'
+   * import { foundry } from 'viem/chains'
+   *
+   * const client = createTestClient({
+   *   mode: 'anvil',
+   *   chain: foundry,
+   *   transport: http(),
+   * })
+   * await client.setTime({ timestamp: 1671744314n })
+   */
+  setTime: (args: SetTimeParameters) => Promise<void>
+  /**
    * Snapshot the state of the blockchain at the current block.
    *
    * - Docs: https://viem.sh/docs/actions/test/snapshot
@@ -738,9 +1018,14 @@ export function testActions<mode extends TestClientMode>({
       mode,
     }))
     return {
+      addBalance: (args) => addBalance(client, args),
+      dealErc20: (args) => dealErc20(client, args),
+      dropAllTransactions: () => dropAllTransactions(client),
       dropTransaction: (args) => dropTransaction(client, args),
       dumpState: () => dumpState(client),
       getAutomine: () => getAutomine(client),
+      getIntervalMining: () => getIntervalMining(client),
+      getMetadata: () => getMetadata(client),
       getTxpoolContent: () => getTxpoolContent(client),
       getTxpoolStatus: () => getTxpoolStatus(client),
       impersonateAccount: (args) => impersonateAccount(client, args),
@@ -749,17 +1034,23 @@ export function testActions<mode extends TestClientMode>({
       loadState: (args) => loadState(client, args),
       mine: (args) => mine(client, args),
       removeBlockTimestampInterval: () => removeBlockTimestampInterval(client),
+      removePoolTransactions: (args) => removePoolTransactions(client, args),
+      reorg: (args) => reorg(client, args as any),
       reset: (args) => reset(client, args),
       revert: (args) => revert(client, args),
+      rollback: (args) => rollback(client, args),
       sendUnsignedTransaction: (args) =>
         sendUnsignedTransaction(client, args as any),
+      setAutoImpersonate: (args) => setAutoImpersonate(client, args),
       setAutomine: (args) => setAutomine(client, args),
       setBalance: (args) => setBalance(client, args),
       setBlockGasLimit: (args) => setBlockGasLimit(client, args),
       setBlockTimestampInterval: (args) =>
         setBlockTimestampInterval(client, args),
+      setChainId: (args) => setChainId(client, args),
       setCode: (args) => setCode(client, args),
       setCoinbase: (args) => setCoinbase(client, args),
+      setErc20Allowance: (args) => setErc20Allowance(client, args),
       setIntervalMining: (args) => setIntervalMining(client, args),
       setLoggingEnabled: (args) => setLoggingEnabled(client, args),
       setMinGasPrice: (args) => setMinGasPrice(client, args),
@@ -769,6 +1060,7 @@ export function testActions<mode extends TestClientMode>({
       setNonce: (args) => setNonce(client, args),
       setRpcUrl: (args) => setRpcUrl(client, args),
       setStorageAt: (args) => setStorageAt(client, args),
+      setTime: (args) => setTime(client, args),
       snapshot: () => snapshot(client),
       stopImpersonatingAccount: (args) =>
         stopImpersonatingAccount(client, args),

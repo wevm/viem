@@ -37,6 +37,12 @@ test('preserves query string and hash after stripping', () => {
   ).toMatchInlineSnapshot(`"https://example.com/rpc?key=value#frag"`)
 })
 
+test('redacts a token query parameter', () => {
+  expect(
+    getUrl('wss://example.com/?token=0xdeadbeef&foo=bar'),
+  ).toMatchInlineSnapshot(`"wss://example.com/?token=redacted&foo=bar"`)
+})
+
 test('returns the input untouched when not a parseable URL', () => {
   expect(getUrl('not-a-url')).toMatchInlineSnapshot(`"not-a-url"`)
 })

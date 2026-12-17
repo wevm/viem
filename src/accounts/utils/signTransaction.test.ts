@@ -93,6 +93,14 @@ describe('eip4844', async () => {
       privateKey: accounts[0].privateKey,
     })
     expect(signature).toMatchSnapshot()
+
+    const { type: _, ...transaction } = baseEip4844
+    expect(
+      await signTransaction({
+        transaction,
+        privateKey: accounts[0].privateKey,
+      }),
+    ).toBe(signature)
   })
 
   test('args: blobs + kzg', async () => {
@@ -109,6 +117,19 @@ describe('eip4844', async () => {
       privateKey: accounts[0].privateKey,
     })
     expect(signature).toMatchSnapshot()
+
+    expect(
+      await signTransaction({
+        transaction: {
+          ...base,
+          blobs,
+          chainId: 1,
+          kzg,
+          to: '0x0000000000000000000000000000000000000000',
+        },
+        privateKey: accounts[0].privateKey,
+      }),
+    ).toBe(signature)
   })
 
   test('w/ prepareTransactionRequest', async () => {

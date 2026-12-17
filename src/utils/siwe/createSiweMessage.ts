@@ -134,7 +134,7 @@ export function createSiweMessage(
           `Provided value: ${statement}`,
         ],
       })
-    if (requestId && /[\r\n]/.test(requestId))
+    if (requestId && /[\r\n\u2028\u2029]/.test(requestId))
       throw new SiweInvalidMessageFieldError({
         field: 'requestId',
         metaMessages: [
@@ -152,17 +152,19 @@ export function createSiweMessage(
     return domain
   })()
   const statement = (() => {
-    if (!parameters.statement) return ''
+    // An empty statement is a statement line (EIP-4361 `statement` is `*(...)`),
+    // which `parseSiweMessage` reads back as `""` rather than `undefined`.
+    if (parameters.statement === undefined) return ''
     return `${parameters.statement}\n`
   })()
   const prefix = `${origin} wants you to sign in with your Ethereum account:\n${address}\n\n${statement}`
 
-  let suffix = `URI: ${uri}\nVersion: ${version}\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt.toISOString()}`
+  let suffix = `URI: ${uri}\nVersion: ${version}\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${toDateTime('issuedAt', issuedAt)}`
 
   if (expirationTime)
-    suffix += `\nExpiration Time: ${expirationTime.toISOString()}`
-  if (notBefore) suffix += `\nNot Before: ${notBefore.toISOString()}`
-  if (requestId) suffix += `\nRequest ID: ${requestId}`
+    suffix += `\nExpiration Time: ${toDateTime('expirationTime', expirationTime)}`
+  if (notBefore) suffix += `\nNot Before: ${toDateTime('notBefore', notBefore)}`
+  if (requestId !== undefined) suffix += `\nRequest ID: ${requestId}`
   if (resources) {
     let content = '\nResources:'
     for (const resource of resources) {
@@ -182,6 +184,27 @@ export function createSiweMessage(
   }
 
   return `${prefix}\n${suffix}`
+}
+
+/**
+ * Writes an EIP-4361 `date-time`. `Date#toISOString` writes a year outside
+ * `0000`-`9999` as `±YYYYYY`, which `parseSiweMessage` cannot read back, and
+ * throws a `RangeError` for an Invalid Date.
+ */
+function toDateTime(field: string, date: Date) {
+  const value = Number.isNaN(date.getTime())
+    ? 'Invalid Date'
+    : date.toISOString()
+  // `YYYY-MM-DDTHH:mm:ss.sssZ`
+  if (value.length === 24) return value
+  throw new SiweInvalidMessageFieldError({
+    field,
+    metaMessages: [
+      '- Date must be a valid date between the years 0000 and 9999.',
+      '',
+      `Provided value: ${value}`,
+    ],
+  })
 }
 
 const domainRegex =

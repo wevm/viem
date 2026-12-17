@@ -214,6 +214,24 @@ const valid = await publicClient.verifySiweMessage({
 })
 ```
 
+### chainId (optional)
+
+- **Type:** `number`
+
+[EIP-155](https://eips.ethereum.org/EIPS/eip-155) Chain ID to check against. Pass it to reject a message signed for another chain, since a Smart Contract Account signature is checked on the client's chain.
+
+```ts twoslash
+// [!include ~/snippets/publicClient.ts]
+declare const message: string
+// ---cut---
+const valid = await publicClient.verifySiweMessage({
+  chainId: 1, // [!code focus:1]
+  message,
+  signature:
+    '0x66edc32e2ab001213321ab7d959a2207fcef5190cc9abb6da5b0d2a8a9af2d4d2b0700e2c317c4106f337fd934fbbb0bf62efc8811a78603b33a8265d3b8f8cb1c',
+})
+```
+
 ### domain (optional)
 
 - **Type:** `string`

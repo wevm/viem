@@ -35,6 +35,11 @@ function parseSiweDateTime(value: string): Date {
 /**
  * @description Parses EIP-4361 formatted message into message fields object.
  *
+ * The message can be the prefix (up to the statement), the suffix (from `URI`),
+ * or both. Returns an empty object when the message has any other text, such as
+ * fields that are out of order, a line between the address and `URI`, or text
+ * after the last field.
+ *
  * @see https://eips.ethereum.org/EIPS/eip-4361
  *
  * @returns EIP-4361 fields object
@@ -43,28 +48,22 @@ export function parseSiweMessage(
   message: string,
 ): Prettify<ExactPartial<SiweMessage>> {
   const prefixMatch = message.match(prefixRegex)
-  const suffixMatch = message.match(suffixRegex)
-  // A statement with a line break skips the optional `statement` group, so
-  // check the text between the blank line after the address and the suffix.
-  if (prefixMatch && suffixMatch) {
-    const section = message
-      .slice(message.indexOf('\n\n') + 2, suffixMatch.index)
-      .replace(/\n\n?$/, '')
-    if (/[\r\n\u2028\u2029]/.test(section)) return {}
-  }
-  // Text after the suffix is out of order or not part of EIP-4361 (such as an
-  // `Expiration Time` after `Not Before`), so the parsed fields would omit it.
-  if (
-    suffixMatch &&
-    suffixMatch.index! + suffixMatch[0].length !== message.length
-  )
-    return {}
   const { scheme, statement, ...prefix } = (prefixMatch?.groups ?? {}) as {
     address: Address
     domain: string
     scheme?: string
     statement?: string
   }
+  // The suffix starts where the prefix ends. Without a statement, the prefix
+  // is followed by one more line feed (as `createSiweMessage` emits) or by none.
+  const rest = (() => {
+    const rest = message.slice(prefixMatch?.[0].length ?? 0)
+    if (prefixMatch && statement === undefined && rest.startsWith('\n'))
+      return rest.slice(1)
+    return rest
+  })()
+  const suffixMatch = rest.match(suffixRegex)
+  if (rest && !suffixMatch) return {}
   const {
     chainId,
     expirationTime,
@@ -85,10 +84,15 @@ export function parseSiweMessage(
     version: '1'
   }
   const resources = resources_?.split('\n- ').slice(1)
+  // A `Chain ID` above `Number.MAX_SAFE_INTEGER` would round to another number,
+  // so omit it instead of returning a chain the message does not name.
+  const chainIdNumber = Number(chainId)
   return {
     ...prefix,
     ...suffix,
-    ...(chainId ? { chainId: Number(chainId) } : {}),
+    ...(chainId && Number.isSafeInteger(chainIdNumber)
+      ? { chainId: chainIdNumber }
+      : {}),
     ...(expirationTime
       ? { expirationTime: parseSiweDateTime(expirationTime) }
       : {}),
@@ -105,6 +109,6 @@ export function parseSiweMessage(
 const prefixRegex =
   /^(?:(?<scheme>[a-zA-Z][a-zA-Z0-9+\-.]*):\/\/)?(?<domain>(?:(?:[a-zA-Z0-9\-._~!$&'()*+,;=:]|%[0-9a-fA-F]{2})*@)?(?:\[[a-zA-Z0-9\-._~!$&'()*+,;=:]+\]|(?:[a-zA-Z0-9\-._~!$&'()*+,;=]|%[0-9a-fA-F]{2})+)(?::[0-9]{1,5})?) (?:wants you to sign in with your Ethereum account:\n)(?<address>0x[a-fA-F0-9]{40})\n\n(?:(?<statement>.*)\n\n)?/
 
-// https://regexr.com/80gf9
+// Matches the whole input, from `URI` to the last field.
 const suffixRegex =
-  /^(?:URI: (?<uri>.+))\n(?:Version: (?<version>.+))\n(?:Chain ID: (?<chainId>\d+))\n(?:Nonce: (?<nonce>[a-zA-Z0-9]+))\n(?:Issued At: (?<issuedAt>.+))(?:\nExpiration Time: (?<expirationTime>.+))?(?:\nNot Before: (?<notBefore>.+))?(?:\nRequest ID: (?<requestId>.*))?(?:\nResources:(?<resources>(?:\n- .+)*))?/m
+  /^(?:URI: (?<uri>.+))\n(?:Version: (?<version>.+))\n(?:Chain ID: (?<chainId>\d+))\n(?:Nonce: (?<nonce>[a-zA-Z0-9]+))\n(?:Issued At: (?<issuedAt>.+))(?:\nExpiration Time: (?<expirationTime>.+))?(?:\nNot Before: (?<notBefore>.+))?(?:\nRequest ID: (?<requestId>.*))?(?:\nResources:(?<resources>(?:\n- .+)*))?$/

@@ -70,6 +70,36 @@ describe('prepareTransactionRequest', () => {
     `)
   })
 
+  test('behavior: bounds a sponsored configurable account transaction', async () => {
+    const account = Account.fromConfig({
+      address: 'infer',
+      owners: [accounts[1].address, accounts[2].address],
+      threshold: 2,
+    })
+    const now = Math.floor(Date.now() / 1000)
+
+    const sponsored = await prepareTransactionRequest(client, {
+      account,
+      feePayer: true,
+      parameters: ['chainId'],
+    })
+    const unsponsored = await prepareTransactionRequest(client, {
+      account,
+      parameters: ['chainId'],
+    })
+    const explicit = await prepareTransactionRequest(client, {
+      account,
+      feePayer: true,
+      parameters: ['chainId'],
+      validBefore: now + 600,
+    })
+
+    expect(sponsored.validBefore).toBeGreaterThan(now + 3_000)
+    expect(sponsored.validBefore).toBeLessThanOrEqual(now + 3_600)
+    expect(unsponsored.validBefore).toBeUndefined()
+    expect(explicit.validBefore).toBe(now + 600)
+  })
+
   test('behavior: selects a deterministic weighted quorum', async () => {
     const config = AccountConfig.from({
       owners: [
@@ -91,6 +121,50 @@ describe('prepareTransactionRequest', () => {
           "keyData": "0x0578",
           "keyType": "webAuthn",
           "owner": "0x98e503f35D0a019cB0a251aD243a4cCFCF371F46",
+        },
+      ]
+    `)
+  })
+
+  test('behavior: models the owners the account signs with', async () => {
+    const request = await prepareTransactionRequest(client, {
+      account: Account.fromConfig({
+        address: 'infer',
+        owners: [accounts[1].address, accounts[3]],
+        threshold: 1,
+      }),
+      parameters: ['chainId'],
+    })
+
+    expect(request.accountSimulation?.approvals).toMatchInlineSnapshot(`
+      [
+        {
+          "keyType": "secp256k1",
+          "owner": "0xCB9fA1eA9b8A3bf422a8639f23Df77ea66020eC2",
+        },
+      ]
+    `)
+  })
+
+  test('behavior: models the explicit owner before other local owners', async () => {
+    const request = await prepareTransactionRequest(client, {
+      account: Account.fromConfig({
+        address: 'infer',
+        owners: [
+          { owner: accounts[2], weight: 2 },
+          { owner: accounts[3], weight: 1 },
+        ],
+        threshold: 1,
+      }),
+      owner: accounts[3],
+      parameters: ['chainId'],
+    })
+
+    expect(request.accountSimulation?.approvals).toMatchInlineSnapshot(`
+      [
+        {
+          "keyType": "secp256k1",
+          "owner": "0xCB9fA1eA9b8A3bf422a8639f23Df77ea66020eC2",
         },
       ]
     `)

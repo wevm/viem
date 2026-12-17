@@ -460,3 +460,20 @@ export const zoneInbox = {
   tempoPortal: '0xa21de6d9',
   tempoState: '0x1fbb25ad',
 } as const satisfies FunctionSelectors<typeof Abis.zoneInbox>
+
+export const zoneIdentity = {
+  addMembers: '0xbe8ea0b0',
+  canRead: '0x42087d4f',
+  createOrg: '0x8a8cbd81',
+  edge: '0x6976f1ea',
+  l1Policy: '0xb16d907a',
+  l1Target: '0x291fd45b',
+  orgAdmin: '0x6fbcd582',
+  orgOf: '0x987eb002',
+  removeMember: '0x0b1ca49a',
+  setEdge: '0xd518c2c1',
+  setL1Policy: '0x2fd0c819',
+  setL1Target: '0x78a83ce6',
+  setOrgAdmin: '0x3a15f133',
+  setReader: '0xdd4e212b',
+} as const satisfies FunctionSelectors<typeof Abis.zoneIdentity>

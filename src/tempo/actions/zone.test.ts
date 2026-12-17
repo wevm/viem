@@ -18,6 +18,7 @@ import {
   getTransaction,
   getTransactionReceipt,
   readContract,
+  simulateContract,
   waitForTransactionReceipt,
   writeContract,
   writeContractSync,
@@ -327,6 +328,165 @@ describe('signAuthorizationToken', () => {
     await expect(
       zoneActions.signAuthorizationToken(noAccountClient),
     ).rejects.toThrow('`account` with `sign` is required.')
+  })
+})
+
+describe('canRead', () => {
+  test('default', async () => {
+    await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
+
+    const canRead = await zoneActions.canRead(zoneClient, {
+      address: account.address,
+    })
+
+    expect(canRead).toMatchInlineSnapshot(`true`)
+  })
+})
+
+describe('getOrg', () => {
+  test('default', async () => {
+    await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
+
+    const orgId = await zoneActions.getOrg(zoneClient, {
+      address: account.address,
+    })
+
+    expect(orgId).toMatchInlineSnapshot(`0n`)
+  })
+})
+
+describe('getOrgAdmin', () => {
+  test('behavior: rejects a caller who is not an admin, reader, or registrar', async () => {
+    await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
+
+    await expect(
+      zoneActions.getOrgAdmin(zoneClient, { orgId: 0n }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [TempoExecutionError: Unauthorized.
+
+      How to fix:
+      - The account lacks the permission this call requires.
+       
+      Contract Call:
+        address:   0x1c00000000000000000000000000000000000003
+        function:  orgAdmin(uint64 orgId)
+        args:              (0)
+
+      Details: execution reverted: Current committee error: Unauthorized(Unauthorized)
+      Version: viem@x.y.z]
+    `)
+  })
+})
+
+describe('setReader', () => {
+  test('behavior: rejects a caller who is not the org admin', async () => {
+    await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
+
+    await expect(
+      zoneActions.setReaderSync(zoneClient, {
+        orgId: 1n,
+        readers: [accounts[1].address],
+      }),
+    ).rejects.toThrow('Unauthorized')
+  })
+
+  test('call', () => {
+    const { address, args, functionName } = zoneActions.setReader.call({
+      orgId: 1n,
+      readers: [accounts[1].address],
+    })
+    expect({ address, args, functionName }).toMatchInlineSnapshot(`
+      {
+        "address": "0x1c00000000000000000000000000000000000003",
+        "args": [
+          1n,
+          [
+            "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+          ],
+          true,
+        ],
+        "functionName": "setReader",
+      }
+    `)
+  })
+})
+
+describe('deriveDepositAddresses', () => {
+  test('default', async () => {
+    const requests: unknown[] = []
+    const server = await createHttpServer(async (req, res) => {
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) body += chunk
+      const request = JSON.parse(body)
+      requests.push(request.params)
+
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          id: request.id,
+          jsonrpc: '2.0',
+          result: {
+            zoneBlockHash: `0x${'11'.repeat(32)}`,
+            version: 1,
+            recipient: account.address,
+            creator: accounts[1].address,
+            addresses: [accounts[2].address, accounts[3].address],
+          },
+        }),
+      )
+    })
+
+    try {
+      const client = createClient({ transport: http(server.url) })
+
+      const result = await zoneActions.deriveDepositAddresses(client, {
+        masterId: '0x01020304',
+        userTags: [0, 1],
+      })
+      await zoneActions.deriveDepositAddresses(client, {
+        masterId: '0x01020304',
+        userTags: [2],
+        version: 1,
+      })
+
+      expect(result).toMatchInlineSnapshot(`
+        {
+          "addresses": [
+            "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+            "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+          ],
+          "creator": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "recipient": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "version": 1,
+          "zoneBlockHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+        }
+      `)
+      expect(requests).toMatchInlineSnapshot(`
+        [
+          [
+            {
+              "masterId": "0x01020304",
+              "userTags": [
+                0,
+                1,
+              ],
+            },
+          ],
+          [
+            {
+              "masterId": "0x01020304",
+              "userTags": [
+                2,
+              ],
+              "version": 1,
+            },
+          ],
+        ]
+      `)
+    } finally {
+      await server.close()
+    }
   })
 })
 
@@ -1049,6 +1209,25 @@ describe('requestWithdrawal', () => {
   })
 })
 
+describe('setReaderSync', () => {
+  // Runs after the withdrawal tests, once the zone has credited deposits.
+  test('behavior: returns the reverted receipt when throwOnReceiptRevert is false', async () => {
+    await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
+    const info = await zoneActions.getZoneInfo(zoneClient)
+    await ensureZoneBalance(info.zoneTokens[0]!, parseUnits('0.1', 6))
+
+    const result = await zoneActions.setReaderSync(zoneClient, {
+      gas: 1_000_000n,
+      orgId: 1n,
+      readers: [accounts[1].address],
+      throwOnReceiptRevert: false,
+    })
+
+    expect(result.receipt.status).toBe('reverted')
+    expect(result.readers).toBeUndefined()
+  }, 60_000)
+})
+
 describe('requestVerifiableWithdrawal', () => {
   test('behavior: encodes the same outbox requestWithdrawal call with revealTo', () => {
     const revealTo = '0x02abc'
@@ -1064,12 +1243,12 @@ describe('requestVerifiableWithdrawal', () => {
     expect(call.args[7]).toBe(revealTo)
   })
 
-  test('behavior: requests verifiable withdrawal without waiting', async () => {
+  test('behavior: zone rejects revealTo without waiting', async () => {
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
     const info = await zoneActions.getZoneInfo(zoneClient)
     const zoneToken = info.zoneTokens[0]!
     const amount = parseUnits('0.01', 6)
-    await ensureZoneBalance(zoneToken, amount * 2n)
+    await ensureZoneBalance(zoneToken, amount)
     const { publicKey } = Secp256k1.createKeyPair()
     const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
     const parameters = {
@@ -1085,34 +1264,35 @@ describe('requestVerifiableWithdrawal', () => {
     const receipt = await waitForTransactionReceipt(zoneClient, {
       hash,
     })
+    const [, call] = zoneActions.requestVerifiableWithdrawal.calls({
+      ...parameters,
+      to: account.address,
+    })
 
-    expect(receipt.status).toBe('success')
+    // Zones reject a non-empty `revealTo` from T15 (TIP-1202).
+    expect(receipt.status).toBe('reverted')
+    await expect(
+      simulateContract(zoneClient, { ...call, account } as never),
+    ).rejects.toThrow('InvalidRevealTo')
   }, 20_000)
 
-  test('behavior: requests verifiable withdrawal from zone', async () => {
+  test('behavior: zone rejects revealTo', async () => {
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
-
     const info = await zoneActions.getZoneInfo(zoneClient)
     const zoneToken = info.zoneTokens[0]!
-
-    const { publicKey: revealToKey } = Secp256k1.createKeyPair()
-    const compressed = PublicKey.compress(revealToKey)
-    const revealTo = PublicKey.toHex(compressed)
-
     const amount = parseUnits('0.01', 6)
     await ensureZoneBalance(zoneToken, amount)
+    const { publicKey } = Secp256k1.createKeyPair()
+    const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
-    const result = await zoneActions.requestVerifiableWithdrawalSync(
-      zoneClient,
-      {
-        token: zoneToken,
+    // Zones reject a non-empty `revealTo` from T15 (TIP-1202).
+    await expect(
+      zoneActions.requestVerifiableWithdrawalSync(zoneClient, {
         amount,
         revealTo,
-      },
-    )
-
-    expect(result.receipt).toBeDefined()
-    expect(result.receipt.status).toBe('success')
+        token: zoneToken,
+      }),
+    ).rejects.toThrow('reverted')
   }, 20_000)
 
   test('error: no account', async () => {

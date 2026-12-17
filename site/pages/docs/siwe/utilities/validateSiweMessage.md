@@ -52,6 +52,12 @@ EIP-4361 message fields.
 
 Ethereum address to check against.
 
+### chainId (optional)
+
+- **Type:** `number`
+
+[EIP-155](https://eips.ethereum.org/EIPS/eip-155) Chain ID to check against. A message whose `Chain ID` is above `Number.MAX_SAFE_INTEGER` parses without `chainId`, so it fails this check.
+
 ### domain (optional)
 
 - **Type:** `string`

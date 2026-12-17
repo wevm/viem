@@ -58,7 +58,9 @@ import { Account, createClient, http, withRelay } from 'viem/tempo'
 
 // See https://viem.sh/tempo/guides/relay/run for instructions on running a relay.
 const client = createClient({
-  account: Account.fromSecp256k1('0x...'),
+  account: Account.fromConfig({
+    owners: [Account.fromSecp256k1('0x...')],
+  }),
   testnet: true,
   transport: withRelay( // [!code focus]
     http(), // default transport // [!code focus]

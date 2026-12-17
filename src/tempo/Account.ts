@@ -4,6 +4,7 @@ import * as P256 from 'ox/P256'
 import * as PublicKey from 'ox/PublicKey'
 import * as Secp256k1 from 'ox/Secp256k1'
 import * as Signature from 'ox/Signature'
+import * as SlhDsaShake128s from 'ox/SlhDsaShake128s'
 import {
   AccountConfig,
   Channel,
@@ -380,9 +381,10 @@ export declare namespace fromSecp256k1 {
  * The returned account does not hold a key itself. Omit `address` or set it to
  * `infer` to derive an account address from its initial config. For a current
  * config, set `address` to the stable account address. For an account
- * upgraded in place with `Actions.accounts.upgrade`, set `address` to the
- * upgraded account and pass the installed owners and threshold as `upgrade`.
- * Pass the address directly for an address-only account.
+ * upgraded in place with `Actions.accounts.upgrade`, set `kind` to `upgraded`:
+ * its salt derives from `address`, and `version` defaults to `1` (pass the
+ * current version after config updates). Pass the address directly for an
+ * address-only account.
  *
  * Owners can be accounts or addresses directly, or weighted `{ owner, weight }`
  * entries. Direct owners default to weight `1`, and `threshold` defaults to `1`.
@@ -462,7 +464,7 @@ export function fromConfig<const options extends fromConfig.Options = {}>(
   options?: options | fromConfig.Options,
 ): fromConfig.ReturnValue<options, AccountConfig.Config>
 export function fromConfig<const options extends fromConfig.Options = {}>(
-  value: fromConfig.UpgradeConfig,
+  value: fromConfig.UpgradedConfig,
   options?: options | fromConfig.Options,
 ): fromConfig.ReturnValue<options, AccountConfig.Config>
 export function fromConfig<const options extends fromConfig.Options = {}>(
@@ -479,8 +481,7 @@ export function fromConfig(
 ): ConfigurableAccount | AccessKeyAccount {
   const configInput = (() => {
     if (typeof value === 'string') return undefined
-    if ('upgrade' in value) return value.upgrade
-    const { address: _, ...config } = value as fromConfig.InitialConfig
+    const { address: _, kind: __, ...config } = value
     return config
   })()
   const config = (() => {
@@ -495,11 +496,18 @@ export function fromConfig(
       weight,
     }))
     const threshold = configInput.threshold ?? 1
-    if (typeof value !== 'string' && 'upgrade' in value)
-      return AccountConfig.fromUpgrade(value.address, { owners, threshold })
+    if (typeof value !== 'string' && value.kind === 'upgraded') {
+      const { version = 1n } = value
+      if (BigInt(version) === 0n)
+        throw new Error('An upgraded account config starts at version one.')
+      return AccountConfig.from({
+        ...AccountConfig.fromUpgrade(value.address, { owners, threshold }),
+        version: BigInt(version),
+      })
+    }
     return AccountConfig.from({ ...configInput, owners, threshold })
   })()
-  if (typeof value !== 'string' && !('upgrade' in value)) {
+  if (typeof value !== 'string' && value.kind !== 'upgraded') {
     if (
       (value.address === undefined || value.address === 'infer') &&
       config!.version !== 0n
@@ -621,6 +629,8 @@ export declare namespace fromConfig {
   export type CurrentConfig = {
     /** Stable configurable account address. */
     address: Address.Address
+    /** Set to `upgraded` for an account upgraded in place. */
+    kind?: undefined
     /** Weighted owners. */
     owners: readonly Owner[]
     /** Caller-chosen 32-byte salt. */
@@ -635,6 +645,8 @@ export declare namespace fromConfig {
   export type InitialConfig = {
     /** Derives the stable account address from this initial config. */
     address?: 'infer' | undefined
+    /** Set to `upgraded` for an account upgraded in place. */
+    kind?: undefined
     /** Weighted owners. */
     owners: readonly Owner[]
     /** Caller-chosen 32-byte salt. */
@@ -674,7 +686,7 @@ export declare namespace fromConfig {
     | Address.Address
     | CurrentConfig
     | InitialConfig
-    | UpgradeConfig
+    | UpgradedConfig
 
   /** Access key account when `access` is set, otherwise a configurable account. */
   export type ReturnValue<
@@ -686,17 +698,20 @@ export declare namespace fromConfig {
     ? AccessKeyAccount
     : ConfigurableAccount<config>
 
-  /** Account upgraded in place and the owners and threshold it installed. */
-  export type UpgradeConfig = {
+  /** Current config of an account upgraded in place (TIP-1113), whose salt derives from its address. */
+  export type UpgradedConfig = {
     /** Upgraded account address. */
     address: Address.Address
-    /** Owners and threshold installed by the upgrade. */
-    upgrade: {
-      /** Weighted owners. */
-      owners: readonly Owner[]
-      /** Minimum owner weight required for authorization. */
-      threshold?: number | undefined
-    }
+    /** Marks an account upgraded in place. */
+    kind: 'upgraded'
+    /** Weighted owners. */
+    owners: readonly Owner[]
+    /** Derived from `address`. */
+    salt?: never | undefined
+    /** Minimum owner weight required for authorization. */
+    threshold?: number | undefined
+    /** Current configuration version, starting at `1` after the upgrade. */
+    version?: bigint | number | undefined
   }
 }
 
@@ -1073,6 +1088,82 @@ export declare namespace fromWebCryptoP256 {
     from.ReturnValue<options>
 }
 
+/**
+ * Instantiates an Account from an SLH-DSA-SHAKE-128s (`0x06`, TIP-1190)
+ * 64-byte FIPS 205 private key, or from a signer created with
+ * `SlhDsaShake128s.createSigner` (reuses one loaded key across signatures;
+ * the caller owns it and closes it when done).
+ *
+ * Signs the same 32-byte digest a secp256k1 or P256 key signs in each role,
+ * with pure-mode FIPS 205 and an empty context. TIP-1190 rejects `0x06` in
+ * EIP-7702 authorizations.
+ *
+ * @example
+ * ```ts
+ * import { Account } from 'viem/tempo'
+ *
+ * const account = Account.fromSlhDsa128('0x...')
+ * ```
+ */
+export function fromSlhDsa128<const options extends fromSlhDsa128.Options = {}>(
+  privateKey: Hex.Hex | SlhDsaShake128s.Signer,
+  options: options | fromSlhDsa128.Options = {},
+): fromSlhDsa128.ReturnValue<options> {
+  const {
+    access,
+    keyAuthorization,
+    keyAuthorizationManager,
+    internal_version,
+  } = options
+  if (access && internal_version === 'v1')
+    throw new Error('SLH-DSA-128s access keys require keychain V2 (TIP-1190).')
+  const signer = typeof privateKey === 'string' ? undefined : privateKey
+  const publicKey = signer
+    ? signer.publicKey
+    : SlhDsaShake128s.getPublicKey({ privateKey: privateKey as Hex.Hex })
+
+  const account = from({
+    ...(access ? { access, keyAuthorization, keyAuthorizationManager } : {}),
+    internal_version,
+    keyType: 'slhDsa128',
+    publicKey,
+    async sign({ hash }) {
+      const signature = signer
+        ? signer.sign({ payload: hash })
+        : SlhDsaShake128s.sign({
+            payload: hash,
+            privateKey: privateKey as Hex.Hex,
+          })
+      return SignatureEnvelope.serialize({
+        publicKey,
+        signature,
+        type: 'slhDsa128',
+      })
+    },
+  })
+  return {
+    ...account,
+    async signAuthorization() {
+      throw new Error(
+        'SLH-DSA signatures are not allowed in tempo_authorization_list (TIP-1190).',
+      )
+    },
+  } as never
+}
+
+export declare namespace fromSlhDsa128 {
+  export type Options = Pick<
+    from.Parameters,
+    | 'access'
+    | 'internal_version'
+    | 'keyAuthorization'
+    | 'keyAuthorizationManager'
+  >
+
+  export type ReturnValue<options extends Options = Options> =
+    from.ReturnValue<options>
+}
+
 export async function signVoucher(
   account: LocalAccount,
   parameters: signVoucher.Parameters,
@@ -1220,10 +1311,11 @@ function fromBase(parameters: fromBase.Parameters): Account_base {
     internal_version = 'v2',
   } = parameters
 
-  const address = parentAddress ?? Address.fromPublicKey(parameters.publicKey)
-  const publicKey = PublicKey.toHex(parameters.publicKey, {
-    includePrefix: false,
-  })
+  const address = parentAddress ?? getKeyAddress(parameters.publicKey)
+  const publicKey =
+    typeof parameters.publicKey === 'string'
+      ? parameters.publicKey
+      : PublicKey.toHex(parameters.publicKey, { includePrefix: false })
 
   async function sign({ hash, raw }: { hash: Hex.Hex; raw?: boolean }) {
     if (raw) return await parameters.sign({ hash })
@@ -1336,8 +1428,8 @@ declare namespace fromBase {
   export type Parameters = {
     /** Parent address. */
     parentAddress?: Address.Address | undefined
-    /** Public key. */
-    publicKey: PublicKey.PublicKey
+    /** Public key, or the raw 32-byte public key of an SLH-DSA-128s key. */
+    publicKey: PublicKey.PublicKey | Hex.Hex
     /** Key type. */
     keyType?: SignatureEnvelope.Type | undefined
     /** Pending key authorization manager. */
@@ -1351,6 +1443,13 @@ declare namespace fromBase {
   }
 
   export type ReturnValue = Account_base
+}
+
+/** Address of an account key. SLH-DSA-128s keys (TIP-1190) are raw 32-byte hex. */
+function getKeyAddress(publicKey: PublicKey.PublicKey | Hex.Hex) {
+  if (typeof publicKey === 'string')
+    return SignatureEnvelope.deriveSlhDsa128Address(publicKey)
+  return Address.fromPublicKey(publicKey)
 }
 
 /** @internal */
@@ -1398,7 +1497,7 @@ declare namespace fromRoot {
 function fromAccessKey(parameters: fromAccessKey.Parameters): AccessKeyAccount {
   const { access, keyAuthorization } = parameters
   const { address: parentAddress } = parseAccount(access)
-  const accessKeyAddress = Address.fromPublicKey(parameters.publicKey)
+  const accessKeyAddress = getKeyAddress(parameters.publicKey)
   if (
     keyAuthorization &&
     !Address.isEqual(keyAuthorization.address, accessKeyAddress)
@@ -1437,6 +1536,7 @@ function fromAccessKey(parameters: fromAccessKey.Parameters): AccessKeyAccount {
     ...account,
     accessKeyAddress,
     keyAuthorizationManager,
+    keyType: account.keyType,
     async sign(parameters: { hash: Hex.Hex; raw?: boolean | undefined }) {
       const signature = await account.sign(parameters)
       if (parameters.raw) return signature
@@ -1504,13 +1604,21 @@ export function resolveAccessKey(
       accessKeyAddress: accessKey.accessKeyAddress,
       keyType: accessKey.keyType,
     }
-  if ('publicKey' in accessKey && accessKey.publicKey)
+  if ('publicKey' in accessKey && accessKey.publicKey) {
+    if (accessKey.type === 'slhDsa128')
+      return {
+        accessKeyAddress: SignatureEnvelope.deriveSlhDsa128Address(
+          accessKey.publicKey,
+        ),
+        keyType: 'slhDsa128',
+      }
     return {
       accessKeyAddress: Address.fromPublicKey(
         PublicKey.fromHex(accessKey.publicKey),
       ),
       keyType: accessKey.type,
     }
+  }
   return {
     accessKeyAddress: accessKey.address,
     keyType: accessKey.type,

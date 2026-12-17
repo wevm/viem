@@ -11,7 +11,7 @@ Watches for token mint events on TIP20 tokens.
 import { client } from './viem.config'
 
 const unwatch = client.token.watchMint({
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   onMint: (args, log) => {
     console.log('To:', args.to)
     console.log('Amount:', args.amount)

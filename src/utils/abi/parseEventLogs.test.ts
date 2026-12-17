@@ -1,4 +1,5 @@
-import { encodeAbiParameters, encodeEventTopics } from 'viem'
+import type { Abi } from 'abitype'
+import { encodeAbiParameters, encodeEventTopics, keccak256 } from 'viem'
 import { describe, expect, test } from 'vitest'
 
 import { anvilMainnet } from '~test/anvil.js'
@@ -1220,6 +1221,581 @@ describe('args: args', () => {
     `)
   })
 
+  test('named: indexed string (uppercase topic hash)', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'Tag',
+        inputs: [{ indexed: true, name: 'label', type: 'string' }],
+      },
+    ] as const
+    const [signature, hash] = encodeEventTopics({
+      abi,
+      eventName: 'Tag',
+      args: { label: 'hello' },
+    })
+    const log = {
+      ...baseLog,
+      data: '0x',
+      topics: [signature, `0x${(hash as Hex).slice(2).toUpperCase()}`],
+    } as Log
+
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { label: 'hello' },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { label: 'world' },
+    })
+
+    expect(mismatched).toEqual([])
+    expect(matched).toHaveLength(1)
+  })
+
+  test('named: indexed bytes (uppercase topic hash)', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'Foo',
+        inputs: [{ indexed: true, name: 'data', type: 'bytes' }],
+      },
+    ] as const
+    const [signature, hash] = encodeEventTopics({
+      abi,
+      eventName: 'Foo',
+      args: { data: '0x1234' },
+    })
+    const log = {
+      ...baseLog,
+      data: '0x',
+      topics: [signature, `0x${(hash as Hex).slice(2).toUpperCase()}`],
+    } as Log
+
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x1234' },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x5678' },
+    })
+
+    expect(mismatched).toEqual([])
+    expect(matched).toHaveLength(1)
+  })
+
+  // The indexed topics below were emitted by a solc 0.8.24 contract on a local
+  // anvil devnet, so they exercise Solidity's own indexed encoding.
+  describe('tuple and array args', () => {
+    const abi = [
+      {
+        type: 'event',
+        name: 'WithTuple',
+        inputs: [
+          {
+            indexed: true,
+            name: 'p',
+            type: 'tuple',
+            components: [
+              { name: 'x', type: 'uint256' },
+              { name: 'y', type: 'uint256' },
+            ],
+          },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+      {
+        type: 'event',
+        name: 'WithFixedArray',
+        inputs: [
+          { indexed: true, name: 'a', type: 'uint256[3]' },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+      {
+        type: 'event',
+        name: 'WithDynArray',
+        inputs: [
+          { indexed: true, name: 'a', type: 'uint256[]' },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+      {
+        type: 'event',
+        name: 'WithStringArray',
+        inputs: [
+          { indexed: true, name: 'a', type: 'string[2]' },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+      {
+        type: 'event',
+        name: 'WithNested',
+        inputs: [
+          {
+            indexed: true,
+            name: 'v',
+            type: 'tuple',
+            components: [
+              { name: 'name', type: 'string' },
+              { name: 'values', type: 'uint256[]' },
+            ],
+          },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+    ] as const
+
+    const tupleLog = {
+      ...baseLog,
+      data: '0x0000000000000000000000000000000000000000000000000000000000000003',
+      topics: [
+        '0x332c8ece5564b4edc78944e662abca592063cfa2fcd22a710c3799420a244ab6',
+        '0xe90b7bceb6e7df5418fb78d8ee546e97c83a08bbccc01a0644d599ccd2a7c2e0',
+      ],
+    } as Log
+
+    test('named: indexed tuple', () => {
+      const parse = (p: unknown) =>
+        parseEventLogs({ abi: abi as Abi, logs: [tupleLog], args: { p } })
+
+      expect(parse({ x: 1n, y: 3n })).toMatchInlineSnapshot(`[]`)
+      expect(
+        parse([
+          { x: 9n, y: 9n },
+          { x: 8n, y: 8n },
+        ]),
+      ).toMatchInlineSnapshot(`[]`)
+      expect(parse(`0x${'ab'.repeat(32)}`)).toMatchInlineSnapshot(`[]`)
+
+      const matched = parse({ x: 1n, y: 2n })
+      expect(matched).toHaveLength(1)
+      expect(matched[0]!.args).toEqual({
+        p: '0xe90b7bceb6e7df5418fb78d8ee546e97c83a08bbccc01a0644d599ccd2a7c2e0',
+        n: 3n,
+      })
+      // List of alternatives, and the precomputed topic hash.
+      expect(
+        parse([
+          { x: 9n, y: 9n },
+          { x: 1n, y: 2n },
+        ]),
+      ).toHaveLength(1)
+      expect(
+        parse(
+          '0xE90B7BCEB6E7DF5418FB78D8EE546E97C83A08BBCCC01A0644D599CCD2A7C2E0',
+        ),
+      ).toHaveLength(1)
+      // Uppercase topic hash in the log.
+      expect(
+        parseEventLogs({
+          abi,
+          logs: [
+            {
+              ...tupleLog,
+              topics: [
+                tupleLog.topics[0],
+                `0x${tupleLog.topics[1]!.slice(2).toUpperCase()}`,
+              ],
+            } as Log,
+          ],
+          args: { p: { x: 1n, y: 2n } },
+        }),
+      ).toHaveLength(1)
+    })
+
+    test('named: indexed arrays', () => {
+      const logs = [
+        {
+          ...baseLog,
+          data: '0x0000000000000000000000000000000000000000000000000000000000000004',
+          topics: [
+            '0xf5f5d9ab41f4d51c805a2f491ea7255c192aa415bf245c84d58f9c354aff40b9',
+            '0x6e0c627900b24bd432fe7b1f713f1b0744091a646a9fe4a65a18dfed21f2949c',
+          ],
+        },
+        {
+          ...baseLog,
+          data: '0x0000000000000000000000000000000000000000000000000000000000000005',
+          topics: [
+            '0xb5f9247b5d0b615289edf1d86f205cea32575169af6d66ce43a62f5c6dffdb51',
+            '0x24cd397636bedc6cf9b490d0edd57c769c19b367fb7d5c2344ae1ddc7d21c144',
+          ],
+        },
+        {
+          ...baseLog,
+          data: '0x0000000000000000000000000000000000000000000000000000000000000006',
+          topics: [
+            '0x64480121b2ebeb7eb5266bb9720ad282ffd7a247cf1a69f9831bd2669512c3f5',
+            '0xec503acd2f5b8395d778ead6068e4dff0b21beb8f55fc559e660857d57f0c112',
+          ],
+        },
+      ] as Log[]
+      const parse = (eventName: string, a: unknown) =>
+        parseEventLogs({ abi: abi as Abi, logs, eventName, args: { a } })
+
+      expect(parse('WithFixedArray', [1n, 2n, 3n])).toHaveLength(1)
+      expect(parse('WithFixedArray', [1n, 2n, 4n])).toMatchInlineSnapshot(`[]`)
+      expect(parse('WithDynArray', [7n, 8n])).toHaveLength(1)
+      expect(parse('WithDynArray', [7n])).toMatchInlineSnapshot(`[]`)
+      expect(parse('WithDynArray', [[7n], [7n, 8n]])).toHaveLength(1)
+      // One-element alternatives are not the logged array.
+      expect(parse('WithDynArray', [[7n], [8n]])).toMatchInlineSnapshot(`[]`)
+      expect(parse('WithStringArray', ['alpha', 'beta'])).toHaveLength(1)
+      expect(
+        parse('WithStringArray', ['alpha', 'gamma']),
+      ).toMatchInlineSnapshot(`[]`)
+    })
+
+    test('named: indexed multidimensional array', () => {
+      const abi_2d = [
+        {
+          type: 'event',
+          name: 'WithGrid',
+          inputs: [{ indexed: true, name: 'g', type: 'uint256[2][2]' }],
+        },
+      ] as const
+      const topic = (values: bigint[]) =>
+        keccak256(
+          encodeAbiParameters(
+            values.map(() => ({ type: 'uint256' })),
+            values,
+          ),
+        )
+      const log = {
+        ...baseLog,
+        data: '0x',
+        topics: [
+          encodeEventTopics({ abi: abi_2d, eventName: 'WithGrid' })[0]!,
+          topic([1n, 2n, 3n, 4n]),
+        ],
+      } as Log
+      const parse = (g: unknown) =>
+        parseEventLogs({ abi: abi_2d as Abi, logs: [log], args: { g } })
+
+      expect(
+        parse([
+          [1n, 2n],
+          [3n, 4n],
+        ]),
+      ).toHaveLength(1)
+      expect(
+        parse([
+          [
+            [9n, 9n],
+            [9n, 9n],
+          ],
+          [
+            [1n, 2n],
+            [3n, 4n],
+          ],
+        ]),
+      ).toHaveLength(1)
+      // Two alternatives, neither of which is the logged value.
+      expect(
+        parse([
+          [
+            [1n, 2n],
+            [9n, 9n],
+          ],
+          [
+            [3n, 4n],
+            [9n, 9n],
+          ],
+        ]),
+      ).toMatchInlineSnapshot(`[]`)
+    })
+
+    test('named: indexed tuple with dynamic members', () => {
+      const log = {
+        ...baseLog,
+        data: '0x0000000000000000000000000000000000000000000000000000000000000007',
+        topics: [
+          '0x574ccd50b68990052f543fd5a7541602e199365b8c52dcbca85f264c3b18779c',
+          '0x14ab30742d986d60c0441aa53466741fcf9cdce0a1f8c4d30ff12b171d10dec3',
+        ],
+      } as Log
+
+      const matched = parseEventLogs({
+        abi,
+        logs: [log],
+        args: { v: { name: 'gm', values: [1n, 2n] } },
+      })
+      const mismatched = parseEventLogs({
+        abi,
+        logs: [log],
+        args: { v: { name: 'gm', values: [1n, 3n] } },
+      })
+
+      expect(mismatched).toMatchInlineSnapshot(`[]`)
+      expect(matched).toHaveLength(1)
+      expect(matched[0]!.args).toEqual({
+        v: '0x14ab30742d986d60c0441aa53466741fcf9cdce0a1f8c4d30ff12b171d10dec3',
+        n: 7n,
+      })
+    })
+
+    test('unnamed: indexed tuple', () => {
+      const abi_unnamed = [
+        {
+          type: 'event',
+          name: 'WithTuple',
+          inputs: [
+            {
+              indexed: true,
+              type: 'tuple',
+              components: [{ type: 'uint256' }, { type: 'uint256' }],
+            },
+            { indexed: false, type: 'uint256' },
+          ],
+        },
+      ] as const
+
+      const matched = parseEventLogs({
+        abi: abi_unnamed,
+        logs: [tupleLog],
+        args: [[1n, 2n]],
+      })
+      const mismatched = parseEventLogs({
+        abi: abi_unnamed,
+        logs: [tupleLog],
+        args: [[1n, 3n]],
+      })
+
+      expect(mismatched).toMatchInlineSnapshot(`[]`)
+      expect(matched).toHaveLength(1)
+    })
+
+    const abi_nonIndexed = [
+      {
+        type: 'event',
+        name: 'NonIndexedTuple',
+        inputs: [
+          {
+            indexed: false,
+            name: 'p',
+            type: 'tuple',
+            components: [
+              { name: 'x', type: 'uint256' },
+              { name: 'y', type: 'uint256' },
+            ],
+          },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+      {
+        type: 'event',
+        name: 'NonIndexedArray',
+        inputs: [
+          { indexed: false, name: 'a', type: 'uint256[]' },
+          { indexed: false, name: 'n', type: 'uint256' },
+        ],
+      },
+    ] as const
+
+    const nonIndexedLogs = [
+      {
+        ...baseLog,
+        data: encodeAbiParameters(
+          [
+            {
+              type: 'tuple',
+              components: [{ type: 'uint256' }, { type: 'uint256' }],
+            },
+            { type: 'uint256' },
+          ],
+          [[1n, 2n], 3n],
+        ),
+        topics: encodeEventTopics({
+          abi: abi_nonIndexed,
+          eventName: 'NonIndexedTuple',
+        }),
+      },
+      {
+        ...baseLog,
+        data: encodeAbiParameters(
+          [{ type: 'uint256[]' }, { type: 'uint256' }],
+          [[7n, 8n], 5n],
+        ),
+        topics: encodeEventTopics({
+          abi: abi_nonIndexed,
+          eventName: 'NonIndexedArray',
+        }),
+      },
+    ] as Log[]
+
+    const parseNonIndexed = (
+      eventName: string,
+      args: Record<string, unknown>,
+    ) =>
+      parseEventLogs({
+        abi: abi_nonIndexed as Abi,
+        logs: nonIndexedLogs,
+        eventName,
+        args,
+      })
+
+    test('named: non-indexed tuple', () => {
+      expect(
+        parseNonIndexed('NonIndexedTuple', { p: { x: 1n, y: 3n } }),
+      ).toMatchInlineSnapshot(`[]`)
+
+      const matched = parseNonIndexed('NonIndexedTuple', {
+        p: { x: 1n, y: 2n },
+      })
+      expect(matched).toHaveLength(1)
+      expect(matched[0]!.args).toEqual({ p: { x: 1n, y: 2n }, n: 3n })
+      // Positional members, and number for uint256.
+      expect(parseNonIndexed('NonIndexedTuple', { p: [1n, 2n] })).toHaveLength(
+        1,
+      )
+      expect(
+        parseNonIndexed('NonIndexedTuple', { p: { x: 1, y: 2 } }),
+      ).toHaveLength(1)
+      // List of alternatives.
+      expect(
+        parseNonIndexed('NonIndexedTuple', {
+          p: [
+            { x: 9n, y: 9n },
+            { x: 1n, y: 2n },
+          ],
+        }),
+      ).toHaveLength(1)
+    })
+
+    test('named: non-indexed array', () => {
+      expect(
+        parseNonIndexed('NonIndexedArray', { a: [7n] }),
+      ).toMatchInlineSnapshot(`[]`)
+
+      const matched = parseNonIndexed('NonIndexedArray', { a: [7n, 8n] })
+      expect(matched).toHaveLength(1)
+      expect(matched[0]!.args).toEqual({ a: [7n, 8n], n: 5n })
+      // List of alternatives, one of which is the logged array.
+      expect(
+        parseNonIndexed('NonIndexedArray', { a: [[1n], [7n, 8n]] }),
+      ).toHaveLength(1)
+      expect(
+        parseNonIndexed('NonIndexedArray', { a: [[1n], [2n]] }),
+      ).toMatchInlineSnapshot(`[]`)
+      expect(
+        parseNonIndexed('NonIndexedArray', { a: [[7n], [8n]] }),
+      ).toMatchInlineSnapshot(`[]`)
+    })
+
+    test('behavior: alternatives of the wrong shape do not match', () => {
+      expect(
+        parseNonIndexed('NonIndexedTuple', { p: [[1n], [2n]] }),
+      ).toMatchInlineSnapshot(`[]`)
+
+      const abi_strings = [
+        {
+          type: 'event',
+          name: 'WithStrings',
+          inputs: [
+            {
+              indexed: true,
+              name: 'p',
+              type: 'tuple',
+              components: [
+                { name: 'a', type: 'string' },
+                { name: 'b', type: 'string' },
+              ],
+            },
+          ],
+        },
+      ] as const
+      const log = {
+        ...baseLog,
+        data: '0x',
+        topics: [
+          encodeEventTopics({ abi: abi_strings })[0],
+          // ('a,b', 'c,d') encoded in place.
+          keccak256(`0x612c62${'0'.repeat(58)}632c64${'0'.repeat(58)}`),
+        ],
+      } as Log
+      const parse = (p: unknown) =>
+        parseEventLogs({ abi: abi_strings as Abi, logs: [log], args: { p } })
+
+      expect(parse(['a,b', 'c,d'])).toHaveLength(1)
+      expect(
+        parse([
+          ['a', 'b'],
+          ['c', 'd'],
+        ]),
+      ).toMatchInlineSnapshot(`[]`)
+
+      // A partial tuple is not read as one with empty members.
+      const emptyMemberLog = {
+        ...log,
+        // ('a', '') encoded in place.
+        topics: [log.topics[0], keccak256(`0x61${'0'.repeat(62)}`)],
+      } as Log
+      const parseEmptyMember = (p: unknown) =>
+        parseEventLogs({
+          abi: abi_strings as Abi,
+          logs: [emptyMemberLog],
+          args: { p },
+        })
+      expect(parseEmptyMember(['a', ''])).toHaveLength(1)
+      expect(parseEmptyMember({ a: 'a' })).toMatchInlineSnapshot(`[]`)
+    })
+
+    test('behavior: odd-length indexed bytes elements are left-padded', () => {
+      const abi_bytes = [
+        {
+          type: 'event',
+          name: 'WithBytes',
+          inputs: [{ indexed: true, name: 'b', type: 'bytes[]' }],
+        },
+      ] as const
+      const log = {
+        ...baseLog,
+        data: '0x',
+        topics: [
+          encodeEventTopics({ abi: abi_bytes })[0],
+          // ['0x0abc'] encoded in place.
+          keccak256(`0x0abc${'0'.repeat(60)}`),
+        ],
+      } as Log
+      const parse = (b: unknown) =>
+        parseEventLogs({ abi: abi_bytes as Abi, logs: [log], args: { b } })
+
+      expect(parse(['0xabc'])).toHaveLength(1)
+      expect(parse(['0x0abc'])).toHaveLength(1)
+      expect(parse(['0xabc0'])).toMatchInlineSnapshot(`[]`)
+    })
+
+    test('behavior: non-indexed hex members match either case', () => {
+      const abi_hex = [
+        {
+          type: 'event',
+          name: 'WithHashes',
+          inputs: [{ indexed: false, name: 'h', type: 'bytes32[]' }],
+        },
+      ] as const
+      const hash = `0x${'ab'.repeat(32)}` as const
+      const log = {
+        ...baseLog,
+        data: encodeAbiParameters([{ type: 'bytes32[]' }], [[hash]]),
+        topics: encodeEventTopics({ abi: abi_hex }),
+      } as Log
+
+      expect(
+        parseEventLogs({
+          abi: abi_hex as Abi,
+          logs: [log],
+          args: { h: [`0x${'AB'.repeat(32)}`] },
+        }),
+      ).toHaveLength(1)
+    })
+  })
+
   test('named: indexed string without topic (non-strict)', () => {
     const abi = [
       {
@@ -1936,6 +2512,55 @@ test('args: strict', async () => {
       "transactionHash": "0x5a85da72e82150fc8272f4baa637f0bb9e5b7159912650f2c11f45e7a2b6d1a5",
       "transactionIndex": 0,
     }
+  `)
+})
+
+test('uppercase signature topic', () => {
+  expect(
+    parseEventLogs({
+      abi,
+      logs: [
+        {
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          blockHash: null,
+          blockNumber: null,
+          data: '0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca',
+          logIndex: null,
+          removed: false,
+          topics: [
+            '0xDDF252AD1BE2C89B69C2B068FC378DAA952BA7F163C4A11628F55A4DF523B3EF',
+            '0x0000000000000000000000009A772018FBD77FCD2D25657E5C547BAFF3FD7D16',
+            '0x00000000000000000000000051C72848C68A965F66FA7A88855F9F7784502A7F',
+          ],
+          transactionHash: null,
+          transactionIndex: null,
+        },
+      ],
+    }),
+  ).toMatchInlineSnapshot(`
+    [
+      {
+        "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "args": {
+          "from": "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "to": "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          "value": 120434120394n,
+        },
+        "blockHash": null,
+        "blockNumber": null,
+        "data": "0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca",
+        "eventName": "Transfer",
+        "logIndex": null,
+        "removed": false,
+        "topics": [
+          "0xDDF252AD1BE2C89B69C2B068FC378DAA952BA7F163C4A11628F55A4DF523B3EF",
+          "0x0000000000000000000000009A772018FBD77FCD2D25657E5C547BAFF3FD7D16",
+          "0x00000000000000000000000051C72848C68A965F66FA7A88855F9F7784502A7F",
+        ],
+        "transactionHash": null,
+        "transactionIndex": null,
+      },
+    ]
   `)
 })
 

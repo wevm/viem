@@ -106,25 +106,26 @@ await client.accounts.upgrade({
 
 ### owners
 
-- **Type:** `readonly { owner: Address; weight: number }[]`
+- **Type:** `readonly (Address | Account | { owner: Address | Account; weight: number })[]`
 
-The owners to install. Owners are normalized into canonical address order, and must use
-primitive signatures.
+The owners to install, as accounts, addresses, or weighted entries. Owners without a weight count
+`1`. Owners are normalized into canonical address order, and must use primitive signatures.
 
 ```ts twoslash
 import { Account, createClient } from 'viem/tempo'
 
 const client = createClient({ account: Account.fromSecp256k1('0x...') })
+const owner = Account.fromSecp256k1('0x...')
 // ---cut---
 await client.accounts.upgrade({
-  owners: [{ owner: '0x...', weight: 1 }], // [!code focus]
-  threshold: 1,
+  owners: [owner], // [!code focus]
 })
 ```
 
-### threshold
+### threshold (optional)
 
 - **Type:** `number`
+- **Default:** `1`
 
 The approval weight required to authorize the upgraded account.
 

@@ -843,6 +843,12 @@ function recoverSigner(
   try {
     if (signature.type === 'secp256k1')
       return SignatureEnvelope.extractAddress({ payload, signature })
+    if (signature.type === 'slhDsa128') {
+      const address = SignatureEnvelope.extractAddress({ payload, signature })
+      if (!SignatureEnvelope.verify(signature, { address, payload }))
+        return undefined
+      return address
+    }
     if (signature.type !== 'p256' && signature.type !== 'webAuthn')
       return undefined
     const { publicKey } = signature
@@ -859,6 +865,7 @@ const keyTypes = {
   configurable: 3,
   p256: 1,
   secp256k1: 0,
+  slhDsa128: 4,
   webAuthn: 2,
 } as const
 

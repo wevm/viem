@@ -570,6 +570,11 @@ export const configurableAccount = [
   { name: 'UpgradeMustBeDirectCall', type: 'error', inputs: [] },
   { name: 'AccountAlreadyConfigurable', type: 'error', inputs: [] },
   { name: 'AccountHasCode', type: 'error', inputs: [] },
+  {
+    name: 'UnknownFunctionSelector',
+    type: 'error',
+    inputs: [{ type: 'bytes4', name: 'selector' }],
+  },
 ] as const
 
 export const configurableAccountShim = [
@@ -4611,7 +4616,7 @@ export const zoneVerifier = [
   },
 ] as const
 
-// Source: tempoxyz/earn@d6373e4939ec2bbf5dcccffd5f2519ff4a62d6b1
+// Source: tempoxyz/earn@0efdcb58f81beae0d6d804cf27a385c4d3c0a047
 
 export const earnContributionController = [
   {
@@ -4877,6 +4882,13 @@ export const earnEngine = [
   },
   {
     type: 'function',
+    name: 'depositHeld',
+    inputs: [{ name: 'assets', type: 'uint256' }],
+    outputs: [{ name: 'engineShares', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
     name: 'previewRedeem',
     inputs: [{ name: 'engineShares', type: 'uint256' }],
     outputs: [{ name: 'assets', type: 'uint256' }],
@@ -4943,6 +4955,13 @@ export const earnFactory = [
     name: 'DEFAULT_ADMIN_ROLE',
     inputs: [],
     outputs: [{ name: '', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'EARN_SHARE_CURRENCY',
+    inputs: [],
+    outputs: [{ name: '', type: 'string' }],
     stateMutability: 'view',
   },
   {
@@ -5309,33 +5328,16 @@ export const earnFees = [
   {
     type: 'function',
     name: 'accrueFees',
-    inputs: [],
+    inputs: [
+      { name: 'activeSupply', type: 'uint256' },
+      { name: 'activeAssets', type: 'uint256' },
+      { name: 'valuationFresh', type: 'bool' },
+    ],
     outputs: [
-      {
-        name: 'result',
-        type: 'tuple',
-        components: [
-          { name: 'activeAssets', type: 'uint256' },
-          { name: 'positiveAccrualAssets', type: 'uint256' },
-          { name: 'fixedFeeAssets', type: 'uint256' },
-          { name: 'excessFeeAssets', type: 'uint256' },
-          { name: 'totalFeeAssets', type: 'uint256' },
-          { name: 'totalFeeEarnShares', type: 'uint256' },
-          { name: 'preFeeValuePerEarnShare', type: 'uint256' },
-          { name: 'postFeeValuePerEarnShare', type: 'uint256' },
-          { name: 'targetValuePerEarnShare', type: 'uint256' },
-          { name: 'allocationCount', type: 'uint8' },
-          {
-            name: 'allocations',
-            type: 'tuple[5]',
-            components: [
-              { name: 'account', type: 'address' },
-              { name: 'feeAssets', type: 'uint256' },
-              { name: 'feeEarnShares', type: 'uint256' },
-            ],
-          },
-        ],
-      },
+      { name: 'feeAssets', type: 'uint256' },
+      { name: 'feeEarnShares', type: 'uint256' },
+      { name: 'baselineFloor', type: 'uint256' },
+      { name: 'scale', type: 'uint256' },
     ],
     stateMutability: 'nonpayable',
   },
@@ -5507,7 +5509,10 @@ export const earnFees = [
   {
     type: 'function',
     name: 'initializeBaselines',
-    inputs: [],
+    inputs: [
+      { name: 'activeSupply', type: 'uint256' },
+      { name: 'activeAssets', type: 'uint256' },
+    ],
     outputs: [],
     stateMutability: 'nonpayable',
   },
@@ -5521,7 +5526,6 @@ export const earnFees = [
         type: 'tuple',
         components: [
           { name: 'burnedEarnShares', type: 'uint256' },
-          { name: 'requestValue', type: 'uint256' },
           { name: 'highWaterValue', type: 'uint256' },
           { name: 'targetValue', type: 'uint256' },
           { name: 'feeConfigId', type: 'uint64' },
@@ -5571,7 +5575,16 @@ export const earnFees = [
     inputs: [
       { name: 'requestId', type: 'bytes32' },
       { name: 'burnedEarnShares', type: 'uint256' },
-      { name: 'requestValue', type: 'uint256' },
+    ],
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'reopenBaselines',
+    inputs: [
+      { name: 'activeSupply', type: 'uint256' },
+      { name: 'activeAssets', type: 'uint256' },
     ],
     outputs: [],
     stateMutability: 'nonpayable',
@@ -5614,12 +5627,29 @@ export const earnFees = [
     name: 'settleCancelledRedeem',
     inputs: [
       { name: 'requestId', type: 'bytes32' },
+      { name: 'burnedEarnShares', type: 'uint256' },
       { name: 'returnedValue', type: 'uint256' },
       { name: 'activeSupply', type: 'uint256' },
       { name: 'activeAssets', type: 'uint256' },
       { name: 'totalReentryEarnShares', type: 'uint256' },
     ],
     outputs: [{ name: 'feeEarnShares', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'settleFees',
+    inputs: [
+      { name: 'activeSupply', type: 'uint256' },
+      { name: 'activeAssets', type: 'uint256' },
+      { name: 'valuationFresh', type: 'bool' },
+    ],
+    outputs: [
+      { name: 'feeAssets', type: 'uint256' },
+      { name: 'feeEarnShares', type: 'uint256' },
+      { name: 'baselineFloor', type: 'uint256' },
+      { name: 'scale', type: 'uint256' },
+    ],
     stateMutability: 'nonpayable',
   },
   {
@@ -5801,6 +5831,7 @@ export const earnMerkleRewardDistributor = [
     type: 'function',
     name: 'claim',
     inputs: [
+      { name: 'index', type: 'uint256' },
       { name: 'recipient', type: 'address' },
       { name: 'cumulativeAmount', type: 'uint256' },
       { name: 'proof', type: 'bytes32[]' },
@@ -5817,16 +5848,9 @@ export const earnMerkleRewardDistributor = [
   },
   {
     type: 'function',
-    name: 'consumedSettlements',
-    inputs: [{ name: 'settlementId', type: 'bytes32' }],
-    outputs: [{ name: 'consumed', type: 'bool' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
     name: 'cumulativePaid',
-    inputs: [{ name: 'recipient', type: 'address' }],
-    outputs: [{ name: 'cumulativeAmount', type: 'uint256' }],
+    inputs: [{ name: 'index', type: 'uint256' }],
+    outputs: [{ name: '', type: 'uint256' }],
     stateMutability: 'view',
   },
   {
@@ -5864,13 +5888,28 @@ export const earnMerkleRewardDistributor = [
   },
   {
     type: 'function',
+    name: 'lastSettlementId',
+    inputs: [],
+    outputs: [{ name: '', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     name: 'leaf',
     inputs: [
+      { name: 'index', type: 'uint256' },
       { name: 'recipient', type: 'address' },
       { name: 'cumulativeAmount', type: 'uint256' },
     ],
     outputs: [{ name: '', type: 'bytes32' }],
     stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'leafVersion',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'pure',
   },
   {
     type: 'function',
@@ -5917,6 +5956,7 @@ export const earnMerkleRewardDistributor = [
     name: 'pushBatch',
     inputs: [
       { name: 'expectedRootVersion', type: 'uint64' },
+      { name: 'indexes', type: 'uint256[]' },
       { name: 'recipients', type: 'address[]' },
       { name: 'cumulativeAmounts', type: 'uint256[]' },
       { name: 'multiproof', type: 'bytes32[]' },
@@ -6072,6 +6112,15 @@ export const earnMerkleRewardDistributor = [
   },
   {
     type: 'event',
+    name: 'SettlementPublished',
+    inputs: [
+      { name: 'settlementId', type: 'bytes32', indexed: true },
+      { name: 'version', type: 'uint64', indexed: true },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
     name: 'UnspentReturned',
     inputs: [
       { name: 'treasury', type: 'address', indexed: true },
@@ -6082,6 +6131,11 @@ export const earnMerkleRewardDistributor = [
   { type: 'error', name: 'ClaimsExpired', inputs: [] },
   { type: 'error', name: 'ClaimsNotExpired', inputs: [] },
   { type: 'error', name: 'DepositsPaused', inputs: [] },
+  {
+    type: 'error',
+    name: 'EntitlementTooLarge',
+    inputs: [{ name: 'totalEntitlement', type: 'uint256' }],
+  },
   {
     type: 'error',
     name: 'InsufficientFunding',
@@ -6108,7 +6162,7 @@ export const earnMerkleRewardDistributor = [
   { type: 'error', name: 'OwnershipRenunciationDisabled', inputs: [] },
   { type: 'error', name: 'Paused', inputs: [] },
   { type: 'error', name: 'PausedLiabilityIncrease', inputs: [] },
-  { type: 'error', name: 'ReentrancyGuardReentrantCall', inputs: [] },
+  { type: 'error', name: 'ReentrantCall', inputs: [] },
   {
     type: 'error',
     name: 'RootTotalDecreased',
@@ -6259,7 +6313,8 @@ export const earnRouter = [
       { name: 'allowedZoneId_', type: 'uint32' },
       { name: 'earnVault_', type: 'address' },
       { name: 'privateAsset_', type: 'address' },
-      { name: 'tokenAuthority_', type: 'address' },
+      { name: 'pool_', type: 'address' },
+      { name: 'customerId_', type: 'bytes32' },
     ],
     stateMutability: 'nonpayable',
   },
@@ -6268,6 +6323,13 @@ export const earnRouter = [
     name: 'allowedZoneId',
     inputs: [],
     outputs: [{ name: '', type: 'uint32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'customerId',
+    inputs: [],
+    outputs: [{ name: '', type: 'bytes32' }],
     stateMutability: 'view',
   },
   {
@@ -6286,6 +6348,19 @@ export const earnRouter = [
   },
   {
     type: 'function',
+    name: 'liquidityStatus',
+    inputs: [],
+    outputs: [
+      { name: 'paused', type: 'bool' },
+      { name: 'admitted', type: 'bool' },
+      { name: 'atPar', type: 'bool' },
+      { name: 'depositLiquidity', type: 'uint256' },
+      { name: 'redeemLiquidity', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     name: 'onWithdrawalReceived',
     inputs: [
       { name: 'sourceZoneId', type: 'uint32' },
@@ -6300,6 +6375,20 @@ export const earnRouter = [
   },
   {
     type: 'function',
+    name: 'parPrice',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'pool',
+    inputs: [],
+    outputs: [{ name: '', type: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     name: 'privateAsset',
     inputs: [],
     outputs: [{ name: '', type: 'address' }],
@@ -6307,9 +6396,9 @@ export const earnRouter = [
   },
   {
     type: 'function',
-    name: 'reserveToken',
+    name: 'privateAssetIsBase',
     inputs: [],
-    outputs: [{ name: '', type: 'address' }],
+    outputs: [{ name: '', type: 'bool' }],
     stateMutability: 'view',
   },
   {
@@ -6318,20 +6407,6 @@ export const earnRouter = [
     inputs: [{ name: 'flow', type: 'uint8' }],
     outputs: [{ name: '', type: 'bool' }],
     stateMutability: 'pure',
-  },
-  {
-    type: 'function',
-    name: 'tokenAuthority',
-    inputs: [],
-    outputs: [{ name: '', type: 'address' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    name: 'transactionLimit',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-    stateMutability: 'view',
   },
   {
     type: 'function',
@@ -6368,17 +6443,15 @@ export const earnRouter = [
     ],
     anonymous: false,
   },
-  { type: 'error', name: 'AmountExceedsLimit', inputs: [] },
   { type: 'error', name: 'AmountOverflow', inputs: [] },
   { type: 'error', name: 'BadFlow', inputs: [] },
   { type: 'error', name: 'InsufficientOutput', inputs: [] },
-  { type: 'error', name: 'InvalidAuthority', inputs: [] },
+  { type: 'error', name: 'InvalidCustomerId', inputs: [] },
   { type: 'error', name: 'InvalidEarnVault', inputs: [] },
+  { type: 'error', name: 'InvalidPool', inputs: [] },
   { type: 'error', name: 'InvalidPrivateAsset', inputs: [] },
-  { type: 'error', name: 'InvalidReturnToken', inputs: [] },
   { type: 'error', name: 'InvalidRoutePair', inputs: [] },
   { type: 'error', name: 'InvalidSourcePortal', inputs: [] },
-  { type: 'error', name: 'InvalidTransactionLimit', inputs: [] },
   { type: 'error', name: 'NotZoneMessenger', inputs: [] },
   { type: 'error', name: 'ReentrantCall', inputs: [] },
   { type: 'error', name: 'ResidualBalance', inputs: [] },
@@ -6434,14 +6507,14 @@ export const earnVault = [
     type: 'function',
     name: 'anchorEarnShares',
     inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
+    outputs: [{ name: 'earnShares', type: 'uint256' }],
     stateMutability: 'view',
   },
   {
     type: 'function',
     name: 'anchorEngineShares',
     inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
+    outputs: [{ name: 'engineShares_', type: 'uint256' }],
     stateMutability: 'view',
   },
   {
@@ -6523,10 +6596,30 @@ export const earnVault = [
   },
   {
     type: 'function',
+    name: 'deposit',
+    inputs: [
+      { name: 'assets', type: 'uint256' },
+      { name: 'minEarnShares', type: 'uint256' },
+    ],
+    outputs: [{ name: 'earnShares', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
     name: 'depositVenueShares',
     inputs: [
       { name: 'venueShares', type: 'uint256' },
       { name: 'receiver', type: 'address' },
+      { name: 'minEarnShares', type: 'uint256' },
+    ],
+    outputs: [{ name: 'earnShares', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'depositVenueShares',
+    inputs: [
+      { name: 'venueShares', type: 'uint256' },
       { name: 'minEarnShares', type: 'uint256' },
     ],
     outputs: [{ name: 'earnShares', type: 'uint256' }],
@@ -6757,7 +6850,6 @@ export const earnVault = [
           { name: 'receiver', type: 'address' },
           { name: 'requester', type: 'address' },
           { name: 'burnedEarnShares', type: 'uint256' },
-          { name: 'engineShares', type: 'uint256' },
           { name: 'open', type: 'bool' },
         ],
       },
@@ -6798,6 +6890,16 @@ export const earnVault = [
   },
   {
     type: 'function',
+    name: 'redeem',
+    inputs: [
+      { name: 'earnShares', type: 'uint256' },
+      { name: 'minAssets', type: 'uint256' },
+    ],
+    outputs: [{ name: 'assets', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
     name: 'remainingDepositCapacity',
     inputs: [],
     outputs: [{ name: 'assets', type: 'uint256' }],
@@ -6810,6 +6912,27 @@ export const earnVault = [
       { name: 'earnShares', type: 'uint256' },
       { name: 'engineData', type: 'bytes' },
       { name: 'receiver', type: 'address' },
+    ],
+    outputs: [{ name: 'requestId', type: 'bytes32' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'requestRedeem',
+    inputs: [
+      { name: 'earnShares', type: 'uint256' },
+      { name: 'receiver', type: 'address' },
+      { name: 'engineData', type: 'bytes' },
+    ],
+    outputs: [{ name: 'requestId', type: 'bytes32' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'requestRedeem',
+    inputs: [
+      { name: 'earnShares', type: 'uint256' },
+      { name: 'engineData', type: 'bytes' },
     ],
     outputs: [{ name: 'requestId', type: 'bytes32' }],
     stateMutability: 'nonpayable',
@@ -6890,6 +7013,13 @@ export const earnVault = [
   },
   {
     type: 'function',
+    name: 'supportsInterface',
+    inputs: [{ name: 'interfaceId', type: 'bytes4' }],
+    outputs: [{ name: '', type: 'bool' }],
+    stateMutability: 'pure',
+  },
+  {
+    type: 'function',
     name: 'surplusEngineShares',
     inputs: [],
     outputs: [{ name: '', type: 'uint256' }],
@@ -6926,6 +7056,27 @@ export const earnVault = [
   {
     type: 'function',
     name: 'withdrawExact',
+    inputs: [
+      { name: 'assets', type: 'uint256' },
+      { name: 'receiver', type: 'address' },
+      { name: 'maxEarnShares', type: 'uint256' },
+    ],
+    outputs: [{ name: 'earnSharesBurned', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'withdrawExact',
+    inputs: [
+      { name: 'assets', type: 'uint256' },
+      { name: 'maxEarnShares', type: 'uint256' },
+    ],
+    outputs: [{ name: 'earnSharesBurned', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'withdrawExactWithCallback',
     inputs: [
       { name: 'assets', type: 'uint256' },
       { name: 'receiver', type: 'address' },
@@ -7168,6 +7319,15 @@ export const earnVault = [
   },
   {
     type: 'event',
+    name: 'UnbackedPoolRestarted',
+    inputs: [
+      { name: 'unbackedSupply', type: 'uint256', indexed: false },
+      { name: 'strandedEngineShares', type: 'uint256', indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
     name: 'VenueSharesDeposited',
     inputs: [
       { name: 'caller', type: 'address', indexed: true },
@@ -7204,12 +7364,15 @@ export const earnVault = [
     name: 'DuplicateRequest',
     inputs: [{ name: 'requestId', type: 'bytes32' }],
   },
+  { type: 'error', name: 'EarnSharesNotReceived', inputs: [] },
+  { type: 'error', name: 'EarnSharesNotReturned', inputs: [] },
   { type: 'error', name: 'EngineAssetMismatch', inputs: [] },
   {
     type: 'error',
     name: 'EngineCapabilityUnsupported',
     inputs: [{ name: 'interfaceId', type: 'bytes4' }],
   },
+  { type: 'error', name: 'EngineChangedDuringCallback', inputs: [] },
   { type: 'error', name: 'EngineEarnVaultMismatch', inputs: [] },
   { type: 'error', name: 'EngineExitUnsupported', inputs: [] },
   { type: 'error', name: 'ExceedsMaxEarnShares', inputs: [] },
@@ -7252,11 +7415,21 @@ export const earnVault = [
   { type: 'error', name: 'InvalidEngineShareScale', inputs: [] },
   {
     type: 'error',
+    name: 'InvalidReceiver',
+    inputs: [{ name: 'receiver', type: 'address' }],
+  },
+  {
+    type: 'error',
     name: 'MaxManagedAssetsExceeded',
     inputs: [
       { name: 'maximum', type: 'uint256' },
       { name: 'actual', type: 'uint256' },
     ],
+  },
+  {
+    type: 'error',
+    name: 'MaxManagedAssetsTooLarge',
+    inputs: [{ name: 'maximum', type: 'uint256' }],
   },
   {
     type: 'error',
@@ -7359,6 +7532,13 @@ export const erc4626Engine = [
   },
   {
     type: 'function',
+    name: 'depositHeld',
+    inputs: [{ name: 'assets', type: 'uint256' }],
+    outputs: [{ name: 'engineShares', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
     name: 'depositInKind',
     inputs: [
       { name: 'venueShares', type: 'uint256' },
@@ -7377,17 +7557,17 @@ export const erc4626Engine = [
   {
     type: 'function',
     name: 'initializeEarnVault',
-    inputs: [
-      { name: 'earnVault_', type: 'address' },
-      { name: 'finalOwner_', type: 'address' },
-    ],
+    inputs: [{ name: 'earnVault_', type: 'address' }],
     outputs: [],
     stateMutability: 'nonpayable',
   },
   {
     type: 'function',
     name: 'initializeEarnVault',
-    inputs: [{ name: 'earnVault_', type: 'address' }],
+    inputs: [
+      { name: 'earnVault_', type: 'address' },
+      { name: 'finalOwner_', type: 'address' },
+    ],
     outputs: [],
     stateMutability: 'nonpayable',
   },
@@ -7776,6 +7956,13 @@ export const vedaEngine = [
   },
   {
     type: 'function',
+    name: 'depositHeld',
+    inputs: [{ name: 'assets', type: 'uint256' }],
+    outputs: [{ name: 'engineShares', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
     name: 'earnVault',
     inputs: [],
     outputs: [{ name: '', type: 'address' }],
@@ -7825,17 +8012,17 @@ export const vedaEngine = [
   {
     type: 'function',
     name: 'initializeEarnVault',
-    inputs: [
-      { name: 'earnVault_', type: 'address' },
-      { name: 'finalOwner_', type: 'address' },
-    ],
+    inputs: [{ name: 'earnVault_', type: 'address' }],
     outputs: [],
     stateMutability: 'nonpayable',
   },
   {
     type: 'function',
     name: 'initializeEarnVault',
-    inputs: [{ name: 'earnVault_', type: 'address' }],
+    inputs: [
+      { name: 'earnVault_', type: 'address' },
+      { name: 'finalOwner_', type: 'address' },
+    ],
     outputs: [],
     stateMutability: 'nonpayable',
   },
@@ -8340,6 +8527,7 @@ export const vedaEngine = [
       { name: 'currentTime', type: 'uint256' },
     ],
   },
+  { type: 'error', name: 'InvalidReceiver', inputs: [] },
   {
     type: 'error',
     name: 'InvalidTrackedRequest',
@@ -8408,6 +8596,11 @@ export const vedaEngine = [
   },
   {
     type: 'error',
+    name: 'QueuedAssetsTooLarge',
+    inputs: [{ name: 'amountOfAssets', type: 'uint256' }],
+  },
+  {
+    type: 'error',
     name: 'RateChangedWithinTransaction',
     inputs: [
       { name: 'expected', type: 'uint256' },
@@ -8453,6 +8646,14 @@ export const vedaEngine = [
   { type: 'error', name: 'TransferFailed', inputs: [] },
   {
     type: 'error',
+    name: 'UnexpectedAllowance',
+    inputs: [
+      { name: 'spender', type: 'address' },
+      { name: 'remaining', type: 'uint256' },
+    ],
+  },
+  {
+    type: 'error',
     name: 'UnexpectedAssetsReceived',
     inputs: [
       { name: 'expectedAssets', type: 'uint256' },
@@ -8470,6 +8671,14 @@ export const vedaEngine = [
   {
     type: 'error',
     name: 'UnexpectedVenueSharesQueued',
+    inputs: [
+      { name: 'expectedShares', type: 'uint256' },
+      { name: 'actualShares', type: 'uint256' },
+    ],
+  },
+  {
+    type: 'error',
+    name: 'UnexpectedVenueSharesReturned',
     inputs: [
       { name: 'expectedShares', type: 'uint256' },
       { name: 'actualShares', type: 'uint256' },
@@ -8527,7 +8736,7 @@ export const earnRouterCallbackData = [
   },
 ] as const
 
-// Source: tempoxyz/zones@22318d90a098149fecd0c56ae4e20e55fea24bdd
+// Source: tempoxyz/zones@d62366c520053a72eabe272bbc2826419335152b, tempoxyz/tempo@16e4740df51b6c2c588c482b86d2788c149e8fc7
 
 export const zonePortalPreT13Retired = [
   {
@@ -9079,6 +9288,276 @@ export const zoneInbox = [
   { name: 'ExtraDecryptionData', type: 'error', inputs: [] },
   { name: 'InvalidSharedSecretProof', type: 'error', inputs: [] },
   { name: 'Unauthorized', type: 'error', inputs: [] },
+] as const
+
+export const zoneInboxPreT13Retired = [
+  {
+    name: 'TempoAdvanced',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'tempoBlockHash', indexed: true },
+      { type: 'uint64', name: 'tempoBlockNumber', indexed: true },
+      { type: 'uint256', name: 'depositsProcessed' },
+      { type: 'bytes32', name: 'newProcessedDepositQueueHash' },
+      { type: 'uint64', name: 'lastProcessedDepositNumber' },
+    ],
+  },
+] as const
+
+export const zoneIdentity = [
+  {
+    name: 'createOrg',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'address', name: 'admin' }],
+    outputs: [{ type: 'uint64', name: 'orgId' }],
+  },
+  {
+    name: 'setOrgAdmin',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'admin' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'addMembers',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address[]', name: 'accounts' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'removeMember',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'address', name: 'account' }],
+    outputs: [],
+  },
+  {
+    name: 'setEdge',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'fromOrg' },
+      { type: 'uint64', name: 'toOrg' },
+      { type: 'address[]', name: 'tokens' },
+      { type: 'bool', name: 'allowed' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'setL1Target',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'target' },
+      { type: 'address[]', name: 'tokens' },
+      { type: 'bool', name: 'depositFrom' },
+      { type: 'bool', name: 'withdrawTo' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'setL1Policy',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address[]', name: 'tokens' },
+      {
+        type: 'tuple',
+        name: 'policy',
+        components: [
+          { type: 'bool', name: 'openDeposit' },
+          { type: 'bool', name: 'openWithdrawal' },
+        ],
+      },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'setReader',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address[]', name: 'readers' },
+      { type: 'bool', name: 'allowed' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'orgAdmin',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'uint64', name: 'orgId' }],
+    outputs: [{ type: 'address' }],
+  },
+  {
+    name: 'orgOf',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'address', name: 'account' }],
+    outputs: [{ type: 'uint64', name: 'orgId' }],
+  },
+  {
+    name: 'edge',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'uint64', name: 'fromOrg' },
+      { type: 'uint64', name: 'toOrg' },
+      { type: 'address', name: 'token' },
+    ],
+    outputs: [{ type: 'bool', name: 'allowed' }],
+  },
+  {
+    name: 'l1Target',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'target' },
+      { type: 'address', name: 'token' },
+    ],
+    outputs: [
+      { type: 'bool', name: 'depositFrom' },
+      { type: 'bool', name: 'withdrawTo' },
+    ],
+  },
+  {
+    name: 'l1Policy',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'uint64', name: 'orgId' },
+      { type: 'address', name: 'token' },
+    ],
+    outputs: [
+      {
+        type: 'tuple',
+        name: 'policy',
+        components: [
+          { type: 'bool', name: 'openDeposit' },
+          { type: 'bool', name: 'openWithdrawal' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'canRead',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'address', name: 'account' }],
+    outputs: [{ type: 'bool' }],
+  },
+  {
+    name: 'OrgCreated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'admin' },
+    ],
+  },
+  {
+    name: 'OrgAdminUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'admin' },
+    ],
+  },
+  {
+    name: 'MemberAdded',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'account', indexed: true },
+      { type: 'uint64', name: 'orgId', indexed: true },
+    ],
+  },
+  {
+    name: 'MemberRemoved',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'account', indexed: true },
+      { type: 'uint64', name: 'orgId', indexed: true },
+    ],
+  },
+  {
+    name: 'EdgeUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'fromOrg', indexed: true },
+      { type: 'uint64', name: 'toOrg', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'bool', name: 'fromOk' },
+      { type: 'bool', name: 'toOk' },
+    ],
+  },
+  {
+    name: 'L1TargetUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'target', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'bool', name: 'depositFrom' },
+      { type: 'bool', name: 'withdrawTo' },
+    ],
+  },
+  {
+    name: 'L1PolicyUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'token', indexed: true },
+      {
+        type: 'tuple',
+        name: 'policy',
+        components: [
+          { type: 'bool', name: 'openDeposit' },
+          { type: 'bool', name: 'openWithdrawal' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'ReaderUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'orgId', indexed: true },
+      { type: 'address', name: 'reader', indexed: true },
+      { type: 'bool', name: 'allowed' },
+    ],
+  },
+  { name: 'Unauthorized', type: 'error', inputs: [] },
+  {
+    name: 'UnknownOrg',
+    type: 'error',
+    inputs: [{ type: 'uint64', name: 'orgId' }],
+  },
+  { name: 'InvalidAddress', type: 'error', inputs: [] },
+  {
+    name: 'AlreadyMember',
+    type: 'error',
+    inputs: [{ type: 'address', name: 'account' }],
+  },
+  {
+    name: 'OrgPolicyForbids',
+    type: 'error',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'address', name: 'from' },
+      { type: 'address', name: 'to' },
+    ],
+  },
 ] as const
 
 // Source: tempoxyz/propAMM@bff7c1fa50cf72e2896a078abae4e164c36caa93
@@ -10032,7 +10511,9 @@ export const earn = /* @__PURE__ */ (() =>
 
 export const zone = /* @__PURE__ */ (() =>
   [
+    ...zoneIdentity,
     ...zoneInbox,
+    ...zoneInboxPreT13Retired,
     ...zoneMessenger,
     ...zoneOutbox,
     ...zonePortalPreT13Retired,

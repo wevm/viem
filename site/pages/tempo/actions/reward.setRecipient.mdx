@@ -16,7 +16,7 @@ import { client } from './viem.config'
 
 const { holder, receipt, recipient } = await client.reward.setRecipientSync({
   recipient: client.account.address, // receive rewards directly
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 
 console.log('Holder:', holder)
@@ -42,7 +42,7 @@ import { client, token } from './viem.config'
 
 await client.reward.setRecipientSync({
   recipient: '0x0000000000000000000000000000000000000000',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 
@@ -56,7 +56,7 @@ import { client } from './viem.config'
 
 await client.reward.setRecipientSync({
   recipient: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 

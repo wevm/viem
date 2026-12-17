@@ -13,7 +13,7 @@ Sets the user's default fee token preference. [Learn more about fees](https://do
 import { client } from './viem.config'
 
 const { receipt } = await client.fee.setUserTokenSync({
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000006a37DA5C996874BE',
 })
 
 console.log('Transaction hash:', receipt.transactionHash)
@@ -39,7 +39,7 @@ import { Actions } from 'viem/tempo'
 import { client } from './viem.config'
 
 const hash = await client.fee.setUserToken({
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000006a37DA5C996874BE',
 })
 const receipt = await client.waitForTransactionReceipt({ hash })
 

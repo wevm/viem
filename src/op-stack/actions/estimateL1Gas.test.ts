@@ -1,13 +1,19 @@
 import { Hex } from 'ox'
+import {
+  createClient,
+  http,
+  parseGwei,
+  serializeTransaction,
+  type TransactionRequestEIP1559,
+  type TransactionSerializable,
+} from 'viem'
+import { readContract } from 'viem/actions'
 import { expect, test } from 'vitest'
 import { anvilOptimism } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
 import { optimism } from '../../chains/index.js'
-import {
-  createClient,
-  http,
-  type TransactionRequestEIP1559,
-} from '../../index.js'
+import { gasPriceOracleAbi } from '../abis.js'
+import { contracts } from '../contracts.js'
 import { estimateL1Gas } from './estimateL1Gas.js'
 
 const optimismClient = anvilOptimism.getClient()
@@ -80,4 +86,46 @@ test('behavior: account with no funds', async () => {
     account: Hex.random(20),
   })
   expect(gas).toBeDefined()
+})
+
+// Unique calldata stays above the Jovian compressed-size floor.
+const data = `0x${Array.from({ length: 180 }, (_, index) =>
+  (index % 256).toString(16).padStart(2, '0'),
+).join('')}` as const
+const to = accounts[1].address
+const chainId = optimismClientWithAccount.chain?.id ?? 1
+
+async function oracleGas(transaction: TransactionSerializable) {
+  return readContract(optimismClientWithAccount, {
+    abi: gasPriceOracleAbi,
+    address: contracts.gasPriceOracle.address,
+    args: [serializeTransaction(transaction)],
+    functionName: 'getL1GasUsed',
+  })
+}
+
+test('eip7702 request keeps the authorization list', async () => {
+  const request = {
+    authorizationList: [
+      {
+        address: accounts[0].address,
+        chainId: 10,
+        nonce: 1,
+        r: `0x${'11'.repeat(32)}` as const,
+        s: `0x${'22'.repeat(32)}` as const,
+        yParity: 1,
+      },
+    ],
+    data,
+    gas: 300_000n,
+    maxFeePerGas: parseGwei('5'),
+    maxPriorityFeePerGas: parseGwei('1'),
+    nonce: 1,
+    to,
+    type: 'eip7702' as const,
+    value: 1n,
+  }
+  expect(await estimateL1Gas(optimismClientWithAccount, request)).toBe(
+    await oracleGas({ ...request, chainId }),
+  )
 })

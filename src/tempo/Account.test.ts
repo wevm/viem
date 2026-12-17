@@ -104,11 +104,13 @@ describe('fromConfig', () => {
     expect(account.address).toBe('0xCbB727E2489C904A905420E794e8275B6150bfE1')
   })
 
-  test('behavior: upgrade config', () => {
+  test('behavior: upgraded config', () => {
     const owner = Account.fromSecp256k1(privateKey_secp256k1)
     const account = Account.fromConfig({
       address: '0x3333333333333333333333333333333333333333',
-      upgrade: { owners: [owner], threshold: 1 },
+      kind: 'upgraded',
+      owners: [owner],
+      threshold: 1,
     })
 
     expect(account).toMatchInlineSnapshot(
@@ -137,6 +139,43 @@ describe('fromConfig', () => {
         "type": "local",
       }
     `,
+    )
+  })
+
+  test('behavior: upgraded config after config updates', () => {
+    const account = Account.fromConfig({
+      address: '0x3333333333333333333333333333333333333333',
+      kind: 'upgraded',
+      owners: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'],
+      threshold: 1,
+      version: 3,
+    })
+
+    expect(account.config).toMatchInlineSnapshot(`
+      {
+        "owners": [
+          {
+            "owner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+            "weight": 1,
+          },
+        ],
+        "salt": "0x42b3dad8fa6c40b50e6dbbbdaaace72d6c04250c16c1e263a52355983a30eb56",
+        "threshold": 1,
+        "version": 3n,
+      }
+    `)
+  })
+
+  test('error: upgraded config at version zero', () => {
+    expect(() =>
+      Account.fromConfig({
+        address: '0x3333333333333333333333333333333333333333',
+        kind: 'upgraded',
+        owners: ['0x70997970C51812dc3A010C7d01b50e0d17dc79C8'],
+        version: 0,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: An upgraded account config starts at version one.]`,
     )
   })
 

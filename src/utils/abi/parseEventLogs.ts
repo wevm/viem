@@ -7,17 +7,23 @@ import type { Log } from '../../types/log.js'
 import type { Hex } from '../../types/misc.js'
 import type { RpcLog } from '../../types/rpc.js'
 import { isAddressEqual } from '../address/isAddressEqual.js'
+import { concatHex } from '../data/concat.js'
+import { padHex } from '../data/pad.js'
+import { size } from '../data/size.js'
 import { stringToBytes, toBytes } from '../encoding/toBytes.js'
+import { stringToHex } from '../encoding/toHex.js'
 import { formatLog } from '../formatters/log.js'
 import { keccak256 } from '../hash/keccak256.js'
 import { toEventSelector } from '../hash/toEventSelector.js'
-import { bytesRegex, integerRegex } from '../regex.js'
+import { arrayRegex, bytesRegex, integerRegex } from '../regex.js'
 import {
   type DecodeEventLogErrorType,
   decodeEventLogWithPlan,
   type EventPlan,
   toEventPlan,
 } from './decodeEventLog.js'
+import { encodeAbiParameters } from './encodeAbiParameters.js'
+import { isArgOfType } from './getAbiItem.js'
 
 export type ParseEventLogsParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -155,7 +161,8 @@ export function parseEventLogs<
     // that selector and differ in indexed parameters (ERC-20 vs ERC-721
     // `Transfer`). Check that against the whole ABI before `eventName`, so
     // an anonymous event never claims a log whose signature is known.
-    const plansBySelector = bySelector.get(topics[0]!)
+    // Hex is case-insensitive, and selectors are lowercase.
+    const plansBySelector = bySelector.get(topics[0]?.toLowerCase() as Hex)
     const candidates = (() => {
       if (plansBySelector) {
         if (!eventName) return plansBySelector
@@ -267,6 +274,28 @@ function includesArgs(parameters: {
     .filter((input) => input.indexed)
     .slice(0, anonymous ? topics.length : topics.length - 1)
 
+  function isReference(input: AbiEventParameter) {
+    return input.type === 'tuple' || arrayRegex.test(input.type)
+  }
+
+  function isIndexedReference(input: AbiEventParameter) {
+    return topicInputs.includes(input) && isReference(input)
+  }
+
+  // An array filter value lists alternatives. On a `tuple` or array input the
+  // array can also be the value itself, so both readings are tried. The
+  // encoder coerces loosely (`[7n]` as `7n`), so drop readings of the wrong
+  // shape before comparing.
+  function toAlternatives(input: AbiEventParameter, value: unknown) {
+    if (isReference(input))
+      return (Array.isArray(value) ? [value, ...value] : [value]).filter(
+        (value) =>
+          (isIndexedReference(input) && typeof value === 'string') ||
+          isArgOfType(value, input),
+      )
+    return Array.isArray(value) ? value : [value]
+  }
+
   function isEqual(input: AbiEventParameter, value: unknown, arg: unknown) {
     try {
       if (input.type === 'address')
@@ -281,8 +310,24 @@ function includesArgs(parameters: {
           input.type === 'string'
             ? stringToBytes(value as string)
             : toBytes(value as string)
-        return keccak256(bytes) === arg
+        return typeof arg === 'string' && keccak256(bytes) === arg.toLowerCase()
       }
+      // An indexed `tuple` or array topic holds the keccak256 of the value
+      // encoded in place. A hex string filter value is that hash already.
+      if (isIndexedReference(input)) {
+        const hash =
+          typeof value === 'string'
+            ? value.toLowerCase()
+            : keccak256(encodeTopicValue(input, value))
+        return typeof arg === 'string' && hash === arg.toLowerCase()
+      }
+      // A non-indexed `tuple` or array decodes to the value itself, which
+      // `===` can never match. Compare canonical encodings instead.
+      if (isReference(input))
+        return (
+          encodeAbiParameters([input], [value]).toLowerCase() ===
+          encodeAbiParameters([input], [arg]).toLowerCase()
+        )
       // Decoded `bytes` and `bytesN` are lowercase hex. Match either case,
       // same as the indexed `bytes` hash path.
       if (
@@ -309,7 +354,7 @@ function includesArgs(parameters: {
       if (value === null || value === undefined) return true
       const input = inputs[index]
       if (!input) return false
-      const value_ = Array.isArray(value) ? value : [value]
+      const value_ = toAlternatives(input, value)
       return value_.some((value) => isEqual(input, value, args[index]))
     })
   }
@@ -324,11 +369,55 @@ function includesArgs(parameters: {
       if (value === null || value === undefined) return true
       const input = inputs.find((input) => input.name === key)
       if (!input) return false
-      const value_ = Array.isArray(value) ? value : [value]
+      const value_ = toAlternatives(input, value)
       return value_.some((value) =>
         isEqual(input, value, (args as Record<string, unknown>)[key]),
       )
     })
 
   return false
+}
+
+/**
+ * Encodes an indexed `tuple` or array the way Solidity does before hashing it
+ * into a topic: members and elements encoded in place and right-padded to a
+ * multiple of 32 bytes, with no offsets and no length prefixes.
+ */
+function encodeTopicValue(input: AbiEventParameter, value: unknown): Hex {
+  if (input.type === 'string') return padInPlace(stringToHex(value as string))
+  if (input.type === 'bytes') {
+    // Odd-length hex is left-padded to whole bytes, matching `encodeAbiParameters`.
+    const hex = value as Hex
+    return padInPlace(hex.length % 2 ? `0x0${hex.slice(2)}` : hex)
+  }
+
+  const array = arrayRegex.exec(input.type)
+  if (array) {
+    const item = { ...input, type: array[1] } as AbiEventParameter
+    return concatHex(
+      (value as unknown[]).map((element) => encodeTopicValue(item, element)),
+    )
+  }
+
+  if (input.type === 'tuple') {
+    const { components } = input as AbiEventParameter & {
+      components: readonly AbiEventParameter[]
+    }
+    return concatHex(
+      components.map((component, index) =>
+        encodeTopicValue(
+          component,
+          Array.isArray(value)
+            ? value[index]
+            : (value as Record<string, unknown>)[component.name!],
+        ),
+      ),
+    )
+  }
+
+  return encodeAbiParameters([input], [value])
+}
+
+function padInPlace(hex: Hex) {
+  return padHex(hex, { dir: 'right', size: Math.ceil(size(hex) / 32) * 32 })
 }

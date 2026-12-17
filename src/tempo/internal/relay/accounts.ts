@@ -1047,7 +1047,7 @@ declare namespace cacheNextConfigs {
     /** Shared account store. */
     store: Store.Atomic
     /** Submitted transaction containing potential config updates. */
-    transaction: Transaction.TransactionSerializableTempo
+    transaction: Transaction.deserialize.ReturnValue<Transaction.TransactionSerializedTempo>
   }
 }
 
@@ -1096,7 +1096,7 @@ declare namespace cacheUpgradeConfig {
     /** Shared account store. */
     store: Store.Atomic
     /** Submitted transaction containing a potential account upgrade. */
-    transaction: Transaction.TransactionSerializableTempo
+    transaction: Transaction.deserialize.ReturnValue<Transaction.TransactionSerializedTempo>
   }
 }
 

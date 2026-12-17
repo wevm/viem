@@ -75,6 +75,10 @@ const selectorDefinitions = {
     abi: Abis.zoneFactory,
     selectors: Selectors.zoneFactory,
   },
+  zoneIdentity: {
+    abi: Abis.zoneIdentity,
+    selectors: Selectors.zoneIdentity,
+  },
   zoneInbox: {
     abi: Abis.zoneInbox,
     selectors: Selectors.zoneInbox,

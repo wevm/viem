@@ -428,13 +428,20 @@ export async function prepareUserOperation<
         return account.encodeCalls(
           parameters.calls.map((call_) => {
             const call = call_ as Call
-            if (call.abi)
-              return {
-                data: encodeFunctionData(call),
-                to: call.to,
-                value: call.value,
-              } as Call
-            return call as Call
+            if (!call.abi && !call.dataSuffix) return call as Call
+            const data = call.abi ? encodeFunctionData(call) : call.data
+            return {
+              data: call.dataSuffix
+                ? concat([
+                    data ?? '0x',
+                    call.dataSuffix.length % 2
+                      ? `0x0${call.dataSuffix.slice(2)}`
+                      : call.dataSuffix,
+                  ])
+                : data,
+              to: call.to,
+              value: call.value,
+            } as Call
           }),
         )
       return parameters.callData

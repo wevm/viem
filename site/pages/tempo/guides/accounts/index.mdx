@@ -1,0 +1,52 @@
+---
+description: Create configurable Tempo accounts from any signing key, then rotate owners or migrate existing accounts.
+---
+
+import { Card, Cards } from 'vocs'
+
+# Accounts
+
+## Overview
+
+Tempo accounts are configurable by default ([TIP-1107](https://tips.sh/1107)). You create an owner
+key the usual way, with a private key, passkey, or device-bound key, then pass it to
+[`Account.fromConfig`](/tempo/accounts/account.fromConfig). The result works with any Viem Action
+that accepts an `account`.
+
+A configurable account has weighted owners, an approval threshold, and an optional salt. Its
+address derives from that initial configuration, and its first transaction registers it onchain.
+You can later add a passkey, rotate a lost key, or require several owners without changing the
+address.
+
+```ts twoslash
+import { Account, createClient } from 'viem/tempo'
+
+// 1. Create the owner key.
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+
+// 2. Create a configurable account owned by that key.
+const account = Account.fromConfig({ owners: [owner] })
+
+// 3. Use the account with any Action.
+const client = createClient({ account })
+
+const receipt = await client.sendTransactionSync({
+  data: '0xdeadbeef',
+  to: '0xcafebabecafebabecafebabecafebabecafebabe',
+})
+```
+
+When an account needs approvals from several owners, see the [Multisig](/tempo/guides/multisig)
+guides.
+
+<Cards>
+  <Card icon="lucide:wallet" title="Create an Account" description="Create a configurable account from a private key, passkey, or device-bound key." to="/tempo/guides/accounts/create" />
+  <Card icon="lucide:fingerprint" title="Sign In with a Passkey" description="Create and restore passkey-owned accounts for browser sign-in." to="/tempo/guides/accounts/passkeys" />
+  <Card icon="lucide:refresh-cw" title="Rotate Owners" description="Replace owners or thresholds while preserving the account address." to="/tempo/guides/accounts/rotate-owners" />
+  <Card icon="lucide:arrow-up-circle" title="Upgrade an Account" description="Upgrade an existing account to a configurable account in place." to="/tempo/guides/accounts/upgrade" />
+  <Card icon="lucide:route" title="Migrate an Account" description="Check, sponsor, and confirm an existing account's migration." to="/tempo/guides/accounts/migrate" />
+  <Card icon="lucide:shield-check" title="Migrate to Post-Quantum" description="Move an existing EOA to an SLH-DSA owner in one transaction." to="/tempo/guides/accounts/migrate-to-post-quantum" />
+  <Card icon="lucide:users" title="Multisig" description="Collect approvals from several owners, then send, authorize, or sponsor." to="/tempo/guides/multisig" />
+</Cards>

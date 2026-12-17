@@ -54,11 +54,11 @@ automatically swaps to the validator's preferred token.
 
 ```ts twoslash [example.ts]
 import { client } from './viem.config'
-const alphaUsd = '0x20c0000000000000000000000000000000000001'
+const ousd = '0x20c0000000000000000000006a37DA5C996874BE'
 
 const receipt = await client.sendTransactionSync({
   data: '0xdeadbeef',
-  feeToken: alphaUsd, // [!code focus]
+  feeToken: ousd, // [!code focus]
   to: '0xcafebabecafebabecafebabecafebabecafebabe',
 })
 ```
@@ -152,7 +152,9 @@ import { Account, WebCryptoP256 } from 'viem/tempo'
 import { client } from './viem.config'
 
 // 1. Instantiate account.
-const account = Account.fromSecp256k1('0x...')
+const account = Account.fromConfig({
+  owners: [Account.fromSecp256k1('0x...')],
+})
 
 // 2. Generate a non-extractable WebCrypto key pair & instantiate access key.
 const keyPair = await WebCryptoP256.createKeyPair()
@@ -161,7 +163,10 @@ const accessKey = Account.fromWebCryptoP256(keyPair, {
 })
 
 // 3. Sign over key authorization with account.
-const keyAuthorization = await account.signKeyAuthorization(accessKey)
+const keyAuthorization = await client.accessKey.signAuthorization({
+  account,
+  accessKey,
+})
 
 // 4. Attach key authorization to (next) transaction.
 const receipt = await client.sendTransactionSync({
@@ -260,10 +265,10 @@ const abi = parseAbi(['function approve(address, uint256) returns (bool)'])
 
 const receipt = await client.writeContractSync({
   abi,
-  address: '0x20c0000000000000000000000000000000000001',
+  address: '0x20c0000000000000000000000000000000000000',
   functionName: 'approve',
   args: ['0xcafebabecafebabecafebabecafebabecafebabe', 100n],
-  feeToken: '0x20c0000000000000000000000000000000000001', // [!code focus]
+  feeToken: '0x20c0000000000000000000006a37DA5C996874BE', // [!code focus]
 })
 ```
 
@@ -287,7 +292,7 @@ const { receipt } = await client.token.transferSync({
   amount: parseUnits('10.5', 6),
   to: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
   token: '0x20c0000000000000000000000000000000000000',
-  feeToken: '0x20c0000000000000000000000000000000000001', // [!code focus]
+  feeToken: '0x20c0000000000000000000006a37DA5C996874BE', // [!code focus]
 })
 ```
 
@@ -328,7 +333,7 @@ import { createClient } from 'viem/tempo'
 
 export const client = createClient({
   account: privateKeyToAccount('0x...'),
-  feeToken: '0x20c0000000000000000000000000000000000001', // [!code focus]
+  feeToken: '0x20c0000000000000000000006a37DA5C996874BE', // [!code focus]
   testnet: true,
 })
 ```
@@ -368,9 +373,9 @@ export const client = createClient({
   />
   <Card
     icon="lucide:users"
-    title="Configurable Accounts"
-    description="Create configurable accounts, collect owner approvals, and manage common account workflows."
-    to="/tempo/guides/configurable-accounts"
+    title="Multisig"
+    description="Collect approvals from several account owners, then send, authorize, or sponsor."
+    to="/tempo/guides/multisig"
   />
   <Card
     icon="lucide:book-open"

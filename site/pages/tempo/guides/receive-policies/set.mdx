@@ -68,7 +68,7 @@ const { policyId: senderPolicyId } = await client.policy.createSync({
 const { policyId: tokenPolicyId } = await client.policy.createSync({
   admin: client.account.address,
   type: 'whitelist',
-  addresses: ['0x20c0000000000000000000000000000000000001'],
+  addresses: ['0x20c0000000000000000000000000000000000000'],
 })
 
 const { receipt } = await client.receivePolicy.setSync({

@@ -33,7 +33,7 @@ import { client } from './viem.config'
 const { receipt } = await client.accessKey.updateLimitSync({
   accessKey: '0x1234567890abcdef1234567890abcdef12345678',
   limit: parseUnits('100', 6), // [!code focus]
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 
@@ -86,7 +86,7 @@ const metadata = await client.accessKey.getMetadata({
 const { remaining, periodEnd } = await client.accessKey.getRemainingLimit({
   account: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
   accessKey: '0x1234567890abcdef1234567890abcdef12345678',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 

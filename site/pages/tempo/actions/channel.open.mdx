@@ -17,7 +17,7 @@ const { channelId, expiringNonceHash, receipt, salt } =
   await client.channel.openSync({
     deposit: parseUnits('100', 6),
     payee: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
-    token: '0x20c0000000000000000000000000000000000001',
+    token: '0x20c0000000000000000000000000000000000000',
   })
 
 console.log('Channel:', channelId)
@@ -47,7 +47,7 @@ const { channelId } = await client.channel.openSync({
   payee: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
   salt:
     '0x0000000000000000000000000000000000000000000000000000000000000000',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 
@@ -70,7 +70,7 @@ const { salt } = await client.channel.openSync({
   authorizedSigner: signer,
   deposit: parseUnits('100', 6),
   payee: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 ```
 
@@ -91,7 +91,7 @@ import { client } from './viem.config'
 const hash = await client.channel.open({
   deposit: parseUnits('100', 6),
   payee: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 const receipt = await client.waitForTransactionReceipt({ hash })
 

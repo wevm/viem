@@ -11,7 +11,7 @@ If you want to authorize a key and send the transaction in one step, use [`acces
 
 :::tip
 A configurable account can authorize an access key with its owner quorum. See
-[Authorize an Access Key](/tempo/guides/configurable-accounts/access-keys).
+[Authorize an Access Key](/tempo/guides/multisig/access-keys).
 :::
 
 ## Usage
@@ -108,7 +108,7 @@ const keyAuthorization = await client.accessKey.signAuthorization({
   accessKey,
   limits: [ // [!code focus]
     { // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      token: '0x20c0000000000000000000000000000000000000', // [!code focus]
       limit: parseUnits('1000', 6), // [!code focus]
       period: Period.months(1), // resets every month // [!code focus]
     }, // [!code focus]
@@ -138,13 +138,13 @@ const keyAuthorization = await client.accessKey.signAuthorization({
   accessKey,
   limits: [ // [!code focus]
     { // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      token: '0x20c0000000000000000000000000000000000000', // [!code focus]
       limit: parseUnits('10000', 6), // [!code focus]
     }, // [!code focus]
   ], // [!code focus]
   scopes: [ // [!code focus]
     { // [!code focus]
-      address: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      address: '0x20c0000000000000000000000000000000000000', // [!code focus]
       selector: 'transfer(address,uint256)', // or "0xa9059cbb" // [!code focus]
       recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'], // optional // [!code focus]
     }, // [!code focus]
@@ -167,12 +167,12 @@ const keyAuthorization = await client.accessKey.signAuthorization({
   accessKey,
   limits: [ // [!code focus]
     { // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      token: '0x20c0000000000000000000000000000000000000', // [!code focus]
       limit: parseUnits('10000', 6), // [!code focus]
     }, // [!code focus]
   ], // [!code focus]
   scopes: [ // [!code focus]
-    Scopes.tip20('0x20c0000000000000000000000000000000000001') // [!code focus]
+    Scopes.tip20('0x20c0000000000000000000000000000000000000') // [!code focus]
       .transfer({ // [!code focus]
         recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'], // [!code focus]
       }), // [!code focus]
@@ -230,7 +230,7 @@ The signed `keyAuthorization` can be attached to any write action.
 // Authorize the key alongside a transfer, sent with the access key
 const { receipt } = await client.token.transferSync({
   account: accessKey,
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   to: '0xcafebabecafebabecafebabecafebabecafebabe',
   amount: 100n,
   keyAuthorization,

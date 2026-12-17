@@ -92,6 +92,14 @@ describe('eip4844', () => {
       ...baseEip4844,
     })
     expect(signature).toMatchSnapshot()
+
+    const { type: _, ...request } = baseEip4844
+    expect(
+      await signTransaction(client, {
+        account: privateKeyToAccount(sourceAccount.privateKey),
+        ...request,
+      }),
+    ).toBe(signature)
   })
 
   test('w/ prepareTransactionRequest', async () => {

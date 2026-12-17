@@ -1,4 +1,5 @@
 import { setTimeout } from 'node:timers/promises'
+import { SlhDsaShake128s } from 'ox/wasm'
 import { afterAll, beforeAll } from 'vitest'
 import { setErrorConfig } from '../../../src/errors/base.js'
 import { faucet } from '../../../src/tempo/actions/index.js'
@@ -10,6 +11,9 @@ const client = getClient()
 
 beforeAll(async () => {
   setErrorConfig({ version: 'viem@x.y.z' })
+  // The WASM engine signs SLH-DSA about 20x faster than the default and
+  // produces the same deterministic signatures.
+  await SlhDsaShake128s.install()
 
   if (nodeEnv === 'localnet') {
     await Prool.setup(client)

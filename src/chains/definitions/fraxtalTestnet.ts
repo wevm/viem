@@ -3,6 +3,7 @@ import { defineChain } from '../../utils/chain/defineChain.js'
 
 const sourceId = 17000 // holesky
 
+/** @deprecated Fraxtal Testnet is retired; its RPC now serves chain 2523. */
 export const fraxtalTestnet = /*#__PURE__*/ defineChain({
   ...chainConfig,
   id: 2522,

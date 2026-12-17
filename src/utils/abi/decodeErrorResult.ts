@@ -26,6 +26,13 @@ import {
   decodeAbiParameters,
 } from './decodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
+import {
+  getSelectorIndex,
+  type SelectorIndex,
+} from './internal/selectorIndex.js'
+
+/** Errors of each ABI by selector. */
+const errorsCache = /*#__PURE__*/ new WeakMap<Abi, SelectorIndex>()
 
 export type DecodeErrorResultParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -71,11 +78,20 @@ export function decodeErrorResult<const abi extends Abi | readonly unknown[]>(
   const signature = slice(data, 0, 4)
   if (signature === '0x') throw new AbiDecodingZeroDataError({ cause })
 
-  const abi_ = [...(abi || []), solidityError, solidityPanic]
-  const abiItem = abi_.find(
-    (x) =>
-      x.type === 'error' && signature === toFunctionSelector(formatAbiItem(x)),
-  )
+  // Hex is case-insensitive, and selectors are lowercase.
+  const selector = signature.toLowerCase() as Hex
+  const abiItem = (() => {
+    const builtins = [solidityError, solidityPanic]
+    const errors = abi && getSelectorIndex(abi, errorsCache, toSelector)
+    if (!errors)
+      return [...(abi || []), ...builtins].find(
+        (x) => toSelector(x) === selector,
+      )
+    return (
+      errors.get(selector)?.[0] ??
+      builtins.find((x) => toSelector(x) === selector)
+    )
+  })()
   if (!abiItem)
     throw new AbiErrorSignatureNotFoundError(signature, {
       docsPath: '/docs/contract/decodeErrorResult',
@@ -89,4 +105,9 @@ export function decodeErrorResult<const abi extends Abi | readonly unknown[]>(
         : undefined,
     errorName: (abiItem as { name: string }).name,
   } as DecodeErrorResultReturnType<abi>
+}
+
+function toSelector(x: Abi[number]) {
+  if (x.type !== 'error') return undefined
+  return toFunctionSelector(formatAbiItem(x))
 }

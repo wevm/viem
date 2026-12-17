@@ -73,6 +73,7 @@ const signatureTypes = {
   1: 'p256',
   2: 'webAuthn',
   3: 'configurable',
+  4: 'slhDsa128',
 } as const satisfies Record<number, string>
 
 /** @internal */
@@ -550,7 +551,7 @@ export namespace getMetadata {
     /** The access key address. */
     address: Address
     /** The key type. `configurable` for a configurable account access key. */
-    keyType: 'secp256k1' | 'p256' | 'webAuthn' | 'configurable'
+    keyType: 'secp256k1' | 'p256' | 'webAuthn' | 'configurable' | 'slhDsa128'
     /** The expiry timestamp. */
     expiry: bigint
     /** The spending policy. */

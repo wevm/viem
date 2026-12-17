@@ -60,9 +60,12 @@ factory transactions, while the owner account submits the final binding transact
 ```ts twoslash [example.ts]
 import { keccak256, toHex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
+import { Account } from 'viem/tempo'
 import { client } from './viem.config'
 
-const owner = privateKeyToAccount('0x...')
+const owner = Account.fromConfig({
+  owners: [privateKeyToAccount('0x...')],
+})
 const result = await client.earn.deployErc4626StackSync({
   bindingAccount: owner,
   deploymentId: keccak256(toHex('acme-usd-owner-v1')),

@@ -1,0 +1,115 @@
+# `zone.deriveDepositAddresses`
+
+Derives TIP-1094 deposit addresses for a master ID. The zone derives them from its last settled block. This action uses a zone client authenticated as the master ID's recipient or creator.
+
+## Usage
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { client } from './zones.config'
+
+await client.zone.signAuthorizationToken()
+
+const { addresses, zoneBlockHash } = await client.zone.deriveDepositAddresses({
+  masterId: '0x01020304',
+  userTags: [0, 1, 2],
+})
+
+console.log('Addresses:', addresses)
+console.log('Zone block:', zoneBlockHash)
+```
+
+```ts twoslash [zones.config.ts] filename="zones.config.ts"
+// [!include ~/snippets/tempo/zones.config.ts:setup]
+```
+
+:::
+
+## Return Type
+
+```ts
+type ReturnType = {
+  /** One deposit address per user tag, in request order. */
+  addresses: readonly Address[]
+  /** Creator named at registration, or the zero address when it has none. */
+  creator: Address
+  /** Recipient the master ID credits. */
+  recipient: Address
+  /** Address key version used. */
+  version: number
+  /** Settled zone block the addresses were derived from. */
+  zoneBlockHash: Hex
+}
+```
+
+## Parameters
+
+### masterId
+
+- **Type:** `Hex`
+
+4-byte master ID.
+
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const { addresses } = await client.zone.deriveDepositAddresses({
+  masterId: '0x01020304', // [!code focus]
+  userTags: [0, 1, 2],
+})
+```
+
+### userTags
+
+- **Type:** `readonly number[]`
+
+User tags to derive addresses for, at most 1024.
+
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const { addresses } = await client.zone.deriveDepositAddresses({
+  masterId: '0x01020304',
+  userTags: [0, 1, 2], // [!code focus]
+})
+```
+
+### version (optional)
+
+- **Type:** `number`
+- **Default:** The highest settled version.
+
+Address key version.
+
+```ts twoslash
+import { privateKeyToAccount } from 'viem/accounts'
+import { createClient, http, Zone } from 'viem/tempo'
+
+const client = createClient({
+  account: privateKeyToAccount('0x...'),
+  chain: Zone.a,
+  transport: http(),
+})
+// ---cut---
+const { addresses } = await client.zone.deriveDepositAddresses({
+  masterId: '0x01020304',
+  userTags: [0, 1, 2],
+  version: 1, // [!code focus]
+})
+```
+

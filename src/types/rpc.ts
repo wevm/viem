@@ -7,6 +7,7 @@ import type {
   BlockTag,
   Uncle,
 } from './block.js'
+import type { BlockAccessList } from './blockAccessList.js'
 import type { FeeHistory, FeeValues } from './fee.js'
 import type { Log } from './log.js'
 import type { Hex } from './misc.js'
@@ -63,6 +64,7 @@ export type RpcUncle = Uncle<Quantity>
 export type RpcFeeHistory = FeeHistory<Quantity>
 export type RpcFeeValues = FeeValues<Quantity>
 export type RpcLog = Log<Quantity, Index>
+export type RpcBlockAccessList = BlockAccessList<Quantity, Index>
 export type RpcProof = Proof<Quantity, Index>
 export type RpcTransactionReceipt = TransactionReceipt<
   Quantity,

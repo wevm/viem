@@ -23,6 +23,13 @@ import {
   toFunctionSelector,
 } from '../hash/toFunctionSelector.js'
 import { getArrayComponents } from './encodeAbiParameters.js'
+import {
+  getSelectorIndex,
+  type SelectorIndex,
+} from './internal/selectorIndex.js'
+
+/** Functions and events of each ABI by selector. */
+const itemsCache = /*#__PURE__*/ new WeakMap<Abi, SelectorIndex>()
 
 export type GetAbiItemParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -89,15 +96,18 @@ export function getAbiItem<
   const { abi, args = [], name } = parameters as unknown as GetAbiItemParameters
 
   const isSelector = isHex(name, { strict: false })
-  const abiItems = (abi as Abi).filter((abiItem) => {
-    if (isSelector) {
-      if (abiItem.type === 'function')
-        return toFunctionSelector(abiItem) === name
-      if (abiItem.type === 'event') return toEventSelector(abiItem) === name
-      return false
-    }
-    return 'name' in abiItem && abiItem.name === name
-  })
+  // Hex is case-insensitive, and selectors are lowercase.
+  const selector = isSelector ? name.toLowerCase() : undefined
+  const abiItems = (() => {
+    if (!selector)
+      return (abi as Abi).filter(
+        (abiItem) => 'name' in abiItem && abiItem.name === name,
+      )
+    const index = getSelectorIndex(abi as Abi, itemsCache, toSelector)
+    if (!index)
+      return (abi as Abi).filter((abiItem) => toSelector(abiItem) === selector)
+    return index.get(selector as Hex) ?? []
+  })()
 
   if (abiItems.length === 0)
     return undefined as GetAbiItemReturnType<abi, name, args>
@@ -143,6 +153,12 @@ export function getAbiItem<
               type: ambiguousTypes[1],
             },
           )
+        // Several tuples can match one object. Prefer the one it fits exactly.
+        if (
+          matchedAbiItem.inputs.every((input, i) => fitsKeys(args[i], input)) &&
+          !abiItem.inputs.every((input, i) => fitsKeys(args[i], input))
+        )
+          continue
       }
 
       matchedAbiItem = abiItem
@@ -152,6 +168,12 @@ export function getAbiItem<
   if (matchedAbiItem)
     return matchedAbiItem as GetAbiItemReturnType<abi, name, args>
   return abiItems[0] as GetAbiItemReturnType<abi, name, args>
+}
+
+function toSelector(abiItem: Abi[number]) {
+  if (abiItem.type === 'function') return toFunctionSelector(abiItem)
+  if (abiItem.type === 'event') return toEventSelector(abiItem)
+  return undefined
 }
 
 type IsArgOfTypeErrorType = IsAddressErrorType | ErrorType
@@ -170,7 +192,10 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
     case 'string':
       return argType === 'string'
     default: {
-      if (abiParameterType === 'tuple' && 'components' in abiParameter)
+      if (abiParameterType === 'tuple' && 'components' in abiParameter) {
+        // An array has one entry per component. A longer one fits a wider tuple.
+        if (Array.isArray(arg) && arg.length !== abiParameter.components.length)
+          return false
         return Object.values(abiParameter.components).every(
           (component, index) => {
             return (
@@ -182,6 +207,7 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
             )
           },
         )
+      }
 
       // `(u)int<M>`: (un)signed integer type of `M` bits, `0 < M <= 256`, `M % 8 == 0`
       // https://regexr.com/6v8hp
@@ -307,6 +333,29 @@ export function getAmbiguousTypes(
   }
 
   return
+}
+
+/** True when no object in `arg`, at any depth, has keys its tuple does not name. */
+function fitsKeys(arg: unknown, abiParameter: AbiParameter): boolean {
+  if (typeof arg !== 'object' || arg === null) return true
+  const arrayComponents = getArrayComponents(abiParameter.type)
+  if (arrayComponents)
+    return (arg as readonly unknown[]).every((x) =>
+      fitsKeys(x, {
+        ...abiParameter,
+        type: arrayComponents[1],
+      } as AbiParameter),
+    )
+  if (!('components' in abiParameter)) return true
+  const { components } = abiParameter
+  if (
+    !Array.isArray(arg) &&
+    Object.keys(arg).some((key) => !components.some((x) => x.name === key))
+  )
+    return false
+  return components.every((component, index) =>
+    fitsKeys(getComponentValue(arg, component, index), component),
+  )
 }
 
 /** Reads a tuple component's value by index from arrays and by name from objects, like `encodeAbiParameters`. */

@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated Use `xrplevmTestnet` instead. */
 export const xrplevmDevnet = /*#__PURE__*/ defineChain({
   id: 1440002,
   name: 'XRPL EVM Devnet',

@@ -592,3 +592,29 @@ test('fixed-length array: wrong number of structs', () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('behavior: long run of array suffixes', { timeout: 5_000 }, () => {
+  expect(() =>
+    hashStruct({
+      // @ts-expect-error
+      data: { a: 1 },
+      primaryType: 'Foo',
+      types: { Foo: [{ name: 'a', type: `${'[]'.repeat(50_000)}x` }] },
+    }),
+  ).toThrow('is not a valid encoding type')
+})
+
+test('string: non-string value', () => {
+  expect(() =>
+    hashTypedData({
+      types: { Mail: [{ name: 'contents', type: 'string' }] },
+      primaryType: 'Mail',
+      // @ts-expect-error
+      message: { contents: 5 },
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStringValueError: Expected a string, got number \`5\`.
+
+    Version: viem@x.y.z]
+  `)
+})

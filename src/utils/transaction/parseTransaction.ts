@@ -199,6 +199,7 @@ function parseTransactionEIP7702(
     r,
     s,
   ])
+  assertByteStrings([to, data])
 
   const transaction = {
     chainId: hexToNumber(chainId as Hex),
@@ -315,6 +316,7 @@ function parseTransactionEIP4844(
     r,
     s,
   ])
+  assertByteStrings([to, data])
 
   const transaction = {
     blobVersionedHashes: blobVersionedHashes as Hex[],
@@ -424,6 +426,7 @@ function parseTransactionEIP1559(
     r,
     s,
   ])
+  assertByteStrings([to, data])
 
   const transaction: TransactionSerializableEIP1559 = {
     chainId: hexToNumber(chainId as Hex),
@@ -502,6 +505,7 @@ function parseTransactionEIP2930(
     })
 
   assertCanonicalIntegers([chainId, nonce, gasPrice, gas, value, v, r, s])
+  assertByteStrings([to, data])
 
   const transaction: TransactionSerializableEIP2930 = {
     chainId: hexToNumber(chainId as Hex),
@@ -569,6 +573,7 @@ function parseTransactionLegacy(
     })
 
   assertCanonicalIntegers([nonce, gasPrice, gas, value, chainIdOrV_, r, s])
+  assertByteStrings([to, data])
 
   const transaction: TransactionSerializableLegacy = {
     type: 'legacy',
@@ -590,15 +595,19 @@ function parseTransactionLegacy(
       ? hexToBigInt(chainIdOrV_ as Hex)
       : 0n
 
+  // A Chain ID above `Number.MAX_SAFE_INTEGER` would round to another chain,
+  // so throw instead, as the typed transaction parsers do.
   if (s === '0x' && r === '0x') {
-    if (chainIdOrV > 0) transaction.chainId = Number(chainIdOrV)
+    if (chainIdOrV > 0) transaction.chainId = hexToNumber(chainIdOrV_ as Hex)
     return transaction
   }
 
   const v = chainIdOrV
 
-  const chainId: number | undefined = Number((v - 35n) / 2n)
-  if (chainId > 0) transaction.chainId = chainId
+  // EIP-155: `v = chainId * 2 + 35 + yParity`.
+  const chainId = (v - 35n) / 2n
+  if (chainId > 0n)
+    transaction.chainId = hexToNumber(`0x${chainId.toString(16)}`)
   else if (v !== 27n && v !== 28n) throw new InvalidLegacyVError({ v })
 
   transaction.v = v
@@ -615,14 +624,15 @@ type AssertCanonicalIntegersErrorType =
   | ErrorType
 
 /**
- * Asserts that each RLP-decoded integer has no leading zero bytes and fits in
- * 32 bytes.
+ * Asserts that each RLP-decoded integer is a byte string with no leading zero
+ * bytes that fits in 32 bytes.
  *
  * RLP encodes an integer as its shortest big-endian byte string, and zero as the
  * empty string (Yellow Paper, Appendix B). Transaction integers are at most
  * 256 bits.
  */
-function assertCanonicalIntegers(integers: readonly unknown[]) {
+export function assertCanonicalIntegers(integers: readonly unknown[]) {
+  assertByteStrings(integers)
   for (const value of integers) {
     if (typeof value !== 'string') continue
     if (value.startsWith('0x00'))
@@ -637,6 +647,19 @@ function assertCanonicalIntegers(integers: readonly unknown[]) {
         value: hexToBigInt(value as Hex).toString(),
       })
   }
+}
+
+/**
+ * Asserts that each RLP-decoded transaction field is a byte string, not a list.
+ *
+ * Only the access list, authorization list and blob versioned hashes are lists.
+ */
+function assertByteStrings(values: readonly unknown[]) {
+  for (const value of values)
+    if (Array.isArray(value))
+      throw new RlpNonCanonicalError({
+        reason: 'expected a byte string, found a list',
+      })
 }
 
 type ToTransactionArrayErrorType = FromRlpErrorType | ErrorType

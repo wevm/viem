@@ -16,7 +16,7 @@ import { client } from './zones.config'
 
 const { receipt, senderTag } = await client.zone.requestWithdrawalSync({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 
 console.log('Transaction hash:', receipt.transactionHash)
@@ -58,7 +58,7 @@ import { client } from './zones.config'
 
 const hash = await client.zone.requestWithdrawal({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 const receipt = await client.waitForTransactionReceipt({ hash })
 ```
@@ -76,7 +76,7 @@ import { client } from './zones.config'
 const prepared = await client.zone.requestWithdrawal.prepare({
   amount: parseUnits('100', 6),
   callbackGas: 10_000_000n,
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
 })
 
 console.log('Maximum fee:', prepared.maxFee)

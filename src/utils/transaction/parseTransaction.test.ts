@@ -3,6 +3,8 @@ import { assertType, describe, expect, test } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
 import { accounts } from '~test/constants.js'
 import { sign } from '../../accounts/utils/sign.js'
+import { zeroAddress } from '../../constants/address.js'
+import type { Hex } from '../../types/misc.js'
 import type {
   TransactionSerializableBase,
   TransactionSerializableEIP1559,
@@ -12,7 +14,7 @@ import type {
   TransactionSerializableLegacy,
 } from '../../types/transaction.js'
 import { toHex } from '../encoding/toHex.js'
-import { toRlp } from '../encoding/toRlp.js'
+import { type RecursiveArray, toRlp } from '../encoding/toRlp.js'
 import { keccak256 } from '../hash/keccak256.js'
 import { parseEther } from '../unit/parseEther.js'
 import { parseGwei } from '../unit/parseGwei.js'
@@ -1351,6 +1353,27 @@ describe('legacy', () => {
     })
   })
 
+  test('behavior: chainId of Number.MAX_SAFE_INTEGER', async () => {
+    const args = {
+      ...baseLegacy,
+      chainId: Number.MAX_SAFE_INTEGER,
+    }
+    expect(parseTransaction(serializeTransaction(args))).toEqual({
+      ...args,
+      type: 'legacy',
+    })
+
+    const signature = await sign({
+      hash: keccak256(serializeTransaction(args)),
+      privateKey: accounts[0].privateKey,
+    })
+    const transaction = parseTransaction(serializeTransaction(args, signature))
+    expect(transaction.chainId).toBe(Number.MAX_SAFE_INTEGER)
+    expect(serializeTransaction(transaction)).toBe(
+      serializeTransaction(args, signature),
+    )
+  })
+
   describe('raw', () => {
     test('default', () => {
       const serialized = toRlp([
@@ -1514,6 +1537,53 @@ describe('legacy', () => {
         ),
       ).toThrowErrorMatchingInlineSnapshot(`
         [InvalidLegacyVError: Invalid \`v\` value "35". Expected 27 or 28.
+
+        Version: viem@x.y.z]
+      `)
+    })
+
+    test('chainId above Number.MAX_SAFE_INTEGER', () => {
+      // 2^53 is the smallest Chain ID that is not a safe integer.
+      const chainId = BigInt(Number.MAX_SAFE_INTEGER) + 1n
+
+      // EIP-155 unsigned: `[..., chainId, 0x, 0x]`
+      expect(() =>
+        parseTransaction(
+          toRlp([
+            '0x', // nonce
+            toHex(1), // gasPrice
+            toHex(21000), // gas
+            '0x0000000000000000000000000000000000000000', // to
+            '0x', // value
+            '0x', // data
+            toHex(chainId), // chainId
+            '0x', // r
+            '0x', // s
+          ]),
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [IntegerOutOfRangeError: Number "9007199254740992n" is not in safe integer range (-9007199254740991 to 9007199254740991)
+
+        Version: viem@x.y.z]
+      `)
+
+      // EIP-155 signed: `v = chainId * 2 + 35 + yParity`
+      expect(() =>
+        parseTransaction(
+          toRlp([
+            '0x', // nonce
+            toHex(1), // gasPrice
+            toHex(21000), // gas
+            '0x0000000000000000000000000000000000000000', // to
+            '0x', // value
+            '0x', // data
+            toHex(chainId * 2n + 35n), // v
+            toHex(69), // r
+            toHex(420), // s
+          ]),
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [IntegerOutOfRangeError: Number "9007199254740992n" is not in safe integer range (-9007199254740991 to 9007199254740991)
 
         Version: viem@x.y.z]
       `)
@@ -1707,6 +1777,149 @@ describe('errors', () => {
 
       Version: viem@x.y.z]
     `)
+  })
+
+  test('integer that is a list', () => {
+    expect(() =>
+      parseTransaction(
+        `0x02${toRlp([
+          toHex(1), // chainId
+          [], // nonce
+          '0x', // maxPriorityFeePerGas
+          toHex(1), // maxFeePerGas
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: expected a byte string, found a list.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('signature `r` that is a list', () => {
+    expect(() =>
+      parseTransaction(
+        `0x02${toRlp([
+          toHex(1), // chainId
+          '0x', // nonce
+          '0x', // maxPriorityFeePerGas
+          toHex(1), // maxFeePerGas
+          toHex(21000), // gas
+          '0x0000000000000000000000000000000000000000', // to
+          '0x', // value
+          '0x', // data
+          [], // accessList
+          '0x', // yParity
+          [toHex(69)], // r
+          toHex(420), // s
+        ]).slice(2)}`,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [RlpNonCanonicalError: RLP payload is not canonically encoded: expected a byte string, found a list.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  describe.each([
+    {
+      type: 'legacy',
+      prefix: '',
+      to: 3,
+      fields: ['0x', toHex(1), toHex(21000), zeroAddress, '0x', '0x'],
+    },
+    {
+      type: 'eip2930',
+      prefix: '01',
+      to: 4,
+      fields: [
+        toHex(1),
+        '0x',
+        toHex(1),
+        toHex(21000),
+        zeroAddress,
+        '0x',
+        '0x',
+        [],
+      ],
+    },
+    {
+      type: 'eip1559',
+      prefix: '02',
+      to: 5,
+      fields: [
+        toHex(1),
+        '0x',
+        '0x',
+        toHex(1),
+        toHex(21000),
+        zeroAddress,
+        '0x',
+        '0x',
+        [],
+      ],
+    },
+    {
+      type: 'eip4844',
+      prefix: '03',
+      to: 5,
+      fields: [
+        toHex(1),
+        '0x',
+        '0x',
+        toHex(1),
+        toHex(21000),
+        zeroAddress,
+        '0x',
+        '0x',
+        [],
+        toHex(1),
+        [`0x01${'00'.repeat(31)}`],
+      ],
+    },
+    {
+      type: 'eip7702',
+      prefix: '04',
+      to: 5,
+      fields: [
+        toHex(1),
+        '0x',
+        '0x',
+        toHex(1),
+        toHex(21000),
+        zeroAddress,
+        '0x',
+        '0x',
+        [],
+        [],
+      ],
+    },
+  ] satisfies {
+    type: string
+    prefix: string
+    to: number
+    fields: RecursiveArray<Hex>[]
+  }[])('$type', ({ prefix, to, fields }) => {
+    test.each([
+      ['to', to],
+      ['data', to + 2],
+    ] as const)('`%s` that is a list', (_, index) => {
+      const copy = [...fields]
+      copy[index] = []
+
+      expect(() =>
+        parseTransaction(`0x${prefix}${toRlp(copy).slice(2)}`),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [RlpNonCanonicalError: RLP payload is not canonically encoded: expected a byte string, found a list.
+
+        Version: viem@x.y.z]
+      `)
+    })
   })
 })
 

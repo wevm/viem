@@ -270,6 +270,25 @@ const hash = await client.execute({
 })
 ```
 
+#### calls.dataSuffix
+
+- **Type:** `Hex`
+
+Data to append to the end of the calldata. Useful for adding a "domain" tag. If the call has no `data`, the suffix is sent as the call's data.
+
+```ts
+const hash = await client.execute({
+  address: '0xcb98643b8786950F0461f3B0edf99D88F274574D',
+  calls: [
+    {
+      data: '0xdeadbeef',
+      dataSuffix: '0xcafebabe', // [!code focus]
+      to: '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+    },
+  ],
+})
+```
+
 #### calls.to
 
 - **Type:** `Address`

@@ -107,3 +107,12 @@ test('rounds long fractional tails exactly (https://github.com/wevm/viem/issues/
   expect(parseUnits('1.4499999999999999999', 1)).toMatchInlineSnapshot('14n')
   expect(parseUnits('1.14999999999999999', 1)).toMatchInlineSnapshot('11n')
 })
+
+test('long run of zeros before a non-zero digit', { timeout: 5_000 }, () => {
+  expect(parseUnits(`0.${'0'.repeat(200_000)}1`, 18)).toMatchInlineSnapshot(
+    '0n',
+  )
+  expect(parseUnits(`1.5${'0'.repeat(200_000)}`, 18)).toMatchInlineSnapshot(
+    '1500000000000000000n',
+  )
+})

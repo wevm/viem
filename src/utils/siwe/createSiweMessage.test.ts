@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 
 import { mainnet } from '../../chains/definitions/mainnet.js'
 import { createSiweMessage } from './createSiweMessage.js'
+import { parseSiweMessage } from './parseSiweMessage.js'
 import type { SiweMessage } from './types.js'
 
 const message = {
@@ -562,6 +563,69 @@ test('behavior: invalid resources', () => {
   `)
 })
 
+test('behavior: empty statement', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(Date.UTC(2023, 1, 1)))
+
+  // EIP-4361 `statement = *( reserved / unreserved / " " )`, so an empty
+  // statement is still a statement line: one line feed more than omitting it.
+  const message_ = createSiweMessage({ ...message, statement: '' })
+
+  expect(message_).toMatchInlineSnapshot(`
+    "example.com wants you to sign in with your Ethereum account:
+    0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+
+    URI: https://example.com/path
+    Version: 1
+    Chain ID: 1
+    Nonce: foobarbaz
+    Issued At: 2023-02-01T00:00:00.000Z"
+  `)
+  expect(createSiweMessage(parseSiweMessage(message_) as SiweMessage)).toBe(
+    message_,
+  )
+
+  vi.useRealTimers()
+})
+
+test('behavior: invalid requestId (unicode line separators)', () => {
+  // `parseSiweMessage` cannot read back a `Request ID` with `U+2028`/`U+2029`,
+  // as `.` does not match them, so they are rejected like `statement` does.
+  for (const requestId of ['foo\u2028bar', 'foo\u2029bar'])
+    expect(() => createSiweMessage({ ...message, requestId })).toThrow(
+      'Request ID must not include a line break.',
+    )
+})
+
+test('behavior: empty requestId', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(Date.UTC(2023, 1, 1)))
+
+  // EIP-4361 `request-id = *pchar`, so an empty request id is still a
+  // `Request ID` line, which is a different message from omitting it.
+  const message_ = createSiweMessage({ ...message, requestId: '' })
+
+  expect(message_).toMatchInlineSnapshot(`
+    "example.com wants you to sign in with your Ethereum account:
+    0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+    URI: https://example.com/path
+    Version: 1
+    Chain ID: 1
+    Nonce: foobarbaz
+    Issued At: 2023-02-01T00:00:00.000Z
+    Request ID: "
+  `)
+  expect(createSiweMessage(parseSiweMessage(message_) as SiweMessage)).toBe(
+    message_,
+  )
+
+  vi.useRealTimers()
+})
+
 test.each([
   'example.com',
   'localhost',
@@ -607,4 +671,44 @@ test.each([
       domain,
     }),
   ).toThrowError()
+})
+
+test('behavior: invalid issuedAt, expirationTime or notBefore', () => {
+  // `Date#toISOString` writes these as `±YYYYYY` and not as an RFC 3339 `date-time`.
+  for (const field of ['issuedAt', 'expirationTime', 'notBefore'] as const) {
+    for (const date of [
+      new Date(Date.UTC(10000, 0, 1)),
+      new Date(Date.UTC(-1, 0, 1)),
+      new Date('foo'),
+    ])
+      expect(() =>
+        createSiweMessage({ ...message, [field]: date }),
+      ).toThrowError(`Invalid Sign-In with Ethereum message field "${field}".`)
+  }
+
+  expect(() =>
+    createSiweMessage({
+      ...message,
+      expirationTime: new Date(Date.UTC(10000, 0, 1)),
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [SiweInvalidMessageFieldError: Invalid Sign-In with Ethereum message field "expirationTime".
+
+    - Date must be a valid date between the years 0000 and 9999.
+
+    Provided value: +010000-01-01T00:00:00.000Z
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('behavior: boundary years', () => {
+  const issuedAt = new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 999))
+  expect(createSiweMessage({ ...message, issuedAt })).toContain(
+    'Issued At: 9999-12-31T23:59:59.999Z',
+  )
+  const notBefore = new Date('0000-01-01T00:00:00.000Z')
+  expect(createSiweMessage({ ...message, issuedAt, notBefore })).toContain(
+    'Not Before: 0000-01-01T00:00:00.000Z',
+  )
 })

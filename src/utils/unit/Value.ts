@@ -130,8 +130,11 @@ export function from(value: string, decimals = 0) {
   if (negative) integer = integer.slice(1)
   if (integer === '') integer = '0'
 
-  // trim trailing zeros.
-  fraction = fraction.replace(/(0+)$/, '')
+  // Trim trailing zeros with a backward scan, which stays linear in the length
+  // of the fraction.
+  let end = fraction.length
+  while (end > 0 && fraction.charCodeAt(end - 1) === 48) end--
+  fraction = fraction.slice(0, end)
 
   // round off if the fraction is larger than the number of decimals.
   if (decimals === 0) {

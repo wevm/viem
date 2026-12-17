@@ -672,10 +672,10 @@ describe('getNftMetadataUri', () => {
           tokenID: '314592',
           namespace: 'erc1155',
         },
-        uri: 'https://token-cdn-domain/{id}.json',
+        uri: 'https://token-cdn-domain/{id}/{id}.json',
       }),
     ).toMatchInlineSnapshot(
-      `"https://token-cdn-domain/000000000000000000000000000000000000000000000000000000000004cce0.json"`,
+      `"https://token-cdn-domain/000000000000000000000000000000000000000000000000000000000004cce0/000000000000000000000000000000000000000000000000000000000004cce0.json"`,
     )
   })
 

@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated B2 Testnet is retired; its RPC now serves chain 1163. */
 export const bsquaredTestnet = /*#__PURE__*/ defineChain({
   id: 1123,
   name: 'B2 Testnet',

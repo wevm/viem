@@ -12,6 +12,10 @@ export type ValidateSiweMessageParameters = {
    */
   address?: Address | undefined
   /**
+   * [EIP-155](https://eips.ethereum.org/EIPS/eip-155) Chain ID to check against.
+   */
+  chainId?: number | undefined
+  /**
    * [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) authority to check against.
    */
   domain?: string | undefined
@@ -47,6 +51,7 @@ export function validateSiweMessage(
 ): ValidateSiweMessageReturnType {
   const {
     address,
+    chainId,
     domain,
     message,
     nonce,
@@ -54,10 +59,14 @@ export function validateSiweMessage(
     time = new Date(),
   } = parameters
 
-  if (domain && message.domain !== domain) return false
-  if (nonce && message.nonce !== nonce) return false
+  // `0` is a valid chain ID and `''` never matches a real field, so compare
+  // against `undefined`: an empty expected value fails rather than skips the check.
+  if (chainId !== undefined && message.chainId !== chainId) return false
+  if (domain !== undefined && message.domain !== domain) return false
+  if (nonce !== undefined && message.nonce !== nonce) return false
   // EIP-4361: if `scheme` is not specified, HTTPS is assumed by default.
-  if (scheme && (message.scheme ?? 'https') !== scheme) return false
+  if (scheme !== undefined && (message.scheme ?? 'https') !== scheme)
+    return false
 
   // EIP-4361 requires `nonce = 8*( ALPHA / DIGIT )` and `version = "1"`.
   if (message.nonce !== undefined && !nonceRegex.test(message.nonce))
@@ -85,7 +94,8 @@ export function validateSiweMessage(
   try {
     if (!message.address) return false
     if (!isAddress(message.address, { strict: false })) return false
-    if (address && !isAddressEqual(message.address, address)) return false
+    if (address !== undefined && !isAddressEqual(message.address, address))
+      return false
   } catch {
     return false
   }
