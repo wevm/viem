@@ -8,7 +8,7 @@ import {
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import { AbiDecodingZeroDataError } from '../../errors/abi.js'
-import type { BaseError } from '../../errors/base.js'
+import { BaseError } from '../../errors/base.js'
 import { RawContractError } from '../../errors/contract.js'
 import { UnknownNodeError } from '../../errors/node.js'
 import type { ErrorType } from '../../errors/utils.js'
@@ -279,7 +279,10 @@ export async function simulateBlocks<
           if (status === 'success') return undefined
 
           let error: Error | undefined
-          if (data === '0x') error = new AbiDecodingZeroDataError()
+          // VM error (e.g. out of gas, invalid opcode): surface the node's message.
+          if (data === '0x' && call.error && call.error.code !== 3)
+            error = new BaseError(call.error.message)
+          else if (data === '0x') error = new AbiDecodingZeroDataError()
           else if (data) error = new RawContractError({ data })
 
           if (!error) return undefined

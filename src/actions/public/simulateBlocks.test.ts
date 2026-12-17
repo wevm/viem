@@ -292,6 +292,73 @@ test('behavior: contract function does not exist', async () => {
   )
 })
 
+test('behavior: vm error', async () => {
+  const result = await simulateBlocks(client, {
+    blocks: [
+      {
+        calls: [
+          {
+            account: accounts[0].address,
+            to: '0x0000000000000000000000000000000000000fe0',
+            gas: 100_000n,
+          },
+          {
+            account: accounts[0].address,
+            to: '0x0000000000000000000000000000000000000fe1',
+            gas: 100_000n,
+          },
+        ],
+        stateOverrides: [
+          {
+            address: accounts[0].address,
+            balance: parseEther('10000'),
+          },
+          // INVALID (0xfe)
+          {
+            address: '0x0000000000000000000000000000000000000fe0',
+            code: '0xfe',
+          },
+          // infinite loop: JUMPDEST PUSH1 0 JUMP
+          {
+            address: '0x0000000000000000000000000000000000000fe1',
+            code: '0x5b600056',
+          },
+        ],
+      },
+    ],
+  })
+  expect(result[0].calls).toMatchInlineSnapshot(`
+    [
+      {
+        "data": "0x",
+        "error": [ContractFunctionExecutionError: vm execution error: invalid 0xFE opcode
+
+    Contract Call:
+      address:  0x0000000000000000000000000000000000000000
+
+    Version: viem@x.y.z],
+        "gasUsed": 100000n,
+        "logs": [],
+        "maxUsedGas": 100000n,
+        "status": "failure",
+      },
+      {
+        "data": "0x",
+        "error": [ContractFunctionExecutionError: out of gas
+
+    Contract Call:
+      address:  0x0000000000000000000000000000000000000000
+
+    Version: viem@x.y.z],
+        "gasUsed": 100000n,
+        "logs": [],
+        "maxUsedGas": 100000n,
+        "status": "failure",
+      },
+    ]
+  `)
+})
+
 test('behavior: contract revert', async () => {
   const result = await simulateBlocks(client, {
     blocks: [
