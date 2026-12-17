@@ -65,7 +65,7 @@ const ensText = await publicClient.getEnsAvatar({
 
 - **Type:** `{ ipfs?: string; arweave?: string }`
 
-Gateway urls to resolve IPFS and/or Arweave assets.
+Gateway urls to resolve IPFS and/or Arweave assets. When `ipfs` is set, `http(s)://<host>/ipfs/...` and `/ipns/...` URLs are also fetched through it. Otherwise they are fetched from their own host.
 
 ```ts
 const ensText = await publicClient.getEnsAvatar({

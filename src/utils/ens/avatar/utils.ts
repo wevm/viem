@@ -126,7 +126,8 @@ export function resolveAvatarUri({
   const isIPFS =
     protocol === 'ipfs:/' || subpath === 'ipfs/' || ipfsHashRegex.test(uri)
 
-  if (uri.startsWith('http') && !isIPNS && !isIPFS) {
+  // Keep http(s) URLs on their own host unless a custom IPFS gateway was passed.
+  if (uri.startsWith('http') && !((isIPNS || isIPFS) && gatewayUrls?.ipfs)) {
     let replacedUri = uri
     if (gatewayUrls?.arweave)
       replacedUri = uri.replace(/https:\/\/arweave.net/g, arweaveGateway)
