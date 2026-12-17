@@ -1,6 +1,26 @@
 import type { Address } from 'abitype'
-import type { KeyAuthorization } from 'ox/tempo'
+import * as AbiItem from 'ox/AbiItem'
+import * as Hex from 'ox/Hex'
+import { type KeyAuthorization, TempoAddress } from 'ox/tempo'
+import { zeroAddress } from '../constants/address.js'
+import { BaseError } from '../errors/base.js'
 import * as Selectors from './Selectors.js'
+
+/** Call checked by {@link assertCalls}. */
+export type Call = {
+  /** Calldata of the call. */
+  data?: Hex.Hex | undefined
+  /** Target of the call. Omitted for contract creation. */
+  to?: TempoAddress.Address | null | undefined
+  /** Native value sent with the call. */
+  value?: bigint | undefined
+}
+
+/** Transaction checked by {@link assertTransaction}. */
+export type Transaction = Call & {
+  /** Calls of the transaction. Its `to`, `data`, and `value` form the only call when empty. */
+  calls?: readonly Call[] | undefined
+}
 
 export type Selector = NonNullable<KeyAuthorization.Scope['selector']>
 
@@ -59,6 +79,136 @@ export type Tip20<address extends Address = Address> = Contract<
   address,
   typeof Selectors.tip20
 >
+
+/**
+ * Asserts that every call is allowed by the given call scopes.
+ *
+ * Calls are matched the same way the AccountKeychain matches them: by target,
+ * then selector, then recipient (the first argument). A target without
+ * selector scopes allows any selector, and a selector without recipients
+ * allows any recipient. Contract creations and calls that send native value
+ * are always rejected, as the chain rejects them for scoped access keys.
+ *
+ * @example
+ * ```ts
+ * import { Scopes } from 'viem/tempo'
+ *
+ * Scopes.assertCalls(calls, {
+ *   scopes: [Scopes.tip20('0x20c0000000000000000000000000000000000000').transfer()],
+ * })
+ * ```
+ *
+ * @param calls - Calls to check.
+ * @param options - Options.
+ *
+ * @experimental
+ */
+export function assertCalls(
+  calls: readonly Call[],
+  options: assertCalls.Options,
+): void {
+  // Group the scopes as the AccountKeychain stores them: by target, then by
+  // selector. A target without selectors allows any selector.
+  const targets = new Map<
+    string,
+    Map<string, (readonly Address[] | undefined)[]>
+  >()
+  for (const { address, recipients, selector } of options.scopes) {
+    const target = address.toLowerCase()
+    const selectors = targets.get(target) ?? new Map()
+    targets.set(target, selectors)
+    if (!selector) continue
+    const key = selector.startsWith('0x')
+      ? selector.toLowerCase()
+      : AbiItem.getSelector(selector)
+    const rules = selectors.get(key) ?? []
+    rules.push(recipients)
+    selectors.set(key, rules)
+  }
+
+  for (const [index, call] of calls.entries()) {
+    const { data = '0x', to, value = 0n } = call
+    const reject = (reason: CallNotAllowedError.Reason) =>
+      new CallNotAllowedError({ call, index, reason })
+
+    if (!to) throw reject('create')
+    if (value > 0n) throw reject('value')
+
+    const selectors = targets.get(TempoAddress.resolve(to).toLowerCase())
+    if (!selectors) throw reject('target')
+    if (selectors.size === 0) continue
+
+    const selector =
+      Hex.size(data) >= 4 ? Hex.slice(data, 0, 4).toLowerCase() : undefined
+    const rules = selector ? selectors.get(selector) : undefined
+    if (!rules) throw reject('selector')
+
+    // A selector without recipients allows any recipient.
+    if (rules.some((recipients) => !recipients?.length)) continue
+
+    // The recipient is the first 32-byte argument, which must be a
+    // zero-padded address.
+    const recipient =
+      Hex.size(data) >= 36 && BigInt(Hex.slice(data, 4, 16)) === 0n
+        ? Hex.slice(data, 16, 36).toLowerCase()
+        : undefined
+    if (
+      !recipient ||
+      !rules.some((recipients) =>
+        recipients?.some((address) => address.toLowerCase() === recipient),
+      )
+    )
+      throw reject('recipient')
+  }
+}
+
+export declare namespace assertCalls {
+  type Options = {
+    /** Call scopes the calls must match. */
+    scopes: readonly KeyAuthorization.Scope[]
+  }
+
+  type ErrorType = CallNotAllowedError
+}
+
+/**
+ * Asserts that every call of a transaction is allowed by the given call
+ * scopes.
+ *
+ * Reads the calls the same way the transaction is serialized: `calls`, or a
+ * single call from `to`, `data`, and `value` when `calls` is empty. Then
+ * checks them with {@link assertCalls}.
+ *
+ * @example
+ * ```ts
+ * import { Scopes } from 'viem/tempo'
+ *
+ * Scopes.assertTransaction(request, {
+ *   scopes: [Scopes.tip20('0x20c0000000000000000000000000000000000000').transfer()],
+ * })
+ * ```
+ *
+ * @param transaction - Transaction to check.
+ * @param options - Options.
+ *
+ * @experimental
+ */
+export function assertTransaction(
+  transaction: Transaction,
+  options: assertTransaction.Options,
+): void {
+  const { calls, data, to, value } = transaction
+  // A transaction without `to` or calldata is serialized as a call to the
+  // zero address.
+  const target = to || (!data || data === '0x' ? zeroAddress : undefined)
+  assertCalls(calls?.length ? calls : [{ data, to: target, value }], options)
+}
+
+export declare namespace assertTransaction {
+  type Options = assertCalls.Options
+
+  type ErrorType = assertCalls.ErrorType
+}
 
 /**
  * Creates a call scope builder for an arbitrary target.
@@ -121,4 +271,52 @@ export function tip20<address extends Address>(
   address: address,
 ): Tip20<address> {
   return contract(address, Selectors.tip20)
+}
+
+const reasons = {
+  create: 'The call creates a contract.',
+  recipient: 'The recipient is not allowed by the call scopes.',
+  selector: 'The selector is not allowed by the call scopes.',
+  target: 'The target is not allowed by the call scopes.',
+  value: 'The call sends native value.',
+} as const
+
+/**
+ * Thrown when a call is not allowed by the call scopes.
+ *
+ * @experimental
+ */
+export class CallNotAllowedError extends BaseError {
+  /** Call that was rejected. */
+  call: Call
+  /** Index of the call. */
+  index: number
+  /** Why the call was rejected. */
+  reason: CallNotAllowedError.Reason
+
+  constructor(parameters: CallNotAllowedError.Parameters) {
+    const { call, index, reason } = parameters
+    super(`Call ${index} is not allowed.`, {
+      metaMessages: [
+        reasons[reason],
+        ...(call.to ? [`To: ${call.to}`] : []),
+        ...(call.data ? [`Data: ${call.data}`] : []),
+        ...(call.value ? [`Value: ${call.value}`] : []),
+      ],
+      name: 'Scopes.CallNotAllowedError',
+    })
+    this.call = call
+    this.index = index
+    this.reason = reason
+  }
+}
+
+export declare namespace CallNotAllowedError {
+  type Parameters = {
+    call: Call
+    index: number
+    reason: Reason
+  }
+
+  type Reason = keyof typeof reasons
 }
