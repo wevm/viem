@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated Use `zeroGTestnet` instead. */
 export const zeroGGalileoTestnet = /*#__PURE__*/ defineChain({
   id: 16_601,
   name: '0G Galileo Testnet',

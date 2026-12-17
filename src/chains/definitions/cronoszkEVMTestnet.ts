@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated Cronos zkEVM Testnet is retired; its RPC now serves chain 240. */
 export const cronoszkEVMTestnet = /*#__PURE__*/ defineChain({
   id: 282,
   name: 'Cronos zkEVM Testnet',
