@@ -26,6 +26,8 @@ const client = createPublicClient({
 If no `url` is provided, then the transport will fall back to a public RPC URL on the chain. It is highly recommended to provide an authenticated RPC URL to prevent rate-limiting.
 :::
 
+Match the RPC URL to your chain. If you change `mainnet` to `sepolia` in the example above, update the URL too. An explicit URL takes precedence over the chain's default RPC URL. For example, [Chain.Love](https://eth.chain.love/rpc) lists separate Ethereum Mainnet and Sepolia endpoints under Quickstart.
+
 ### Batch JSON-RPC
 
 The `http` Transport supports Batch JSON-RPC. This means that multiple JSON-RPC requests can be sent in a single HTTP request.
