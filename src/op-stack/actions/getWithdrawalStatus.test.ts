@@ -589,7 +589,6 @@ describe('legacy (portal v2)', () => {
       blockNumber: 18804700n,
       jsonRpcUrl: anvilMainnet.forkUrl,
     })
-    vi.setSystemTime(new Date(1702805347000))
 
     // https://etherscan.io/tx/0x281675c625ee73af6f83ae0c760c87efd312a71f406922ac9e4e467b1bf5a8bb
     // https://optimistic.etherscan.io/tx/0x8f6cb1878adad369d6fc8f6cd4f8cd0ea17d3a76e58947b93bc41ab65717da18
@@ -602,8 +601,6 @@ describe('legacy (portal v2)', () => {
       targetChain: optimismClient.chain,
     })
     expect(status).toBe('waiting-to-finalize')
-
-    vi.useRealTimers()
   }, 20_000)
 
   test('ready-to-finalize', async () => {
