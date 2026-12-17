@@ -1384,6 +1384,27 @@ describe('entryPointVersion: 0.8', async () => {
     expect(request.callData.endsWith('cafe')).toBe(false)
   })
 
+  test('args: dataSuffix (callData, client.userOperation.estimateFeesPerGas)', async () => {
+    const bundlerClient = bundlerMainnet.getBundlerClient({
+      client,
+      userOperation: {
+        async estimateFeesPerGas() {
+          return { maxFeePerGas: 3_000_000n, maxPriorityFeePerGas: 1_000_000n }
+        },
+      },
+    })
+    const request = await prepareUserOperation(bundlerClient, {
+      account,
+      callData: '0xdeadbeef',
+      dataSuffix: '0xcafe',
+      parameters: ['fees'],
+    })
+
+    expect(request.callData).toBe('0xdeadbeefcafe')
+    expect(request.maxFeePerGas).toBe(3_000_000n)
+    expect(request.maxPriorityFeePerGas).toBe(1_000_000n)
+  })
+
   test('error: no account', async () => {
     await expect(() =>
       // @ts-expect-error
