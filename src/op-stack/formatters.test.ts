@@ -828,6 +828,7 @@ describe('transaction receipt', async () => {
         "effectiveGasPrice": 58n,
         "from": "0x24476ac81915c512b0e13207aa917923fba4a16a",
         "gasUsed": 228719n,
+        "l1BaseFeeScalar": 684000n,
         "l1Fee": 44700351261503n,
         "l1FeeScalar": 0.684,
         "l1GasPrice": 15694378178n,
@@ -969,6 +970,108 @@ describe('transaction receipt', async () => {
       [
         21000n,
         null,
+        "omitted",
+      ]
+    `)
+  })
+
+  test('formatter: fee fields', () => {
+    const { transactionReceipt } = optimism.formatters!
+    // Base receipt 0x374afd457c2072d30aad9fb4d70ddbe76a4d98c7595106c6ceb491a668eb1d4c
+    const receipt: OpStackRpcTransactionReceipt = {
+      type: '0x0',
+      status: '0x0',
+      cumulativeGasUsed: '0x90322',
+      logs: [],
+      logsBloom:
+        '0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+      transactionHash:
+        '0x374afd457c2072d30aad9fb4d70ddbe76a4d98c7595106c6ceb491a668eb1d4c',
+      transactionIndex: '0x5',
+      blockHash:
+        '0x885ca0ef6afc551f85ad271d1aa231dd331a4b1549332d462389bf220832db32',
+      blockNumber: '0x439c6aa',
+      gasUsed: '0x7bf0',
+      effectiveGasPrice: '0x1623dd2',
+      blobGasUsed: '0x5590',
+      from: '0x0f0067cd819cb8f20bda62046daff7a2b5c88280',
+      to: '0x0b0b18effe597714da672faf5c5f8736532c0a7e',
+      contractAddress: null,
+      l1GasPrice: '0x8c23bbd',
+      l1GasUsed: '0x94f',
+      l1Fee: '0x83db08f2',
+      l1FeeScalar: null,
+      l1BaseFeeScalar: '0x8dd',
+      l1BlobBaseFee: '0x8983d2',
+      l1BlobBaseFeeScalar: '0x101c12',
+      daFootprintGasScalar: '0x94',
+    }
+
+    expect(transactionReceipt.format(receipt)).toMatchInlineSnapshot(`
+      {
+        "blobGasUsed": 21904n,
+        "blockHash": "0x885ca0ef6afc551f85ad271d1aa231dd331a4b1549332d462389bf220832db32",
+        "blockNumber": 70895274n,
+        "contractAddress": null,
+        "cumulativeGasUsed": 590626n,
+        "daFootprintGasScalar": 148n,
+        "effectiveGasPrice": 23215570n,
+        "from": "0x0f0067cd819cb8f20bda62046daff7a2b5c88280",
+        "gasUsed": 31728n,
+        "l1BaseFeeScalar": 2269n,
+        "l1BlobBaseFee": 9012178n,
+        "l1BlobBaseFeeScalar": 1055762n,
+        "l1Fee": 2212169970n,
+        "l1FeeScalar": null,
+        "l1GasPrice": 146947005n,
+        "l1GasUsed": 2383n,
+        "logs": [],
+        "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "status": "reverted",
+        "to": "0x0b0b18effe597714da672faf5c5f8736532c0a7e",
+        "transactionHash": "0x374afd457c2072d30aad9fb4d70ddbe76a4d98c7595106c6ceb491a668eb1d4c",
+        "transactionIndex": 5,
+        "type": "legacy",
+      }
+    `)
+
+    // Synthetic values: these chains omit operator fees while they are zero.
+    const withOperator = transactionReceipt.format({
+      ...receipt,
+      operatorFeeConstant: '0xffffffffffffffff',
+      operatorFeeScalar: '0x0',
+    })
+    expect([
+      withOperator.operatorFeeScalar,
+      withOperator.operatorFeeConstant,
+    ]).toMatchInlineSnapshot(`
+      [
+        0n,
+        18446744073709551615n,
+      ]
+    `)
+
+    const absentReceipt = { ...receipt }
+    delete absentReceipt.l1BlobBaseFee
+    delete absentReceipt.daFootprintGasScalar
+    const absent = transactionReceipt.format({
+      ...absentReceipt,
+      l1BaseFeeScalar: null,
+    })
+    expect([
+      absent.l1BaseFeeScalar,
+      'l1BlobBaseFee' in absent ? absent.l1BlobBaseFee : 'omitted',
+      'daFootprintGasScalar' in absent
+        ? absent.daFootprintGasScalar
+        : 'omitted',
+      'operatorFeeScalar' in absent ? absent.operatorFeeScalar : 'omitted',
+      'operatorFeeConstant' in absent ? absent.operatorFeeConstant : 'omitted',
+    ]).toMatchInlineSnapshot(`
+      [
+        null,
+        "omitted",
+        "omitted",
+        "omitted",
         "omitted",
       ]
     `)
