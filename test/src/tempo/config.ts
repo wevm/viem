@@ -35,6 +35,14 @@ export const nodeEnv = import.meta.env.VITE_TEMPO_ENV || 'localnet'
 export const slhDsa =
   nodeEnv === 'localnet' && import.meta.env.VITE_TEMPO_SLH_DSA === 'true'
 
+/** Whether the local node accepts TIP-1193 ML-DSA-65 signatures (T15). */
+export const mlDsa =
+  nodeEnv === 'localnet' &&
+  !Hardfork.lt(
+    (import.meta.env.VITE_TEMPO_HARDFORK ?? 'Tnext').toLowerCase(),
+    't15',
+  )
+
 /** Whether the test chain serves the ValidatorConfig V1 precompile (removed in T15). */
 export const validatorConfigV1 =
   nodeEnv !== 'localnet' ||

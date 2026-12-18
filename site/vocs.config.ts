@@ -2683,6 +2683,11 @@ export default defineConfig({
               link: '/tempo/accounts/account.fromSlhDsa128',
               badge: { text: 'EXP', variant: 'warning' },
             },
+            {
+              text: 'ML-DSA (Post-Quantum)',
+              link: '/tempo/accounts/account.fromMlDsa65',
+              badge: { text: 'EXP', variant: 'warning' },
+            },
           ],
         },
         {

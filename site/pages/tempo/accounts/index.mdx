@@ -38,6 +38,7 @@ const hash = await client.sendTransactionSync({
 | [`fromWebCryptoP256`](/tempo/accounts/account.fromWebCryptoP256) | Create an account from a WebCrypto P256 key pair |
 | [`fromP256`](/tempo/accounts/account.fromP256) | Create an account from a P256 private key |
 | [`fromSlhDsa128`](/tempo/accounts/account.fromSlhDsa128) | Create an account from an SLH-DSA-SHAKE-128s post-quantum private key |
+| [`fromMlDsa65`](/tempo/accounts/account.fromMlDsa65) | Create an account from an ML-DSA-65 post-quantum private key |
 
 Every type other than `fromConfig` creates an owner, which can also sign as an access key. See the
 [Accounts guides](/tempo/guides/accounts) for creating, rotating, and migrating accounts, and the

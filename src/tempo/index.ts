@@ -1,5 +1,22 @@
 // biome-ignore lint/performance/noBarrelFile: entrypoint module
-export { Bytes, PublicKey, Secp256k1, SlhDsaShake128s } from 'ox'
+export {
+  Bytes,
+  /**
+   * ML-DSA-65 (FIPS 204) post-quantum keys and signatures, for TIP-1193 (`0x0a`)
+   * accounts created with `Account.fromMlDsa65`.
+   *
+   * @example
+   * ```ts
+   * import { Account, MlDsa65 } from 'viem/tempo'
+   *
+   * const account = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+   * ```
+   */
+  MlDsa65,
+  PublicKey,
+  Secp256k1,
+  SlhDsaShake128s,
+} from 'ox'
 // Export types required for inference.
 export type {
   /** @deprecated */
