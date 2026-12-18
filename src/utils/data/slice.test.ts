@@ -57,6 +57,34 @@ test('hex', () => {
     Version: viem@x.y.z]
   `,
   )
+
+  expect(
+    sliceHex('0x0123456789', undefined, 5, { strict: true }),
+  ).toMatchInlineSnapshot('"0x0123456789"')
+  expect(
+    sliceHex('0x0123456789', undefined, -1, { strict: true }),
+  ).toMatchInlineSnapshot('"0x01234567"')
+  expect(sliceHex('0x0123456789', undefined, 6)).toMatchInlineSnapshot(
+    '"0x0123456789"',
+  )
+  expect(() =>
+    sliceHex('0x0123456789', undefined, 6, { strict: true }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `
+    [SliceOffsetOutOfBoundsError: Slice ending at offset "6" is out-of-bounds (size: 5).
+
+    Version: viem@x.y.z]
+  `,
+  )
+  expect(() =>
+    slice('0x0123456789', undefined, 6, { strict: true }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `
+    [SliceOffsetOutOfBoundsError: Slice ending at offset "6" is out-of-bounds (size: 5).
+
+    Version: viem@x.y.z]
+  `,
+  )
 })
 
 test('bytes', () => {
@@ -247,6 +275,33 @@ test('bytes', () => {
   ).toThrowErrorMatchingInlineSnapshot(
     `
     [SliceOffsetOutOfBoundsError: Slice ending at offset "15" is out-of-bounds (size: 5).
+
+    Version: viem@x.y.z]
+  `,
+  )
+
+  expect(
+    sliceBytes(new Uint8Array([0, 1, 2]), undefined, 3, { strict: true }),
+  ).toMatchInlineSnapshot(`
+    Uint8Array [
+      0,
+      1,
+      2,
+    ]
+  `)
+  expect(
+    sliceBytes(new Uint8Array([0, 1, 2]), undefined, -1, { strict: true }),
+  ).toMatchInlineSnapshot(`
+    Uint8Array [
+      0,
+      1,
+    ]
+  `)
+  expect(() =>
+    sliceBytes(new Uint8Array([0, 1, 2]), undefined, 4, { strict: true }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `
+    [SliceOffsetOutOfBoundsError: Slice ending at offset "4" is out-of-bounds (size: 3).
 
     Version: viem@x.y.z]
   `,
