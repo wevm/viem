@@ -220,8 +220,13 @@ describe('behavior: eth_sendTransaction fallback', () => {
           to: contractAddress!,
           functionName: 'simpleCustomWrite',
         },
+        {
+          to: accounts[1].address,
+          value: parseEther('10000'),
+        },
       ],
       experimental_fallback: true,
+      experimental_fallbackDelay: 0,
     })
 
     {
