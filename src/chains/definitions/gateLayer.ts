@@ -3,6 +3,7 @@ import { defineChain } from '../../utils/chain/defineChain.js'
 
 const sourceId = 86 // gatechain
 
+/** Gate Layer mainnet, an OP Stack L2 that settles on GateChain. */
 export const gateLayer = /*#__PURE__*/ defineChain({
   ...chainConfig,
   id: 10088,
