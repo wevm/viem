@@ -275,7 +275,7 @@ export async function waitForTransactionReceipt<
         timedOut = true
         _unobserve?.()
         // Keep polling for later callers that share this observer.
-        if (!listenersCache.get(observerId)?.length) {
+        if (!listenersCache.get(observerId)?.current.length) {
           _unwatch?.()
           latest = undefined
         }
@@ -312,7 +312,7 @@ export async function waitForTransactionReceipt<
 
       // The timeout fired during the lookup, before polling could be stopped.
       // Keep going for later callers that share this observer.
-      if (timedOut && !listenersCache.get(observerId)?.length) return
+      if (timedOut && !listenersCache.get(observerId)?.current.length) return
 
       const handleBlock = async (blockNumber_: bigint) => {
         const done = (fn: () => void) => {
@@ -622,7 +622,7 @@ export async function waitForTransactionReceipt<
         pollingInterval,
         async onBlockNumber(blockNumber) {
           // Every caller left, for example by timing out, so stop polling.
-          if (!listenersCache.get(observerId)?.length) {
+          if (!listenersCache.get(observerId)?.current.length) {
             _unwatch?.()
             return
           }
@@ -650,7 +650,7 @@ export async function waitForTransactionReceipt<
     signal?.removeEventListener('abort', onAbort)
     clearTimeout(timer)
     _unobserve?.()
-    if (listenersCache.get(observerId)?.length) return
+    if (listenersCache.get(observerId)?.current.length) return
     unwatchers.get(observerId)?.()
     unwatchers.delete(observerId)
   })
