@@ -1,4 +1,4 @@
-import type { Hex } from 'viem'
+import { type Hex, SliceOffsetOutOfBoundsError } from 'viem'
 import { expect, test } from 'vitest'
 
 import { slice, sliceBytes, sliceHex } from './slice.js'
@@ -252,6 +252,21 @@ test('bytes', () => {
   `,
   )
 })
+
+test.each(['0x1234' as const, new Uint8Array([0x12, 0x34])])(
+  'checks the strict end offset when start is omitted for %s',
+  (value) => {
+    expect(slice(value, undefined, 2, { strict: true })).toEqual(value)
+    expect(slice(value, undefined, -1, { strict: true })).toEqual(
+      slice(value, 0, 1),
+    )
+    expect(slice(value, undefined, 3)).toEqual(value)
+
+    expect(() => slice(value, undefined, 3, { strict: true })).toThrow(
+      SliceOffsetOutOfBoundsError,
+    )
+  },
+)
 
 test('hex: input without a 0x prefix', () => {
   expect([
