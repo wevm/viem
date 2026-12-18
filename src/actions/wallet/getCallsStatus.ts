@@ -89,7 +89,8 @@ export async function getCallsStatus<
       const status = (() => {
         if (receipts.some((r) => r === null)) return 100 // pending
         if (receipts.every((r) => r?.status === '0x1')) return 200 // success
-        if (receipts.every((r) => r?.status === '0x0')) return 500 // complete failure
+        // Calls that failed to send have no receipt and made no changes onchain.
+        if (receipts.every((r) => r?.status !== '0x1')) return 500 // complete failure
         return 600 // partial failure
       })()
 
