@@ -5,7 +5,7 @@ import {
   http,
 } from 'viem'
 import { tempo, tempoModerato } from 'viem/chains'
-import { type Capabilities, Relay } from 'viem/tempo'
+import { type Capabilities, Relay, Store } from 'viem/tempo'
 import { expectTypeOf, test } from 'vitest'
 
 test('handleRequest contextually types plugins and downstream handlers', () => {
@@ -177,4 +177,28 @@ test('fill capabilities type the autoSwap capability', () => {
     token: `0x${string}`
     value: `0x${string}`
   }>()
+})
+
+test('handleRequest exposes the resolved chain', async () => {
+  const handle = Relay.handleRequest(
+    async (_request, options) => {
+      expectTypeOf(options?.chainId).toEqualTypeOf<number | undefined>()
+    },
+    { plugins: [Relay.accounts({ store: Store.memory() })] },
+  )
+
+  await handle({ method: 'eth_blockNumber' }, { chainId: 4217 })
+})
+
+test('accounts passes the lookup to resolveConfig', () => {
+  Relay.accounts({
+    resolveConfig(options) {
+      expectTypeOf(
+        options,
+      ).toEqualTypeOf<Relay.accounts.resolveConfig.Options>()
+      expectTypeOf(options.chainId).toEqualTypeOf<number>()
+      return null
+    },
+    store: Store.memory(),
+  })
 })
