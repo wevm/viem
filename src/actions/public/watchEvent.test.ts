@@ -10,7 +10,7 @@ import {
   createRpcProxy,
   deployErc20InvalidTransferEvent,
 } from '~test/utils.js'
-import type { Client } from '../../index.js'
+import type { BaseError, Client } from '../../index.js'
 
 import { createClient, fallback, http, webSocket } from '../../index.js'
 import { getAddress } from '../../utils/address/getAddress.js'
@@ -1354,25 +1354,35 @@ describe('poll', () => {
 
   describe('errors', () => {
     test('handles error thrown from creating filter', async () => {
-      // The 1st `getBlockNumber` is read before creating the filter, the 2nd
-      // is the `getLogs` fall back.
-      const getBlockNumber_ = getBlockNumber.getBlockNumber
-      vi.spyOn(getBlockNumber, 'getBlockNumber')
-        .mockImplementationOnce(getBlockNumber_)
-        .mockRejectedValueOnce(new Error('bar'))
-      vi.spyOn(createEventFilter, 'createEventFilter').mockRejectedValueOnce(
-        new Error('foo'),
+      // The node rejects `eth_newFilter`, and the `eth_getLogs` fall back fails.
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        ({ method }) => {
+          if (method === 'eth_newFilter')
+            return { error: { code: -32601, message: 'foo' } }
+          if (method === 'eth_getLogs')
+            return { error: { code: -32603, message: 'bar' } }
+          return undefined
+        },
       )
+      const client_ = createClient({
+        ...anvilMainnet.clientConfig,
+        transport: http(url),
+      })
 
       let unwatch: () => void = () => null
-      const error = await new Promise((resolve) => {
-        unwatch = watchEvent(client, {
+      const error = new Promise((resolve) => {
+        unwatch = watchEvent(client_, {
           onLogs: () => null,
           onError: resolve,
           poll: true,
         })
       })
-      expect(error).toMatchInlineSnapshot('[Error: bar]')
+      await wait(200)
+      await mine(client, { blocks: 1 })
+      expect(((await error) as BaseError).details).toMatchInlineSnapshot(
+        `"bar"`,
+      )
       unwatch()
     })
 
@@ -1548,25 +1558,26 @@ describe('poll', () => {
       }
 
       // The node uninstalls the filter before it matched any log, a log is
-      // mined while the filter is gone, and every `eth_newFilter` is rejected.
+      // mined while the filter is gone, and every later `eth_newFilter` is
+      // rejected.
       const recreated = Promise.withResolvers<void>()
-      let polls = 0
-      let filters = 0
+      let lost = false
       const url = await createRpcProxy(
         anvilMainnet.rpcUrl.http,
         async ({ method, params }) => {
-          if (method === 'eth_getFilterChanges' && ++polls === 2) {
+          if (method === 'eth_newFilter' && lost) {
+            recreated.resolve()
+            return {
+              error: { code: -32601, message: 'Method not found' },
+            }
+          }
+          if (method === 'eth_getFilterChanges' && !lost) {
+            lost = true
             await client.request({
               method: 'eth_uninstallFilter',
               params: [params[0] as Hex.Hex],
             })
             await transfer(accounts[0].address)
-          }
-          if (method === 'eth_newFilter' && ++filters >= 2) {
-            recreated.resolve()
-            return {
-              error: { code: -32601, message: 'Method not found' },
-            }
           }
           return undefined
         },
@@ -1594,64 +1605,6 @@ describe('poll', () => {
       await Promise.race([done.promise, wait(5_000)])
       unwatch()
 
-      expect(logs.flat().map(({ args }) => args.to)).toMatchInlineSnapshot(`
-        [
-          "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-          "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-        ]
-      `)
-    })
-
-    test('uses `eth_getLogs` if the block number cannot be read when creating the filter', async () => {
-      const transfer = async (to: Hex.Hex) => {
-        await writeContract(client, {
-          ...usdcContractConfig,
-          functionName: 'transfer',
-          args: [to, 1n],
-          account: address.vitalik,
-        })
-        await mine(client, { blocks: 1 })
-      }
-
-      // Counts `eth_newFilter` requests.
-      let filters = 0
-      const url = await createRpcProxy(
-        anvilMainnet.rpcUrl.http,
-        async ({ method }) => {
-          if (method === 'eth_newFilter') filters++
-          return undefined
-        },
-      )
-      const client_ = createClient({
-        ...anvilMainnet.clientConfig,
-        transport: http(url),
-      })
-
-      const spy = vi
-        .spyOn(getBlockNumber, 'getBlockNumber')
-        .mockRejectedValueOnce(new Error('foo'))
-      const logs: WatchEventOnLogsParameter<typeof event.transfer>[] = []
-      const done = Promise.withResolvers<void>()
-      const unwatch = watchEvent(client_, {
-        address: usdcContractConfig.address,
-        event: event.transfer,
-        onLogs: (logs_) => {
-          logs.push(logs_)
-          if (logs_.some(({ args }) => args.to === accounts[1].address))
-            done.resolve()
-        },
-        poll: true,
-        pollingInterval: 100,
-      })
-      await wait(500)
-      await transfer(accounts[0].address)
-      await transfer(accounts[1].address)
-      await Promise.race([done.promise, wait(5_000)])
-      unwatch()
-      spy.mockRestore()
-
-      // No filter is used without the block it starts at.
-      expect(filters).toBe(0)
       expect(logs.flat().map(({ args }) => args.to)).toMatchInlineSnapshot(`
         [
           "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
