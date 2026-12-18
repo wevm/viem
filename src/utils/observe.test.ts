@@ -221,7 +221,7 @@ test('removes caches when last listener unwatches', () => {
 
   unwatch1()
 
-  expect(listenersCache.get(id)).toHaveLength(1)
+  expect(listenersCache.get(id)?.current).toHaveLength(1)
   expect(cleanupCache.has(id)).toBe(true)
 
   unwatch2()
@@ -297,17 +297,30 @@ test('handles async cleanup errors', async () => {
 })
 
 test('ignores late emissions after the same observer id is reused', () => {
-  let emitOld!: () => void
-  const stop = observe('reused', { emit: vi.fn() }, ({ emit }) => {
-    emitOld = emit
-  })
+  const events: string[] = []
+  let emitOld!: { emit: (value: string) => void }
+  const stop = observe(
+    'reused',
+    { emit: (value: string) => events.push(`old:${value}`) },
+    (emit) => {
+      emitOld = emit
+    },
+  )
   stop()
 
-  const callback = vi.fn()
-  const stopNew = observe('reused', { emit: callback }, ({ emit }) => {
-    emit()
-  })
-  emitOld()
+  const stopNew = observe(
+    'reused',
+    { emit: (value: string) => events.push(`new:${value}`) },
+    ({ emit }) => {
+      emit('own')
+    },
+  )
+  emitOld.emit('late')
   stopNew()
-  expect(callback).toHaveBeenCalledTimes(1)
+
+  expect(events).toMatchInlineSnapshot(`
+    [
+      "new:own",
+    ]
+  `)
 })

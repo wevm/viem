@@ -9,7 +9,7 @@ export type ObserveErrorType = ErrorType
 /** @internal */
 export const listenersCache = /*#__PURE__*/ new Map<
   string,
-  { id: number; fns: Callbacks }[]
+  { current: { id: number; fns: Callbacks }[] }
 >()
 /** @internal */
 export const cleanupCache = /*#__PURE__*/ new Map<
@@ -35,15 +35,16 @@ export function observe<callbacks extends Callbacks>(
 ) {
   const callbackId = ++callbackCount
 
-  // Keep each emitter bound to its own listeners, even if the id is reused.
-  const listeners = listenersCache.get(observerId) ?? []
-  listeners.push({ id: callbackId, fns: callbacks })
+  // Each observer lifetime shares one holder. Its list is replaced, not
+  // mutated, so delivery iterates a stable list and a late emit from a
+  // stopped observer cannot reach a new observer that reuses the id.
+  const listeners = listenersCache.get(observerId) ?? { current: [] }
+  listeners.current = [...listeners.current, { id: callbackId, fns: callbacks }]
 
   const unwatch = () => {
-    const index = listeners.findIndex((cb) => cb.id === callbackId)
-    if (index === -1) return
-    listeners.splice(index, 1)
-    if (listeners.length > 0) return
+    if (!listeners.current.some((cb) => cb.id === callbackId)) return
+    listeners.current = listeners.current.filter((cb) => cb.id !== callbackId)
+    if (listeners.current.length > 0) return
 
     const cleanup = cleanupCache.get(observerId)
     listenersCache.delete(observerId)
@@ -52,7 +53,7 @@ export function observe<callbacks extends Callbacks>(
     if (p instanceof Promise) p.catch(() => {})
   }
 
-  if (listeners.length > 1) return unwatch
+  if (listeners.current.length > 1) return unwatch
   listenersCache.set(observerId, listeners)
 
   const emit: callbacks = {} as callbacks
@@ -60,8 +61,7 @@ export function observe<callbacks extends Callbacks>(
     emit[key] = ((
       ...args: Parameters<NonNullable<callbacks[keyof callbacks]>>
     ) => {
-      // A callback may unsubscribe while handling an event.
-      for (const listener of listeners.slice()) listener.fns[key]?.(...args)
+      for (const listener of listeners.current) listener.fns[key]?.(...args)
     }) as callbacks[Extract<keyof callbacks, string>]
   }
 
