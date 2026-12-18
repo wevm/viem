@@ -1,4 +1,4 @@
-import { type Hex, SliceOffsetOutOfBoundsError } from 'viem'
+import type { Hex } from 'viem'
 import { expect, test } from 'vitest'
 
 import { slice, sliceBytes, sliceHex } from './slice.js'
@@ -53,6 +53,34 @@ test('hex', () => {
   ).toThrowErrorMatchingInlineSnapshot(
     `
     [SliceOffsetOutOfBoundsError: Slice ending at offset "10" is out-of-bounds (size: 5).
+
+    Version: viem@x.y.z]
+  `,
+  )
+
+  expect(
+    sliceHex('0x0123456789', undefined, 5, { strict: true }),
+  ).toMatchInlineSnapshot('"0x0123456789"')
+  expect(
+    sliceHex('0x0123456789', undefined, -1, { strict: true }),
+  ).toMatchInlineSnapshot('"0x01234567"')
+  expect(sliceHex('0x0123456789', undefined, 6)).toMatchInlineSnapshot(
+    '"0x0123456789"',
+  )
+  expect(() =>
+    sliceHex('0x0123456789', undefined, 6, { strict: true }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `
+    [SliceOffsetOutOfBoundsError: Slice ending at offset "6" is out-of-bounds (size: 5).
+
+    Version: viem@x.y.z]
+  `,
+  )
+  expect(() =>
+    slice('0x0123456789', undefined, 6, { strict: true }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `
+    [SliceOffsetOutOfBoundsError: Slice ending at offset "6" is out-of-bounds (size: 5).
 
     Version: viem@x.y.z]
   `,
@@ -251,22 +279,34 @@ test('bytes', () => {
     Version: viem@x.y.z]
   `,
   )
+
+  expect(
+    sliceBytes(new Uint8Array([0, 1, 2]), undefined, 3, { strict: true }),
+  ).toMatchInlineSnapshot(`
+    Uint8Array [
+      0,
+      1,
+      2,
+    ]
+  `)
+  expect(
+    sliceBytes(new Uint8Array([0, 1, 2]), undefined, -1, { strict: true }),
+  ).toMatchInlineSnapshot(`
+    Uint8Array [
+      0,
+      1,
+    ]
+  `)
+  expect(() =>
+    sliceBytes(new Uint8Array([0, 1, 2]), undefined, 4, { strict: true }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `
+    [SliceOffsetOutOfBoundsError: Slice ending at offset "4" is out-of-bounds (size: 3).
+
+    Version: viem@x.y.z]
+  `,
+  )
 })
-
-test.each(['0x1234' as const, new Uint8Array([0x12, 0x34])])(
-  'checks the strict end offset when start is omitted for %s',
-  (value) => {
-    expect(slice(value, undefined, 2, { strict: true })).toEqual(value)
-    expect(slice(value, undefined, -1, { strict: true })).toEqual(
-      slice(value, 0, 1),
-    )
-    expect(slice(value, undefined, 3)).toEqual(value)
-
-    expect(() => slice(value, undefined, 3, { strict: true })).toThrow(
-      SliceOffsetOutOfBoundsError,
-    )
-  },
-)
 
 test('hex: input without a 0x prefix', () => {
   expect([
