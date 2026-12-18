@@ -18,7 +18,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import {
   accounts,
   chain,
-  configurableAccounts,
   feeToken,
   getClient,
   http,
@@ -819,97 +818,90 @@ describe('withRelay', () => {
       })
     })
 
-    test.runIf(configurableAccounts)(
-      'behavior: sendTransactionSync sponsors configurable accounts with feePayer: true',
-      async () => {
-        const owner_1 = accounts[14]
-        const owner_2 = accounts[15]
-        const config = AccountConfig.from({
-          threshold: 2,
-          owners: [
-            { owner: owner_1.address, weight: 1 },
-            { owner: owner_2.address, weight: 1 },
-          ],
-        })
-        const account = Account.fromConfig({
-          address: 'infer',
-          ...config,
-        })
+    test('behavior: sendTransactionSync sponsors configurable accounts with feePayer: true', async () => {
+      const owner_1 = accounts[14]
+      const owner_2 = accounts[15]
+      const config = AccountConfig.from({
+        threshold: 2,
+        owners: [
+          { owner: owner_1.address, weight: 1 },
+          { owner: owner_2.address, weight: 1 },
+        ],
+      })
+      const account = Account.fromConfig({
+        address: 'infer',
+        ...config,
+      })
 
-        const request = await prepareTransactionRequest(client, {
-          account,
-          feePayer: true,
-          to: account.address,
-          value: 0n,
-        })
-        const signatures = await Promise.all(
-          [owner_1, owner_2].map((owner) =>
-            signTransaction(client, { ...request, account: owner }),
-          ),
-        )
-        const receipt = await sendTransactionSync(client, {
-          ...request,
-          account,
-          feePayer: true,
-          signatures,
-        })
+      const request = await prepareTransactionRequest(client, {
+        account,
+        feePayer: true,
+        to: account.address,
+        value: 0n,
+      })
+      const signatures = await Promise.all(
+        [owner_1, owner_2].map((owner) =>
+          signTransaction(client, { ...request, account: owner }),
+        ),
+      )
+      const receipt = await sendTransactionSync(client, {
+        ...request,
+        account,
+        feePayer: true,
+        signatures,
+      })
 
-        expect(receipt.status).toBe('success')
-        expect(receipt.from).toBe(account.address.toLowerCase())
-        expect(receipt.feePayer).toBe(accounts[0].address.toLowerCase())
-        expect(relayRequests).toContainEqual({
-          method: 'eth_fillTransaction',
-          params: expect.any(Array),
-        })
-        expect(relayRequests).toContainEqual({
-          method: 'eth_sendRawTransactionSync',
-          params: expect.any(Array),
-        })
-      },
-    )
+      expect(receipt.status).toBe('success')
+      expect(receipt.from).toBe(account.address.toLowerCase())
+      expect(receipt.feePayer).toBe(accounts[0].address.toLowerCase())
+      expect(relayRequests).toContainEqual({
+        method: 'eth_fillTransaction',
+        params: expect.any(Array),
+      })
+      expect(relayRequests).toContainEqual({
+        method: 'eth_sendRawTransactionSync',
+        params: expect.any(Array),
+      })
+    })
 
-    test.runIf(configurableAccounts)(
-      'behavior: coordinated accounts accept the relay transaction hash',
-      async () => {
-        const owner_1 = Account.fromSecp256k1(generatePrivateKey())
-        const owner_2 = Account.fromSecp256k1(generatePrivateKey())
-        const account = Account.fromConfig({
-          address: 'infer',
-          owners: [owner_1, owner_2],
-          threshold: 2,
-        })
-        const coordinated = getClient({
-          transport: withRelay(
-            withRelay(http(), http('http://localhost:3051')),
-            { plugins: [Relay.accounts({ store: Store.memory() })] },
-          ),
-        })
+    test('behavior: coordinated accounts accept the relay transaction hash', async () => {
+      const owner_1 = Account.fromSecp256k1(generatePrivateKey())
+      const owner_2 = Account.fromSecp256k1(generatePrivateKey())
+      const account = Account.fromConfig({
+        address: 'infer',
+        owners: [owner_1, owner_2],
+        threshold: 2,
+      })
+      const coordinated = getClient({
+        transport: withRelay(withRelay(http(), http('http://localhost:3051')), {
+          plugins: [Relay.accounts({ store: Store.memory() })],
+        }),
+      })
 
-        const pending = await sendTransactionSync(coordinated, {
-          account,
-          calls: [{ data: '0xdeadbeef', to: accounts[20].address }],
-          feePayer: true,
-          owner: owner_1,
-        })
-        expect(pending.status).toMatchInlineSnapshot(`"pending"`)
+      const pending = await sendTransactionSync(coordinated, {
+        account,
+        calls: [{ data: '0xdeadbeef', to: accounts[20].address }],
+        feePayer: true,
+        owner: owner_1,
+      })
+      expect(pending.status).toMatchInlineSnapshot(`"pending"`)
 
-        const receipt = await sendTransactionSync(coordinated, {
-          account,
-          hash: pending.transactionHash,
-          owner: owner_2,
-        })
-        expect(receipt.status).toMatchInlineSnapshot(`"success"`)
-        expect(receipt.from).toBe(account.address.toLowerCase())
-        expect(receipt.feePayer).toBe(accounts[0].address.toLowerCase())
+      const receipt = await sendTransactionSync(coordinated, {
+        account,
+        hash: pending.transactionHash,
+        owner: owner_2,
+      })
+      expect(receipt.status).toMatchInlineSnapshot(`"success"`)
+      expect(receipt.from).toBe(account.address.toLowerCase())
+      expect(receipt.feePayer).toBe(accounts[0].address.toLowerCase())
 
-        const transaction = await getTransaction(coordinated, {
-          hash: pending.transactionHash,
-        })
-        expect(transaction.operation?.transactionHash).toBe(
-          receipt.transactionHash,
-        )
-      },
-    )
+      const transaction = await getTransaction(coordinated, {
+        hash: pending.transactionHash,
+      })
+      expect(transaction.operation?.transactionHash).toBe(
+        receipt.transactionHash,
+      )
+    })
 
     test('behavior: non-sponsored transaction uses default transport', async () => {
       const receipt = await sendTransactionSync(client, {
