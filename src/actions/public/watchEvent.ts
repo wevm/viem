@@ -204,7 +204,7 @@ export function watchEvent<
       let active = true
       let previousBlockNumber =
         fromBlock === undefined ? undefined : fromBlock - 1n
-      let filter: Filter<'event', abiEvents, _eventName, any>
+      let filter: Filter<'event', abiEvents, _eventName, any> | undefined
       let initialized = false
 
       const emitLogs = (logs: Log[]) => {
@@ -233,6 +233,12 @@ export function watchEvent<
         async () => {
           if (!initialized) {
             try {
+              // A filter without `fromBlock` starts at the current block. Read it
+              // first, so the `getLogs` fall back resumes from there if the filter
+              // is lost. If it cannot be read, use `getLogs` instead of a filter.
+              const blockNumber =
+                previousBlockNumber ??
+                (await getAction(client, getBlockNumber, 'getBlockNumber')({}))
               filter = (await getAction(
                 client,
                 createEventFilter as any,
@@ -254,7 +260,11 @@ export function watchEvent<
                 abiEvents,
                 _eventName
               >
-            } catch {}
+              previousBlockNumber = blockNumber
+            } catch {
+              // Fall back to `getLogs` instead of polling an uninstalled filter.
+              filter = undefined
+            }
             initialized = true
             if (filter) return
           }
