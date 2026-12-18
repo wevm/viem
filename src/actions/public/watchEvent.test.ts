@@ -1370,16 +1370,17 @@ describe('poll', () => {
         transport: http(url),
       })
 
+      // The fall back reads the logs of this block on its first poll.
+      const fromBlock = await getBlockNumber.getBlockNumber(client)
       let unwatch: () => void = () => null
       const error = new Promise((resolve) => {
         unwatch = watchEvent(client_, {
           onLogs: () => null,
           onError: resolve,
           poll: true,
+          fromBlock,
         })
       })
-      await wait(200)
-      await mine(client, { blocks: 1 })
       expect(((await error) as BaseError).details).toMatchInlineSnapshot(
         `"bar"`,
       )
