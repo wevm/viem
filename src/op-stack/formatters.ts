@@ -71,7 +71,11 @@ export const formatters = {
   }),
   transactionReceipt: /*#__PURE__*/ defineTransactionReceipt({
     format(args: OpStackRpcTransactionReceipt): OpStackTransactionReceipt {
+      const receipt = {} as OpStackTransactionReceipt
+      if (args.type === '0x7e') receipt.type = 'deposit'
+      else if (args.type === '0x7d') receipt.type = 'postExec'
       return {
+        ...receipt,
         ...(args.depositNonce
           ? { depositNonce: hexToBigInt(args.depositNonce) }
           : {}),

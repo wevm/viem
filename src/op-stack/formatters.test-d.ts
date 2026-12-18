@@ -144,5 +144,15 @@ describe('smoke', () => {
     expectTypeOf(transactionReceipt.opGasRefund).toEqualTypeOf<
       bigint | null | undefined
     >()
+    expectTypeOf(transactionReceipt.type).toEqualTypeOf<
+      | 'legacy'
+      | 'eip2930'
+      | 'eip1559'
+      | 'eip4844'
+      | 'eip7702'
+      | 'deposit'
+      | 'postExec'
+      | (string & {})
+    >()
   })
 })
