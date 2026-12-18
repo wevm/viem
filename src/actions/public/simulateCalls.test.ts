@@ -955,13 +955,23 @@ test('behavior: traceAssetChanges keeps zero ERC20 decimals', async () => {
     traceAssetChanges: true,
   })
 
-  expect(results[0]?.status).toBe('success')
+  expect(results[0]?.status).toMatchInlineSnapshot(`"success"`)
   expect(
     assetChanges.find((change) => change.token.address === sngls),
-  ).toMatchObject({
-    token: { decimals: 0, symbol: 'SNGLS' },
-    value: { diff: -1n },
-  })
+  ).toMatchInlineSnapshot(`
+    {
+      "token": {
+        "address": "0xaec2e87e0a235266d9c5adc9deb4b2e29b54d009",
+        "decimals": 0,
+        "symbol": "SNGLS",
+      },
+      "value": {
+        "diff": -1n,
+        "post": 2447050n,
+        "pre": 2447051n,
+      },
+    }
+  `)
 })
 
 test('behavior: traceAssetChanges with a call that reverts in isolation', async () => {
