@@ -1292,6 +1292,15 @@ export default defineConfig({
             ],
           },
           {
+            text: 'Block',
+            items: [
+              {
+                text: 'serializeBlockHeader',
+                link: '/docs/utilities/serializeBlockHeader',
+              },
+            ],
+          },
+          {
             text: 'Chain',
             items: [
               {

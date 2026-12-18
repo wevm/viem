@@ -149,6 +149,12 @@ export {
   verifyAuthorization,
 } from './authorization/verifyAuthorization.js'
 export {
+  type SerializeBlockHeaderErrorType,
+  type SerializeBlockHeaderParameters,
+  type SerializeBlockHeaderReturnType,
+  serializeBlockHeader,
+} from './block/serializeBlockHeader.js'
+export {
   buildRequest,
   type RequestErrorType,
 } from './buildRequest.js'
