@@ -436,7 +436,13 @@ export async function simulateCalls<
 
       return {
         address: assetAddresses[i - 1]! as Address,
-        decimals: tokenURI_ || decimals_ ? Number(decimals_ ?? 1) : undefined,
+        // `decimals()` can be 0; an ERC721 (tokenURI, no decimals) uses 1.
+        decimals:
+          typeof decimals_ === 'bigint'
+            ? Number(decimals_)
+            : tokenURI_
+              ? 1
+              : undefined,
         symbol: symbol_ ?? undefined,
       }
     })()
