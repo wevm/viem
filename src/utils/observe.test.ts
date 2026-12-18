@@ -295,3 +295,19 @@ test('handles async cleanup errors', async () => {
   await wait(10)
   expect(cleanup).toHaveBeenCalledTimes(1)
 })
+
+test('ignores late emissions after the same observer id is reused', () => {
+  let emitOld!: () => void
+  const stop = observe('reused', { emit: vi.fn() }, ({ emit }) => {
+    emitOld = emit
+  })
+  stop()
+
+  const callback = vi.fn()
+  const stopNew = observe('reused', { emit: callback }, ({ emit }) => {
+    emit()
+  })
+  emitOld()
+  stopNew()
+  expect(callback).toHaveBeenCalledTimes(1)
+})

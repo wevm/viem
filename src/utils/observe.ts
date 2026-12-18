@@ -35,46 +35,33 @@ export function observe<callbacks extends Callbacks>(
 ) {
   const callbackId = ++callbackCount
 
-  const getListeners = () => listenersCache.get(observerId) || []
-
-  const unsubscribe = () => {
-    const listeners = getListeners()
-    const nextListeners = listeners.filter((cb: any) => cb.id !== callbackId)
-    if (nextListeners.length === 0) {
-      listenersCache.delete(observerId)
-      cleanupCache.delete(observerId)
-      return
-    }
-    listenersCache.set(observerId, nextListeners)
-  }
+  // Keep each emitter bound to its own listeners, even if the id is reused.
+  const listeners = listenersCache.get(observerId) ?? []
+  listeners.push({ id: callbackId, fns: callbacks })
 
   const unwatch = () => {
-    const listeners = getListeners()
-    if (!listeners.some((cb: any) => cb.id === callbackId)) return
+    const index = listeners.findIndex((cb) => cb.id === callbackId)
+    if (index === -1) return
+    listeners.splice(index, 1)
+    if (listeners.length > 0) return
+
     const cleanup = cleanupCache.get(observerId)
-    if (listeners.length === 1 && cleanup) {
-      const p = cleanup()
-      if (p instanceof Promise) p.catch(() => {})
-    }
-    unsubscribe()
+    listenersCache.delete(observerId)
+    cleanupCache.delete(observerId)
+    const p = cleanup?.()
+    if (p instanceof Promise) p.catch(() => {})
   }
 
-  const listeners = getListeners()
-  listenersCache.set(observerId, [
-    ...listeners,
-    { id: callbackId, fns: callbacks },
-  ])
-
-  if (listeners && listeners.length > 0) return unwatch
+  if (listeners.length > 1) return unwatch
+  listenersCache.set(observerId, listeners)
 
   const emit: callbacks = {} as callbacks
   for (const key in callbacks) {
     emit[key] = ((
       ...args: Parameters<NonNullable<callbacks[keyof callbacks]>>
     ) => {
-      const listeners = getListeners()
-      if (listeners.length === 0) return
-      for (const listener of listeners) listener.fns[key]?.(...args)
+      // A callback may unsubscribe while handling an event.
+      for (const listener of listeners.slice()) listener.fns[key]?.(...args)
     }) as callbacks[Extract<keyof callbacks, string>]
   }
 
