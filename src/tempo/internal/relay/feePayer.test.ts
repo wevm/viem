@@ -22,6 +22,7 @@ import {
   Account,
   Actions,
   Addresses,
+  MlDsa65,
   Relay,
   Transaction,
   withRelay,
@@ -1414,6 +1415,99 @@ describe('raw sender verification', () => {
       `[RpcResponse.InvalidParamsError: Transaction access key is not authorized for its sender.]`,
     )
   })
+})
+
+test('raw sponsorship verifies ML-DSA-65 senders over HTTP', async () => {
+  const relay = Relay.create({
+    client: caller,
+    plugins: [
+      Relay.feePayer({ account: feePayerAccount, feeToken: Tempo.feeToken }),
+    ],
+  })
+  const server = await createHttpServer(createRequestListener(relay.fetch))
+  onTestFinished(async () => {
+    await server.close()
+  })
+  const client = Tempo.getClient({
+    chain: Tempo.chain,
+    transport: http(server.url),
+  })
+
+  const root = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+  const validBefore = Number((await getBlock(caller)).timestamp) + 300
+  const sponsor = async (
+    account: { signTransaction: (transaction: never) => Promise<Hex.Hex> },
+    extra = {},
+  ) => {
+    const signed = await account.signTransaction({
+      calls: [transfer],
+      chainId: Tempo.chain.id,
+      feePayer: true,
+      gas: 1_000_000n,
+      maxFeePerGas: 1_000_000_000n,
+      maxPriorityFeePerGas: 1_000_000_000n,
+      nonce: 0,
+      type: 'tempo',
+      validBefore,
+      ...extra,
+    } as never)
+    const sponsored = await client.request({
+      method: 'eth_signRawTransaction' as never,
+      params: [signed] as never,
+    })
+    return Transaction.deserialize(
+      sponsored as `0x76${string}`,
+    ).from?.toLowerCase()
+  }
+
+  // Direct ML-DSA-65 sender.
+  expect(await sponsor(root)).toBe(root.address.toLowerCase())
+
+  // ML-DSA-65 Keychain V2 access key with a same-transaction ML-DSA-65 key authorization.
+  const accessKey = Account.fromMlDsa65(MlDsa65.randomPrivateKey(), {
+    access: root,
+  })
+  const keyAuthorization = await root.signKeyAuthorization(accessKey, {
+    chainId: BigInt(Tempo.chain.id),
+  })
+  expect(await sponsor(accessKey, { keyAuthorization })).toBe(
+    root.address.toLowerCase(),
+  )
+
+  // Configurable account with secp256k1 + ML-DSA-65 owners.
+  const configurable = Account.fromConfig({
+    owners: [Account.fromSecp256k1(generatePrivateKey()), root],
+    threshold: 2,
+  })
+  expect(await sponsor(configurable, { from: configurable.address })).toBe(
+    configurable.address.toLowerCase(),
+  )
+
+  // An ML-DSA-65 signature over another payload does not verify.
+  const envelope = TxEnvelopeTempo.deserialize(
+    (await root.signTransaction({
+      calls: [transfer],
+      chainId: Tempo.chain.id,
+      feePayer: true,
+      gas: 1_000_000n,
+      maxFeePerGas: 1_000_000_000n,
+      maxPriorityFeePerGas: 1_000_000_000n,
+      nonce: 0,
+      type: 'tempo',
+      validBefore,
+    } as never)) as TxEnvelopeTempo.Serialized,
+  )
+  const other = SignatureEnvelope.deserialize(
+    await root.sign({ hash: Hex.random(32) }),
+  )
+  await expect(
+    client.request({
+      method: 'eth_signRawTransaction' as never,
+      params: [
+        TxEnvelopeTempo.serialize(envelope, { signature: other }),
+      ] as never,
+    }),
+  ).rejects.toThrow('Transaction signature is invalid.')
 })
 
 describe('raw canonical encoding', () => {

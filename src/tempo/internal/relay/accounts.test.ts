@@ -10,6 +10,7 @@ import {
   createClient,
   createClientResolver,
   custom,
+  type Hex,
   http,
   isAddressEqual,
   keccak256,
@@ -28,6 +29,7 @@ import { tempo, tempoModerato } from 'viem/chains'
 import {
   Account,
   Actions,
+  MlDsa65,
   Relay,
   SlhDsaShake128s,
   Store,
@@ -734,6 +736,110 @@ describe('plugin: accounts', () => {
       approved.accountSimulation!.approvals.map((a) => a.keyType).sort(),
     ).toEqual(['slhDsa128', 'webAuthn'])
   }, 180_000)
+
+  test('plain HTTP transport: stores an ML-DSA-65 approval and prepares for an ML-DSA-65 approver', async () => {
+    const relay = Relay.create({
+      client: caller,
+      plugins: [Relay.accounts({ store: Store.memory() })],
+    })
+
+    const server = await createHttpServer(createRequestListener(relay.fetch))
+    onTestFinished(async () => {
+      await server.close()
+    })
+
+    const client = Tempo.getClient({
+      chain: Tempo.chain,
+      transport: http(server.url),
+    })
+
+    const secpOwner = Account.fromSecp256k1(generatePrivateKey())
+    const mlDsaOwner = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+    const send = async (
+      salt: number,
+      approver: { sign: (parameters: { hash: Hex }) => Promise<Hex> },
+    ) => {
+      const configurable = Account.fromConfig({
+        owners: [secpOwner.address, mlDsaOwner.address],
+        salt: toHex(salt, { size: 32 }),
+        threshold: 2,
+      })
+      const unsigned = {
+        calls: [{ to: recipient.address, value: 0n }],
+        chainId: Tempo.chain.id,
+        from: configurable.address,
+        gas: 1_500_000n,
+        maxFeePerGas: 1_000_000_000n,
+        maxPriorityFeePerGas: 1_000_000_000n,
+        nonce: 0,
+        nonceKey: 0n,
+        type: 'tempo' as const,
+      }
+      const presign = await Transaction.serialize(unsigned as never)
+      const approval = SignatureEnvelope.deserialize(
+        await approver.sign({
+          hash: AccountConfig.getSignPayload({
+            account: configurable.address,
+            config: configurable.config!,
+            payload: keccak256(presign),
+          }),
+        }),
+      )
+      const hash = await client.request({
+        method: 'eth_sendRawTransaction',
+        params: [
+          await Transaction.serialize(
+            unsigned as never,
+            SignatureEnvelope.from({
+              account: configurable.address,
+              config: configurable.config,
+              signatures: [approval as SignatureEnvelope.Primitive],
+            }) as never,
+          ),
+        ],
+      })
+      return { configurable, hash }
+    }
+
+    // The relay verifies and stores a partial ML-DSA-65 approval.
+    {
+      const { hash } = await send(1, mlDsaOwner)
+      const { signatureCount, status, threshold, weight } =
+        (await client.request({
+          method: 'account_getOperation' as never,
+          params: [hash] as never,
+        })) as AccountOperation.Rpc
+      expect({
+        signatureCount,
+        status,
+        threshold,
+        weight,
+      }).toMatchInlineSnapshot(`
+        {
+          "signatureCount": 1,
+          "status": "pending",
+          "threshold": 2,
+          "weight": 1,
+        }
+      `)
+    }
+
+    // An ML-DSA-65 approver prepares the stored operation with its own key type.
+    {
+      const { configurable, hash } = await send(2, secpOwner)
+      const approved = await prepareTransactionRequest(client, {
+        account: mlDsaOwner,
+        hash,
+        parameters: ['chainId'],
+      })
+      expect(approved.from?.toLowerCase()).toBe(
+        configurable.address.toLowerCase(),
+      )
+      expect(
+        approved.accountSimulation!.approvals.map((a) => a.keyType).sort(),
+      ).toEqual(['mlDsa65', 'webAuthn'])
+    }
+  })
 
   test('behavior: serves a pending config only on its chain', async () => {
     const store = Store.memory()

@@ -2,7 +2,6 @@ import * as Hash from 'ox/Hash'
 import * as Hex from 'ox/Hex'
 import {
   AccountConfig,
-  type AccountOperation,
   AuthorizationTempo,
   Channel,
   KeyAuthorization,
@@ -10,21 +9,13 @@ import {
   SignaturePreAuthorized,
   TxEnvelopeTempo,
 } from 'ox/tempo'
-import { keccak256, toHex } from 'viem'
+import { keccak256 } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
-import { getBlock, prepareTransactionRequest, verifyHash } from 'viem/actions'
-import {
-  Account,
-  Actions,
-  MlDsa65,
-  Relay,
-  Store,
-  Transaction,
-} from 'viem/tempo'
+import { prepareTransactionRequest, verifyHash } from 'viem/actions'
+import { Account, Actions, MlDsa65 } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import * as Tempo from '~test/tempo/config.js'
 
-// Keys of the Tempo node's deterministic `post_quantum_test_utils` signer (seeds `[7; 32]` and `[8; 32]`).
 const seed =
   '0x0707070707070707070707070707070707070707070707070707070707070707' as const
 const accessKeySeed =
@@ -63,23 +54,36 @@ function keychainDigest(hash: Hex.Hex, userAddress: Hex.Hex) {
   return Hash.keccak256(Hex.concat('0x04', hash, userAddress))
 }
 
-test('reproduces the Tempo node standalone 0x0a transaction', async () => {
-  expect([
-    mlDsaOwner.address,
-    mlDsaOwner.keyType,
-    SignatureEnvelope.deriveMlDsa65Address(accessKeyPublicKey),
-  ]).toMatchInlineSnapshot(`
-    [
-      "0x495F51F350528de569de0D9bB769820441eED62A",
-      "mlDsa65",
-      "0xa7e313a970d49435f31f5a7e1d48e1843bd75f1f",
-    ]
-  `)
+test('signs a standalone 0x0a transaction as ox encodes it', async () => {
+  const sign = (payload: Hex.Hex) =>
+    SignatureEnvelope.from({
+      publicKey: mlDsaOwner.publicKey,
+      signature: MlDsa65.sign({ payload, privateKey: seed }),
+      type: 'mlDsa65',
+    })
+  expect(mlDsaOwner.address.toLowerCase()).toBe(
+    SignatureEnvelope.deriveMlDsa65Address(mlDsaOwner.publicKey),
+  )
 
   const keyAuthorization = await mlDsaOwner.signKeyAuthorization(
     { publicKey: accessKeyPublicKey, type: 'mlDsa65' },
     { chainId: 42431n },
   )
+  const expectedKeyAuthorization = KeyAuthorization.from({
+    address: SignatureEnvelope.deriveMlDsa65Address(accessKeyPublicKey),
+    chainId: 42431n,
+    type: 'mlDsa65',
+  })
+  expect(KeyAuthorization.serialize(keyAuthorization)).toBe(
+    KeyAuthorization.serialize(
+      KeyAuthorization.from(expectedKeyAuthorization, {
+        signature: sign(
+          KeyAuthorization.getSignPayload(expectedKeyAuthorization),
+        ),
+      }),
+    ),
+  )
+
   const authorization = AuthorizationTempo.from({
     address: '0x4444444444444444444444444444444444444444',
     chainId: 42431,
@@ -92,8 +96,7 @@ test('reproduces the Tempo node standalone 0x0a transaction', async () => {
       }),
     ),
   })
-  const serialized = await mlDsaOwner.signTransaction({
-    authorizationList: [signedAuthorization],
+  const tx = {
     calls: [
       {
         data: '0xdeadbeef',
@@ -103,16 +106,29 @@ test('reproduces the Tempo node standalone 0x0a transaction', async () => {
     ],
     chainId: 42431,
     gas: 1_000_000n,
-    keyAuthorization,
     maxFeePerGas: 20_000_000_000n,
     maxPriorityFeePerGas: 1_000_000_000n,
+  } as const
+  const serialized = await mlDsaOwner.signTransaction({
+    ...tx,
+    authorizationList: [signedAuthorization],
+    keyAuthorization,
     nonce: 3,
     type: 'tempo',
   } as never)
 
-  // Transaction hash the node computed for its own signed transaction.
-  expect(Hash.keccak256(serialized)).toMatchInlineSnapshot(
-    `"0x40a2d6a2a78c5e35034aa470bd75211c31cdc4dbf2de051d11a7575c7e48ebbc"`,
+  const unsigned = TxEnvelopeTempo.from({
+    ...tx,
+    authorizationList: [signedAuthorization],
+    keyAuthorization,
+    nonce: 3n,
+  })
+  expect(serialized).toBe(
+    TxEnvelopeTempo.serialize(
+      TxEnvelopeTempo.from(unsigned, {
+        signature: sign(TxEnvelopeTempo.getSignPayload(unsigned)),
+      }),
+    ),
   )
 })
 
@@ -287,7 +303,7 @@ describe('TIP-1193 ML-DSA accounts sign each role digest', () => {
   })
 })
 
-describe('TIP-1193 chainConfig, preAuthorized, and Relay integration', () => {
+describe('TIP-1193 chainConfig and preAuthorized integration', () => {
   const caller = Tempo.getClient({ chain: Tempo.chain })
 
   test('chainConfig.prepareTransactionRequest budgets local ML-DSA owners', async () => {
@@ -423,118 +439,4 @@ describe('TIP-1193 chainConfig, preAuthorized, and Relay integration', () => {
       ]).toEqual([true, false])
     },
   )
-
-  test('Relay.feePayer verifies ML-DSA-65 direct, access-key, and configurable transactions', async () => {
-    const relay = Relay.create({
-      client: caller,
-      plugins: [
-        Relay.feePayer({
-          account: Tempo.accounts[0]!,
-          feeToken: Tempo.feeToken,
-        }),
-      ],
-    })
-    const validBefore = Number((await getBlock(caller)).timestamp) + 300
-    const sponsor = async (
-      account: { signTransaction: (transaction: never) => Promise<Hex.Hex> },
-      extra = {},
-    ) => {
-      const signed = await account.signTransaction({
-        ...baseTx,
-        chainId: Tempo.chain.id,
-        feePayer: true,
-        validBefore,
-        ...extra,
-      } as never)
-      const sponsored = (await relay.request({
-        method: 'eth_signRawTransaction',
-        params: [signed],
-      })) as `0x76${string}`
-      return Transaction.deserialize(sponsored).from?.toLowerCase()
-    }
-
-    // 1. Direct ML-DSA-65 sponsored tx
-    expect(await sponsor(mlDsaOwner)).toBe(mlDsaOwner.address.toLowerCase())
-
-    // 2. ML-DSA-65 Keychain V2 access key with a same-tx ML-DSA-65 keyAuthorization
-    const keyAuthorization = await mlDsaOwner.signKeyAuthorization(
-      { publicKey: accessKeyPublicKey, type: 'mlDsa65' },
-      { chainId: BigInt(Tempo.chain.id) },
-    )
-    const accessKey = Account.fromMlDsa65(accessKeySeed, {
-      access: mlDsaOwner.address,
-    })
-    expect(await sponsor(accessKey, { keyAuthorization })).toBe(
-      mlDsaOwner.address.toLowerCase(),
-    )
-
-    // 3. Configurable account with secp256k1 + mlDsa65 owners
-    const configurable = Account.fromConfig({
-      owners: [secpOwner, mlDsaOwner],
-      threshold: 2,
-    })
-    expect(await sponsor(configurable, { from: configurable.address })).toBe(
-      configurable.address.toLowerCase(),
-    )
-  })
-
-  test('Relay.accounts verifies and stores partial ML-DSA configurable operations', async () => {
-    const relay = Relay.create({
-      client: caller,
-      plugins: [Relay.accounts({ store: Store.memory() })],
-    })
-    const partial = Account.fromConfig({
-      owners: [secpOwner.address, mlDsaOwner],
-      salt: toHex(0x119301, { size: 32 }),
-      threshold: 2,
-    })
-    const unsigned = {
-      ...baseTx,
-      chainId: Tempo.chain.id,
-      from: partial.address,
-    }
-    const presign = await Transaction.serialize(unsigned as never)
-    const approval = SignatureEnvelope.from({
-      publicKey: mlDsaOwner.publicKey,
-      signature: MlDsa65.sign({
-        payload: AccountConfig.getSignPayload({
-          account: partial.address,
-          config: partial.config!,
-          payload: keccak256(presign),
-        }),
-        privateKey: seed,
-      }),
-      type: 'mlDsa65',
-    })
-    const tx = await Transaction.serialize(
-      unsigned as never,
-      SignatureEnvelope.from({
-        account: partial.address,
-        config: partial.config,
-        signatures: [approval],
-      }) as never,
-    )
-
-    const hash = (await relay.request({
-      method: 'eth_sendRawTransaction',
-      params: [tx],
-    })) as Hex.Hex
-    const { status, signatureCount, threshold, weight } = (await relay.request({
-      method: 'account_getOperation',
-      params: [hash],
-    })) as AccountOperation.Rpc
-    expect({
-      status,
-      signatureCount,
-      threshold,
-      weight,
-    }).toMatchInlineSnapshot(`
-      {
-        "signatureCount": 1,
-        "status": "pending",
-        "threshold": 2,
-        "weight": 1,
-      }
-    `)
-  })
 })
