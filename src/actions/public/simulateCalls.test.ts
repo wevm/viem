@@ -935,6 +935,35 @@ test('behavior: traceAssetChanges traces ERC721 metadata', async () => {
   })
 })
 
+test('behavior: traceAssetChanges keeps zero ERC20 decimals', async () => {
+  // SingularDTV SNGLS `decimals()` returns 0 at the fork block.
+  const sngls = '0xaec2e87e0a235266d9c5adc9deb4b2e29b54d009'
+  const holder = '0x91d40e4818f4d4c57b4578d9eca6afc92ac8debe'
+
+  const { assetChanges, results } = await simulateCalls(client, {
+    account: holder,
+    blockNumber: anvilMainnet.forkBlockNumber,
+    calls: [
+      {
+        abi: erc20Abi,
+        functionName: 'transfer',
+        to: sngls,
+        args: ['0x000000000000000000000000000000000000dEaD', 1n],
+      },
+    ],
+    stateOverrides: [{ address: holder, balance: parseEther('1') }],
+    traceAssetChanges: true,
+  })
+
+  expect(results[0]?.status).toBe('success')
+  expect(
+    assetChanges.find((change) => change.token.address === sngls),
+  ).toMatchObject({
+    token: { decimals: 0, symbol: 'SNGLS' },
+    value: { diff: -1n },
+  })
+})
+
 test('behavior: traceAssetChanges with a call that reverts in isolation', async () => {
   // `accounts[0]` holds no USDC, so this transfer reverts. Asset discovery must not
   // abort the whole action over it — the revert belongs in `results`.
