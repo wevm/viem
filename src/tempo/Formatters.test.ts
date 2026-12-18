@@ -1,4 +1,4 @@
-import { SlhDsaShake128s } from 'ox'
+import { MlDsa65, SlhDsaShake128s } from 'ox'
 import {
   AccountConfig,
   AuthorizationTempo,
@@ -586,6 +586,30 @@ describe('formatTransactionRequest', () => {
       'estimateGas',
     ) as Record<string, unknown>
     expect(fromKeyType.keyType).toBe('slhDsa128s')
+  })
+
+  test('behavior: mlDsa65 account and keyType format as mlDsa65', () => {
+    const account = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+    const fromAccount = Formatters.formatTransactionRequest(
+      {
+        account,
+        to: '0x0000000000000000000000000000000000000000',
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect([fromAccount.keyType, fromAccount.keyData]).toEqual([
+      'mlDsa65',
+      undefined,
+    ])
+
+    const fromKeyType = Formatters.formatTransactionRequest(
+      {
+        calls: [{ to: '0x0000000000000000000000000000000000000000' }],
+        keyType: 'mlDsa65',
+      } as never,
+      'estimateGas',
+    ) as Record<string, unknown>
+    expect(fromKeyType.keyType).toBe('mlDsa65')
   })
 
   test('behavior: tempo authorizationList formats as aaAuthorizationList', async () => {

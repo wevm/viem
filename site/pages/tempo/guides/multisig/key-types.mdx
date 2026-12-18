@@ -8,9 +8,10 @@ import { Card, Cards } from 'vocs'
 
 ## Overview
 
-A multisig account can combine secp256k1, P256, WebAuthn, WebCrypto P256, and SLH-DSA owners.
-Each owner approves through its own account implementation, and the shared store combines those
-approvals. See [`Account.fromSlhDsa128`](/tempo/accounts/account.fromSlhDsa128) for SLH-DSA.
+A multisig account can combine secp256k1, P256, WebAuthn, WebCrypto P256, SLH-DSA, and ML-DSA
+owners. Each owner approves through its own account implementation, and the shared store combines
+those approvals. See [`Account.fromSlhDsa128`](/tempo/accounts/account.fromSlhDsa128) for SLH-DSA and
+[`Account.fromMlDsa65`](/tempo/accounts/account.fromMlDsa65) for ML-DSA.
 
 ## Recipes
 
@@ -83,8 +84,8 @@ A WebAuthn owner prompts for approval when its `sendTransactionSync` call signs 
 
 Key types are not stored in the account config. During preparation, Viem budgets each local owner
 and the `owner` you pass by its key type, and every other owner as a maximum-size WebAuthn approval.
-An SLH-DSA approval is larger than that, so start a coordinated operation that needs one from the
-SLH-DSA owner.
+SLH-DSA and ML-DSA approvals are larger than that, so start a coordinated operation that needs one
+from that post-quantum owner.
 
 ## See More
 

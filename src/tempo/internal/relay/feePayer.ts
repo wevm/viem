@@ -843,7 +843,7 @@ function recoverSigner(
   try {
     if (signature.type === 'secp256k1')
       return SignatureEnvelope.extractAddress({ payload, signature })
-    if (signature.type === 'slhDsa128') {
+    if (signature.type === 'slhDsa128' || signature.type === 'mlDsa65') {
       const address = SignatureEnvelope.extractAddress({ payload, signature })
       if (!SignatureEnvelope.verify(signature, { address, payload }))
         return undefined
@@ -863,6 +863,7 @@ function recoverSigner(
 /** AccountKeychain signature type ids keyed by inner signature type. */
 const keyTypes = {
   configurable: 3,
+  mlDsa65: 5,
   p256: 1,
   secp256k1: 0,
   slhDsa128: 4,

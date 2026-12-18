@@ -1,5 +1,6 @@
 import * as Address from 'ox/Address'
 import * as Hex from 'ox/Hex'
+import * as MlDsa65 from 'ox/MlDsa65'
 import * as P256 from 'ox/P256'
 import * as PublicKey from 'ox/PublicKey'
 import * as Secp256k1 from 'ox/Secp256k1'
@@ -1164,6 +1165,66 @@ export declare namespace fromSlhDsa128 {
     from.ReturnValue<options>
 }
 
+/**
+ * Instantiates an Account from an ML-DSA-65 (`0x0a`, TIP-1193) 32-byte
+ * FIPS 204 private key seed.
+ *
+ * Signs the same 32-byte digest a secp256k1 or P256 key signs in each role,
+ * with pure-mode FIPS 204 and an empty context. Access keys require keychain V2.
+ *
+ * @example
+ * ```ts
+ * import { Account } from 'viem/tempo'
+ *
+ * const account = Account.fromMlDsa65('0x...')
+ * ```
+ *
+ * @param privateKey ML-DSA-65 private key seed.
+ * @param options Options.
+ * @returns Account.
+ */
+export function fromMlDsa65<const options extends fromMlDsa65.Options = {}>(
+  privateKey: Hex.Hex,
+  options: options | fromMlDsa65.Options = {},
+): fromMlDsa65.ReturnValue<options> {
+  const {
+    access,
+    keyAuthorization,
+    keyAuthorizationManager,
+    internal_version,
+  } = options
+  if (access && internal_version === 'v1')
+    throw new Error('ML-DSA-65 access keys require keychain V2 (TIP-1193).')
+  const publicKey = MlDsa65.getPublicKey({ privateKey })
+
+  return from({
+    ...(access ? { access, keyAuthorization, keyAuthorizationManager } : {}),
+    internal_version,
+    keyType: 'mlDsa65',
+    publicKey,
+    async sign({ hash }) {
+      return SignatureEnvelope.serialize({
+        publicKey,
+        signature: MlDsa65.sign({ payload: hash, privateKey }),
+        type: 'mlDsa65',
+      })
+    },
+  }) as never
+}
+
+export declare namespace fromMlDsa65 {
+  export type Options = Pick<
+    from.Parameters,
+    | 'access'
+    | 'internal_version'
+    | 'keyAuthorization'
+    | 'keyAuthorizationManager'
+  >
+
+  export type ReturnValue<options extends Options = Options> =
+    from.ReturnValue<options>
+}
+
 export async function signVoucher(
   account: LocalAccount,
   parameters: signVoucher.Parameters,
@@ -1311,7 +1372,7 @@ function fromBase(parameters: fromBase.Parameters): Account_base {
     internal_version = 'v2',
   } = parameters
 
-  const address = parentAddress ?? getKeyAddress(parameters.publicKey)
+  const address = parentAddress ?? getKeyAddress(parameters.publicKey, keyType)
   const publicKey =
     typeof parameters.publicKey === 'string'
       ? parameters.publicKey
@@ -1428,7 +1489,7 @@ declare namespace fromBase {
   export type Parameters = {
     /** Parent address. */
     parentAddress?: Address.Address | undefined
-    /** Public key, or the raw 32-byte public key of an SLH-DSA-128s key. */
+    /** Public key, or the raw public key of an SLH-DSA-128s or ML-DSA-65 key. */
     publicKey: PublicKey.PublicKey | Hex.Hex
     /** Key type. */
     keyType?: SignatureEnvelope.Type | undefined
@@ -1445,11 +1506,15 @@ declare namespace fromBase {
   export type ReturnValue = Account_base
 }
 
-/** Address of an account key. SLH-DSA-128s keys (TIP-1190) are raw 32-byte hex. */
-function getKeyAddress(publicKey: PublicKey.PublicKey | Hex.Hex) {
-  if (typeof publicKey === 'string')
-    return SignatureEnvelope.deriveSlhDsa128Address(publicKey)
-  return Address.fromPublicKey(publicKey)
+/** Address of an account key. SLH-DSA-128s (TIP-1190) and ML-DSA-65 (TIP-1193) keys are raw hex. */
+function getKeyAddress(
+  publicKey: PublicKey.PublicKey | Hex.Hex,
+  keyType: SignatureEnvelope.Type | undefined,
+) {
+  if (typeof publicKey !== 'string') return Address.fromPublicKey(publicKey)
+  if (keyType === 'mlDsa65')
+    return SignatureEnvelope.deriveMlDsa65Address(publicKey)
+  return SignatureEnvelope.deriveSlhDsa128Address(publicKey)
 }
 
 /** @internal */
@@ -1497,7 +1562,10 @@ declare namespace fromRoot {
 function fromAccessKey(parameters: fromAccessKey.Parameters): AccessKeyAccount {
   const { access, keyAuthorization } = parameters
   const { address: parentAddress } = parseAccount(access)
-  const accessKeyAddress = getKeyAddress(parameters.publicKey)
+  const accessKeyAddress = getKeyAddress(
+    parameters.publicKey,
+    parameters.keyType,
+  )
   if (
     keyAuthorization &&
     !Address.isEqual(keyAuthorization.address, accessKeyAddress)
@@ -1611,6 +1679,13 @@ export function resolveAccessKey(
           accessKey.publicKey,
         ),
         keyType: 'slhDsa128',
+      }
+    if (accessKey.type === 'mlDsa65')
+      return {
+        accessKeyAddress: SignatureEnvelope.deriveMlDsa65Address(
+          accessKey.publicKey,
+        ),
+        keyType: 'mlDsa65',
       }
     return {
       accessKeyAddress: Address.fromPublicKey(

@@ -30,6 +30,7 @@ import {
   AccountOperation,
   Actions,
   createClient,
+  MlDsa65,
   P256,
   Relay,
   SlhDsaShake128s,
@@ -1222,6 +1223,67 @@ describe('stateless', () => {
       ).toEqual([false, true])
     }
   })
+
+  test.skipIf(!tempo.mlDsa)(
+    'behavior: secp256k1 and mlDsa65 owners',
+    async () => {
+      const owners = [
+        Account.fromSecp256k1(generatePrivateKey()),
+        Account.fromMlDsa65(MlDsa65.randomPrivateKey()),
+      ] as const
+      const account = Account.fromConfig({
+        address: 'infer',
+        owners,
+        threshold: 2,
+      })
+
+      await Actions.token.transferSync(client, {
+        account: accounts[0],
+        amount: { formatted: '10000' },
+        to: account.address,
+        token: feeToken,
+      })
+
+      const request = await prepareTransactionRequest(client, {
+        account,
+        calls: [{ to, value: 0n }],
+        feeToken,
+      })
+      const signatures = await Promise.all(
+        owners.map((owner) =>
+          signTransaction(client, { ...request, account: owner }),
+        ),
+      )
+
+      // The ML-DSA approval alone is below the threshold.
+      const externalAccount = Account.fromConfig({
+        address: 'infer',
+        owners: owners.map((owner) => owner.address),
+        threshold: 2,
+      })
+      await expect(
+        sendTransactionSync(client, {
+          ...request,
+          account: externalAccount,
+          signatures: [signatures[1]],
+        }),
+      ).rejects.toThrow()
+
+      const success = await sendTransactionSync(client, {
+        ...request,
+        signatures,
+      })
+      assertSuccess(success)
+      const result = await getTransaction(client, {
+        hash: success.transactionHash,
+      })
+      if (result.signature?.type !== 'configurable')
+        throw new Error('expected a configurable signature')
+      expect(
+        result.signature.signatures.map((signature) => signature.type).sort(),
+      ).toEqual(['mlDsa65', 'secp256k1'])
+    },
+  )
 
   test.skipIf(!tempo.slhDsa)(
     'behavior: secp256k1 and slhDsa128 owners',
