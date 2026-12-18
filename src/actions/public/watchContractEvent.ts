@@ -216,6 +216,12 @@ export function watchContractEvent<
         async () => {
           if (!initialized) {
             try {
+              // A filter without `fromBlock` starts at the current block. Read it
+              // first, so the `getLogs` fall back resumes from there if the filter
+              // is lost. If it cannot be read, use `getLogs` instead of a filter.
+              const blockNumber =
+                previousBlockNumber ??
+                (await getAction(client, getBlockNumber, 'getBlockNumber')({}))
               filter = (await getAction(
                 client,
                 createContractEventFilter,
@@ -233,7 +239,11 @@ export function watchContractEvent<
                     ? undefined
                     : previousBlockNumber + 1n,
               })) as Filter<'event', abi, eventName>
-            } catch {}
+              previousBlockNumber = blockNumber
+            } catch {
+              // Fall back to `getLogs` instead of polling an uninstalled filter.
+              filter = undefined
+            }
             initialized = true
             if (filter) return
           }
