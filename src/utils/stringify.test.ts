@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import { expect, test } from 'vitest'
 
 import { stringify } from './stringify.js'
@@ -112,6 +113,12 @@ test('args: replacer (array, matches JSON.stringify)', () => {
       },
       ['a'],
     ),
+    stringify(
+      runInNewContext(
+        '({ n: new Number(42), s: new String("hi"), b: new Boolean(false) })',
+      ),
+      ['n', 's', 'b'],
+    ),
   ]).toMatchInlineSnapshot(`
     [
       "{
@@ -126,7 +133,19 @@ test('args: replacer (array, matches JSON.stringify)', () => {
       "{"a":9007199254740993}",
       "{"inherited":{"a":1}}",
       "{"a":1}",
+      "{"n":42,"s":"hi","b":false}",
     ]
+  `)
+})
+
+test('args: replacer (array, circular listed key)', () => {
+  const value: Record<string, unknown> = {}
+  value.self = value
+
+  expect(() => stringify(value, ['self'])).toThrowErrorMatchingInlineSnapshot(`
+    [TypeError: Converting circular structure to JSON
+        --> starting at object with constructor 'Object'
+        --- property 'self' closes the circle]
   `)
 })
 
