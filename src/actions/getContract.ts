@@ -577,6 +577,8 @@ export function getContract<
               ]
             ) => {
               const { args, options } = getFunctionParameters(parameters)
+              const { account = walletClient?.account, ...rest } =
+                options as Pick<SimulateContractParameters, 'account'>
               return getAction(
                 publicClient,
                 simulateContract,
@@ -586,7 +588,8 @@ export function getContract<
                 address,
                 functionName,
                 args,
-                ...options,
+                ...rest,
+                account,
               } as SimulateContractParameters)
             }
           },
