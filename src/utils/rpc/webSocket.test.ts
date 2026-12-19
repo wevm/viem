@@ -1280,18 +1280,22 @@ describe('reconnect', () => {
       reconnect: { attempts: 5, delay: 20 },
     })
     const heads: string[] = []
+    const first = Promise.withResolvers<void>()
+    const third = Promise.withResolvers<void>()
     socketClient.request({
       body: { method: 'eth_subscribe', params: ['newHeads'] },
       onResponse: (response) => {
-        if (response.method === 'eth_subscription')
-          heads.push(response.params.result.number)
+        if (response.method !== 'eth_subscription') return
+        heads.push(response.params.result.number)
+        if (response.params.result.number === '0x1') first.resolve()
+        if (response.params.result.number === '0x3') third.resolve()
       },
     })
-    await wait(200)
+    await first.promise
 
     // The second connection drops the re-subscribe, so a third one is needed.
     for (const socket of server.clients) socket.terminate()
-    await wait(500)
+    await Promise.race([third.promise, wait(5_000)])
 
     expect(heads).toMatchInlineSnapshot(`
       [
@@ -1310,8 +1314,9 @@ describe('reconnect', () => {
 
   test('keeps a subscription whose old id is reused by another re-subscribe', async () => {
     // A node that numbers subscriptions from 0x1 on each connection, like a
-    // node that restarted, and drops the second connection at its second
-    // subscribe.
+    // node that restarted. Connections 2 and 3 drop at their second subscribe,
+    // so connection 3 hands the old id of `newHeads` to
+    // `newPendingTransactions` before `newHeads` is answered.
     const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
     await new Promise((resolve) => server.once('listening', resolve))
     onTestFinished(() => {
@@ -1325,7 +1330,8 @@ describe('reconnect', () => {
       socket.on('message', (data) => {
         const { id, method } = JSON.parse(String(data))
         if (method !== 'eth_subscribe') return
-        if (connection === 2 && subscribes === 1) return socket.terminate()
+        if ((connection === 2 || connection === 3) && subscribes === 1)
+          return socket.terminate()
         const result = `0x${(++subscribes).toString(16)}`
         socket.send(JSON.stringify({ id, jsonrpc: '2.0', result }))
       })
@@ -1335,19 +1341,28 @@ describe('reconnect', () => {
     const socketClient = await getWebSocketRpcClient(url, {
       reconnect: { attempts: 5, delay: 20 },
     })
-    const subscribe = (name: string) =>
+    // `newHeads` is answered on connections 1, 2 and 4, and
+    // `newPendingTransactions` on connections 1, 3 and 4.
+    const answers = { newHeads: 0, newPendingTransactions: 0 }
+    const answered = (count: number) =>
+      answers.newHeads >= count && answers.newPendingTransactions >= count
+    const subscribed = Promise.withResolvers<void>()
+    const resubscribed = Promise.withResolvers<void>()
+    const subscribe = (name: keyof typeof answers) =>
       socketClient.request({
         body: { method: 'eth_subscribe', params: [name] },
-        onResponse: () => {},
+        onResponse: () => {
+          answers[name]++
+          if (answered(1)) subscribed.resolve()
+          if (answered(3)) resubscribed.resolve()
+        },
       })
     subscribe('newHeads')
     subscribe('newPendingTransactions')
-    await wait(200)
+    await subscribed.promise
 
-    // The second connection answers one re-subscribe, so the third one hands
-    // out ids that the other subscription still holds.
     for (const socket of server.clients) socket.terminate()
-    await wait(500)
+    await Promise.race([resubscribed.promise, wait(5_000)])
 
     expect(
       [...socketClient.subscriptions].map(([id, { body }]) => [

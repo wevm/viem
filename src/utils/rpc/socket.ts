@@ -239,7 +239,7 @@ export async function getSocketRpcClient<socket extends {}>(
         }
 
         if (reconnect && subscriptions.size > 0) {
-          for (const [key, subscription] of [...subscriptions]) {
+          for (const subscription of [...subscriptions.values()]) {
             const { body } = subscription
             if (!body) continue
 
@@ -249,11 +249,18 @@ export async function getSocketRpcClient<socket extends {}>(
             const id = body.id ?? idCache.take()
             requests.set(id, {
               onResponse(response) {
-                // Another re-subscribe may already have taken the old id.
-                if (subscriptions.get(key) === subscription)
-                  subscriptions.delete(key)
-                if (typeof response.result === 'string')
+                // Drop the old id, or the key it was moved to below.
+                for (const [key, value] of subscriptions)
+                  if (value === subscription) subscriptions.delete(key)
+                if (typeof response.result === 'string') {
+                  // A node hands out an id once per connection, so another
+                  // subscription under this id still waits for its answer under
+                  // its old id. Move it to a numeric key, which no subscription id
+                  // can equal, so the next reconnect sends it again.
+                  const other = subscriptions.get(response.result)
+                  if (other) subscriptions.set(idCache.take(), other)
                   subscriptions.set(response.result, subscription)
+                }
                 subscription.onResponse(response)
               },
             })
