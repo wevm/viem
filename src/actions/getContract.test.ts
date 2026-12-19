@@ -184,6 +184,47 @@ test('simulate', async () => {
       "result": undefined,
     }
   `)
+
+  const contractWithAccount = getContract({
+    ...wagmiContractConfig,
+    client: {
+      public: publicClient,
+      wallet: walletClientWithAccount,
+    },
+  })
+  const inherited = await contractWithAccount.simulate.mint()
+  const override = await contractWithAccount.simulate.mint({
+    account: accounts[1].address,
+  })
+  expect({
+    inherited: inherited.request.account,
+    override: override.request.account,
+  }).toMatchInlineSnapshot(`
+    {
+      "inherited": {
+        "address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "type": "json-rpc",
+      },
+      "override": {
+        "address": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "type": "json-rpc",
+      },
+    }
+  `)
+  await expect(
+    contractWithAccount.simulate.mint({ account: null }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [ContractFunctionExecutionError: The contract function "mint" reverted with the following reason:
+    ERC721: mint to the zero address
+
+    Contract Call:
+      address:   0x0000000000000000000000000000000000000000
+      function:  mint()
+
+    Docs: https://viem.sh/docs/contract/simulateContract
+    Details: execution reverted: ERC721: mint to the zero address
+    Version: viem@x.y.z]
+  `)
 })
 
 test('getEvents', async () => {
