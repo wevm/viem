@@ -93,6 +93,25 @@ test('args: replacer (array, matches JSON.stringify)', () => {
     stringify({ a: 1, null: 2, true: 3 }, [null, true, {}, 'a'] as never),
     stringify(circular, ['b', 'a']),
     stringify(undefined, ['a']),
+    stringify({ a: 1 }, ['a', Object.create(null)] as never),
+    stringify(
+      {
+        a: (JSON as unknown as { rawJSON: (text: string) => unknown }).rawJSON(
+          '9007199254740993',
+        ),
+      },
+      ['a'],
+    ),
+    stringify({ inherited: Object.create({ a: 1 }) }, ['inherited', 'a']),
+    stringify(
+      {
+        get b() {
+          throw new Error('unlisted getter read')
+        },
+        a: 1,
+      },
+      ['a'],
+    ),
   ]).toMatchInlineSnapshot(`
     [
       "{
@@ -103,6 +122,10 @@ test('args: replacer (array, matches JSON.stringify)', () => {
       "{"a":1}",
       "{"b":2,"a":1}",
       undefined,
+      "{"a":1}",
+      "{"a":9007199254740993}",
+      "{"inherited":{"a":1}}",
+      "{"a":1}",
     ]
   `)
 })
