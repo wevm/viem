@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-Fixed signature normalization for definitions containing line breaks and tabs.
+Fixed signature normalization treating tabs, line breaks, and other whitespace as part of the signature, which produced wrong selectors.
