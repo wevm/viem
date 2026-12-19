@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** LOG Chain mainnet, an EVM-compatible Cosmos chain. */
 export const logChain = /*#__PURE__*/ defineChain({
   id: 76401,
   name: 'LOG Chain',
@@ -19,6 +20,12 @@ export const logChain = /*#__PURE__*/ defineChain({
       name: 'LOG Scan',
       url: 'https://scan.uselog.xyz',
       apiUrl: 'https://scan.uselog.xyz/api',
+    },
+  },
+  contracts: {
+    multicall3: {
+      address: '0xcA11bde05977b3631167028862bE2a173976CA11',
+      blockCreated: 0,
     },
   },
 })
