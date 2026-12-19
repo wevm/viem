@@ -67,7 +67,7 @@ test('args: replacer (array)', () => {
       },
       ['foo', 'baz', 'value'],
     ),
-  ).toEqual('{"foo":"bar","baz":{"value":"69"}}')
+  ).toMatchInlineSnapshot(`"{"foo":"bar","baz":{"value":"69"}}"`)
 
   expect(
     stringify(
@@ -77,11 +77,34 @@ test('args: replacer (array)', () => {
       ],
       ['a'],
     ),
-  ).toEqual('[{"a":"1"},{"a":3}]')
+  ).toMatchInlineSnapshot(`"[{"a":"1"},{"a":3}]"`)
 
-  expect(stringify({ 1: 'one', 2: 'two', 3: 'three' }, [1, 3])).toEqual(
-    '{"1":"one","3":"three"}',
-  )
+  expect(
+    stringify({ 1: 'one', 2: 'two', 3: 'three' }, [1, 3]),
+  ).toMatchInlineSnapshot(`"{"1":"one","3":"three"}"`)
+})
+
+test('args: replacer (array, matches JSON.stringify)', () => {
+  const circular: Record<string, unknown> = { a: 1, b: 2 }
+  circular.self = circular
+
+  expect([
+    stringify({ a: 1, b: 2n, 1: 3 }, ['b', '1', 'a', 'b'], 1),
+    stringify({ a: 1, null: 2, true: 3 }, [null, true, {}, 'a'] as never),
+    stringify(circular, ['b', 'a']),
+    stringify(undefined, ['a']),
+  ]).toMatchInlineSnapshot(`
+    [
+      "{
+     "b": "2",
+     "1": 3,
+     "a": 1
+    }",
+      "{"a":1}",
+      "{"b":2,"a":1}",
+      undefined,
+    ]
+  `)
 })
 
 test('args: replacer (preserves `this` binding)', () => {
@@ -90,5 +113,5 @@ test('args: replacer (preserves `this` binding)', () => {
       if (key === 'b') return `${value}-${this.a.toString()}`
       return value
     }),
-  ).toEqual('{"a":"1","b":"2-1"}')
+  ).toMatchInlineSnapshot(`"{"a":"1","b":"2-1"}"`)
 })
