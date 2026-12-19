@@ -16,6 +16,8 @@ export function normalizeSignature(
 
   for (let i = 0; i < signature.length; i++) {
     const char = signature[i]
+    const whitespace =
+      char === ' ' || char === '\t' || char === '\n' || char === '\r'
 
     // If the character is a separator, we want to reactivate.
     if (char === '(' || char === ')' || char === ',') active = true
@@ -30,7 +32,7 @@ export function normalizeSignature(
     // If level === 0, we are at the definition level.
     if (level === 0) {
       if (
-        char === ' ' &&
+        whitespace &&
         (result === 'event' ||
           result === 'function' ||
           result === 'error' ||
@@ -50,8 +52,8 @@ export function normalizeSignature(
       continue
     }
 
-    // Ignore spaces
-    if (char === ' ') {
+    // Ignore whitespace
+    if (whitespace) {
       // A space directly after a `(` or `,` separator is leading whitespace.
       // Otherwise, it ends the type, so we want to deactivate.
       if (!current.endsWith(',') && !current.endsWith('(')) {

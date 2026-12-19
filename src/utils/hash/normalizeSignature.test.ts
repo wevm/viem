@@ -212,3 +212,27 @@ test('error: invalid signatures', () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('normalizes line breaks and tabs', () => {
+  expect(
+    normalizeSignature('function ownerOf(\n  uint256 tokenId\n)'),
+  ).toMatchInlineSnapshot('"ownerOf(uint256)"')
+
+  expect(
+    normalizeSignature('function\townerOf(uint256 tokenId)'),
+  ).toMatchInlineSnapshot('"ownerOf(uint256)"')
+
+  expect(
+    normalizeSignature('function transfer(address\tto, uint256\tamount)'),
+  ).toMatchInlineSnapshot('"transfer(address,uint256)"')
+
+  expect(
+    normalizeSignature('function ownerOf(\r\n  uint256 tokenId\r\n)'),
+  ).toMatchInlineSnapshot('"ownerOf(uint256)"')
+
+  expect(
+    normalizeSignature(
+      'event Transfer(\n  address indexed from,\n  address indexed to,\n  uint256 value\n)',
+    ),
+  ).toMatchInlineSnapshot('"Transfer(address,address,uint256)"')
+})
