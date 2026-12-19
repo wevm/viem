@@ -2,12 +2,20 @@ import type { ErrorType } from '../errors/utils.js'
 
 export type StringifyErrorType = ErrorType
 
-export const stringify: typeof JSON.stringify = (value, replacer, space) =>
-  JSON.stringify(
+export const stringify: typeof JSON.stringify = (value, replacer, space) => {
+  const allowed = Array.isArray(replacer)
+    ? new Set(replacer.map(String))
+    : undefined
+  return JSON.stringify(
     value,
-    (key, value_) => {
+    function (key, value_) {
+      if (allowed && key !== '' && !Array.isArray(this) && !allowed.has(key))
+        return undefined
       const value = typeof value_ === 'bigint' ? value_.toString() : value_
-      return typeof replacer === 'function' ? replacer(key, value) : value
+      return typeof replacer === 'function'
+        ? replacer.call(this, key, value)
+        : value
     },
     space,
   )
+}
