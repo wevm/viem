@@ -1,11 +1,16 @@
 import type { ChainFormatters } from '../types/chain.js'
-import type { RpcBlock, RpcTransaction } from '../types/rpc.js'
+import type {
+  RpcBlock,
+  RpcTransaction,
+  RpcTransactionReceipt,
+} from '../types/rpc.js'
 import { hexToBigInt } from '../utils/encoding/fromHex.js'
 import { formatBlock } from '../utils/formatters/block.js'
 import {
   defineTransaction,
   formatTransaction,
 } from '../utils/formatters/transaction.js'
+import { defineTransactionReceipt } from '../utils/formatters/transactionReceipt.js'
 import { defineTransactionRequest } from '../utils/formatters/transactionRequest.js'
 import type {
   CeloBlock,
@@ -13,6 +18,7 @@ import type {
   CeloRpcTransaction,
   CeloRpcTransactionRequest,
   CeloTransaction,
+  CeloTransactionReceipt,
   CeloTransactionRequest,
 } from './types.js'
 import { isCIP64 } from './utils.js'
@@ -89,6 +95,15 @@ export const formatters = {
       }
 
       return transaction
+    },
+  }),
+  transactionReceipt: /*#__PURE__*/ defineTransactionReceipt({
+    format(args: RpcTransactionReceipt): CeloTransactionReceipt {
+      const receipt = {} as CeloTransactionReceipt
+      if (args.type === '0x7b') receipt.type = 'cip64'
+      else if (args.type === '0x7c') receipt.type = 'cip42'
+      else if (args.type === '0x7e') receipt.type = 'deposit'
+      return receipt
     },
   }),
   transactionRequest: /*#__PURE__*/ defineTransactionRequest({

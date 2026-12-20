@@ -1,6 +1,7 @@
 import type { Address } from 'abitype'
 import { describe, expectTypeOf, test } from 'vitest'
 import { getTransaction } from '../actions/public/getTransaction.js'
+import { getTransactionReceipt } from '../actions/public/getTransactionReceipt.js'
 import { prepareTransactionRequest } from '../actions/wallet/prepareTransactionRequest.js'
 import { sendTransaction } from '../actions/wallet/sendTransaction.js'
 import { signTransaction } from '../actions/wallet/signTransaction.js'
@@ -9,7 +10,7 @@ import { createPublicClient } from '../clients/createPublicClient.js'
 import { createWalletClient } from '../clients/createWalletClient.js'
 import { http } from '../clients/transports/http.js'
 import { formatters } from './formatters.js'
-import type { CeloTransactionRequest } from './types.js'
+import type { CeloTransactionReceipt, CeloTransactionRequest } from './types.js'
 
 describe('transaction', () => {
   expectTypeOf<
@@ -63,6 +64,12 @@ describe('smoke', () => {
       | 'cip64'
       | 'deposit'
     >()
+
+    const receipt = await getTransactionReceipt(client, {
+      hash: transaction.hash,
+    })
+
+    expectTypeOf(receipt).toEqualTypeOf<CeloTransactionReceipt>()
   })
 
   test('transactionRequest (prepareTransactionRequest)', async () => {

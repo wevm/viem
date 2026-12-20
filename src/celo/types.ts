@@ -20,7 +20,9 @@ import type {
   AccessList,
   Transaction as core_Transaction,
   TransactionRequest as core_TransactionRequest,
+  TransactionType as core_TransactionType,
   TransactionBase,
+  TransactionReceipt,
   TransactionRequestBase,
   TransactionSerializable,
   TransactionSerializableBase,
@@ -63,6 +65,13 @@ export type CeloTransaction<isPending extends boolean = boolean> = OneOf<
   | TransactionCIP42<isPending>
   | TransactionCIP64<isPending>
   | OpStackDepositTransaction<isPending>
+>
+
+export type CeloTransactionReceipt = TransactionReceipt<
+  bigint,
+  number,
+  'success' | 'reverted',
+  core_TransactionType | 'cip42' | 'cip64' | 'deposit'
 >
 
 export type CeloTransactionRequest = OneOf<

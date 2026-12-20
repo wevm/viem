@@ -2,9 +2,11 @@ import { describe, expect, test } from 'vitest'
 
 import { getBlock } from '../actions/public/getBlock.js'
 import { getTransaction } from '../actions/public/getTransaction.js'
+import { getTransactionReceipt } from '../actions/public/getTransactionReceipt.js'
 import { celo } from '../chains/index.js'
 import { createPublicClient } from '../clients/createPublicClient.js'
 import { http } from '../clients/transports/http.js'
+import type { RpcTransactionReceipt } from '../types/rpc.js'
 
 describe('block', () => {
   test('formatter', () => {
@@ -730,6 +732,86 @@ describe('transaction', () => {
         "v": 84475n,
         "value": 0n,
       }
+    `)
+  })
+})
+
+describe('transactionReceipt', () => {
+  test('formatter', () => {
+    const { transactionReceipt } = celo.formatters!
+
+    const receipt: RpcTransactionReceipt = {
+      blockHash:
+        '0x1d0310d832216ea97341447e1418f5089239f5012e894c7babbbccc8ef5aa079',
+      blockNumber: '0x51e8fe9',
+      contractAddress: null,
+      cumulativeGasUsed: '0x7af72',
+      effectiveGasPrice: '0x25355af36',
+      from: '0xf5acf81120077d59e34038dfc2aacff182c79cc3',
+      gasUsed: '0x2eee3',
+      logs: [],
+      logsBloom: '0x0',
+      status: '0x1',
+      to: '0xbedaccbd65230ea441e7955c0f5344acfc2a45e5',
+      transactionHash:
+        '0xcb5b74044ee9980c18e2c269a45640b6552ef3262114b439fe4613916aa91fc5',
+      transactionIndex: '0x3',
+      type: '0x7b',
+    }
+
+    expect(transactionReceipt.format(receipt)).toMatchInlineSnapshot(`
+      {
+        "blockHash": "0x1d0310d832216ea97341447e1418f5089239f5012e894c7babbbccc8ef5aa079",
+        "blockNumber": 85889001n,
+        "contractAddress": null,
+        "cumulativeGasUsed": 503666n,
+        "effectiveGasPrice": 9988058934n,
+        "from": "0xf5acf81120077d59e34038dfc2aacff182c79cc3",
+        "gasUsed": 192227n,
+        "logs": [],
+        "logsBloom": "0x0",
+        "status": "success",
+        "to": "0xbedaccbd65230ea441e7955c0f5344acfc2a45e5",
+        "transactionHash": "0xcb5b74044ee9980c18e2c269a45640b6552ef3262114b439fe4613916aa91fc5",
+        "transactionIndex": 3,
+        "type": "cip64",
+      }
+    `)
+    expect(
+      (['0x0', '0x2', '0x7b', '0x7c', '0x7e'] as const).map(
+        (type) => transactionReceipt.format({ ...receipt, type }).type,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "legacy",
+        "eip1559",
+        "cip64",
+        "cip42",
+        "deposit",
+      ]
+    `)
+  })
+
+  test('action', async () => {
+    const client = createPublicClient({
+      chain: celo,
+      transport: http(),
+    })
+
+    const receipts = await Promise.all(
+      (
+        [
+          '0xcb5b74044ee9980c18e2c269a45640b6552ef3262114b439fe4613916aa91fc5',
+          '0x7a29beb6ae37ea357d184db6f9a780d2acaa4ba33c3d6ecc8544a8fdf69fed3f',
+        ] as const
+      ).map((hash) => getTransactionReceipt(client, { hash })),
+    )
+
+    expect(receipts.map(({ type }) => type)).toMatchInlineSnapshot(`
+      [
+        "cip64",
+        "deposit",
+      ]
     `)
   })
 })

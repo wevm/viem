@@ -14,6 +14,7 @@ export type {
   CeloRpcTransaction,
   CeloRpcTransactionRequest,
   CeloTransaction,
+  CeloTransactionReceipt,
   CeloTransactionRequest,
   CeloTransactionSerializable,
   CeloTransactionSerialized,
