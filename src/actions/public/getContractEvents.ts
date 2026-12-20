@@ -1,4 +1,4 @@
-import type { Abi, Address } from 'abitype'
+import type { Abi, AbiEvent, Address } from 'abitype'
 
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
@@ -17,6 +17,7 @@ import {
   getAbiItem,
 } from '../../utils/abi/getAbiItem.js'
 import { getAction } from '../../utils/getAction.js'
+import { toEventSelector } from '../../utils/hash/toEventSelector.js'
 import {
   type GetLogsErrorType,
   type GetLogsParameters,
@@ -96,6 +97,9 @@ export type GetContractEventsErrorType =
  * @param parameters - {@link GetContractEventsParameters}
  * @returns A list of event logs. {@link GetContractEventsReturnType}
  *
+ * When `eventName` matches more than one ABI event with the same selector,
+ * logs are decoded against every matching item.
+ *
  * @example
  * import { createClient, http } from 'viem'
  * import { mainnet } from 'viem/chains'
@@ -144,9 +148,20 @@ export async function getContractEvents<
   const event = eventName
     ? getAbiItem({ abi, name: eventName } as GetAbiItemParameters)
     : undefined
-  const events = !event
-    ? (abi as Abi).filter((x) => x.type === 'event')
-    : undefined
+  const events = (() => {
+    if (!event) return (abi as Abi).filter((x) => x.type === 'event')
+    if (event.type !== 'event') return undefined
+    // Keep the selected item for topic encoding. Extra items with the same
+    // name and selector are decode candidates only.
+    const selector = toEventSelector(event)
+    const candidates = (abi as Abi).filter(
+      (item): item is AbiEvent =>
+        item.type === 'event' &&
+        item.name === event.name &&
+        toEventSelector(item) === selector,
+    )
+    return candidates.length > 1 ? candidates : undefined
+  })()
   return getAction(
     client,
     getLogs,
