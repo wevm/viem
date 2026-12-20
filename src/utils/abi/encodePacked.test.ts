@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 
 import { address } from '~test/constants.js'
 
+import { AbiEncodingArrayLengthMismatchError } from '../../errors/abi.js'
 import { encodePacked } from './encodePacked.js'
 
 test.each([
@@ -266,4 +267,26 @@ test('error: unsupported type', () => {
 
     Version: viem@x.y.z]
   `)
+})
+
+test.each([
+  { type: 'uint8[2]', values: [] },
+  { type: 'uint8[2]', values: [1] },
+  { type: 'uint8[2]', values: [1, 2, 3] },
+  { type: 'uint8[2][]', values: [[1, 2], [3]] },
+  { type: 'uint8[][2]', values: [[1]] },
+])(
+  'error: fixed-size array length mismatch ($type, $values)',
+  ({ type, values }) => {
+    expect(() => encodePacked([type], [values])).toThrow(
+      AbiEncodingArrayLengthMismatchError,
+    )
+  },
+)
+
+test('fixed-size and dynamic arrays', () => {
+  expect(encodePacked(['uint8[2]'], [[1, 2]])).toBe(
+    '0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002',
+  )
+  expect(encodePacked(['uint8[]'], [[]])).toBe('0x')
 })

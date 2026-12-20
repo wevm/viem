@@ -11,6 +11,8 @@ import type {
 } from 'abitype'
 
 import {
+  AbiEncodingArrayLengthMismatchError,
+  type AbiEncodingArrayLengthMismatchErrorType,
   AbiEncodingLengthMismatchError,
   type AbiEncodingLengthMismatchErrorType,
   BytesSizeMismatchError,
@@ -77,6 +79,7 @@ export function encodePacked<
 }
 
 type EncodeErrorType =
+  | AbiEncodingArrayLengthMismatchErrorType
   | BoolToHexErrorType
   | BytesSizeMismatchErrorType
   | InvalidAddressErrorType
@@ -131,7 +134,17 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
 
   const arrayMatch = (type as string).match(arrayRegex)
   if (arrayMatch && Array.isArray(value)) {
-    const [_type, childType] = arrayMatch
+    const [_type, childType, length] = arrayMatch
+    if (length) {
+      const expectedLength = Number(length)
+      if (value.length !== expectedLength)
+        throw new AbiEncodingArrayLengthMismatchError({
+          expectedLength,
+          givenLength: value.length,
+          type: type as string,
+        })
+    }
+
     const data: Hex[] = []
     for (let i = 0; i < value.length; i++) {
       data.push(encode(childType, value[i], true))
