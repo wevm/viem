@@ -40,34 +40,35 @@ export function fromBlobs<
       : parameters.blobs
   ) as ByteArray[]
 
-  const length = blobs.reduce((length, blob) => length + blob.length, 0)
+  // Only the final blob contains a terminator: its last 0x80 byte, when that
+  // byte is data. A 0x80 leading a field element (or none at all) means nothing
+  // terminates. Preceding blobs contain only data.
+  const last = blobs[blobs.length - 1]
+  const terminator = last ? last.lastIndexOf(0x80) : -1
+  const lastEnd =
+    terminator % bytesPerFieldElement > 0 ? terminator : (last?.length ?? 0)
+
+  // Each field element is a zero byte followed by 31 data bytes.
+  const dataSize = (end: number) =>
+    Math.floor(end / bytesPerFieldElement) * (bytesPerFieldElement - 1) +
+    Math.max(0, (end % bytesPerFieldElement) - 1)
+
+  let length = dataSize(lastEnd)
+  for (let index = 0; index < blobs.length - 1; index++)
+    length += dataSize(blobs[index]!.length)
+
   const data = new Uint8Array(length)
   let size = 0
-
-  for (const [index, blob] of blobs.entries()) {
-    // Only the final blob contains a terminator: its last 0x80 data byte.
-    // Preceding blobs contain only data.
-    const end = (() => {
-      if (index !== blobs.length - 1) return blob.length
-      const terminator = blob.lastIndexOf(0x80)
-      // A 0x80 in a field element's leading byte is not data, so nothing terminates.
-      if (terminator === -1 || terminator % bytesPerFieldElement === 0)
-        return blob.length
-      return terminator
-    })()
-    // Each field element is a zero byte followed by 31 data bytes.
-    for (let position = 0; position < end; position += bytesPerFieldElement) {
-      const bytes = blob.subarray(
-        position + 1,
-        Math.min(position + bytesPerFieldElement, end),
-      )
-      data.set(bytes, size)
-      size += bytes.length
+  for (let index = 0; index < blobs.length; index++) {
+    const blob = blobs[index]!
+    const end = index === blobs.length - 1 ? lastEnd : blob.length
+    // Skip the zero byte leading each field element. Copying 31 bytes one by
+    // one beats a `subarray` view plus `set`, and allocates nothing.
+    for (let position = 1; position < end; position += bytesPerFieldElement) {
+      const stop = Math.min(position + bytesPerFieldElement - 1, end)
+      for (let i = position; i < stop; i++) data[size++] = blob[i]!
     }
   }
 
-  const trimmedData = data.slice(0, size)
-  return (
-    to === 'hex' ? bytesToHex(trimmedData) : trimmedData
-  ) as FromBlobsReturnType<to>
+  return (to === 'hex' ? bytesToHex(data) : data) as FromBlobsReturnType<to>
 }

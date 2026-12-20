@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-Improved `fromBlobs` performance by locating the terminator once with `lastIndexOf` and copying each field element's data bytes in one call instead of reading the blob byte by byte.
+Improved `fromBlobs` performance by locating the terminator once and copying data bytes directly, which also stopped it throwing on malformed blobs one byte past a field element boundary.

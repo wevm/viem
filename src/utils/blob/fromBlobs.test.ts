@@ -52,6 +52,13 @@ test('https://github.com/wevm/viem/issues/1986', () => {
   expect(fromBlobs({ blobs: [unterminated], to: 'hex' })).toMatchInlineSnapshot(
     `"0x0101010180010101010101010101010101010101010101010101010101010102020202020202020202020202020202020202020202020202020202020202"`,
   )
+
+  // A trailing lone leading byte holds no data.
+  expect(
+    fromBlobs({ blobs: [unterminated.slice(0, 33)], to: 'hex' }),
+  ).toMatchInlineSnapshot(
+    `"0x01010101800101010101010101010101010101010101010101010101010101"`,
+  )
 })
 
 test('round-trip: full blob ending in a 0x80 data byte', () => {
