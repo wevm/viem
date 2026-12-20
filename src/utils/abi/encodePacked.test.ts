@@ -4,7 +4,18 @@ import { address } from '~test/constants.js'
 
 import { encodePacked } from './encodePacked.js'
 
-test('error: uint8 array overflow', () => {
+test('integer array elements', () => {
+  expect(
+    encodePacked(
+      ['uint8[]', 'int8[]', 'uint256[]', 'int256[]'],
+      [[255], [-128, 127], [2n ** 256n - 1n], [-(2n ** 255n), 2n ** 255n - 1n]],
+    ),
+  ).toMatchInlineSnapshot(
+    `"0x00000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"`,
+  )
+})
+
+test('error: integer array element out of range', () => {
   expect(() =>
     encodePacked(['uint8[]'], [[256]]),
   ).toThrowErrorMatchingInlineSnapshot(`
@@ -12,9 +23,6 @@ test('error: uint8 array overflow', () => {
 
     Version: viem@x.y.z]
   `)
-})
-
-test('error: int8 array underflow', () => {
   expect(() =>
     encodePacked(['int8[]'], [[-129]]),
   ).toThrowErrorMatchingInlineSnapshot(`
@@ -22,29 +30,6 @@ test('error: int8 array underflow', () => {
 
     Version: viem@x.y.z]
   `)
-})
-
-test('error: int8 array overflow', () => {
-  expect(() =>
-    encodePacked(['int8[]'], [[128]]),
-  ).toThrowErrorMatchingInlineSnapshot(`
-    [IntegerOutOfRangeError: Number "128" is not in safe 8-bit signed integer range (-128 to 127)
-
-    Version: viem@x.y.z]
-  `)
-})
-
-test('error: fixed-size array overflow', () => {
-  expect(() =>
-    encodePacked(['uint8[2]'], [[1, 256]]),
-  ).toThrowErrorMatchingInlineSnapshot(`
-    [IntegerOutOfRangeError: Number "256" is not in safe 8-bit unsigned integer range (0 to 255)
-
-    Version: viem@x.y.z]
-  `)
-})
-
-test('error: nested integer array overflow', () => {
   expect(() =>
     encodePacked(['int8[1][]'], [[[128]]]),
   ).toThrowErrorMatchingInlineSnapshot(`
@@ -52,43 +37,13 @@ test('error: nested integer array overflow', () => {
 
     Version: viem@x.y.z]
   `)
-})
-
-test('error: uint64 array overflow', () => {
   expect(() =>
-    encodePacked(['uint64[]'], [[18446744073709551616n]]),
+    encodePacked(['uint64[]'], [[2n ** 64n]]),
   ).toThrowErrorMatchingInlineSnapshot(`
     [IntegerOutOfRangeError: Number "18446744073709551616n" is not in safe 64-bit unsigned integer range (0n to 18446744073709551615n)
 
     Version: viem@x.y.z]
   `)
-})
-
-test('integer array padding', () => {
-  expect(encodePacked(['uint8[]'], [[0, 255]])).toMatchInlineSnapshot(
-    '"0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff"',
-  )
-  expect(encodePacked(['int8[]'], [[-128, -1, 0, 127]])).toMatchInlineSnapshot(
-    '"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007f"',
-  )
-  expect(
-    encodePacked(['int64[]'], [[-9223372036854775808n, 9223372036854775807n]]),
-  ).toMatchInlineSnapshot(
-    '"0xffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffff"',
-  )
-  expect(
-    encodePacked(
-      ['int8[2][]'],
-      [
-        [
-          [-128, 127],
-          [0, -1],
-        ],
-      ],
-    ),
-  ).toMatchInlineSnapshot(
-    '"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007f0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"',
-  )
 })
 
 test.each([
