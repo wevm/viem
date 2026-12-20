@@ -112,10 +112,10 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
   if (intMatch) {
     const [_type, baseType, bits = '256'] = intMatch
     const size = Number.parseInt(bits, 10) / 8
-    return numberToHex(value as number, {
-      size: isArray ? 32 : size,
-      signed: baseType === 'int',
-    })
+    const signed = baseType === 'int'
+    const hex = numberToHex(value as number, { size, signed })
+    if (!isArray || size === 32) return hex
+    return `0x${hex.slice(2).padStart(64, signed && (value as number) < 0 ? 'f' : '0')}`
   }
 
   const bytesMatch = (type as string).match(bytesRegex)
