@@ -96,8 +96,9 @@ export type GetContractEventsErrorType =
  * @param parameters - {@link GetContractEventsParameters}
  * @returns A list of event logs. {@link GetContractEventsReturnType}
  *
- * When `eventName` matches more than one ABI event, logs are decoded against
- * every event with that name.
+ * When `eventName` matches more than one ABI event, logs are filtered by the
+ * first match's selector and decoded against each event with that name and
+ * selector.
  *
  * @example
  * import { createClient, http } from 'viem'
