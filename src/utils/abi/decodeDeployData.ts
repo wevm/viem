@@ -43,7 +43,11 @@ export function decodeDeployData<const abi extends Abi | readonly unknown[]>(
   parameters: DecodeDeployDataParameters<abi>,
 ): DecodeDeployDataReturnType<abi> {
   const { abi, bytecode, data } = parameters as DecodeDeployDataParameters
-  if (data === bytecode) return { bytecode } as DecodeDeployDataReturnType<abi>
+  const prefix = data.slice(0, bytecode.length)
+  const matches =
+    prefix === bytecode || prefix.toLowerCase() === bytecode.toLowerCase()
+  if (matches && data.length === bytecode.length)
+    return { bytecode } as DecodeDeployDataReturnType<abi>
 
   const description = abi.find((x) => 'type' in x && x.type === 'constructor')
   if (!description) throw new AbiConstructorNotFoundError({ docsPath })
@@ -54,7 +58,7 @@ export function decodeDeployData<const abi extends Abi | readonly unknown[]>(
 
   const args = decodeAbiParameters(
     description.inputs,
-    `0x${data.replace(bytecode, '')}`,
+    `0x${matches ? data.slice(bytecode.length) : data.replace(bytecode, '')}`,
   )
   return { args, bytecode } as unknown as DecodeDeployDataReturnType<abi>
 }
