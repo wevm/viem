@@ -152,15 +152,18 @@ export async function getContractEvents<
     if (!event) return (abi as Abi).filter((x) => x.type === 'event')
     if (event.type !== 'event') return undefined
     // Keep the selected item for topic encoding. Extra items with the same
-    // name and selector are decode candidates only.
-    const selector = toEventSelector(event)
+    // name and selector are decode candidates only. Hash only when another
+    // event shares the name, which most ABIs never do.
     const candidates = (abi as Abi).filter(
       (item): item is AbiEvent =>
-        item.type === 'event' &&
-        item.name === event.name &&
-        toEventSelector(item) === selector,
+        item.type === 'event' && item.name === event.name,
     )
-    return candidates.length > 1 ? candidates : undefined
+    if (candidates.length === 1) return undefined
+    const selector = toEventSelector(event)
+    const decodable = candidates.filter(
+      (item) => toEventSelector(item) === selector,
+    )
+    return decodable.length > 1 ? decodable : undefined
   })()
   return getAction(
     client,
