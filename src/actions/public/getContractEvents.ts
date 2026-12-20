@@ -1,4 +1,4 @@
-import type { Abi, AbiEvent, Address } from 'abitype'
+import type { Abi, Address } from 'abitype'
 
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
@@ -17,7 +17,6 @@ import {
   getAbiItem,
 } from '../../utils/abi/getAbiItem.js'
 import { getAction } from '../../utils/getAction.js'
-import { toEventSelector } from '../../utils/hash/toEventSelector.js'
 import {
   type GetLogsErrorType,
   type GetLogsParameters,
@@ -97,8 +96,8 @@ export type GetContractEventsErrorType =
  * @param parameters - {@link GetContractEventsParameters}
  * @returns A list of event logs. {@link GetContractEventsReturnType}
  *
- * When `eventName` matches more than one ABI event with the same selector,
- * logs are decoded against every matching item.
+ * When `eventName` matches more than one ABI event, logs are decoded against
+ * every event with that name.
  *
  * @example
  * import { createClient, http } from 'viem'
@@ -148,23 +147,12 @@ export async function getContractEvents<
   const event = eventName
     ? getAbiItem({ abi, name: eventName } as GetAbiItemParameters)
     : undefined
-  const events = (() => {
-    if (!event) return (abi as Abi).filter((x) => x.type === 'event')
-    if (event.type !== 'event') return undefined
-    // Keep the selected item for topic encoding. Extra items with the same
-    // name and selector are decode candidates only. Hash only when another
-    // event shares the name, which most ABIs never do.
-    const candidates = (abi as Abi).filter(
-      (item): item is AbiEvent =>
-        item.type === 'event' && item.name === event.name,
-    )
-    if (candidates.length === 1) return undefined
-    const selector = toEventSelector(event)
-    const decodable = candidates.filter(
-      (item) => toEventSelector(item) === selector,
-    )
-    return decodable.length > 1 ? decodable : undefined
-  })()
+  // With `eventName`, topics come from `event`, so every log has its selector.
+  // Other events with that name are decode candidates, and the ones with
+  // another selector never match.
+  const events = (abi as Abi).filter(
+    (x) => x.type === 'event' && (!eventName || x.name === eventName),
+  )
   return getAction(
     client,
     getLogs,
