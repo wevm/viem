@@ -1,5 +1,13 @@
+import { type Address, erc721Abi, getAddress } from 'viem'
+import {
+  getBlockNumber,
+  getTransactionReceipt,
+  readContract,
+  sendTransaction,
+  setBalance,
+  writeContract,
+} from 'viem/actions'
 import { beforeAll, expect, test } from 'vitest'
-
 import {
   baycContractConfig,
   daiContractConfig,
@@ -8,13 +16,9 @@ import {
 } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts, address } from '~test/constants.js'
-import { type Address, erc721Abi, getAddress } from '../../index.js'
-import { setBalance, writeContract } from '../index.js'
 import { impersonateAccount } from '../test/impersonateAccount.js'
 import { mine } from '../test/mine.js'
-import { getBlockNumber } from './getBlockNumber.js'
 import { getContractEvents } from './getContractEvents.js'
-import { readContract } from './readContract.js'
 
 const client = anvilMainnet.getClient()
 
@@ -327,5 +331,63 @@ test('args: eventName with events that share its selector', async () => {
         },
       ],
     }
+  `)
+})
+
+test('args: eventName that selects an anonymous event', async () => {
+  // Deploys a contract that emits its calldata as three topics and one word of
+  // data, which only the anonymous `Foo` below describes.
+  const deployHash = await sendTransaction(client, {
+    account: accounts[0].address,
+    data: '0x60138060095f395ff3602060605f376040356020355f3560205fa300',
+  })
+  await mine(client, { blocks: 1 })
+  const { blockNumber, contractAddress } = await getTransactionReceipt(client, {
+    hash: deployHash,
+  })
+  await sendTransaction(client, {
+    account: accounts[0].address,
+    to: contractAddress!,
+    data: `0x${[1, 2, 3, 4].map((n) => n.toString(16).padStart(64, '0')).join('')}`,
+  })
+  await mine(client, { blocks: 1 })
+
+  const logs = await getContractEvents(client, {
+    abi: [
+      {
+        type: 'event',
+        name: 'Foo',
+        anonymous: true,
+        inputs: [
+          { name: 'a', type: 'uint256', indexed: true },
+          { name: 'b', type: 'uint256', indexed: true },
+          { name: 'c', type: 'uint256', indexed: true },
+          { name: 'd', type: 'uint256', indexed: false },
+        ],
+      },
+      {
+        type: 'event',
+        name: 'Foo',
+        inputs: [
+          { name: 'from', type: 'address', indexed: true },
+          { name: 'to', type: 'address', indexed: true },
+          { name: 'value', type: 'uint256', indexed: false },
+        ],
+      },
+    ],
+    address: contractAddress!,
+    eventName: 'Foo',
+    fromBlock: blockNumber,
+  })
+
+  expect(logs.map(({ args }) => args)).toMatchInlineSnapshot(`
+    [
+      {
+        "a": 1n,
+        "b": 2n,
+        "c": 3n,
+        "d": 4n,
+      },
+    ]
   `)
 })

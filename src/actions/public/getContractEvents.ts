@@ -1,4 +1,4 @@
-import type { Abi, Address } from 'abitype'
+import type { Abi, AbiEvent, Address } from 'abitype'
 
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
@@ -149,10 +149,13 @@ export async function getContractEvents<
     : undefined
   // With `eventName`, topics come from `event`, so every log has its selector.
   // Other events with that name are decode candidates, and the ones with
-  // another selector never match.
-  const events = (abi as Abi).filter(
-    (x) => x.type === 'event' && (!eventName || x.name === eventName),
-  )
+  // another selector never match. An anonymous event has no selector topic,
+  // so it is decoded alone.
+  const events = (event as AbiEvent | undefined)?.anonymous
+    ? [event]
+    : (abi as Abi).filter(
+        (x) => x.type === 'event' && (!eventName || x.name === eventName),
+      )
   return getAction(
     client,
     getLogs,
