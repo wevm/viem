@@ -82,6 +82,10 @@ test('args: replacer (array)', () => {
   expect(
     stringify({ 1: 'one', 2: 'two', 3: 'three' }, [1, 3]),
   ).toMatchInlineSnapshot(`"{"1":"one","3":"three"}"`)
+
+  expect(
+    stringify({ '': 'secret', safe: { '': 'secret', a: 1 } }, ['safe', 'a']),
+  ).toMatchInlineSnapshot(`"{"safe":{"a":1}}"`)
 })
 
 test('args: replacer (preserves `this` binding)', () => {
