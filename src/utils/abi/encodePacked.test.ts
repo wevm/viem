@@ -267,3 +267,74 @@ test('error: unsupported type', () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('error: fixed-size array length mismatch', () => {
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['uint8[2]'], [[1]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type uint8[2].
+    Expected length: 2
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['string[2]'], [['a', 'b', 'c']]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type string[2].
+    Expected length: 2
+    Given length: 3
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['bytes[0]'], [['0x01']]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type bytes[0].
+    Expected length: 0
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['uint8[2][]'], [[[1, 2], [3]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type uint8[2].
+    Expected length: 2
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['uint8[][2]'], [[[1]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type uint8[][2].
+    Expected length: 2
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('fixed-size and dynamic arrays', () => {
+  expect(
+    encodePacked(
+      ['uint8[2][]', 'uint8[][2]', 'uint8[0]', 'uint8[]'],
+      [
+        [
+          [1, 2],
+          [3, 4],
+        ],
+        [[5], []],
+        [],
+        [],
+      ],
+    ),
+  ).toMatchInlineSnapshot(
+    `"0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005"`,
+  )
+})
