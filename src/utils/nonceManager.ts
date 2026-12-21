@@ -64,7 +64,7 @@ export function createNonceManager(
   const promiseMap = new Map<string, Promise<number>>()
 
   const getKey = ({ address, chainId }: FunctionParameters) =>
-    `${address}.${chainId}`
+    `${address.toLowerCase()}.${chainId}`
   const resetCache = (key: string) => {
     deltaMap.delete(key)
     promiseMap.delete(key)
