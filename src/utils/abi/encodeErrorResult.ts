@@ -45,7 +45,6 @@ export type EncodeErrorResultParameters<
   allErrorNames = ContractErrorName<abi>,
 > = {
   abi: abi
-  args?: allArgs | undefined
 } & UnionEvaluate<
   IsNarrowable<abi, Abi> extends true
     ? abi['length'] extends 1
@@ -53,6 +52,11 @@ export type EncodeErrorResultParameters<
       : { errorName: errorName | allErrorNames }
     : { errorName?: errorName | allErrorNames | undefined }
 > &
+  UnionEvaluate<
+    readonly [] extends allArgs
+      ? { args?: allArgs | undefined }
+      : { args: allArgs }
+  > &
   (hasErrors extends true ? unknown : never)
 
 export type EncodeErrorResultReturnType = Hex
@@ -87,10 +91,10 @@ export function encodeErrorResult<
   const signature = toFunctionSelector(definition)
 
   let data: Hex = '0x'
-  if (args && args.length > 0) {
+  if (args?.length || abiItem.inputs?.length) {
     if (!abiItem.inputs)
       throw new AbiErrorInputsNotFoundError(abiItem.name, { docsPath })
-    data = encodeAbiParameters(abiItem.inputs, args)
+    data = encodeAbiParameters(abiItem.inputs, args ?? [])
   }
   return concatHex([signature, data])
 }
