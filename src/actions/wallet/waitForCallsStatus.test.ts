@@ -13,6 +13,7 @@ import type {
 import type { Hex } from '../../types/misc.js'
 import { getHttpRpcClient, parseEther } from '../../utils/index.js'
 import { uid } from '../../utils/uid.js'
+import { wait } from '../../utils/wait.js'
 import { mine } from '../index.js'
 import { sendCalls } from './sendCalls.js'
 import { waitForCallsStatus } from './waitForCallsStatus.js'
@@ -426,4 +427,29 @@ test('behavior: resolves a later wait after concurrent waits', async () => {
   })
 
   expect(later.statusCode).toBe(200)
+})
+
+test('behavior: concurrent waits clear their timeouts once settled', async () => {
+  const client = anvilMainnet.getClient({ account: true })
+  const timeouts = () =>
+    process.getActiveResourcesInfo().filter((type) => type === 'Timeout').length
+
+  const { id } = await sendCalls(client, {
+    calls: [{ to: accounts[1].address, value: parseEther('1') }],
+    experimental_fallback: true,
+    experimental_fallbackDelay: 0,
+  })
+  await mine(testClient, { blocks: 1 })
+  // Let timers from earlier tests expire before taking the baseline.
+  await wait(100)
+  const before = timeouts()
+
+  await Promise.all([
+    waitForCallsStatus(client, { id }),
+    waitForCallsStatus(client, { id }),
+  ])
+  // `poll` still waits one interval after it stops.
+  await wait(client.pollingInterval)
+
+  expect(timeouts() - before).toMatchInlineSnapshot(`0`)
 })
