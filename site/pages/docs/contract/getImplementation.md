@@ -33,6 +33,17 @@ export const publicClient = createPublicClient({
 
 :::
 
+### Standalone Action
+
+```ts
+import { getImplementation } from 'viem/actions'
+import { publicClient } from './client'
+
+const implementation = await getImplementation(publicClient, {
+  address: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
+})
+```
+
 ## Return Value
 
 [`Address`](/docs/glossary/types#address)` | undefined`
