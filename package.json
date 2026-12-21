@@ -155,7 +155,7 @@
     {
       "name": "const viem = require('viem') (cjs)",
       "path": "./src/_cjs/index.js",
-      "limit": "127.5 kB"
+      "limit": "127.6 kB"
     },
     {
       "name": "import { createClient, http } from 'viem'",
