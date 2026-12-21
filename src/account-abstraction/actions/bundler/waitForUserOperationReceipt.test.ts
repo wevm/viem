@@ -61,7 +61,7 @@ describe('entryPointVersion: 0.8', async () => {
     expect(receipt.success).toBeTruthy()
   })
 
-  test('behavior: resolves a later wait after concurrent waits', async () => {
+  test('behavior: concurrent waits apply their own options and a later wait resolves', async () => {
     const authorization = await signAuthorization(client, account.authorization)
     const hash = await sendUserOperation(bundlerClient, {
       account,
@@ -83,8 +83,24 @@ describe('entryPointVersion: 0.8', async () => {
         hash,
       }),
       (async () => {
-        // Simulate some delay to send the bundle + mine block.
-        await wait(500)
+        // Concurrent waits stop by their own `timeout` and `retryCount`.
+        const results = await Promise.all([
+          waitForUserOperationReceipt(bundlerClient, {
+            hash,
+            timeout: 100,
+          }).catch((error) => error.name),
+          waitForUserOperationReceipt(bundlerClient, {
+            hash,
+            retryCount: 1,
+          }).catch((error) => error.name),
+        ])
+        expect(results).toMatchInlineSnapshot(`
+          [
+            "WaitForUserOperationReceiptTimeoutError",
+            "WaitForUserOperationReceiptTimeoutError",
+          ]
+        `)
+
         await bundlerClient.request({
           method: 'debug_bundler_sendBundleNow',
         })
