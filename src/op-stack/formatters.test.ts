@@ -1076,4 +1076,36 @@ describe('transaction receipt', async () => {
       ]
     `)
   })
+
+  test('formatter: type', () => {
+    const { transactionReceipt } = optimism.formatters!
+
+    const formatType = (type: '0x2' | '0x7d' | '0x7e') =>
+      transactionReceipt.format({
+        blockHash:
+          '0x7f9f15ca4806d8f8deb2c73e82a2a153a2de668118e14e27a96cd672936449f0',
+        blockNumber: '0x1',
+        contractAddress: null,
+        cumulativeGasUsed: '0x1',
+        effectiveGasPrice: '0x1',
+        from: '0x24476ac81915c512b0e13207aa917923fba4a16a',
+        gasUsed: '0x42069',
+        l1Fee: '0x0',
+        l1FeeScalar: null,
+        l1GasPrice: '0x9ac3b34',
+        l1GasUsed: '0x71d',
+        logs: [],
+        logsBloom: '0x0',
+        status: '0x1',
+        to: '0xdd69db25f6d620a7bad3023c5d32761d353d3de9',
+        transactionHash:
+          '0x5fd34cbd95da136d5403141cc3291db86ed55d5795bac4a7dfdc6708e17bc83a',
+        transactionIndex: '0x0',
+        type,
+      }).type
+
+    expect(formatType('0x7e')).toMatchInlineSnapshot(`"deposit"`)
+    expect(formatType('0x7d')).toMatchInlineSnapshot(`"postExec"`)
+    expect(formatType('0x2')).toMatchInlineSnapshot(`"eip1559"`)
+  })
 })
