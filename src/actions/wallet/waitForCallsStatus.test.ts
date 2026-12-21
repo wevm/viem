@@ -430,19 +430,26 @@ test('behavior: resolves a later wait after concurrent waits', async () => {
 })
 
 test('behavior: concurrent waits clear their timeouts once settled', async () => {
-  const client = getStatusClient(() => 200)
+  const client = anvilMainnet.getClient({ account: true })
   const timeouts = () =>
     process.getActiveResourcesInfo().filter((type) => type === 'Timeout').length
-  // Let poll timers from earlier tests expire before taking the baseline.
+
+  const { id } = await sendCalls(client, {
+    calls: [{ to: accounts[1].address, value: parseEther('1') }],
+    experimental_fallback: true,
+    experimental_fallbackDelay: 0,
+  })
+  await mine(testClient, { blocks: 1 })
+  // Let timers from earlier tests expire before taking the baseline.
   await wait(100)
   const before = timeouts()
 
   await Promise.all([
-    waitForCallsStatus(client, { id: '0x04' }),
-    waitForCallsStatus(client, { id: '0x04' }),
+    waitForCallsStatus(client, { id }),
+    waitForCallsStatus(client, { id }),
   ])
   // `poll` still waits one interval after it stops.
-  await wait(50)
+  await wait(client.pollingInterval)
 
   expect(timeouts() - before).toMatchInlineSnapshot(`0`)
 })
