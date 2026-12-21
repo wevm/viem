@@ -115,9 +115,17 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
   if (intMatch) {
     const [_type, baseType, bits = '256'] = intMatch
     const size = Number.parseInt(bits, 10) / 8
+    const signed = baseType === 'int'
+    // Array elements are padded to 32 bytes, so check the declared width here.
+    // `numberToHex` at that width throws the same error as a standalone value.
+    if (isArray && size < 32) {
+      const max = 2 ** (signed ? size * 8 - 1 : size * 8)
+      if ((value as number) >= max || (value as number) < (signed ? -max : 0))
+        numberToHex(value as number, { size, signed })
+    }
     return numberToHex(value as number, {
       size: isArray ? 32 : size,
-      signed: baseType === 'int',
+      signed,
     })
   }
 

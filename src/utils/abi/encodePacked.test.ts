@@ -4,6 +4,48 @@ import { address } from '~test/constants.js'
 
 import { encodePacked } from './encodePacked.js'
 
+test('integer array elements', () => {
+  expect(
+    encodePacked(
+      ['uint8[]', 'int8[]', 'uint256[]', 'int256[]'],
+      [[255], [-128, 127], [2n ** 256n - 1n], [-(2n ** 255n), 2n ** 255n - 1n]],
+    ),
+  ).toMatchInlineSnapshot(
+    `"0x00000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"`,
+  )
+})
+
+test('error: integer array element out of range', () => {
+  expect(() =>
+    encodePacked(['uint8[]'], [[256]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "256" is not in safe 8-bit unsigned integer range (0 to 255)
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['int8[]'], [[-129]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "-129" is not in safe 8-bit signed integer range (-128 to 127)
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['int8[1][]'], [[[128]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "128" is not in safe 8-bit signed integer range (-128 to 127)
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['uint64[]'], [[2n ** 64n]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "18446744073709551616n" is not in safe 64-bit unsigned integer range (0n to 18446744073709551615n)
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test.each([
   {
     types: [],
