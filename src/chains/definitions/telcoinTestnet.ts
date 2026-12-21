@@ -15,5 +15,11 @@ export const telcoinTestnet = /*#__PURE__*/ defineChain({
       url: 'https://adiri.telscan.io',
     },
   },
+  contracts: {
+    multicall3: {
+      address: '0xcA11bde05977b3631167028862bE2a173976CA11',
+      blockCreated: 0,
+    },
+  },
   testnet: true,
 })
