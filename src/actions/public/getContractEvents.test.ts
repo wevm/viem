@@ -391,3 +391,58 @@ test('args: eventName that selects an anonymous event', async () => {
     ]
   `)
 })
+
+test('args: event with an unnamed input', async () => {
+  const parameters = {
+    // `PairCreated` with the input names of the published Uniswap V2 factory ABI.
+    abi: [
+      {
+        anonymous: false,
+        inputs: [
+          { indexed: true, name: 'token0', type: 'address' },
+          { indexed: true, name: 'token1', type: 'address' },
+          { indexed: false, name: 'pair', type: 'address' },
+          { indexed: false, name: '', type: 'uint256' },
+        ],
+        name: 'PairCreated',
+        type: 'event',
+      },
+    ],
+    address: '0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f',
+    args: {
+      token0: '0x288a7a1dc88b6f993b574e0dee12a412153e48a1',
+      token1: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+    },
+    eventName: 'PairCreated',
+    fromBlock: 22263268n,
+    toBlock: 22263268n,
+  } as const
+
+  const logs = await getContractEvents(client, parameters)
+  const strictLogs = await getContractEvents(client, {
+    ...parameters,
+    strict: true,
+  })
+
+  expect(strictLogs).toEqual(logs)
+  expect(
+    logs.map(({ args, blockNumber, logIndex }) => ({
+      args,
+      blockNumber,
+      logIndex,
+    })),
+  ).toMatchInlineSnapshot(`
+    [
+      {
+        "args": [
+          "0x288a7A1dc88b6f993B574e0Dee12A412153e48A1",
+          "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+          "0x080829576b82B1De8De7F6c65b85345E696E0bE2",
+          414120n,
+        ],
+        "blockNumber": 22263268n,
+        "logIndex": 390,
+      },
+    ]
+  `)
+})

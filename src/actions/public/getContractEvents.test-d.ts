@@ -111,3 +111,33 @@ test('args: abi, eventName', async () => {
     tokenId: bigint
   }>()
 })
+
+test('args: event with an unnamed input', async () => {
+  const logs = await getContractEvents(client, {
+    abi: [
+      {
+        anonymous: false,
+        inputs: [
+          { indexed: true, name: 'token0', type: 'address' },
+          { indexed: true, name: 'token1', type: 'address' },
+          { indexed: false, name: 'pair', type: 'address' },
+          { indexed: false, name: '', type: 'uint256' },
+        ],
+        name: 'PairCreated',
+        type: 'event',
+      },
+    ],
+    eventName: 'PairCreated',
+    args: {
+      token0: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      token1: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+    },
+  })
+  expectTypeOf(logs[0].args).toEqualTypeOf<
+    | readonly []
+    | readonly [`0x${string}`]
+    | readonly [`0x${string}`, `0x${string}`]
+    | readonly [`0x${string}`, `0x${string}`, `0x${string}`]
+    | readonly [`0x${string}`, `0x${string}`, `0x${string}`, bigint]
+  >()
+})

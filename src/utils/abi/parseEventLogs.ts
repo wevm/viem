@@ -375,6 +375,29 @@ function includesArgs(parameters: {
       )
     })
 
+  // An event with an unnamed input decodes to an array by ABI position. Every
+  // key of a filter object must name an input, whose position holds the
+  // argument to compare. An empty key names no input, and a filter without
+  // keys matches nothing.
+  if (
+    Array.isArray(args) &&
+    typeof matchArgs === 'object' &&
+    !Array.isArray(matchArgs)
+  ) {
+    const entries = Object.entries(matchArgs)
+    return (
+      entries.length > 0 &&
+      entries.every(([key, value]) => {
+        const index = key ? inputs.findIndex((input) => input.name === key) : -1
+        const input = inputs[index]
+        if (!input) return false
+        if (value === null || value === undefined) return true
+        const value_ = toAlternatives(input, value)
+        return value_.some((value) => isEqual(input, value, args[index]))
+      })
+    )
+  }
+
   return false
 }
 

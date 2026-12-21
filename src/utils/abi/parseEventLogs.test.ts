@@ -1,5 +1,10 @@
 import type { Abi } from 'abitype'
-import { encodeAbiParameters, encodeEventTopics, keccak256 } from 'viem'
+import {
+  encodeAbiParameters,
+  encodeEventTopics,
+  keccak256,
+  parseAbi,
+} from 'viem'
 import { describe, expect, test } from 'vitest'
 
 import { anvilMainnet } from '~test/anvil.js'
@@ -2185,6 +2190,259 @@ describe('args: args', () => {
       },
     })
     expect(parsedLogs).toMatchInlineSnapshot('[]')
+  })
+
+  test('behavior: object args on an event with an unnamed input', () => {
+    const [log] = logs
+    const from = '0x9F1fdAb6458c5fc642fa0F4C5af7473C46837357'
+    const to = '0x2aEEe741fa1e21120a21E57Db9ee545428E683C9'
+    const other = '0x0000000000000000000000000000000000000001'
+    const value = 17991444454902871n
+    const abis = {
+      'missing name': parseAbi([
+        'event Transfer(address indexed from, address indexed to, uint256)',
+      ]),
+      'empty name': [
+        {
+          type: 'event',
+          name: 'Transfer',
+          inputs: [
+            { indexed: true, name: 'from', type: 'address' },
+            { indexed: true, name: 'to', type: 'address' },
+            { indexed: false, name: '', type: 'uint256' },
+          ],
+        },
+      ],
+      unnamed: parseAbi([
+        'event Transfer(address indexed, address indexed, uint256)',
+      ]),
+      named: parseAbi([
+        'event Transfer(address indexed from, address indexed to, uint256 value)',
+      ]),
+    } as const
+    const filters = {
+      'no filter': undefined,
+      '{ from, to }': { from, to },
+      '{ from }': { from },
+      '{ from: null, to }': { from: null, to },
+      '{ from: undefined }': { from: undefined },
+      '{ from: [other, from] }': { from: [other, from] },
+      '{ from: other }': { from: other },
+      '{ from, to: other }': { from, to: other },
+      '{ from: other, to }': { from: other, to },
+      '{ value }': { value },
+      "{ '': value }": { '': value },
+      '{ unknown: null }': { unknown: null },
+      "{ '': undefined }": { '': undefined },
+      '{ from, unknown: undefined }': { from, unknown: undefined },
+      '{}': {},
+      '[from, to]': [from, to],
+    }
+
+    // The filters that keep the log, for each ABI.
+    const [kept, keptStrict] = [false, true].map((strict) =>
+      Object.fromEntries(
+        Object.entries(abis).map(([name, abi]) => [
+          name,
+          Object.entries(filters)
+            .filter(
+              ([, args]) =>
+                parseEventLogs({
+                  abi,
+                  args: args as never,
+                  logs: [log!],
+                  strict,
+                }).length > 0,
+            )
+            .map(([filter]) => filter),
+        ]),
+      ),
+    )
+
+    expect(keptStrict).toEqual(kept)
+    expect(kept).toMatchInlineSnapshot(`
+      {
+        "empty name": [
+          "no filter",
+          "{ from, to }",
+          "{ from }",
+          "{ from: null, to }",
+          "{ from: undefined }",
+          "{ from: [other, from] }",
+          "[from, to]",
+        ],
+        "missing name": [
+          "no filter",
+          "{ from, to }",
+          "{ from }",
+          "{ from: null, to }",
+          "{ from: undefined }",
+          "{ from: [other, from] }",
+          "[from, to]",
+        ],
+        "named": [
+          "no filter",
+          "{ from, to }",
+          "{ from }",
+          "{ from: null, to }",
+          "{ from: undefined }",
+          "{ from: [other, from] }",
+          "{ value }",
+          "{ unknown: null }",
+          "{ '': undefined }",
+          "{ from, unknown: undefined }",
+          "{}",
+        ],
+        "unnamed": [
+          "no filter",
+          "[from, to]",
+        ],
+      }
+    `)
+
+    // A key of another event does not match the unnamed event, whatever its
+    // value.
+    const parsed = parseEventLogs({
+      abi: parseAbi([
+        'event Transfer(address indexed, address indexed, uint256)',
+        'event Approval(address indexed owner, address indexed spender, uint256 value)',
+      ]),
+      args: { owner: undefined },
+      logs,
+    })
+
+    expect(parsed.map(({ eventName }) => eventName)).toMatchInlineSnapshot(`
+      [
+        "Approval",
+      ]
+    `)
+  })
+
+  test('behavior: object args read ABI positions when an unnamed input precedes an indexed one', () => {
+    const abi = parseAbi([
+      'event Swap(address indexed sender, uint256, address indexed to, uint256 indexed id)',
+    ])
+    const sender = '0x0000000000000000000000000000000000000001'
+    const to = '0x0000000000000000000000000000000000000002'
+    const topics = encodeEventTopics({
+      abi,
+      eventName: 'Swap',
+      args: { sender, to, id: 0n },
+    })
+    const data = encodeAbiParameters([{ type: 'uint256' }], [5n])
+    const log = { ...baseLog, data, topics } as Log
+    const filters = {
+      '{ sender, to }': { sender, to },
+      '{ to }': { to },
+      '{ to: sender }': { to: sender },
+      '{ sender: to }': { sender: to },
+      // A zero is a value to compare.
+      '{ id: 0n }': { id: 0n },
+      '{ id: [1n, 0n] }': { id: [1n, 0n] },
+    }
+
+    const [parsed, parsedStrict] = [false, true].map((strict) =>
+      Object.fromEntries(
+        Object.entries(filters).map(([filter, args]) => [
+          filter,
+          parseEventLogs({
+            abi,
+            args: args as never,
+            logs: [log],
+            strict,
+          }).map(({ args }) => args),
+        ]),
+      ),
+    )
+
+    expect(parsedStrict).toEqual(parsed)
+    expect(parsed).toMatchInlineSnapshot(`
+      {
+        "{ id: 0n }": [
+          [
+            "0x0000000000000000000000000000000000000001",
+            5n,
+            "0x0000000000000000000000000000000000000002",
+            0n,
+          ],
+        ],
+        "{ id: [1n, 0n] }": [
+          [
+            "0x0000000000000000000000000000000000000001",
+            5n,
+            "0x0000000000000000000000000000000000000002",
+            0n,
+          ],
+        ],
+        "{ sender, to }": [
+          [
+            "0x0000000000000000000000000000000000000001",
+            5n,
+            "0x0000000000000000000000000000000000000002",
+            0n,
+          ],
+        ],
+        "{ sender: to }": [],
+        "{ to }": [
+          [
+            "0x0000000000000000000000000000000000000001",
+            5n,
+            "0x0000000000000000000000000000000000000002",
+            0n,
+          ],
+        ],
+        "{ to: sender }": [],
+      }
+    `)
+  })
+
+  test('behavior: object args match a partial log in non-strict mode as positional args do', () => {
+    const abi = parseAbi([
+      'event Transfer(address indexed from, address indexed to, uint256)',
+    ])
+    const [log] = logs
+    // Without data, the unnamed input cannot be decoded.
+    const partial = { ...log!, data: '0x' } as Log
+    const from = '0x9F1fdAb6458c5fc642fa0F4C5af7473C46837357'
+    const to = '0x2aEEe741fa1e21120a21E57Db9ee545428E683C9'
+    const other = '0x0000000000000000000000000000000000000001'
+    const filters = {
+      '{ from, to }': { from, to },
+      '{ from: other }': { from: other },
+      '[from, to]': [from, to],
+      '[other]': [other],
+    }
+
+    const parsed = Object.fromEntries(
+      Object.entries(filters).map(([filter, args]) => [
+        filter,
+        parseEventLogs({
+          abi,
+          args: args as never,
+          logs: [partial],
+          strict: false,
+        }).map(({ args }) => args),
+      ]),
+    )
+
+    expect(parsed).toMatchInlineSnapshot(`
+      {
+        "[from, to]": [
+          [
+            "0x9F1fdAb6458c5fc642fa0F4C5af7473C46837357",
+            "0x2aEEe741fa1e21120a21E57Db9ee545428E683C9",
+          ],
+        ],
+        "[other]": [],
+        "{ from, to }": [
+          [
+            "0x9F1fdAb6458c5fc642fa0F4C5af7473C46837357",
+            "0x2aEEe741fa1e21120a21E57Db9ee545428E683C9",
+          ],
+        ],
+        "{ from: other }": [],
+      }
+    `)
   })
 })
 

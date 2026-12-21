@@ -1,4 +1,12 @@
-import { createClient, type Hex, hexToBigInt, http } from 'viem'
+import {
+  createClient,
+  encodeEventTopics,
+  type Hex,
+  hexToBigInt,
+  http,
+  numberToHex,
+  parseAbiItem,
+} from 'viem'
 import {
   assertType,
   beforeAll,
@@ -667,6 +675,67 @@ describe('events', () => {
       getAddress(accounts[1].address),
       1n,
     ])
+  })
+
+  test('args: event with an unnamed input', async () => {
+    const parameters = {
+      address: usdcContractConfig.address,
+      args: {
+        from: '0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16',
+        to: '0x51C72848c68a965f66FA7a88855F9f7784502a7F',
+      },
+      event: parseAbiItem(
+        'event Transfer(address indexed from, address indexed to, uint256)',
+      ),
+      fromBlock: anvilMainnet.forkBlockNumber - 5n,
+      toBlock: anvilMainnet.forkBlockNumber,
+    } as const
+
+    const rpcLogs = await client.request({
+      method: 'eth_getLogs',
+      params: [
+        {
+          address: parameters.address,
+          topics: encodeEventTopics({
+            abi: [parameters.event],
+            args: parameters.args,
+          }),
+          fromBlock: numberToHex(parameters.fromBlock),
+          toBlock: numberToHex(parameters.toBlock),
+        },
+      ],
+    })
+    const logs = await getLogs(client, parameters)
+    const strictLogs = await getLogs(client, { ...parameters, strict: true })
+
+    expect(strictLogs).toEqual(logs)
+    expect(logs.map(({ transactionHash }) => transactionHash)).toEqual(
+      rpcLogs.map(({ transactionHash }) => transactionHash),
+    )
+    expect(logs.map(({ args }) => args)).toMatchInlineSnapshot(`
+      [
+        [
+          "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          120434120394n,
+        ],
+        [
+          "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          77156439589n,
+        ],
+        [
+          "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          23171780299n,
+        ],
+        [
+          "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+          "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+          73959530078n,
+        ],
+      ]
+    `)
   })
 
   describe('args: strict', () => {

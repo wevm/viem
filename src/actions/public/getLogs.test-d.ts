@@ -300,3 +300,23 @@ test('blockRange', async () => {
     blockRange: 1_000n,
   })
 })
+
+test('args: event with an unnamed input', async () => {
+  const event = parseAbiItem(
+    'event Transfer(address indexed from, address indexed to, uint256)',
+  )
+
+  const logs = await getLogs(client, {
+    event,
+    args: {
+      from: '0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16',
+      to: '0x51C72848c68a965f66FA7a88855F9f7784502a7F',
+    },
+  })
+  expectTypeOf(logs[0].args).toEqualTypeOf<
+    | readonly []
+    | readonly [`0x${string}`]
+    | readonly [`0x${string}`, `0x${string}`]
+    | readonly [`0x${string}`, `0x${string}`, bigint]
+  >()
+})
