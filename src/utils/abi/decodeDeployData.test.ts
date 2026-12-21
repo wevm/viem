@@ -1,6 +1,5 @@
+import { decodeDeployData } from 'viem'
 import { expect, test } from 'vitest'
-
-import { decodeDeployData } from './decodeDeployData.js'
 
 test('constructor()', () => {
   expect(
@@ -147,4 +146,41 @@ test('error: no inputs', () => {
     Version: viem@x.y.z]
   `,
   )
+})
+
+test('constructor(uint256): mixed-case bytecode', () => {
+  expect(
+    decodeDeployData({
+      abi: [
+        {
+          inputs: [{ name: 'value', type: 'uint256' }],
+          stateMutability: 'nonpayable',
+          type: 'constructor',
+        },
+      ],
+      bytecode: '0x60Ab',
+      data: '0x60AB000000000000000000000000000000000000000000000000000000000000002a',
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "args": [
+        42n,
+      ],
+      "bytecode": "0x60Ab",
+    }
+  `)
+})
+
+test('constructor(): mixed-case bytecode', () => {
+  expect(
+    decodeDeployData({
+      abi: [],
+      bytecode: '0x60AB',
+      data: '0x60ab',
+    }),
+  ).toMatchInlineSnapshot(`
+    {
+      "bytecode": "0x60AB",
+    }
+  `)
 })
