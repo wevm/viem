@@ -53,3 +53,46 @@ test('args: space', () => {
     }"
   `)
 })
+
+test('args: replacer (array)', () => {
+  expect(
+    stringify(
+      {
+        foo: 'bar',
+        baz: {
+          value: 69n,
+          secret: 'should-be-omitted',
+        },
+        extra: 123,
+      },
+      ['foo', 'baz', 'value'],
+    ),
+  ).toMatchInlineSnapshot(`"{"foo":"bar","baz":{"value":"69"}}"`)
+
+  expect(
+    stringify(
+      [
+        { a: 1n, b: 2 },
+        { a: 3, c: 4 },
+      ],
+      ['a'],
+    ),
+  ).toMatchInlineSnapshot(`"[{"a":"1"},{"a":3}]"`)
+
+  expect(
+    stringify({ 1: 'one', 2: 'two', 3: 'three' }, [1, 3]),
+  ).toMatchInlineSnapshot(`"{"1":"one","3":"three"}"`)
+
+  expect(
+    stringify({ '': 'secret', safe: { '': 'secret', a: 1 } }, ['safe', 'a']),
+  ).toMatchInlineSnapshot(`"{"safe":{"a":1}}"`)
+})
+
+test('args: replacer (preserves `this` binding)', () => {
+  expect(
+    stringify({ a: 1n, b: 2 }, function (key, value) {
+      if (key === 'b') return `${value}-${this.a.toString()}`
+      return value
+    }),
+  ).toMatchInlineSnapshot(`"{"a":"1","b":"2-1"}"`)
+})
