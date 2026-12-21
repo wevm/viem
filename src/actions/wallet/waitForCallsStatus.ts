@@ -150,7 +150,6 @@ export async function waitForCallsStatus<chain extends Chain | undefined>(
     const unpoll = poll(
       async () => {
         const done = (fn: () => void) => {
-          clearTimeout(timer)
           unpoll()
           fn()
           unobserve()
@@ -191,17 +190,14 @@ export async function waitForCallsStatus<chain extends Chain | undefined>(
   timer = timeout
     ? setTimeout(() => {
         unobserve()
-        clearTimeout(timer)
         reject(new WaitForCallsStatusTimeoutError({ id }))
       }, timeout)
     : undefined
 
-  // Remove this caller's listener once its promise settles. `done` only
-  // unobserves the caller that started the poll, so a listener from a
-  // concurrent caller would otherwise stay cached and block every later
-  // wait for the same id from polling. The timer is cleared here as well,
-  // since a caller that resolves through another caller's poll never
-  // reaches `done`.
+  // Remove this caller's listener and timer once its promise settles.
+  // `done` only runs for the caller that started the poll, so a concurrent
+  // caller's listener would otherwise block every later wait for the same
+  // id from polling, and its timer would stay pending until it fired.
   return await promise.finally(() => {
     clearTimeout(timer)
     unobserve()
