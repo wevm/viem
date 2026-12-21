@@ -289,6 +289,25 @@ test('error: length mismatch', () => {
   `)
 })
 
+test('left-pads odd-length bytesN before checking the width', () => {
+  expect(
+    encodePacked(['bytes1', 'bytes2'], ['0xa', '0xabc']),
+  ).toMatchInlineSnapshot('"0x0a0abc"')
+  expect(encodePacked(['bytes2[]'], [['0xabc']])).toMatchInlineSnapshot(
+    '"0x0abc000000000000000000000000000000000000000000000000000000000000"',
+  )
+})
+
+test('error: odd-length bytesN exceeding the declared width', () => {
+  expect(() =>
+    encodePacked(['bytes2'], ['0x12345']),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BytesSizeMismatchError: Expected bytes2, got bytes3.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('error: bytes size mismatch', () => {
   expect(() =>
     encodePacked(['bytes8'], ['0xdeadbeef']),

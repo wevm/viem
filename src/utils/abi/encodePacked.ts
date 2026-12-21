@@ -131,13 +131,13 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
 
   const bytesMatch = (type as string).match(bytesRegex)
   if (bytesMatch) {
-    const [_type, size] = bytesMatch
-    if (Number.parseInt(size, 10) !== ((value as Hex).length - 2) / 2)
-      throw new BytesSizeMismatchError({
-        expectedSize: Number.parseInt(size, 10),
-        givenSize: ((value as Hex).length - 2) / 2,
-      })
-    return pad(value as Hex, { dir: 'right', size: isArray ? 32 : null }) as Hex
+    const hex = value as Hex
+    const bytes: Hex = hex.length % 2 ? `0x0${hex.slice(2)}` : hex
+    const expectedSize = Number.parseInt(bytesMatch[1]!, 10)
+    const givenSize = (bytes.length - 2) / 2
+    if (givenSize !== expectedSize)
+      throw new BytesSizeMismatchError({ expectedSize, givenSize })
+    return pad(bytes, { dir: 'right', size: isArray ? 32 : null })
   }
 
   const arrayMatch = (type as string).match(arrayRegex)
