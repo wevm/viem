@@ -200,6 +200,14 @@ describe('smoke test', () => {
     ).toBeDefined()
   })
 
+  test('getImplementation', async () => {
+    expect(
+      await client.getImplementation({
+        address: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
+      }),
+    ).toMatchInlineSnapshot(`"0x9aEb8aAA1cA38634Aa8C0c8933E7fB4D61091327"`)
+  })
+
   test('getChainId', async () => {
     expect(await client.getChainId()).toBeDefined()
   })
