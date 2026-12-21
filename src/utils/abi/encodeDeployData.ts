@@ -9,7 +9,7 @@ import type { ErrorType } from '../../errors/utils.js'
 import type { ContractConstructorArgs } from '../../types/contract.js'
 import type { Hex } from '../../types/misc.js'
 import type { UnionEvaluate } from '../../types/utils.js'
-import { type ConcatHexErrorType, concatHex } from '../data/concat.js'
+import type { ConcatHexErrorType } from '../data/concat.js'
 import {
   type EncodeAbiParametersErrorType,
   encodeAbiParameters,
@@ -57,6 +57,5 @@ export function encodeDeployData<const abi extends Abi | readonly unknown[]>(
   if (!description.inputs?.length)
     throw new AbiConstructorParamsNotFoundError({ docsPath })
 
-  const data = encodeAbiParameters(description.inputs, args ?? [])
-  return concatHex([bytecode, data])
+  return `${bytecode}${encodeAbiParameters(description.inputs, args ?? []).slice(2)}`
 }
