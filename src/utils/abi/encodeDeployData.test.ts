@@ -1,6 +1,5 @@
+import { type Abi, encodeDeployData } from 'viem'
 import { expect, test } from 'vitest'
-
-import { encodeDeployData } from './encodeDeployData.js'
 
 test('constructor()', () => {
   expect(
@@ -120,4 +119,56 @@ test('error: no inputs', () => {
     Version: viem@x.y.z]
   `,
   )
+})
+
+test('error: missing constructor arguments', () => {
+  const abi: Abi = [
+    {
+      type: 'constructor',
+      stateMutability: 'nonpayable',
+      inputs: [{ name: 'value', type: 'uint256' }],
+    },
+  ]
+
+  expect(() =>
+    encodeDeployData({ abi, bytecode: '0x60ab', args: undefined }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('error: empty constructor arguments', () => {
+  const abi: Abi = [
+    {
+      type: 'constructor',
+      stateMutability: 'nonpayable',
+      inputs: [{ name: 'value', type: 'uint256' }],
+    },
+  ]
+
+  expect(() =>
+    encodeDeployData({ abi, bytecode: '0x60ab', args: [] }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('no constructor', () => {
+  const abi: Abi = []
+
+  expect(encodeDeployData({ abi, bytecode: '0x60ab' })).toMatchInlineSnapshot(
+    '"0x60ab"',
+  )
+
+  expect(
+    encodeDeployData({ abi, bytecode: '0x60ab', args: [] }),
+  ).toMatchInlineSnapshot('"0x60ab"')
 })
