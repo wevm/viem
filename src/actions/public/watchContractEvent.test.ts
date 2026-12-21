@@ -7,6 +7,7 @@ import { anvilMainnet } from '~test/anvil.js'
 import { accounts, address } from '~test/constants.js'
 import { createRpcProxy, deployErc20InvalidTransferEvent } from '~test/utils.js'
 import {
+  type BaseError,
   type Client,
   createClient,
   fallback,
@@ -1364,24 +1365,37 @@ describe('poll', () => {
 
   describe('errors', () => {
     test('handles error thrown from creating filter', async () => {
-      vi.spyOn(getBlockNumber, 'getBlockNumber').mockRejectedValueOnce(
-        new Error('foo'),
+      // The node rejects `eth_newFilter`, and the `eth_getLogs` fall back fails.
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        ({ method }) => {
+          if (method === 'eth_newFilter')
+            return { error: { code: -32601, message: 'foo' } }
+          if (method === 'eth_getLogs')
+            return { error: { code: -32603, message: 'bar' } }
+          return undefined
+        },
       )
-      vi.spyOn(
-        createContractEventFilter,
-        'createContractEventFilter',
-      ).mockRejectedValueOnce(new Error('foo'))
+      const client_ = createClient({
+        ...anvilMainnet.clientConfig,
+        transport: http(url),
+      })
 
+      // The fall back reads the logs of this block on its first poll.
+      const fromBlock = await getBlockNumber.getBlockNumber(client)
       let unwatch: () => void = () => null
-      const error = await new Promise((resolve) => {
-        unwatch = watchContractEvent(client, {
+      const error = new Promise((resolve) => {
+        unwatch = watchContractEvent(client_, {
           ...usdcContractConfig,
           onLogs: () => null,
           onError: resolve,
           poll: true,
+          fromBlock,
         })
       })
-      expect(error).toMatchInlineSnapshot('[Error: foo]')
+      expect(((await error) as BaseError).details).toMatchInlineSnapshot(
+        `"bar"`,
+      )
       unwatch()
     })
 
@@ -1544,6 +1558,76 @@ describe('poll', () => {
               "transactionIndex": 0,
             },
           ],
+        ]
+      `)
+    })
+
+    test('falls back to `eth_getLogs` from the filter block if the filter is lost before any log', async () => {
+      const transfer = async (to: Hex.Hex) => {
+        await writeContract(client, {
+          ...usdcContractConfig,
+          functionName: 'transfer',
+          args: [to, 1n],
+          account: address.vitalik,
+        })
+        await mine(client, { blocks: 1 })
+      }
+
+      // The node uninstalls the filter before it matched any log, a log is
+      // mined while the filter is gone, and every later `eth_newFilter` is
+      // rejected.
+      const recreated = Promise.withResolvers<void>()
+      let lost = false
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        async ({ method, params }) => {
+          if (method === 'eth_newFilter' && lost) {
+            recreated.resolve()
+            return {
+              error: { code: -32601, message: 'Method not found' },
+            }
+          }
+          if (method === 'eth_getFilterChanges' && !lost) {
+            lost = true
+            await client.request({
+              method: 'eth_uninstallFilter',
+              params: [params[0] as Hex.Hex],
+            })
+            await transfer(accounts[0].address)
+          }
+          return undefined
+        },
+      )
+      const client_ = createClient({
+        ...anvilMainnet.clientConfig,
+        transport: http(url),
+      })
+
+      const logs: WatchContractEventOnLogsParameter<
+        typeof usdcContractConfig.abi,
+        'Transfer'
+      >[] = []
+      const done = Promise.withResolvers<void>()
+      const unwatch = watchContractEvent(client_, {
+        ...usdcContractConfig,
+        eventName: 'Transfer',
+        onLogs: (logs_) => {
+          logs.push(logs_)
+          if (logs_.some(({ args }) => args.to === accounts[1].address))
+            done.resolve()
+        },
+        poll: true,
+        pollingInterval: 100,
+      })
+      await recreated.promise
+      await transfer(accounts[1].address)
+      await Promise.race([done.promise, wait(5_000)])
+      unwatch()
+
+      expect(logs.flat().map(({ args }) => args.to)).toMatchInlineSnapshot(`
+        [
+          "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
         ]
       `)
     })
