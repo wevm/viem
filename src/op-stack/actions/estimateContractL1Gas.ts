@@ -15,12 +15,14 @@ import type {
   ContractFunctionParameters,
   GetValue,
 } from '../../types/contract.js'
+import type { Hex } from '../../types/misc.js'
 import type { UnionOmit } from '../../types/utils.js'
 import {
   type EncodeFunctionDataErrorType,
   type EncodeFunctionDataParameters,
   encodeFunctionData,
 } from '../../utils/abi/encodeFunctionData.js'
+import { concat } from '../../utils/data/concat.js'
 import {
   type GetContractErrorReturnType,
   getContractError,
@@ -65,7 +67,10 @@ export type EstimateContractL1GasParameters<
     > extends EstimateL1GasParameters
       ? EstimateL1GasParameters<chain, account, chainOverride>['value']
       : EstimateL1GasParameters['value']
-  >
+  > & {
+    /** Data to append to the end of the calldata. */
+    dataSuffix?: Hex | undefined
+  }
 
 export type EstimateContractL1GasReturnType = bigint
 
@@ -114,8 +119,16 @@ export async function estimateContractL1Gas<
     chainOverride
   >,
 ): Promise<EstimateContractL1GasReturnType> {
-  const { abi, address, args, functionName, ...request } =
-    parameters as EstimateContractL1GasParameters
+  const {
+    abi,
+    address,
+    args,
+    functionName,
+    dataSuffix = typeof client.dataSuffix === 'string'
+      ? client.dataSuffix
+      : client.dataSuffix?.value,
+    ...request
+  } = parameters as EstimateContractL1GasParameters
   const data = encodeFunctionData({
     abi,
     args,
@@ -123,7 +136,12 @@ export async function estimateContractL1Gas<
   } as EncodeFunctionDataParameters)
   try {
     const gas = await estimateL1Gas(client, {
-      data,
+      data: dataSuffix
+        ? concat([
+            data,
+            dataSuffix.length % 2 ? `0x0${dataSuffix.slice(2)}` : dataSuffix,
+          ])
+        : data,
       to: address,
       ...request,
     } as unknown as EstimateL1GasParameters)
