@@ -275,6 +275,7 @@ export function hexToString(hex: Hex, opts: HexToStringOpts = {}): string {
   if (opts.size) {
     assertSize(bytes, { size: opts.size })
     bytes = trim(bytes, { dir: 'right' })
+    if (bytes.length === 1 && bytes[0] === 0) return ''
   }
   return (decoder ??= new TextDecoder('utf-8', { ignoreBOM: true })).decode(
     bytes,
