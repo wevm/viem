@@ -2,4 +2,4 @@
 "viem": patch
 ---
 
-Fixed nonce manager cache keys to treat addresses case-insensitively.
+Fixed `createNonceManager` handing out duplicate nonces when the same address was passed with different casing.
