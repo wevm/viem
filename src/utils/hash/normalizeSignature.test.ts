@@ -212,3 +212,53 @@ test('error: invalid signatures', () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('normalizes whitespace', () => {
+  expect(
+    normalizeSignature('function ownerOf(\n  uint256 tokenId\n)'),
+  ).toMatchInlineSnapshot('"ownerOf(uint256)"')
+
+  expect(
+    normalizeSignature('function\townerOf(uint256 tokenId)'),
+  ).toMatchInlineSnapshot('"ownerOf(uint256)"')
+
+  expect(
+    normalizeSignature('function transfer(address\tto, uint256\tamount)'),
+  ).toMatchInlineSnapshot('"transfer(address,uint256)"')
+
+  expect(
+    normalizeSignature('function ownerOf(\r\n  uint256 tokenId\r\n)'),
+  ).toMatchInlineSnapshot('"ownerOf(uint256)"')
+
+  expect(
+    normalizeSignature(
+      'event Transfer(\n  address indexed from,\n  address indexed to,\n  uint256 value\n)',
+    ),
+  ).toMatchInlineSnapshot('"Transfer(address,address,uint256)"')
+
+  expect(
+    normalizeSignature(`
+      function execute(
+        (address target, (bool x, bytes y)[] inner)[2] calls,
+        uint salt
+      )
+    `),
+  ).toMatchInlineSnapshot('"execute((address,(bool,bytes)[])[2],uint256)"')
+
+  expect(
+    ['\v', '\f', '\u00a0', '\u2003', '\u2028', '\ufeff'].map((space) =>
+      normalizeSignature(
+        `event Transfer(address${space}indexed${space}from,${space}uint256${space}value)`,
+      ),
+    ),
+  ).toMatchInlineSnapshot(`
+    [
+      "Transfer(address,uint256)",
+      "Transfer(address,uint256)",
+      "Transfer(address,uint256)",
+      "Transfer(address,uint256)",
+      "Transfer(address,uint256)",
+      "Transfer(address,uint256)",
+    ]
+  `)
+})
