@@ -328,6 +328,7 @@ test('exports', () => {
       "sidecarsToVersionedHashes",
       "toBlobSidecars",
       "toBlobs",
+      "serializeBlockHeader",
       "ccipRequest",
       "ccipFetch",
       "offchainLookup",
