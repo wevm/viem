@@ -1954,8 +1954,8 @@ test('parseAccessList', () => {
       [
         '0x1234512345123451234512345123451234512345',
         [
-          '0x1234512345123451234512345123451234512345',
-          '0x1234512345123451234512345123451234512345',
+          '0x0000000000000000000000000000000000000000000000000000000000000001',
+          '0x60fdd29ff912ce880cd3edaf9f932dc61d3dae823ea77e0323f94adb9f6a72fe',
         ],
       ],
     ]),
@@ -1964,11 +1964,101 @@ test('parseAccessList', () => {
       {
         "address": "0x1234512345123451234512345123451234512345",
         "storageKeys": [
-          "0x1234512345123451234512345123451234512345",
-          "0x1234512345123451234512345123451234512345",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x60fdd29ff912ce880cd3edaf9f932dc61d3dae823ea77e0323f94adb9f6a72fe",
         ],
       },
     ]
+  `)
+})
+
+test('parseAccessList: storage key is not 32 bytes', () => {
+  const address = '0x1234512345123451234512345123451234512345'
+
+  expect(() =>
+    parseAccessList([[address, ['0x']]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0x" is invalid. Expected 32 bytes. Got 0 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseAccessList([[address, [`0x${'cd'.repeat(31)}`]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseAccessList([[address, [`0x${'cd'.repeat(33)}`]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 33 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  // A 31-byte key with a leading zero byte must not be trimmed to 30 bytes.
+  expect(() =>
+    parseAccessList([[address, [`0x00${'cd'.repeat(30)}`]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0x00cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseAccessList([[address, [[`0x${'cd'.repeat(32)}`]]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [RlpNonCanonicalError: RLP payload is not canonically encoded: expected a byte string, found a list.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('parseTransaction: access list storage key is not 32 bytes', () => {
+  const accessList: RecursiveArray<Hex> = [
+    [zeroAddress, [`0x${'cd'.repeat(31)}`]], // 31-byte storage key
+  ]
+
+  expect(() =>
+    parseTransaction(
+      `0x01${toRlp([
+        toHex(1), // chainId
+        '0x', // nonce
+        toHex(1), // gasPrice
+        toHex(21000), // gas
+        zeroAddress, // to
+        '0x', // value
+        '0x', // data
+        accessList,
+      ]).slice(2)}`,
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseTransaction(
+      `0x02${toRlp([
+        toHex(1), // chainId
+        '0x', // nonce
+        toHex(1), // maxPriorityFeePerGas
+        toHex(1), // maxFeePerGas
+        toHex(21000), // gas
+        zeroAddress, // to
+        '0x', // value
+        '0x', // data
+        accessList,
+      ]).slice(2)}`,
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
   `)
 })
 
