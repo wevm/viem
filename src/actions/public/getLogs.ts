@@ -200,10 +200,12 @@ export async function getLogs<
   const strict = strict_ ?? false
   const events = events_ ?? (event ? [event] : undefined)
 
+  // A selected `event` still encodes RPC topics, including `args`. Extra
+  // `events` widen decoding only.
   const topics = encodeEventFilterTopics({
-    args: events_ ? undefined : args,
+    args: events_ && !event ? undefined : args,
     event,
-    events: events_,
+    events: event ? undefined : events_,
   })
 
   let logs: RpcLog[]
