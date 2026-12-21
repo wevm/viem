@@ -82,8 +82,13 @@ export function waitForUserOperationReceipt(
     'waitForUserOperationReceipt',
     client.uid,
     hash,
+    // Concurrent calls with different polling options must not share an
+    // observer: the first call's poll decides them for everyone. `timeout`
+    // is enforced per caller below, so it is not included.
+    { pollingInterval, retryCount },
   ])
 
+  let timer: ReturnType<typeof setTimeout> | undefined
   let unobserve: () => void
 
   const promise = new Promise<WaitForUserOperationReceiptReturnType>(
@@ -95,22 +100,9 @@ export function waitForUserOperationReceipt(
           unobserve()
         }
 
-        const timeoutId = timeout
-          ? setTimeout(
-              () =>
-                done(() =>
-                  emit.reject(
-                    new WaitForUserOperationReceiptTimeoutError({ hash }),
-                  ),
-                ),
-              timeout,
-            )
-          : undefined
-
         const unpoll = poll(
           async () => {
             if (retryCount && count >= retryCount) {
-              clearTimeout(timeoutId)
               done(() =>
                 emit.reject(
                   new WaitForUserOperationReceiptTimeoutError({ hash }),
@@ -124,14 +116,11 @@ export function waitForUserOperationReceipt(
                 getUserOperationReceipt,
                 'getUserOperationReceipt',
               )({ hash })
-              clearTimeout(timeoutId)
               done(() => emit.resolve(receipt))
             } catch (err) {
               const error = err as GetUserOperationReceiptErrorType
-              if (error.name !== 'UserOperationReceiptNotFoundError') {
-                clearTimeout(timeoutId)
+              if (error.name !== 'UserOperationReceiptNotFoundError')
                 done(() => emit.reject(error))
-              }
             }
 
             count++
@@ -144,12 +133,22 @@ export function waitForUserOperationReceipt(
 
         return unpoll
       })
+
+      timer = timeout
+        ? setTimeout(() => {
+            unobserve()
+            reject(new WaitForUserOperationReceiptTimeoutError({ hash }))
+          }, timeout)
+        : undefined
     },
   )
 
-  // Remove this caller's listener once its promise settles. `done` only
-  // unobserves the caller that started the poll, so a listener from a
-  // concurrent caller would otherwise stay cached and block every later
-  // wait for the same hash from polling.
-  return promise.finally(() => unobserve())
+  // Remove this caller's listener and timer once its promise settles.
+  // `done` only runs for the caller that started the poll, so a concurrent
+  // caller's listener would otherwise block every later wait for the same
+  // hash from polling, and its timer would stay pending until it fired.
+  return promise.finally(() => {
+    clearTimeout(timer)
+    unobserve()
+  })
 }
