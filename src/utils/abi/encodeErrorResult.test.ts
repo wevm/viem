@@ -1,4 +1,4 @@
-import { parseAbi } from 'abitype'
+import { type Abi, parseAbi } from 'abitype'
 import { encodeErrorResult } from 'viem'
 import { expect, test } from 'vitest'
 
@@ -271,4 +271,30 @@ test('overloads: ambiguous errors can be disambiguated by trimming the ABI', () 
   ).toMatchInlineSnapshot(
     `"0xefc9afd3000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000"`,
   )
+})
+
+test('error: missing required arguments', () => {
+  const abi: Abi = parseAbi(['error InvalidValue(uint256)'])
+  expect(() =>
+    encodeErrorResult({ abi, errorName: 'InvalidValue', args: undefined }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('error: empty required arguments', () => {
+  const abi: Abi = parseAbi(['error InvalidValue(uint256)'])
+  expect(() =>
+    encodeErrorResult({ abi, errorName: 'InvalidValue', args: [] }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
 })

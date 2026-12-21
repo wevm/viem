@@ -1,15 +1,17 @@
-import type { Hex } from 'viem'
-import { describe, expect, test } from 'vitest'
-
 import {
+  boolToHex,
+  bytesToHex,
   fromHex,
+  type Hex,
   hexToBigInt,
   hexToBool,
+  hexToBytes,
   hexToNumber,
   hexToString,
-} from './fromHex.js'
-import { hexToBytes } from './toBytes.js'
-import { boolToHex, bytesToHex, numberToHex, stringToHex } from './toHex.js'
+  numberToHex,
+  stringToHex,
+} from 'viem'
+import { describe, expect, test } from 'vitest'
 
 describe('converts hex to number', () => {
   test('default', () => {
@@ -356,6 +358,22 @@ describe('converts hex to boolean', () => {
 })
 
 describe('converts hex to string', () => {
+  test('args: size, empty string', () => {
+    expect(
+      [1, 32, 64].map((size) =>
+        hexToString(stringToHex('', { size }), { size }),
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "",
+        "",
+        "",
+      ]
+    `)
+
+    expect(hexToString('0x00')).toBe('\u0000')
+  })
+
   test('default', () => {
     expect(fromHex('0x', 'string')).toMatchInlineSnapshot(`""`)
     expect(fromHex('0x61', 'string')).toMatchInlineSnapshot(`"a"`)
