@@ -1,3 +1,4 @@
+import type { Address } from 'abitype'
 import { beforeAll, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import { generatePrivateKey } from '../accounts/generatePrivateKey.js'
@@ -165,6 +166,35 @@ test('consume (parallel)', async () => {
   })
   expect((await getTransaction(mainnetClient, { hash: hash_4 })).nonce).toBe(8)
   expect(await nonceManager.get(mainnetArgs)).toBe(9)
+})
+
+test('address casing', async () => {
+  const nonceManager = createNonceManager({
+    source: jsonRpc(),
+  })
+  const lowercaseArgs = {
+    ...mainnetArgs,
+    address: account.address.toLowerCase() as Address,
+  }
+
+  const nonces = await Promise.all([
+    nonceManager.consume(mainnetArgs),
+    nonceManager.consume(lowercaseArgs),
+    nonceManager.consume(mainnetArgs),
+  ])
+  nonces.push(await nonceManager.consume(lowercaseArgs))
+  nonceManager.reset(lowercaseArgs)
+  nonces.push(await nonceManager.consume(mainnetArgs))
+
+  expect(nonces).toMatchInlineSnapshot(`
+    [
+      9,
+      10,
+      11,
+      12,
+      9,
+    ]
+  `)
 })
 
 test('nonceManager export', async () => {
