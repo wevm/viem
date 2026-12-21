@@ -1,5 +1,75 @@
 # viem
 
+## 2.58.15
+
+### Patch Changes
+
+- [#5918](https://github.com/wevm/viem/pull/5918) [`7ad8a9bf564fc64bcf7ad5100e107479b3d447a5`](https://github.com/wevm/viem/commit/7ad8a9bf564fc64bcf7ad5100e107479b3d447a5) Thanks [@zpoken-dev](https://github.com/zpoken-dev)! - Fixed `parseTransaction` and `parseAccessList` accepting an access list storage key that is not 32 bytes (a key with a leading zero byte was returned with the zero byte cut off), which now throws `InvalidStorageKeySizeError`.
+
+- [#5926](https://github.com/wevm/viem/pull/5926) [`f4e7fee65a9b3e64f252276317d40539fe713294`](https://github.com/wevm/viem/commit/f4e7fee65a9b3e64f252276317d40539fe713294) Thanks [@jxom](https://github.com/jxom)! - Added LOG Chain Mainnet (Chain ID: 76401) to the supported chains.
+
+- [#5917](https://github.com/wevm/viem/pull/5917) [`636fd5ee4aa18abceace257b8a1e76288887ca0a`](https://github.com/wevm/viem/commit/636fd5ee4aa18abceace257b8a1e76288887ca0a) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `getCallsStatus`, `sendCallsSync`, and `waitForCallsStatus` reporting a partial failure (`600`) instead of a complete failure (`500`) for an `experimental_fallback` batch whose sent calls all reverted and whose other calls failed to send.
+
+- [#5916](https://github.com/wevm/viem/pull/5916) [`b2e15410075f000b0ef30e4c763772a389243d36`](https://github.com/wevm/viem/commit/b2e15410075f000b0ef30e4c763772a389243d36) Thanks [@jxom](https://github.com/jxom)! - Added `serializeBlockHeader` to RLP-encode a block header, whose keccak256 hash is the block hash.
+
+- [#5894](https://github.com/wevm/viem/pull/5894) [`05beb2e09a2706f807cfcea8ffbd37448c806d53`](https://github.com/wevm/viem/commit/05beb2e09a2706f807cfcea8ffbd37448c806d53) Thanks [@jxom](https://github.com/jxom)! - Fixed `prepareTransactionRequest` replacing `maxFeePerGas` and `maxPriorityFeePerGas` set on the request when the chain has a `fees.estimateFeesPerGas` hook.
+
+- [#5929](https://github.com/wevm/viem/pull/5929) [`2ab8218fdeedf756643bb8a673562d00a5a85259`](https://github.com/wevm/viem/commit/2ab8218fdeedf756643bb8a673562d00a5a85259) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `getContract` `simulate` ignoring the wallet client's `account` when created with `public` and `wallet` clients.
+
+- [#5939](https://github.com/wevm/viem/pull/5939) [`66f2ffed540a2d3a2e6a85e5ee87e63268f3a6da`](https://github.com/wevm/viem/commit/66f2ffed540a2d3a2e6a85e5ee87e63268f3a6da) Thanks [@jxom](https://github.com/jxom)! - Fixed `decodeDeployData` to match deployment bytecode regardless of hexadecimal letter casing.
+
+- [#5948](https://github.com/wevm/viem/pull/5948) [`233bf267c187a03160d819ecf5c7897a3b7ac6f3`](https://github.com/wevm/viem/commit/233bf267c187a03160d819ecf5c7897a3b7ac6f3) Thanks [@jxom](https://github.com/jxom)! - Fixed `hexToString` and `bytesToString` to return an empty string when decoding zero-padded empty strings.
+
+- [#5957](https://github.com/wevm/viem/pull/5957) [`19cac65602585e7951c4647266cafeb40ba444bb`](https://github.com/wevm/viem/commit/19cac65602585e7951c4647266cafeb40ba444bb) Thanks [@Ocheretovich](https://github.com/Ocheretovich)! - Fixed `encodeDeployData` to reject missing required constructor arguments.
+
+- [#5953](https://github.com/wevm/viem/pull/5953) [`3bea1640df48872b900fa7dcddc99e63191a7a4c`](https://github.com/wevm/viem/commit/3bea1640df48872b900fa7dcddc99e63191a7a4c) Thanks [@jxom](https://github.com/jxom)! - Fixed `encodeErrorResult` to reject missing arguments, at runtime and in its types, when the ABI error defines parameters.
+
+- [#5935](https://github.com/wevm/viem/pull/5935) [`6f5bcf87e45d804f3b5e75427793210d90d03e98`](https://github.com/wevm/viem/commit/6f5bcf87e45d804f3b5e75427793210d90d03e98) Thanks [@jxom](https://github.com/jxom)! - Fixed packed ABI encoding to reject arrays with lengths that do not match their fixed-size ABI types.
+
+- [#5937](https://github.com/wevm/viem/pull/5937) [`8de0ed8ceaa683d3da8bf4fb3044b5bb91f27000`](https://github.com/wevm/viem/commit/8de0ed8ceaa683d3da8bf4fb3044b5bb91f27000) Thanks [@jxom](https://github.com/jxom)! - Fixed packed ABI encoding to validate integer array elements against their declared integer ranges.
+
+- [#5946](https://github.com/wevm/viem/pull/5946) [`b2d20735b19a4520f9c21ca1be57a7f897a0e6d8`](https://github.com/wevm/viem/commit/b2d20735b19a4520f9c21ca1be57a7f897a0e6d8) Thanks [@jxom](https://github.com/jxom)! - Fixed `encodePacked` to left-pad odd-length hex values to whole bytes before checking their `bytesN` width.
+
+- [#5890](https://github.com/wevm/viem/pull/5890) [`f176d15fe0f2f0be21e0fef48dd7599c7c8c2d96`](https://github.com/wevm/viem/commit/f176d15fe0f2f0be21e0fef48dd7599c7c8c2d96) Thanks [@jxom](https://github.com/jxom)! - Fixed `fallback` so a request keeps the transport order it started with when `rank` reorders the transports, and throws the last real error when no remaining transport supports the method.
+
+- [#5933](https://github.com/wevm/viem/pull/5933) [`14fed0e0cc201d13223e678b9456c1e92289c61f`](https://github.com/wevm/viem/commit/14fed0e0cc201d13223e678b9456c1e92289c61f) Thanks [@jxom](https://github.com/jxom)! - Improved `fromBlobs` performance by locating the terminator once and copying data bytes directly, which also stopped it throwing on malformed blobs one byte past a field element boundary.
+
+- [#5931](https://github.com/wevm/viem/pull/5931) [`f2f5600154681e8b16c25bcb455988a13c4d7973`](https://github.com/wevm/viem/commit/f2f5600154681e8b16c25bcb455988a13c4d7973) Thanks [@jxom](https://github.com/jxom)! - Fixed `getContractEvents` to decode logs against every ABI event that shares the requested name and selector.
+
+- [#5915](https://github.com/wevm/viem/pull/5915) [`17836f45c09a80316eec0fe5fc930365521b2462`](https://github.com/wevm/viem/commit/17836f45c09a80316eec0fe5fc930365521b2462) Thanks [@jxom](https://github.com/jxom)! - Fixed late events from a stopped watcher reaching a new watcher with the same observer ID.
+
+- [#5949](https://github.com/wevm/viem/pull/5949) [`8d33097af639b67ce34fcbf0feb1d13735dc9ad4`](https://github.com/wevm/viem/commit/8d33097af639b67ce34fcbf0feb1d13735dc9ad4) Thanks [@jxom](https://github.com/jxom)! - Fixed `createNonceManager` handing out duplicate nonces when the same address was passed with different casing.
+
+- [#5928](https://github.com/wevm/viem/pull/5928) [`4060727f97f1f8effecbe6ba04918c4c21734b78`](https://github.com/wevm/viem/commit/4060727f97f1f8effecbe6ba04918c4c21734b78) Thanks [@jxom](https://github.com/jxom)! - Fixed signature normalization treating tabs, line breaks, and other whitespace as part of the signature, which produced wrong selectors.
+
+- [#5899](https://github.com/wevm/viem/pull/5899) [`0bcb813dd7f050f5d871dfd21ca91a0feba39c73`](https://github.com/wevm/viem/commit/0bcb813dd7f050f5d871dfd21ca91a0feba39c73) Thanks [@jxom](https://github.com/jxom)! - Fixed the OP Stack `estimateContract*` actions ignoring `dataSuffix`, so their estimates now cover the calldata that `writeContract` sends.
+
+- [#5906](https://github.com/wevm/viem/pull/5906) [`830c2ae0f4e5ead785df4259ee60d82dca1a9e3f`](https://github.com/wevm/viem/commit/830c2ae0f4e5ead785df4259ee60d82dca1a9e3f) Thanks [@gomesalexandre](https://github.com/gomesalexandre)! - Fixed OP Stack transaction receipts returning the raw hex `type` (`0x7e`, `0x7d`) instead of `deposit` / `postExec`.
+
+- [#5905](https://github.com/wevm/viem/pull/5905) [`5c02714d595465b55dec9df53a4cb96a14a288ce`](https://github.com/wevm/viem/commit/5c02714d595465b55dec9df53a4cb96a14a288ce) Thanks [@jxom](https://github.com/jxom)! - Added Gate Layer (Chain ID: 10088) to the supported chains.
+
+- [#5923](https://github.com/wevm/viem/pull/5923) [`73bf82c8bd12dfa8da0fbb1ba8aedc947504831e`](https://github.com/wevm/viem/commit/73bf82c8bd12dfa8da0fbb1ba8aedc947504831e) Thanks [@jxom](https://github.com/jxom)! - Fixed WebSocket and IPC subscriptions being lost when the socket failed again before the node answered a re-subscribe.
+
+- [#5908](https://github.com/wevm/viem/pull/5908) [`9e5bb0463ac0e23e68fcbfe5a4b70bd489658464`](https://github.com/wevm/viem/commit/9e5bb0463ac0e23e68fcbfe5a4b70bd489658464) Thanks [@jxom](https://github.com/jxom)! - Fixed `simulateCalls` asset changes dropping `decimals` when a token's `decimals()` returns 0.
+
+- [#5911](https://github.com/wevm/viem/pull/5911) [`423fe57ae472a33f743d4bc1933b4d1ef53d57fe`](https://github.com/wevm/viem/commit/423fe57ae472a33f743d4bc1933b4d1ef53d57fe) Thanks [@jxom](https://github.com/jxom)! - Fixed `slice`, `sliceHex`, and `sliceBytes` skipping the strict end offset check when `start` was omitted.
+
+- [#5921](https://github.com/wevm/viem/pull/5921) [`23b7d552ba5a895483af979366fc55e1e9d0bab1`](https://github.com/wevm/viem/commit/23b7d552ba5a895483af979366fc55e1e9d0bab1) Thanks [@jxom](https://github.com/jxom)! - Fixed `stringify` ignoring array replacers and calling function replacers without the holder object as `this`.
+
+- [#5951](https://github.com/wevm/viem/pull/5951) [`bd18d11d057c2f22a66fcff00dfb487698cc812b`](https://github.com/wevm/viem/commit/bd18d11d057c2f22a66fcff00dfb487698cc812b) Thanks [@jxom](https://github.com/jxom)! - Fixed `telcoinTestnet` reading Telcoin mainnet (chain 731): its RPC and block explorer URLs now point at the Adiri testnet.
+
+- [#5900](https://github.com/wevm/viem/pull/5900) [`3f8d75ae6b1d74f87114eaa9313067bf613acbed`](https://github.com/wevm/viem/commit/3f8d75ae6b1d74f87114eaa9313067bf613acbed) Thanks [@jxom](https://github.com/jxom)! - `viem/tempo`: Added TIP-1193 ML-DSA-65 support: the `MlDsa65` export, `Account.fromMlDsa65` (standalone senders, configurable account owners, Keychain V2 access keys, key authorization roots, and Tempo authorization list entries, each signing its role's 32-byte digest with pure-mode FIPS 204), and `SignatureType::MlDsa65` access keys.
+
+- [#5892](https://github.com/wevm/viem/pull/5892) [`cf76e839e057b4546ad808f4d5508fdc9c9438d5`](https://github.com/wevm/viem/commit/cf76e839e057b4546ad808f4d5508fdc9c9438d5) Thanks [@jxom](https://github.com/jxom)! - Fixed `prepareUserOperation` dropping `dataSuffix` from `callData` when the Bundler Client has a `userOperation.estimateFeesPerGas` hook.
+
+- [#5897](https://github.com/wevm/viem/pull/5897) [`f9d533f53a591cd87a32dee923a65030356c2a78`](https://github.com/wevm/viem/commit/f9d533f53a591cd87a32dee923a65030356c2a78) Thanks [@Olexandr88](https://github.com/Olexandr88)! - Fixed `prepareUserOperation` replacing `maxFeePerGas` and `maxPriorityFeePerGas` set on the request when the Bundler Client has a `userOperation.estimateFeesPerGas` hook.
+
+- [#5942](https://github.com/wevm/viem/pull/5942) [`90ea0485fe56cf4f665b96d3b07387fb1f5afda3`](https://github.com/wevm/viem/commit/90ea0485fe56cf4f665b96d3b07387fb1f5afda3) Thanks [@jxom](https://github.com/jxom)! - Fixed `waitForCallsStatus` leaving a timeout timer pending when concurrent callers share an observer.
+
+- [#5960](https://github.com/wevm/viem/pull/5960) [`b6d8c9cccd994e959b5e090002fb2b34d79ddbe1`](https://github.com/wevm/viem/commit/b6d8c9cccd994e959b5e090002fb2b34d79ddbe1) Thanks [@jxom](https://github.com/jxom)! - Fixed `waitForUserOperationReceipt` applying the first concurrent call's `timeout`, `retryCount`, and `pollingInterval` to every call waiting for the same hash.
+
+- [#5903](https://github.com/wevm/viem/pull/5903) [`37ba3ca9d26e7b45cea1fda68c2af6dc5197cb9c`](https://github.com/wevm/viem/commit/37ba3ca9d26e7b45cea1fda68c2af6dc5197cb9c) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchEvent` and `watchContractEvent` polling an uninstalled filter forever when re-creating it failed, and skipping logs mined since the filter was installed when falling back to `eth_getLogs`.
+
 ## 2.58.14
 
 ### Patch Changes
