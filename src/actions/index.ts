@@ -195,6 +195,12 @@ export {
   getGasPrice,
 } from './public/getGasPrice.js'
 export {
+  type GetImplementationErrorType,
+  type GetImplementationParameters,
+  type GetImplementationReturnType,
+  getImplementation,
+} from './public/getImplementation.js'
+export {
   type GetLogsErrorType,
   type GetLogsParameters,
   type GetLogsReturnType,

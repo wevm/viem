@@ -981,6 +981,10 @@ export default defineConfig({
                 link: '/docs/contract/getContractEvents',
               },
               {
+                text: 'getImplementation',
+                link: '/docs/contract/getImplementation',
+              },
+              {
                 text: 'getStorageAt',
                 link: '/docs/contract/getStorageAt',
               },

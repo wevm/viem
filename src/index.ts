@@ -233,6 +233,11 @@ export type {
   GetGasPriceReturnType,
 } from './actions/public/getGasPrice.js'
 export type {
+  GetImplementationErrorType,
+  GetImplementationParameters,
+  GetImplementationReturnType,
+} from './actions/public/getImplementation.js'
+export type {
   GetLogsErrorType,
   GetLogsParameters,
   GetLogsReturnType,

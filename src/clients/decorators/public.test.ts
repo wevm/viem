@@ -65,6 +65,7 @@ test('default', async () => {
       "getFilterChanges": [Function],
       "getFilterLogs": [Function],
       "getGasPrice": [Function],
+      "getImplementation": [Function],
       "getLogs": [Function],
       "getProof": [Function],
       "getRawTransaction": [Function],

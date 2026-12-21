@@ -57,6 +57,7 @@ test('exports actions', () => {
       "getFilterChanges": [Function],
       "getFilterLogs": [Function],
       "getGasPrice": [Function],
+      "getImplementation": [Function],
       "getIntervalMining": [Function],
       "getLogs": [Function],
       "getMetadata": [Function],

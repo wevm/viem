@@ -156,6 +156,11 @@ import {
   getGasPrice,
 } from '../../actions/public/getGasPrice.js'
 import {
+  type GetImplementationParameters,
+  type GetImplementationReturnType,
+  getImplementation,
+} from '../../actions/public/getImplementation.js'
+import {
   type GetLogsParameters,
   type GetLogsReturnType,
   getLogs,
@@ -1315,6 +1320,30 @@ export type PublicActions<
    */
   getGasPrice: () => Promise<GetGasPriceReturnType>
   /**
+   * Returns the implementation address of an [EIP-1967](https://eips.ethereum.org/EIPS/eip-1967) proxy, read from its logic contract storage slot.
+   *
+   * - Docs: https://viem.sh/docs/contract/getImplementation
+   * - JSON-RPC Methods: [`eth_getStorageAt`](https://ethereum.org/en/developers/docs/apis/json-rpc/#eth_getstorageat)
+   *
+   * @param args - {@link GetImplementationParameters}
+   * @returns The implementation address, or `undefined` if the logic slot is empty. {@link GetImplementationReturnType}
+   *
+   * @example
+   * import { createPublicClient, http } from 'viem'
+   * import { mainnet } from 'viem/chains'
+   *
+   * const client = createPublicClient({
+   *   chain: mainnet,
+   *   transport: http(),
+   * })
+   * const implementation = await client.getImplementation({
+   *   address: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
+   * })
+   */
+  getImplementation: (
+    args: GetImplementationParameters,
+  ) => Promise<GetImplementationReturnType>
+  /**
    * Returns a list of event logs matching the provided parameters.
    *
    * - Docs: https://viem.sh/docs/actions/public/getLogs
@@ -2436,6 +2465,7 @@ export function publicActions<
     getFilterChanges: (args) => getFilterChanges(client, args),
     getFilterLogs: (args) => getFilterLogs(client, args),
     getGasPrice: () => getGasPrice(client),
+    getImplementation: (args) => getImplementation(client, args),
     getLogs: (args) => getLogs(client, args as any),
     getProof: (args) => getProof(client, args),
     estimateMaxPriorityFeePerGas: (args) =>
