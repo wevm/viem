@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
 import { mainnet } from '../../chains/index.js'
@@ -426,4 +426,86 @@ test('behavior: resolves a later wait after concurrent waits', async () => {
   })
 
   expect(later.statusCode).toBe(200)
+})
+
+describe('behavior: timeout timers', () => {
+  const pollingInterval = 50
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // `poll` still waits one interval after `unpoll`, so flush that wait
+  // before asserting that no timeout timers remain.
+  const drainPollWait = () => vi.advanceTimersByTimeAsync(pollingInterval)
+
+  test('single caller settle leaves no pending timers', async () => {
+    const client = getStatusClient(() => 200)
+
+    const result = await waitForCallsStatus(client, {
+      id: '0xtimer-single',
+      timeout: 60_000,
+    })
+    expect(result.statusCode).toBe(200)
+
+    await drainPollWait()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('concurrent callers settle with no pending timers', async () => {
+    const client = getStatusClient(() => 200)
+
+    const [first, second] = await Promise.all([
+      waitForCallsStatus(client, {
+        id: '0xtimer-concurrent',
+        timeout: 60_000,
+      }),
+      waitForCallsStatus(client, {
+        id: '0xtimer-concurrent',
+        timeout: 60_000,
+      }),
+    ])
+    expect(first.statusCode).toBe(200)
+    expect(second.statusCode).toBe(200)
+
+    await drainPollWait()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('concurrent callers reject with no pending timers', async () => {
+    const client = createClient({
+      chain: mainnet,
+      pollingInterval,
+      transport: custom(
+        {
+          async request({ method }) {
+            throw new Error(`unexpected method: ${method}`)
+          },
+        },
+        { retryCount: 0 },
+      ),
+    })
+
+    await expect(
+      Promise.all([
+        waitForCallsStatus(client, {
+          id: '0xtimer-reject',
+          retryCount: 0,
+          timeout: 60_000,
+        }),
+        waitForCallsStatus(client, {
+          id: '0xtimer-reject',
+          retryCount: 0,
+          timeout: 60_000,
+        }),
+      ]),
+    ).rejects.toThrowError()
+
+    await drainPollWait()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })

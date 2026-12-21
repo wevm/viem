@@ -199,8 +199,13 @@ export async function waitForCallsStatus<chain extends Chain | undefined>(
   // Remove this caller's listener once its promise settles. `done` only
   // unobserves the caller that started the poll, so a listener from a
   // concurrent caller would otherwise stay cached and block every later
-  // wait for the same id from polling.
-  return await promise.finally(() => unobserve())
+  // wait for the same id from polling. The timer is cleared here as well,
+  // since a caller that resolves through another caller's poll never
+  // reaches `done`.
+  return await promise.finally(() => {
+    clearTimeout(timer)
+    unobserve()
+  })
 }
 
 export type WaitForCallsStatusTimeoutErrorType =
