@@ -87,10 +87,10 @@ export function encodeErrorResult<
   const signature = toFunctionSelector(definition)
 
   let data: Hex = '0x'
-  if (args && args.length > 0) {
+  if (args?.length || abiItem.inputs?.length) {
     if (!abiItem.inputs)
       throw new AbiErrorInputsNotFoundError(abiItem.name, { docsPath })
-    data = encodeAbiParameters(abiItem.inputs, args)
+    data = encodeAbiParameters(abiItem.inputs, args ?? [])
   }
   return concatHex([signature, data])
 }
