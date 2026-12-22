@@ -1808,6 +1808,11 @@ describe('prepareSwap', () => {
       token: base,
       type: 'sell',
     })
+    await Actions.token.transferSync(client, {
+      amount: parseUnits('200', 6),
+      to: accounts[6]!.address,
+      token: quote,
+    })
     const selector = encodeFunctionData(
       Actions.dex.getBuyQuote.call({
         amountOut: 1n,
@@ -1866,6 +1871,83 @@ describe('prepareSwap', () => {
         "name": "ContractFunctionExecutionError",
       }
     `)
+  })
+
+  test('behavior: does not quote input tokens without a balance', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    const { token: unfunded } = await setupToken(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    await Actions.token.transferSync(client, {
+      amount: parseUnits('200', 6),
+      to: accounts[7]!.address,
+      token: quote,
+    })
+    const selector = encodeFunctionData(
+      Actions.dex.getBuyQuote.call({
+        amountOut: 1n,
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ).slice(0, 10)
+    // Forwards to the node, but fails quotes for the token the account does not hold.
+    const server = await createHttpServer(async (req, res) => {
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) body += chunk
+      const request = JSON.parse(body)
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      const data: string | undefined = request.params?.[0]?.data
+      const failQuote =
+        request.method === 'eth_call' &&
+        !!data?.startsWith(selector) &&
+        data.toLowerCase().includes(unfunded.slice(2).toLowerCase())
+      res.end(
+        failQuote
+          ? JSON.stringify({
+              error: { code: -32603, message: 'internal error' },
+              id: request.id,
+              jsonrpc: '2.0',
+            })
+          : await fetch(rpcUrl, {
+              body,
+              headers: { 'Content-Type': 'application/json' },
+              method: 'POST',
+            }).then((response) => response.text()),
+      )
+    })
+
+    const calls = await Actions.dex.prepareSwap(
+      getClient({
+        account: accounts[0],
+        transport: http(server.url, { retryCount: 0 }),
+      }),
+      {
+        account: accounts[7]!.address,
+        amountOut: parseUnits('100', 6),
+        tokenIn: [unfunded, quote],
+        tokenOut: base,
+      },
+    )
+    await server.close()
+
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: parseUnits('101', 6),
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('100', 6),
+        maxAmountIn: parseUnits('101', 6),
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
   })
 
   test('behavior: validates options', async () => {

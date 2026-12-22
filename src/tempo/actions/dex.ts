@@ -1786,6 +1786,8 @@ export async function prepareSwap<
   const withSlippage = (amount: bigint) => amount + (amount * bps) / 10_000n
   const cap = maxAmountIn ?? withSlippage(deficit)
   for (const { balance, token } of balances) {
+    // A token the account does not hold cannot fund the buy, so it is not quoted.
+    if (balance === 0n) continue
     const args = { amountOut: deficit, tokenIn: token, tokenOut }
     const quote = await getBuyQuote(client, args).catch((error) => {
       // A revert with data means the DEX has no route for this pair. Anything else,
