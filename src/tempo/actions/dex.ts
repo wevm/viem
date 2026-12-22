@@ -1708,7 +1708,7 @@ export namespace placeSync {
  * Reads the account's balance of `tokenOut` and, when it falls short of `amountOut`,
  * quotes an exact-output buy of the shortfall from each `tokenIn` in preference order.
  * Returns an approval and a buy for the first token whose quote fits `maxAmountIn` and
- * the account's balance. Does not submit a transaction.
+ * the account's balance. Does not submit a transaction or budget for its fee.
  *
  * @example
  * ```ts
@@ -1825,7 +1825,7 @@ export namespace prepareSwap {
   export type Parameters<
     account extends Account | undefined = Account | undefined,
   > = GetAccountParameter<account> & {
-    /** Balance of `tokenOut` the account should hold after the swap. */
+    /** Balance of `tokenOut` the account should hold after the swap. Does not include the transaction fee. */
     amountOut: bigint
     /** Most `tokenIn` the buy may spend. Defaults to the shortfall plus slippage, which assumes `tokenIn` and `tokenOut` trade near parity. */
     maxAmountIn?: bigint | undefined

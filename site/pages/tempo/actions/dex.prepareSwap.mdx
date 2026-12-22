@@ -50,7 +50,7 @@ const calls = await Actions.dex.prepareSwap(client, {
 
 ### Send the Prepared Calls
 
-Send the approval and buy in one transaction. An empty array means the account already holds `amountOut`, and `undefined` means no input token can cover the shortfall.
+Send the approval and buy in one transaction. An empty array means the account already holds `amountOut`, and `undefined` means no input token can cover the shortfall. The calls do not budget for the transaction fee, so pay it in a token other than `tokenIn` and `tokenOut`, or through a fee payer.
 
 ```ts twoslash
 import { parseUnits } from 'viem'
@@ -63,7 +63,8 @@ const calls = await client.dex.prepareSwap({
 })
 
 if (!calls) throw new Error('No route covers the shortfall.') // [!code focus]
-if (calls.length > 0) await client.sendTransactionSync({ calls }) // [!code focus]
+if (calls.length > 0) // [!code focus]
+  await client.sendTransactionSync({ calls, throwOnReceiptRevert: true }) // [!code focus]
 ```
 
 ## Return Value
@@ -97,7 +98,7 @@ const calls = await client.dex.prepareSwap({
 
 - **Type:** `bigint`
 
-Balance of `tokenOut` the account should hold after the swap. Only the shortfall is bought.
+Balance of `tokenOut` the account should hold after the swap. Only the shortfall is bought. The transaction fee is not included, so a fee paid in `tokenOut` leaves the balance short by that fee.
 
 ```ts twoslash
 import { parseUnits } from 'viem'

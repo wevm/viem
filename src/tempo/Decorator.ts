@@ -1774,7 +1774,7 @@ type DecoratorBase<
      * Prepares an approval and exact-output buy for the missing token balance.
      * Tries input tokens in order. The approval and buy share a maximum input
      * bounded by the available balance, spending cap, and quote plus slippage.
-     * No transaction is submitted.
+     * No transaction is submitted, and the transaction fee is not budgeted.
      *
      * @example
      * ```ts
