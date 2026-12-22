@@ -88,7 +88,8 @@ export function encodeFunctionResult<
 
   const values = (() => {
     if (abiItem.outputs.length === 0) return []
-    if (abiItem.outputs.length === 1) return [result]
+    if (abiItem.outputs.length === 1)
+      return result === undefined ? [] : [result]
     if (Array.isArray(result)) return result
     throw new InvalidArrayError(result)
   })()

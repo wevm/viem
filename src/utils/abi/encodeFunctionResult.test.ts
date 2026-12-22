@@ -1,8 +1,7 @@
 import { parseAbi } from 'abitype'
+import { decodeFunctionResult, encodeFunctionResult } from 'viem'
 import { describe, expect, test } from 'vitest'
 import { multicall3Abi } from '../../constants/abis.js'
-import { decodeFunctionResult } from '../index.js'
-import { encodeFunctionResult } from './encodeFunctionResult.js'
 
 test('returns ()', () => {
   expect(
@@ -366,4 +365,43 @@ describe('https://github.com/wevm/viem/issues/3415', () => {
       }),
     ).toEqual(result)
   })
+})
+
+test('error: missing result', () => {
+  const abi = parseAbi(['function foo() view returns (string)'])
+
+  expect(() =>
+    encodeFunctionResult({ abi }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('error: undefined result', () => {
+  const abi = parseAbi(['function foo() view returns (string)'])
+
+  expect(() =>
+    encodeFunctionResult({ abi, result: undefined }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('returns empty string', () => {
+  const abi = parseAbi(['function foo() view returns (string)'])
+
+  expect(
+    decodeFunctionResult({
+      abi,
+      data: encodeFunctionResult({ abi, result: '' }),
+    }),
+  ).toBe('')
 })
