@@ -1,4 +1,4 @@
-import { parseAbi } from 'abitype'
+import { type Abi, parseAbi } from 'abitype'
 import { decodeFunctionResult, encodeFunctionResult } from 'viem'
 import { describe, expect, test } from 'vitest'
 import { multicall3Abi } from '../../constants/abis.js'
@@ -368,7 +368,7 @@ describe('https://github.com/wevm/viem/issues/3415', () => {
 })
 
 test('error: missing result', () => {
-  const abi = parseAbi(['function foo() view returns (string)'])
+  const abi: Abi = parseAbi(['function foo() view returns (string)'])
 
   expect(() =>
     encodeFunctionResult({ abi }),
@@ -382,7 +382,7 @@ test('error: missing result', () => {
 })
 
 test('error: undefined result', () => {
-  const abi = parseAbi(['function foo() view returns (string)'])
+  const abi: Abi = parseAbi(['function foo() view returns (string)'])
 
   expect(() =>
     encodeFunctionResult({ abi, result: undefined }),
