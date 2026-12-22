@@ -66,6 +66,9 @@ auditConfig:
     - GHSA-7pqw-9j4j-h8q3
     # zod 3 has no patched release and is only used by development tooling.
     - GHSA-mrhx-c7xc-m3w5
+    # cron-parser 4 has no patched release, bull needs its 4.x API, and it is
+    # only used by development tooling (prool > @pimlico/alto > bull).
+    - GHSA-r9w7-75q6-r884
     # glob and minimatch are patched only in majors archiver cannot use; only test containers depend on them.
     - GHSA-3g3m-2fjr-6pw4
     - GHSA-g3hv-75wg-m249
