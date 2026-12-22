@@ -31,7 +31,7 @@ import {
 } from 'viem/tempo'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import * as Tempo from '~test/tempo/config.js'
-import { configurableAccounts, nodeEnv } from '~test/tempo/config.js'
+import { nodeEnv } from '~test/tempo/config.js'
 import { createHttpServer } from '~test/utils.js'
 
 type Server = Awaited<ReturnType<typeof createHttpServer>>
@@ -358,7 +358,7 @@ describe.skipIf(nodeEnv !== 'localnet')('behavior: with feePayer', () => {
   })
 })
 
-describe.runIf(configurableAccounts)('accounts', () => {
+describe.skipIf(nodeEnv !== 'localnet')('accounts', () => {
   let client: typeof caller
   let server: Server
   const store = Store.memory()

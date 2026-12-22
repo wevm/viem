@@ -1353,6 +1353,27 @@ describe('legacy', () => {
     })
   })
 
+  test('behavior: chainId of Number.MAX_SAFE_INTEGER', async () => {
+    const args = {
+      ...baseLegacy,
+      chainId: Number.MAX_SAFE_INTEGER,
+    }
+    expect(parseTransaction(serializeTransaction(args))).toEqual({
+      ...args,
+      type: 'legacy',
+    })
+
+    const signature = await sign({
+      hash: keccak256(serializeTransaction(args)),
+      privateKey: accounts[0].privateKey,
+    })
+    const transaction = parseTransaction(serializeTransaction(args, signature))
+    expect(transaction.chainId).toBe(Number.MAX_SAFE_INTEGER)
+    expect(serializeTransaction(transaction)).toBe(
+      serializeTransaction(args, signature),
+    )
+  })
+
   describe('raw', () => {
     test('default', () => {
       const serialized = toRlp([
@@ -1516,6 +1537,53 @@ describe('legacy', () => {
         ),
       ).toThrowErrorMatchingInlineSnapshot(`
         [InvalidLegacyVError: Invalid \`v\` value "35". Expected 27 or 28.
+
+        Version: viem@x.y.z]
+      `)
+    })
+
+    test('chainId above Number.MAX_SAFE_INTEGER', () => {
+      // 2^53 is the smallest Chain ID that is not a safe integer.
+      const chainId = BigInt(Number.MAX_SAFE_INTEGER) + 1n
+
+      // EIP-155 unsigned: `[..., chainId, 0x, 0x]`
+      expect(() =>
+        parseTransaction(
+          toRlp([
+            '0x', // nonce
+            toHex(1), // gasPrice
+            toHex(21000), // gas
+            '0x0000000000000000000000000000000000000000', // to
+            '0x', // value
+            '0x', // data
+            toHex(chainId), // chainId
+            '0x', // r
+            '0x', // s
+          ]),
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [IntegerOutOfRangeError: Number "9007199254740992n" is not in safe integer range (-9007199254740991 to 9007199254740991)
+
+        Version: viem@x.y.z]
+      `)
+
+      // EIP-155 signed: `v = chainId * 2 + 35 + yParity`
+      expect(() =>
+        parseTransaction(
+          toRlp([
+            '0x', // nonce
+            toHex(1), // gasPrice
+            toHex(21000), // gas
+            '0x0000000000000000000000000000000000000000', // to
+            '0x', // value
+            '0x', // data
+            toHex(chainId * 2n + 35n), // v
+            toHex(69), // r
+            toHex(420), // s
+          ]),
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(`
+        [IntegerOutOfRangeError: Number "9007199254740992n" is not in safe integer range (-9007199254740991 to 9007199254740991)
 
         Version: viem@x.y.z]
       `)
@@ -1886,8 +1954,8 @@ test('parseAccessList', () => {
       [
         '0x1234512345123451234512345123451234512345',
         [
-          '0x1234512345123451234512345123451234512345',
-          '0x1234512345123451234512345123451234512345',
+          '0x0000000000000000000000000000000000000000000000000000000000000001',
+          '0x60fdd29ff912ce880cd3edaf9f932dc61d3dae823ea77e0323f94adb9f6a72fe',
         ],
       ],
     ]),
@@ -1896,11 +1964,101 @@ test('parseAccessList', () => {
       {
         "address": "0x1234512345123451234512345123451234512345",
         "storageKeys": [
-          "0x1234512345123451234512345123451234512345",
-          "0x1234512345123451234512345123451234512345",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x60fdd29ff912ce880cd3edaf9f932dc61d3dae823ea77e0323f94adb9f6a72fe",
         ],
       },
     ]
+  `)
+})
+
+test('parseAccessList: storage key is not 32 bytes', () => {
+  const address = '0x1234512345123451234512345123451234512345'
+
+  expect(() =>
+    parseAccessList([[address, ['0x']]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0x" is invalid. Expected 32 bytes. Got 0 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseAccessList([[address, [`0x${'cd'.repeat(31)}`]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseAccessList([[address, [`0x${'cd'.repeat(33)}`]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 33 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  // A 31-byte key with a leading zero byte must not be trimmed to 30 bytes.
+  expect(() =>
+    parseAccessList([[address, [`0x00${'cd'.repeat(30)}`]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0x00cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseAccessList([[address, [[`0x${'cd'.repeat(32)}`]]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [RlpNonCanonicalError: RLP payload is not canonically encoded: expected a byte string, found a list.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('parseTransaction: access list storage key is not 32 bytes', () => {
+  const accessList: RecursiveArray<Hex> = [
+    [zeroAddress, [`0x${'cd'.repeat(31)}`]], // 31-byte storage key
+  ]
+
+  expect(() =>
+    parseTransaction(
+      `0x01${toRlp([
+        toHex(1), // chainId
+        '0x', // nonce
+        toHex(1), // gasPrice
+        toHex(21000), // gas
+        zeroAddress, // to
+        '0x', // value
+        '0x', // data
+        accessList,
+      ]).slice(2)}`,
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
+  `)
+
+  expect(() =>
+    parseTransaction(
+      `0x02${toRlp([
+        toHex(1), // chainId
+        '0x', // nonce
+        toHex(1), // maxPriorityFeePerGas
+        toHex(1), // maxFeePerGas
+        toHex(21000), // gas
+        zeroAddress, // to
+        '0x', // value
+        '0x', // data
+        accessList,
+      ]).slice(2)}`,
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [InvalidStorageKeySizeError: Size for storage key "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" is invalid. Expected 32 bytes. Got 31 bytes.
+
+    Version: viem@x.y.z]
   `)
 })
 

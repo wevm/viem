@@ -31,7 +31,7 @@ import { client } from './viem.config'
 
 const balance = await client.dex.getBalance({
   account: '0xcafebabecafebabecafebabecafebabecafebabe',
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000006a37DA5C996874BE',
 })
 ```
 
@@ -56,7 +56,7 @@ import { client } from './viem.config'
 
 const { receipt } = await client.dex.withdrawSync({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000006a37DA5C996874BE',
 })
 ```
 

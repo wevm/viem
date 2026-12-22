@@ -6201,6 +6201,9 @@ type DecoratorBase<
     /**
      * Requests a verifiable withdrawal from a zone.
      *
+     * From T15 (TIP-1202), zones reject a non-empty `revealTo` with
+     * `InvalidRevealTo`, so the withdrawal reverts.
+     *
      * @example
      * ```ts
      * const hash = await client.zone.requestVerifiableWithdrawal({
@@ -6221,6 +6224,9 @@ type DecoratorBase<
     ) => Promise<zoneActions.requestVerifiableWithdrawal.ReturnValue>
     /**
      * Requests a verifiable withdrawal and waits for the transaction receipt.
+     *
+     * From T15 (TIP-1202), zones reject a non-empty `revealTo` with
+     * `InvalidRevealTo`, so the withdrawal reverts.
      *
      * @example
      * ```ts

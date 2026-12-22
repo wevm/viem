@@ -1,4 +1,4 @@
-import type { Abi, Address } from 'abitype'
+import type { Abi, AbiEvent, Address } from 'abitype'
 
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
@@ -96,6 +96,10 @@ export type GetContractEventsErrorType =
  * @param parameters - {@link GetContractEventsParameters}
  * @returns A list of event logs. {@link GetContractEventsReturnType}
  *
+ * When `eventName` matches more than one ABI event, logs are filtered by the
+ * first match's selector and decoded against each event with that name and
+ * selector.
+ *
  * @example
  * import { createClient, http } from 'viem'
  * import { mainnet } from 'viem/chains'
@@ -144,9 +148,15 @@ export async function getContractEvents<
   const event = eventName
     ? getAbiItem({ abi, name: eventName } as GetAbiItemParameters)
     : undefined
-  const events = !event
-    ? (abi as Abi).filter((x) => x.type === 'event')
-    : undefined
+  // With `eventName`, topics come from `event`, so every log has its selector.
+  // Other events with that name are decode candidates, and the ones with
+  // another selector never match. An anonymous event has no selector topic,
+  // so it is decoded alone.
+  const events = (event as AbiEvent | undefined)?.anonymous
+    ? [event]
+    : (abi as Abi).filter(
+        (x) => x.type === 'event' && (!eventName || x.name === eventName),
+      )
   return getAction(
     client,
     getLogs,

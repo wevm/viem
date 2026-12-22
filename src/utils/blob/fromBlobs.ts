@@ -1,6 +1,6 @@
+import { bytesPerFieldElement } from '../../constants/blob.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { ByteArray, Hex } from '../../types/misc.js'
-import { type CreateCursorErrorType, createCursor } from '../cursor.js'
 import { type HexToBytesErrorType, hexToBytes } from '../encoding/toBytes.js'
 import { type BytesToHexErrorType, bytesToHex } from '../encoding/toHex.js'
 
@@ -23,7 +23,6 @@ export type FromBlobsReturnType<to extends To> =
 
 export type FromBlobsErrorType =
   | BytesToHexErrorType
-  | CreateCursorErrorType
   | HexToBytesErrorType
   | ErrorType
 
@@ -41,39 +40,35 @@ export function fromBlobs<
       : parameters.blobs
   ) as ByteArray[]
 
-  const length = blobs.reduce((length, blob) => length + blob.length, 0)
-  const data = createCursor(new Uint8Array(length))
-  let active = true
+  // Only the final blob contains a terminator: its last 0x80 byte, when that
+  // byte is data. A 0x80 leading a field element (or none at all) means nothing
+  // terminates. Preceding blobs contain only data.
+  const last = blobs[blobs.length - 1]
+  const terminator = last ? last.lastIndexOf(0x80) : -1
+  const lastEnd =
+    terminator % bytesPerFieldElement > 0 ? terminator : (last?.length ?? 0)
 
-  for (const [index, blob] of blobs.entries()) {
-    const cursor = createCursor(blob)
-    // Only the final blob contains a terminator; preceding blobs contain only data.
-    const isLastBlob = index === blobs.length - 1
-    while (active && cursor.position < blob.length) {
-      // First byte will be a zero 0x00 byte – we can skip.
-      cursor.incrementPosition(1)
+  // Each field element is a zero byte followed by 31 data bytes.
+  const dataSize = (end: number) =>
+    Math.floor(end / bytesPerFieldElement) * (bytesPerFieldElement - 1) +
+    Math.max(0, (end % bytesPerFieldElement) - 1)
 
-      let consume = 31
-      if (blob.length - cursor.position < 31)
-        consume = blob.length - cursor.position
+  let length = dataSize(lastEnd)
+  for (let index = 0; index < blobs.length - 1; index++)
+    length += dataSize(blobs[index]!.length)
 
-      for (const _ in Array.from({ length: consume })) {
-        const byte = cursor.readByte()
-        const isTerminator =
-          isLastBlob &&
-          byte === 0x80 &&
-          !cursor.inspectBytes(cursor.remaining).includes(0x80)
-        if (isTerminator) {
-          active = false
-          break
-        }
-        data.pushByte(byte)
-      }
+  const data = new Uint8Array(length)
+  let size = 0
+  for (let index = 0; index < blobs.length; index++) {
+    const blob = blobs[index]!
+    const end = index === blobs.length - 1 ? lastEnd : blob.length
+    // Skip the zero byte leading each field element. Copying 31 bytes one by
+    // one beats a `subarray` view plus `set`, and allocates nothing.
+    for (let position = 1; position < end; position += bytesPerFieldElement) {
+      const stop = Math.min(position + bytesPerFieldElement - 1, end)
+      for (let i = position; i < stop; i++) data[size++] = blob[i]!
     }
   }
 
-  const trimmedData = data.bytes.slice(0, data.position)
-  return (
-    to === 'hex' ? bytesToHex(trimmedData) : trimmedData
-  ) as FromBlobsReturnType<to>
+  return (to === 'hex' ? bytesToHex(data) : data) as FromBlobsReturnType<to>
 }

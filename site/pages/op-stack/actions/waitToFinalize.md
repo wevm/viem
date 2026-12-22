@@ -7,7 +7,7 @@ description: Waits until the withdrawal transaction can be finalized.
 
 Waits until the withdrawal transaction can be finalized. Used for the [Withdrawal](/op-stack/guides/withdrawals) flow.
 
-Internally calls [`getTimeToFinalize`](/op-stack/actions/getTimeToFinalize) and waits the returned `seconds`.
+Internally calls [`getTimeToFinalize`](/op-stack/actions/getTimeToFinalize) and waits the returned `seconds`, then checks again until the latest L1 block is past the deadline.
 
 ## Usage
 

@@ -239,15 +239,36 @@ export async function getSocketRpcClient<socket extends {}>(
         }
 
         if (reconnect && subscriptions.size > 0) {
-          const subscriptionEntries = subscriptions.entries()
-          for (const [
-            key,
-            { onResponse, body, onError },
-          ] of subscriptionEntries) {
+          for (const subscription of [...subscriptions.values()]) {
+            const { body } = subscription
             if (!body) continue
 
-            subscriptions.delete(key)
-            socketClient?.request({ body, onResponse, onError })
+            // Keep the subscription under its old id until the node answers, so
+            // it is sent again if this socket fails first. Failures are reported
+            // through the subscription, so the request has no `onError`.
+            const id = body.id ?? idCache.take()
+            requests.set(id, {
+              onResponse(response) {
+                // Drop the old id, or the key it was moved to below.
+                for (const [key, value] of subscriptions)
+                  if (value === subscription) subscriptions.delete(key)
+                if (typeof response.result === 'string') {
+                  // A node hands out an id once per connection, so another
+                  // subscription under this id still waits for its answer under
+                  // its old id. Move it to a numeric key, which no subscription id
+                  // can equal, so the next reconnect sends it again.
+                  const other = subscriptions.get(response.result)
+                  if (other) subscriptions.set(idCache.take(), other)
+                  subscriptions.set(response.result, subscription)
+                }
+                subscription.onResponse(response)
+              },
+            })
+            try {
+              socket.request({ body: { jsonrpc: '2.0', id, ...body } })
+            } catch {
+              // The socket is closing, and its close event reports the failure.
+            }
           }
         }
 

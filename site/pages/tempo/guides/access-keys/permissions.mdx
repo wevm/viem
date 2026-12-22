@@ -43,7 +43,7 @@ const { receipt } = await client.accessKey.authorizeSync({
   limits: [ // [!code focus]
     { // [!code focus]
       limit: 1_000_000n, // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      token: '0x20c0000000000000000000000000000000000000', // [!code focus]
     }, // [!code focus]
   ], // [!code focus]
 })
@@ -80,7 +80,7 @@ const { receipt } = await client.accessKey.authorizeSync({
     {
       limit: parseUnits('1000', 6),
       period: Period.months(1), // resets every month // [!code focus]
-      token: '0x20c0000000000000000000000000000000000001',
+      token: '0x20c0000000000000000000000000000000000000',
     },
   ],
 })
@@ -114,7 +114,7 @@ const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   scopes: [ // [!code focus]
     { // [!code focus]
-      address: '0x20c0000000000000000000000000000000000001', // [!code focus]
+      address: '0x20c0000000000000000000000000000000000000', // [!code focus]
       recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'], // [!code focus]
       selector: 'transfer(address,uint256)', // [!code focus]
     }, // [!code focus]
@@ -136,7 +136,7 @@ const accessKey = Account.fromP256(P256.randomPrivateKey(), {
 const { receipt } = await client.accessKey.authorizeSync({
   accessKey,
   scopes: [ // [!code focus]
-    Scopes.tip20('0x20c0000000000000000000000000000000000001') // [!code focus]
+    Scopes.tip20('0x20c0000000000000000000000000000000000000') // [!code focus]
       .transfer({ // [!code focus]
         recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'], // [!code focus]
       }), // [!code focus]

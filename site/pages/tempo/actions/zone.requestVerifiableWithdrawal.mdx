@@ -4,6 +4,10 @@ import WriteParameters from '../../../snippets/tempo/write-parameters.mdx'
 
 Requests a verifiable withdrawal from a zone to the parent Tempo chain. The zone sequencer encrypts the sender's identity for the provided `revealTo` public key.
 
+:::warning
+From T15 ([TIP-1202](https://github.com/tempoxyz/tempo/pull/9882)), zones reject a non-empty `revealTo` with `InvalidRevealTo`, so the withdrawal reverts. Use [`zone.requestWithdrawal`](/tempo/actions/zone.requestWithdrawal) on T15 zones.
+:::
+
 ## Usage
 
 :::code-group
@@ -21,7 +25,7 @@ const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
 const { receipt } = await client.zone.requestVerifiableWithdrawalSync({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   revealTo,
 })
 
@@ -52,7 +56,7 @@ const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
 const hash = await client.zone.requestVerifiableWithdrawal({
   amount: parseUnits('100', 6),
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   revealTo,
 })
 const receipt = await client.waitForTransactionReceipt({ hash })

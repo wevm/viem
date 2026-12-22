@@ -872,6 +872,19 @@ test('simulate', async () => {
       type: 'json-rpc'
     }
   }>()
+
+  const contract4 = getContract({
+    ...wagmiContractConfig,
+    client: { public: publicClient, wallet: walletClient },
+  })
+  // `account` inherited from `walletClient`
+  const result4 = await contract4.simulate.mint()
+  expectTypeOf<Pick<(typeof result4)['request'], 'account'>>().toEqualTypeOf<{
+    account: {
+      address: '0x'
+      type: 'json-rpc'
+    }
+  }>()
 })
 
 test('chain w/ formatter', () => {

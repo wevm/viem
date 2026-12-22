@@ -1573,6 +1573,12 @@ export {
   toBlobs,
 } from './utils/blob/toBlobs.js'
 export {
+  type SerializeBlockHeaderErrorType,
+  type SerializeBlockHeaderParameters,
+  type SerializeBlockHeaderReturnType,
+  serializeBlockHeader,
+} from './utils/block/serializeBlockHeader.js'
+export {
   type CcipRequestErrorType,
   type CcipRequestParameters,
   ccipRequest,

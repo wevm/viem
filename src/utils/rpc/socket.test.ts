@@ -504,7 +504,9 @@ test('reconnect (eth_subscribe)', async () => {
             onResponse({ id: body.id ?? 0, jsonrpc: '2.0', result: '0xabc' })
 
             wait(100).then(() => {
-              if (count === 0) onError(new Error('connection failed.'))
+              // Only the first connection fails, later ones stay up.
+              if (count !== 0) return
+              onError(new Error('connection failed.'))
               active = false
             })
           })
@@ -573,7 +575,7 @@ test('reconnect (eth_subscribe)', async () => {
     }),
   ).toMatchInlineSnapshot(`
     {
-      "id": 4,
+      "id": 6,
       "jsonrpc": "2.0",
       "result": "0xabc",
     }

@@ -11,7 +11,7 @@ Checks whether a transfer or mint to a receiver is allowed by the receiver's rec
 import { client } from './viem.config'
 
 const { authorized, blockedReason } = await client.receivePolicy.validate({
-  token: '0x20c0000000000000000000000000000000000001',
+  token: '0x20c0000000000000000000000000000000000000',
   sender: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEbb',
   receiver: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8',
 })

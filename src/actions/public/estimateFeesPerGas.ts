@@ -187,7 +187,19 @@ export async function internal_estimateFeesPerGas<
       type,
     } as ChainEstimateFeesPerGasFnParameters)) as unknown as EstimateFeesPerGasReturnType<type>
 
-    if (fees !== null) return fees
+    if (fees !== null) {
+      if (type !== 'eip1559') return fees
+      // Keep the fees that the request sets, as the estimate below does.
+      const { maxFeePerGas, maxPriorityFeePerGas } =
+        fees as EstimateFeesPerGasReturnType<'eip1559'>
+      const priorityFee = request?.maxPriorityFeePerGas ?? maxPriorityFeePerGas
+      return {
+        maxFeePerGas:
+          request?.maxFeePerGas ??
+          maxFeePerGas - maxPriorityFeePerGas + priorityFee,
+        maxPriorityFeePerGas: priorityFee,
+      } as EstimateFeesPerGasReturnType<type>
+    }
   }
 
   if (type === 'eip1559') {

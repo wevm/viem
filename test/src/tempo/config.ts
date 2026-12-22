@@ -31,17 +31,17 @@ import { rpcUrl } from './prool.js'
 
 export const nodeEnv = import.meta.env.VITE_TEMPO_ENV || 'localnet'
 
-/** Whether the test chain supports configurable accounts (T14). */
-export const configurableAccounts =
+/** Whether the local node enables TIP-1190 SLH-DSA owners (dev genesis `slhDsaTime`). */
+export const slhDsa =
+  nodeEnv === 'localnet' && import.meta.env.VITE_TEMPO_SLH_DSA === 'true'
+
+/** Whether the local node accepts TIP-1193 ML-DSA-65 signatures (T15). */
+export const mlDsa =
   nodeEnv === 'localnet' &&
   !Hardfork.lt(
     (import.meta.env.VITE_TEMPO_HARDFORK ?? 'Tnext').toLowerCase(),
-    't14',
+    't15',
   )
-
-/** Whether the local node enables TIP-1190 SLH-DSA owners (dev genesis `slhDsaTime`). */
-export const slhDsa =
-  configurableAccounts && import.meta.env.VITE_TEMPO_SLH_DSA === 'true'
 
 /** Whether the test chain serves the ValidatorConfig V1 precompile (removed in T15). */
 export const validatorConfigV1 =

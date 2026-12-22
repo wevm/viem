@@ -20,7 +20,7 @@ can call.
 import { Scopes } from 'viem/tempo'
 
 const scopes = [
-  Scopes.tip20('0x20c0000000000000000000000000000000000001').transfer({
+  Scopes.tip20('0x20c0000000000000000000000000000000000000').transfer({
     recipients: ['0xcafebabecafebabecafebabecafebabecafebabe'],
   }),
 ]
@@ -31,7 +31,7 @@ const scopes = [
 ```ts twoslash
 import { Scopes } from 'viem/tempo'
 
-const target = Scopes.target('0x20c0000000000000000000000000000000000001')
+const target = Scopes.target('0x20c0000000000000000000000000000000000000')
 
 const scopes = [
   target.selector('0xa9059cbb', {
@@ -46,7 +46,7 @@ const scopes = [
 import { Scopes, Selectors } from 'viem/tempo'
 
 const tip20 = Scopes.contract(
-  '0x20c0000000000000000000000000000000000001',
+  '0x20c0000000000000000000000000000000000000',
   Selectors.tip20,
 )
 

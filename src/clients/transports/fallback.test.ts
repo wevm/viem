@@ -351,6 +351,49 @@ describe('request', () => {
     expect(await transport.request({ method: 'eth_b' })).toBe('0x2')
   })
 
+  test('methods.exclude (error after the second transport)', async () => {
+    const server1 = await createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: { code: InternalRpcError.code, message: 'first down' },
+        }),
+      )
+    })
+    const server2 = await createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: { code: InternalRpcError.code, message: 'second down' },
+        }),
+      )
+    })
+
+    const transport = fallback(
+      [
+        http(server1.url),
+        http(server2.url),
+        http(server2.url, { methods: { exclude: ['eth_a'] } }),
+      ],
+      { retryCount: 1, retryDelay: 0 },
+    )({ chain: localhost })
+
+    await expect(() =>
+      transport.request({ method: 'eth_a' }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [InternalRpcError: An internal error was received.
+
+      URL: http://localhost
+      Request body: {"method":"eth_a"}
+
+      Details: second down
+      Version: viem@x.y.z]
+    `)
+
+    await server1.close()
+    await server2.close()
+  })
+
   test('error (rpc)', async () => {
     let count = 0
     const server1 = await createHttpServer((_req, res) => {
@@ -831,6 +874,41 @@ describe('request', () => {
     })
 
     expect(await transport.request({ method: 'eth_blockNumber' })).toBe('0x1')
+  })
+
+  test('rank (reordered during request)', async () => {
+    let healthy = true
+    const server1 = await createHttpServer(async (_req, res) => {
+      // The first transport goes down while the request is in flight, and
+      // the next ranking moves it to the back.
+      healthy = false
+      await wait(200)
+      res.writeHead(500, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: { code: -32603, message: 'down' } }))
+    })
+    const server2 = await createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ result: '0x2' }))
+    })
+
+    const transport = fallback([http(server1.url), http(server2.url)], {
+      rank: {
+        interval: 20,
+        async ping({ transport }) {
+          if (transport.value?.url === server1.url && !healthy)
+            throw new Error('down')
+        },
+      },
+      retryCount: 0,
+    })({ chain: localhost })
+    await wait(50)
+
+    expect(
+      await transport.request({ method: 'eth_blockNumber' }),
+    ).toMatchInlineSnapshot(`"0x2"`)
+
+    await server1.close()
+    await server2.close()
   })
 })
 

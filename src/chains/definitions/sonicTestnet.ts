@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated Sonic Testnet is retired; its RPC now serves chain 14601. */
 export const sonicTestnet = /*#__PURE__*/ defineChain({
   id: 64_165,
   name: 'Sonic Testnet',

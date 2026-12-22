@@ -16,7 +16,9 @@ export function withDedupe<data>(
   if (!enabled || !id) return fn()
   const cached = promiseCache.get(id)
   if (cached) return cached
-  const promise = fn().finally(() => promiseCache.delete(id))
+  const promise = fn().finally(() => {
+    if (promiseCache.get(id) === promise) promiseCache.delete(id)
+  })
   promiseCache.set(id, promise)
   return promise
 }

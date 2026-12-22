@@ -4,6 +4,48 @@ import { address } from '~test/constants.js'
 
 import { encodePacked } from './encodePacked.js'
 
+test('integer array elements', () => {
+  expect(
+    encodePacked(
+      ['uint8[]', 'int8[]', 'uint256[]', 'int256[]'],
+      [[255], [-128, 127], [2n ** 256n - 1n], [-(2n ** 255n), 2n ** 255n - 1n]],
+    ),
+  ).toMatchInlineSnapshot(
+    `"0x00000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"`,
+  )
+})
+
+test('error: integer array element out of range', () => {
+  expect(() =>
+    encodePacked(['uint8[]'], [[256]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "256" is not in safe 8-bit unsigned integer range (0 to 255)
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['int8[]'], [[-129]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "-129" is not in safe 8-bit signed integer range (-128 to 127)
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['int8[1][]'], [[[128]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "128" is not in safe 8-bit signed integer range (-128 to 127)
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['uint64[]'], [[2n ** 64n]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [IntegerOutOfRangeError: Number "18446744073709551616n" is not in safe 64-bit unsigned integer range (0n to 18446744073709551615n)
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test.each([
   {
     types: [],
@@ -247,6 +289,25 @@ test('error: length mismatch', () => {
   `)
 })
 
+test('left-pads odd-length bytesN before checking the width', () => {
+  expect(
+    encodePacked(['bytes1', 'bytes2'], ['0xa', '0xabc']),
+  ).toMatchInlineSnapshot('"0x0a0abc"')
+  expect(encodePacked(['bytes2[]'], [['0xabc']])).toMatchInlineSnapshot(
+    '"0x0abc000000000000000000000000000000000000000000000000000000000000"',
+  )
+})
+
+test('error: odd-length bytesN exceeding the declared width', () => {
+  expect(() =>
+    encodePacked(['bytes2'], ['0x12345']),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BytesSizeMismatchError: Expected bytes2, got bytes3.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('error: bytes size mismatch', () => {
   expect(() =>
     encodePacked(['bytes8'], ['0xdeadbeef']),
@@ -266,4 +327,75 @@ test('error: unsupported type', () => {
 
     Version: viem@x.y.z]
   `)
+})
+
+test('error: fixed-size array length mismatch', () => {
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['uint8[2]'], [[1]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type uint8[2].
+    Expected length: 2
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['string[2]'], [['a', 'b', 'c']]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type string[2].
+    Expected length: 2
+    Given length: 3
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    encodePacked(['bytes[0]'], [['0x01']]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type bytes[0].
+    Expected length: 0
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['uint8[2][]'], [[[1, 2], [3]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type uint8[2].
+    Expected length: 2
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['uint8[][2]'], [[[1]]]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingArrayLengthMismatchError: ABI encoding array length mismatch for type uint8[][2].
+    Expected length: 2
+    Given length: 1
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('fixed-size and dynamic arrays', () => {
+  expect(
+    encodePacked(
+      ['uint8[2][]', 'uint8[][2]', 'uint8[0]', 'uint8[]'],
+      [
+        [
+          [1, 2],
+          [3, 4],
+        ],
+        [[5], []],
+        [],
+        [],
+      ],
+    ),
+  ).toMatchInlineSnapshot(
+    `"0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005"`,
+  )
 })

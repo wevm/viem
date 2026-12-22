@@ -1,4 +1,9 @@
-import { type AbiParameter, parseAbi, parseAbiParameters } from 'abitype'
+import {
+  type Abi,
+  type AbiParameter,
+  parseAbi,
+  parseAbiParameters,
+} from 'abitype'
 
 import { describe, expect, test } from 'vitest'
 
@@ -523,6 +528,129 @@ test('overloads: tuple object keys in a different order', () => {
       "type": "function",
     }
   `)
+})
+
+test('overloads: tuple array wider than a field prefix', () => {
+  const abi = parseAbi([
+    'function foo((uint256, uint256) x)',
+    'function foo((uint256) x)',
+  ])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'foo',
+      args: [[1n, 2n]],
+    }),
+  ).toBe(abi[0])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'foo',
+      args: [[1n]],
+    }),
+  ).toBe(abi[1])
+})
+
+test('overloads: nested tuple array wider than a field prefix', () => {
+  const abi = parseAbi([
+    'function nest((uint256, (uint256, uint256), uint256) x)',
+    'function nest((uint256, (uint256, uint256)) x)',
+  ])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'nest',
+      args: [[1n, [2n, 3n], 4n]],
+    }),
+  ).toBe(abi[0])
+})
+
+test('overloads: named tuple object wider than a field prefix', () => {
+  const longFirst = parseAbi([
+    'function foo((uint256 a, uint256 b) x)',
+    'function foo((uint256 a) x)',
+  ])
+  const shortFirst = parseAbi([
+    'function foo((uint256 a) x)',
+    'function foo((uint256 a, uint256 b) x)',
+  ])
+
+  expect(
+    getAbiItem({
+      abi: longFirst,
+      name: 'foo',
+      args: [{ a: 1n, b: 2n }],
+    }),
+  ).toBe(longFirst[0])
+  expect(
+    getAbiItem({
+      abi: shortFirst,
+      name: 'foo',
+      args: [{ a: 1n, b: 2n }],
+    }),
+  ).toBe(shortFirst[1])
+
+  expect(
+    getAbiItem({
+      abi: longFirst,
+      name: 'foo',
+      args: [{ a: 1n }],
+    }),
+  ).toBe(longFirst[1])
+})
+
+test('overloads: nested tuple object wider than a field prefix', () => {
+  const abi = parseAbi([
+    'function foo((uint256 a, (uint256 x, uint256 y) b) s)',
+    'function foo((uint256 a, (uint256 x) b) s)',
+    'function bar((uint256 a, uint256 b)[] s)',
+    'function bar((uint256 a)[] s)',
+  ])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'foo',
+      args: [{ a: 1n, b: { x: 2n, y: 3n } }],
+    }),
+  ).toBe(abi[0])
+  expect(
+    getAbiItem({
+      abi,
+      name: 'bar',
+      args: [[{ a: 1n, b: 2n }]],
+    }),
+  ).toBe(abi[2])
+})
+
+test('overloads: extra object keys still select the tuple over string', () => {
+  const abi = parseAbi(['function f(string)', 'function f((uint256 a))'])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'f',
+      args: [{ a: 1n, id: 1n }],
+    }),
+  ).toBe(abi[1])
+})
+
+test('overloads: extra object keys still select the tuple over uint256', () => {
+  const abi = parseAbi([
+    'function f(uint256)',
+    'function f((uint256 a, uint256 b))',
+  ])
+
+  expect(
+    getAbiItem({
+      abi,
+      name: 'f',
+      args: [{ a: 1n, b: 2n, meta: true }],
+    }),
+  ).toBe(abi[1])
 })
 
 test('overloads: tuple', () => {
@@ -1207,6 +1335,58 @@ test('selector: uppercase hex', () => {
   `)
 })
 
+test('selector: ABI gains an item after lookup', () => {
+  const abi: Abi[number][] = [...parseAbi(['function foo()'])]
+  getAbiItem({ abi, name: '0xc2985578' })
+
+  abi.push(...parseAbi(['function bar(uint256)']))
+
+  expect(getAbiItem({ abi, name: '0x0423a132' })).toBe(abi[1])
+})
+
+test('selector: function and event lookups share an ABI', () => {
+  const abi = parseAbi([
+    'function foo()',
+    'event Transfer(address indexed from, address indexed to, uint256 value)',
+  ])
+
+  expect(getAbiItem({ abi, name: '0xc2985578' })).toBe(abi[0])
+  expect(
+    getAbiItem({
+      abi,
+      name: '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+    }),
+  ).toBe(abi[1])
+})
+
+test('selector: malformed item', () => {
+  const abi: Abi = [
+    ...parseAbi(['function foo()']),
+    {
+      inputs: [],
+      name: 'baz(',
+      outputs: [],
+      stateMutability: 'nonpayable',
+      type: 'function',
+    },
+  ]
+
+  expect(() =>
+    getAbiItem({ abi, name: '0xc2985578' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    getAbiItem({ abi, name: '0xc2985578' }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 describe('getAmbiguousTypes', () => {
   test('string/address', () => {
     expect(
@@ -1690,6 +1870,30 @@ describe.each([
       ],
     },
     expected: false,
+  },
+  {
+    arg: [1, 'test', true],
+    abiParameter: {
+      name: 'foo',
+      type: 'tuple',
+      components: [
+        { name: 'bar', type: 'uint256' },
+        { name: 'baz', type: 'string' },
+      ],
+    },
+    expected: false,
+  },
+  {
+    arg: { bar: 1, baz: 'test', extra: true },
+    abiParameter: {
+      name: 'foo',
+      type: 'tuple',
+      components: [
+        { name: 'bar', type: 'uint256' },
+        { name: 'baz', type: 'string' },
+      ],
+    },
+    expected: true,
   },
 ] as { arg: unknown; abiParameter: AbiParameter; expected: boolean }[])(
   'isArgOfType($arg, $abiParameter)',

@@ -15,6 +15,20 @@ test('default', () => {
   })
 })
 
+test('args required when the error has parameters', () => {
+  const abi = [
+    { inputs: [{ type: 'uint256' }], name: 'InvalidValue', type: 'error' },
+  ] as const
+
+  // @ts-expect-error args required
+  encodeErrorResult({ abi, errorName: 'InvalidValue' })
+  encodeErrorResult({ abi, errorName: 'InvalidValue', args: [1n] })
+  encodeErrorResult({
+    abi: [{ inputs: [], name: 'Empty', type: 'error' }],
+    errorName: 'Empty',
+  })
+})
+
 test('defined inline', () => {
   encodeErrorResult({
     abi: [

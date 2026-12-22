@@ -1292,6 +1292,15 @@ export default defineConfig({
             ],
           },
           {
+            text: 'Block',
+            items: [
+              {
+                text: 'serializeBlockHeader',
+                link: '/docs/utilities/serializeBlockHeader',
+              },
+            ],
+          },
+          {
             text: 'Chain',
             items: [
               {
@@ -2681,6 +2690,11 @@ export default defineConfig({
             {
               text: 'SLH-DSA (Post-Quantum)',
               link: '/tempo/accounts/account.fromSlhDsa128',
+              badge: { text: 'EXP', variant: 'warning' },
+            },
+            {
+              text: 'ML-DSA (Post-Quantum)',
+              link: '/tempo/accounts/account.fromMlDsa65',
               badge: { text: 'EXP', variant: 'warning' },
             },
           ],

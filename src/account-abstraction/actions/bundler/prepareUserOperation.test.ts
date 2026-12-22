@@ -1384,6 +1384,64 @@ describe('entryPointVersion: 0.8', async () => {
     expect(request.callData.endsWith('cafe')).toBe(false)
   })
 
+  test('args: dataSuffix (callData, client.userOperation.estimateFeesPerGas)', async () => {
+    const bundlerClient = bundlerMainnet.getBundlerClient({
+      client,
+      userOperation: {
+        async estimateFeesPerGas() {
+          return { maxFeePerGas: 3_000_000n, maxPriorityFeePerGas: 1_000_000n }
+        },
+      },
+    })
+    const request = await prepareUserOperation(bundlerClient, {
+      account,
+      callData: '0xdeadbeef',
+      dataSuffix: '0xcafe',
+      parameters: ['fees'],
+    })
+
+    expect(request.callData).toBe('0xdeadbeefcafe')
+    expect(request.maxFeePerGas).toBe(3_000_000n)
+    expect(request.maxPriorityFeePerGas).toBe(1_000_000n)
+  })
+
+  test('args: fees (client.userOperation.estimateFeesPerGas)', async () => {
+    const bundlerClient = bundlerMainnet.getBundlerClient({
+      client,
+      userOperation: {
+        async estimateFeesPerGas() {
+          return { maxFeePerGas: 3_000_000n, maxPriorityFeePerGas: 1_000_000n }
+        },
+      },
+    })
+    const prepare = (
+      fees: { maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint } = {},
+    ) =>
+      prepareUserOperation(bundlerClient, {
+        account,
+        callData: '0xdeadbeef',
+        parameters: ['fees'],
+        ...fees,
+      }).then(({ maxFeePerGas, maxPriorityFeePerGas }) => ({
+        maxFeePerGas,
+        maxPriorityFeePerGas,
+      }))
+
+    // Fees set on the request are kept, as they are without the hook.
+    expect(await prepare()).toEqual({
+      maxFeePerGas: 3_000_000n,
+      maxPriorityFeePerGas: 1_000_000n,
+    })
+    expect(await prepare({ maxFeePerGas: 2_000_000n })).toEqual({
+      maxFeePerGas: 2_000_000n,
+      maxPriorityFeePerGas: 1_000_000n,
+    })
+    expect(await prepare({ maxPriorityFeePerGas: 500_000n })).toEqual({
+      maxFeePerGas: 3_000_000n,
+      maxPriorityFeePerGas: 500_000n,
+    })
+  })
+
   test('error: no account', async () => {
     await expect(() =>
       // @ts-expect-error

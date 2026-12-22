@@ -65,9 +65,8 @@ function assertEndOffset(
   end?: number | undefined,
 ) {
   if (
-    typeof start === 'number' &&
     typeof end === 'number' &&
-    size(value) !== end - start
+    (start === undefined ? end > size(value) : size(value) !== end - start)
   ) {
     throw new SliceOffsetOutOfBoundsError({
       offset: end,

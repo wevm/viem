@@ -40,6 +40,7 @@ test('exports utils', () => {
       "recoverAuthorizationAddress",
       "serializeAuthorizationList",
       "verifyAuthorization",
+      "serializeBlockHeader",
       "buildRequest",
       "ccipRequest",
       "ccipFetch",

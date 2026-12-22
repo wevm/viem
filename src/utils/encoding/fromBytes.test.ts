@@ -1,19 +1,16 @@
-import { describe, expect, test } from 'vitest'
-
 import {
+  boolToBytes,
   bytesToBigInt,
   bytesToBool,
+  bytesToHex,
   bytesToNumber,
   bytesToString,
   fromBytes,
-} from './fromBytes.js'
-import {
-  boolToBytes,
   hexToBytes,
   numberToBytes,
   stringToBytes,
-} from './toBytes.js'
-import { bytesToHex } from './toHex.js'
+} from 'viem'
+import { describe, expect, test } from 'vitest'
 
 describe('converts bytes to number', () => {
   test('default', () => {
@@ -272,6 +269,22 @@ describe('converts bytes to boolean', () => {
 })
 
 describe('converts bytes to string', () => {
+  test('args: size, empty string', () => {
+    expect(
+      [1, 32, 64].map((size) =>
+        bytesToString(stringToBytes('', { size }), { size }),
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "",
+        "",
+        "",
+      ]
+    `)
+
+    expect(bytesToString(new Uint8Array([0]))).toBe('\u0000')
+  })
+
   test('default', () => {
     expect(fromBytes(new Uint8Array([]), 'string')).toMatchInlineSnapshot(`""`)
     expect(fromBytes(new Uint8Array([97]), 'string')).toMatchInlineSnapshot(

@@ -1,3 +1,4 @@
+import type { Abi } from 'abitype'
 import { encodeAbiParameters, encodeEventTopics } from 'viem'
 import { assertType, describe, expect, test } from 'vitest'
 
@@ -1006,6 +1007,16 @@ describe('behavior: events with identical selectors', () => {
         "eventName": "Transfer",
       }
     `)
+  })
+
+  test('one ABI decodes both logs', () => {
+    const abi = [erc721Transfer, erc20Transfer] as const
+
+    const erc20 = decodeEventLog({ abi, data: erc20Data, topics: erc20Topics })
+    const erc721 = decodeEventLog({ abi, topics: erc721Topics })
+
+    expect(erc20.args).toHaveProperty('value', 38979571n)
+    expect(erc721.args).toHaveProperty('tokenId', 5428n)
   })
 })
 
@@ -2317,4 +2328,37 @@ describe('anonymous', () => {
       }
     `)
   })
+})
+
+test('behavior: ABI gains an event after decoding', () => {
+  const abi: Abi[number][] = [{ inputs: [], name: 'Transfer', type: 'event' }]
+  decodeEventLog({ abi, topics: [toEventSelector('Transfer()')] })
+
+  abi.push({ inputs: [], name: 'Approve', type: 'event' })
+
+  expect(
+    decodeEventLog({ abi, topics: [toEventSelector('Approve()')] }),
+  ).toEqual({ eventName: 'Approve' })
+})
+
+test('behavior: malformed event', () => {
+  const abi: Abi = [
+    { inputs: [], name: 'Transfer', type: 'event' },
+    { inputs: [], name: 'Approve(', type: 'event' },
+  ]
+
+  expect(() =>
+    decodeEventLog({ abi, topics: [toEventSelector('Transfer()')] }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    decodeEventLog({ abi, topics: [toEventSelector('Transfer()')] }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Unable to normalize signature.
+
+    Version: viem@x.y.z]
+  `)
 })

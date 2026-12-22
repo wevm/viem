@@ -107,6 +107,7 @@ export const chainConfig = {
         keyData?: Hex.Hex | undefined
         keyType?:
           | 'configurable'
+          | 'mlDsa65'
           | 'p256'
           | 'secp256k1'
           | 'slhDsa128'
@@ -666,12 +667,13 @@ export const chainConfig = {
           } as never) as Promise<boolean>
         ).catch(catchRevert)
 
-      // Stateless, non-keychain signature envelopes (P256, WebAuthn, SLH-DSA-128s)
-      // can be verified directly without a network request.
+      // Stateless, non-keychain signature envelopes (P256, WebAuthn, SLH-DSA-128s,
+      // ML-DSA-65) can be verified directly without a network request.
       if (
         envelope.type === 'p256' ||
         envelope.type === 'webAuthn' ||
-        envelope.type === 'slhDsa128'
+        envelope.type === 'slhDsa128' ||
+        envelope.type === 'mlDsa65'
       ) {
         const code = await getCode(client, {
           address,
@@ -936,7 +938,7 @@ function getSimulationKey(
   account: unknown,
 ):
   | { keyData: Hex.Hex; keyType: 'webAuthn' }
-  | { keyType: 'p256' | 'secp256k1' | 'slhDsa128' } {
+  | { keyType: 'mlDsa65' | 'p256' | 'secp256k1' | 'slhDsa128' } {
   const keyType = (() => {
     if (
       account &&
@@ -949,7 +951,12 @@ function getSimulationKey(
   })()
   if (!keyType || keyType === 'webAuthn')
     return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
-  if (keyType === 'p256' || keyType === 'secp256k1' || keyType === 'slhDsa128')
+  if (
+    keyType === 'mlDsa65' ||
+    keyType === 'p256' ||
+    keyType === 'secp256k1' ||
+    keyType === 'slhDsa128'
+  )
     return { keyType }
   return { keyData: '0x0578' as const, keyType: 'webAuthn' as const }
 }

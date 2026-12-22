@@ -117,6 +117,24 @@ describe('smoke', () => {
     expectTypeOf(transactionReceipt.l1FeeScalar).toEqualTypeOf<number | null>()
     expectTypeOf(transactionReceipt.l1GasPrice).toEqualTypeOf<bigint | null>()
     expectTypeOf(transactionReceipt.l1GasUsed).toEqualTypeOf<bigint | null>()
+    expectTypeOf(transactionReceipt.l1BaseFeeScalar).toEqualTypeOf<
+      bigint | null | undefined
+    >()
+    expectTypeOf(transactionReceipt.l1BlobBaseFee).toEqualTypeOf<
+      bigint | null | undefined
+    >()
+    expectTypeOf(transactionReceipt.l1BlobBaseFeeScalar).toEqualTypeOf<
+      bigint | null | undefined
+    >()
+    expectTypeOf(transactionReceipt.operatorFeeScalar).toEqualTypeOf<
+      bigint | null | undefined
+    >()
+    expectTypeOf(transactionReceipt.operatorFeeConstant).toEqualTypeOf<
+      bigint | null | undefined
+    >()
+    expectTypeOf(transactionReceipt.daFootprintGasScalar).toEqualTypeOf<
+      bigint | null | undefined
+    >()
     expectTypeOf(transactionReceipt.depositNonce).toEqualTypeOf<
       bigint | undefined
     >()
@@ -125,6 +143,16 @@ describe('smoke', () => {
     >()
     expectTypeOf(transactionReceipt.opGasRefund).toEqualTypeOf<
       bigint | null | undefined
+    >()
+    expectTypeOf(transactionReceipt.type).toEqualTypeOf<
+      | 'legacy'
+      | 'eip2930'
+      | 'eip1559'
+      | 'eip4844'
+      | 'eip7702'
+      | 'deposit'
+      | 'postExec'
+      | (string & {})
     >()
   })
 })

@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { wait } from '../wait.js'
 
 import { promiseCache, withDedupe } from './withDedupe.js'
+import { withResolvers } from './withResolvers.js'
 
 test('default', async () => {
   let count = 0
@@ -89,5 +90,27 @@ test('behavior: errors', async () => {
     Promise.all([promise_1, promise_2]),
   ).rejects.toThrowErrorMatchingInlineSnapshot('[Error: rekt]')
   expect(count).toBe(1)
+  expect(promiseCache.has(id)).toBe(false)
+})
+
+test('keeps the replacement when an evicted request settles', async () => {
+  const id = 'evicted'
+  const first = withDedupe(async () => 'old', { id })
+  const others = Array.from({ length: promiseCache.maxSize }, (_, i) =>
+    withDedupe(async () => i, { id: String(i) }),
+  )
+  const pending = withResolvers<string>()
+  const replacement = withDedupe(() => pending.promise, { id })
+
+  await Promise.all([first, ...others])
+  const next = withDedupe(async () => 'duplicate', { id })
+  pending.resolve('new')
+
+  expect(await Promise.all([replacement, next])).toMatchInlineSnapshot(`
+    [
+      "new",
+      "new",
+    ]
+  `)
   expect(promiseCache.has(id)).toBe(false)
 })

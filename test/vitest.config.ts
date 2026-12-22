@@ -3,10 +3,6 @@ import { defineConfig, type TestProjectConfiguration } from 'vitest/config'
 
 const nodeEnv = process.env.VITE_TEMPO_ENV || 'localnet'
 const hardfork = process.env.VITE_TEMPO_HARDFORK
-// Configurable accounts need a localnet with T14 active.
-const configurableAccounts =
-  nodeEnv === 'localnet' &&
-  (!hardfork || hardfork === 'Tnext' || Number(hardfork.slice(1)) >= 14)
 // T15 removed the ValidatorConfig V1 precompile.
 const validatorConfigV1 =
   nodeEnv !== 'localnet' ||
@@ -93,7 +89,6 @@ export default defineConfig({
         test: {
           name: 'tempo',
           exclude: [
-            configurableAccounts ? '' : '**/*.accounts.test.ts',
             zoneNodeConfigured ? '' : 'src/tempo/actions/zone.test.ts',
             validatorConfigV1 ? '' : 'src/tempo/actions/validator.test.ts',
             'src/tempo/**/*.fuzz.test.ts',

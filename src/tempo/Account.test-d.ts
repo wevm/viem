@@ -129,6 +129,25 @@ test('fromConfig returns an access key account with access', () => {
   expectTypeOf(accessKey).toEqualTypeOf<Account.AccessKeyAccount>()
 })
 
+test('fromMlDsa65 returns root and access key accounts', () => {
+  const privateKey = `0x${'1'.repeat(64)}` as const
+  const root = Account.fromMlDsa65(privateKey)
+  const accessKey = Account.fromMlDsa65(privateKey, { access: root })
+
+  expectTypeOf(root).toEqualTypeOf<Account.RootAccount>()
+  expectTypeOf(
+    Account.fromMlDsa65(privateKey, {}),
+  ).toEqualTypeOf<Account.RootAccount>()
+  expectTypeOf(accessKey).toEqualTypeOf<Account.AccessKeyAccount>()
+  expectTypeOf(
+    Account.fromMlDsa65(privateKey, { access: root.address }),
+  ).toEqualTypeOf<Account.AccessKeyAccount>()
+
+  Account.fromConfig({ owners: [root] })
+  // @ts-expect-error Access-key owners are unsupported.
+  Account.fromConfig({ owners: [accessKey] })
+})
+
 test('fromSlhDsa128 returns root and access key accounts', () => {
   const privateKey = `0x${'1'.repeat(128)}` as const
   const root = Account.fromSlhDsa128(privateKey)

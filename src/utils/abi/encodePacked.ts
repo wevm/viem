@@ -11,6 +11,8 @@ import type {
 } from 'abitype'
 
 import {
+  AbiEncodingArrayLengthMismatchError,
+  type AbiEncodingArrayLengthMismatchErrorType,
   AbiEncodingLengthMismatchError,
   type AbiEncodingLengthMismatchErrorType,
   BytesSizeMismatchError,
@@ -77,6 +79,7 @@ export function encodePacked<
 }
 
 type EncodeErrorType =
+  | AbiEncodingArrayLengthMismatchErrorType
   | BoolToHexErrorType
   | BytesSizeMismatchErrorType
   | InvalidAddressErrorType
@@ -112,26 +115,44 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
   if (intMatch) {
     const [_type, baseType, bits = '256'] = intMatch
     const size = Number.parseInt(bits, 10) / 8
+    const signed = baseType === 'int'
+    // Array elements are padded to 32 bytes, so check the declared width here.
+    // `numberToHex` at that width throws the same error as a standalone value.
+    if (isArray && size < 32) {
+      const max = 2 ** (signed ? size * 8 - 1 : size * 8)
+      if ((value as number) >= max || (value as number) < (signed ? -max : 0))
+        numberToHex(value as number, { size, signed })
+    }
     return numberToHex(value as number, {
       size: isArray ? 32 : size,
-      signed: baseType === 'int',
+      signed,
     })
   }
 
   const bytesMatch = (type as string).match(bytesRegex)
   if (bytesMatch) {
-    const [_type, size] = bytesMatch
-    if (Number.parseInt(size, 10) !== ((value as Hex).length - 2) / 2)
-      throw new BytesSizeMismatchError({
-        expectedSize: Number.parseInt(size, 10),
-        givenSize: ((value as Hex).length - 2) / 2,
-      })
-    return pad(value as Hex, { dir: 'right', size: isArray ? 32 : null }) as Hex
+    const hex = value as Hex
+    const bytes: Hex = hex.length % 2 ? `0x0${hex.slice(2)}` : hex
+    const expectedSize = Number.parseInt(bytesMatch[1]!, 10)
+    const givenSize = (bytes.length - 2) / 2
+    if (givenSize !== expectedSize)
+      throw new BytesSizeMismatchError({ expectedSize, givenSize })
+    return pad(bytes, { dir: 'right', size: isArray ? 32 : null })
   }
 
   const arrayMatch = (type as string).match(arrayRegex)
   if (arrayMatch && Array.isArray(value)) {
-    const [_type, childType] = arrayMatch
+    const [_type, childType, length] = arrayMatch
+    if (length) {
+      const expectedLength = Number(length)
+      if (value.length !== expectedLength)
+        throw new AbiEncodingArrayLengthMismatchError({
+          expectedLength,
+          givenLength: value.length,
+          type: type as string,
+        })
+    }
+
     const data: Hex[] = []
     for (let i = 0; i < value.length; i++) {
       data.push(encode(childType, value[i], true))

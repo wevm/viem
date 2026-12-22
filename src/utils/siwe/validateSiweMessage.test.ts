@@ -1,3 +1,4 @@
+import type { Address } from 'abitype'
 import { expect, test, vi } from 'vitest'
 
 import { parseSiweMessage } from './parseSiweMessage.js'
@@ -97,6 +98,30 @@ test('behavior: nonce mismatch', () => {
       message,
     }),
   ).toBeFalsy()
+})
+
+test('behavior: empty address, domain, nonce or scheme', () => {
+  expect([
+    validateSiweMessage({ address: '' as Address, message }),
+    validateSiweMessage({ domain: '', message }),
+    validateSiweMessage({ nonce: '', message }),
+    validateSiweMessage({ scheme: '', message }),
+    validateSiweMessage({
+      address: undefined,
+      domain: undefined,
+      nonce: undefined,
+      scheme: undefined,
+      message,
+    }),
+  ]).toMatchInlineSnapshot(`
+    [
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]
+  `)
 })
 
 test('behavior: nonce shorter than 8 characters', () => {

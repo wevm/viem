@@ -1,0 +1,211 @@
+---
+description: Instantiate a Tempo account from an ML-DSA-65 post-quantum key.
+---
+
+import { Badge } from 'vocs'
+
+# `Account.fromMlDsa65`
+
+<Badge variant="warning">EXP</Badge>
+
+Instantiates an Account from an ML-DSA-65 private key. ML-DSA is the FIPS 204 lattice-based
+signature scheme, so the account stays secure against quantum computers. It signs in milliseconds,
+and its signatures are smaller than SLH-DSA signatures.
+
+Tempo adds this key type as signature type `0x0a` in TIP-1193.
+An ML-DSA account signs the same 32-byte digests a secp256k1 or P256 account signs. Use it on its own,
+as an owner of a [configurable account](/tempo/accounts/account.fromConfig), as an access key, or to
+sign Tempo authorization list entries.
+
+:::warning
+ML-DSA keys are not live on Tempo mainnet or testnet yet. Until TIP-1193 activates there, use them
+only on a local or development network.
+:::
+
+## Usage
+
+```ts twoslash
+import { Account, MlDsa65 } from 'viem/tempo'
+
+const owner = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+const account = Account.fromConfig({ owners: [owner] })
+
+console.log('Address:', account.address)
+// @log: Address: 0x...
+```
+
+### Combine with Other Owners
+
+An ML-DSA owner can sit next to owners of other key types, such as a classical key for daily use
+and an ML-DSA key for recovery.
+
+```ts twoslash
+import { Account, MlDsa65 } from 'viem/tempo'
+
+const owner = Account.fromSecp256k1(
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+)
+const recovery = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+
+const account = Account.fromConfig({
+  owners: [owner, recovery],
+})
+```
+
+### Access Keys
+
+Create an account that acts as an access key for a parent account:
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { Account, MlDsa65 } from 'viem/tempo'
+import { client } from './viem.config'
+
+// Create root account
+const account = Account.fromConfig({
+  owners: [
+    Account.fromSecp256k1(
+      '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+    ),
+  ],
+})
+
+// Create access key
+const accessKey = Account.fromMlDsa65(MlDsa65.randomPrivateKey(), {
+  access: account,
+})
+
+// Sign a key authorization
+const keyAuthorization = await client.accessKey.signAuthorization({
+  account,
+  accessKey,
+  expiry: Math.floor(Date.now() / 1000) + 86400, // 24 hour expiry
+})
+
+// Attach to next transaction
+const receipt = await client.sendTransactionSync({
+  account: accessKey,
+  keyAuthorization,
+  to: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/viem.config.ts:setup]
+```
+
+:::
+
+### Sign an Authorization List Entry
+
+An ML-DSA account can delegate its address through a Tempo `authorizationList` entry. Sign the
+entry's payload with `sign` and attach the envelope with `AuthorizationTempo`. `signAuthorization`
+returns a secp256k1 authorization, so it does not apply to ML-DSA keys.
+
+:::code-group
+
+```ts twoslash [example.ts]
+import { AuthorizationTempo, SignatureEnvelope } from 'ox/tempo'
+import { Account, MlDsa65 } from 'viem/tempo'
+import { client } from './viem.config'
+
+const authority = Account.fromMlDsa65(MlDsa65.randomPrivateKey())
+
+const authorization = AuthorizationTempo.from({
+  address: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+  chainId: client.chain.id,
+  nonce: 0n,
+})
+const signature = await authority.sign({
+  hash: AuthorizationTempo.getSignPayload(authorization),
+})
+
+const receipt = await client.sendTransactionSync({
+  authorizationList: [
+    AuthorizationTempo.from(authorization, {
+      signature: SignatureEnvelope.from(signature),
+    }),
+  ],
+  to: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+})
+```
+
+```ts twoslash [viem.config.ts] filename="viem.config.ts"
+// [!include ~/snippets/tempo/viem.config.ts:setup]
+```
+
+:::
+
+## Limitations
+
+- `signAuthorization` throws, since it returns a secp256k1 authorization. Sign a Tempo
+  authorization list entry with `sign` instead.
+- An ML-DSA signature with its public key is about 5.3 kB, so ML-DSA transactions cost more
+  intrinsic gas than secp256k1 or P256 transactions.
+
+## Return Type
+
+The return type of `Account.fromMlDsa65` is backwards compatible with Viem's `Account` type.
+
+```ts
+type ReturnType = Account
+
+type Account = {
+  /** Account address */
+  address: Address
+  /** Key type */
+  keyType: 'mlDsa65'
+  /** Raw 1,952-byte ML-DSA-65 public key (hex) */
+  publicKey: Hex
+  /** Account source */
+  source: string
+  /** Account type */
+  type: 'local'
+
+  /** Signs a raw digest */
+  sign: (parameters: { hash: Hex }) => Promise<Hex>
+  /** Throws: returns secp256k1 authorizations only */
+  signAuthorization: (parameters: SignAuthorizationParameters) => Promise<never>
+  /** Signs a key authorization */
+  signKeyAuthorization: (
+    key: { accessKeyAddress: Address; keyType: string },
+    parameters?: { expiry?: bigint; limits?: Limits }
+  ) => Promise<KeyAuthorization>
+  /** Signs a EIP-191 `personal_sign` message */
+  signMessage: (parameters: { message: string | { raw: Hex } }) => Promise<Hex>
+  /** Signs a transaction */
+  signTransaction: (transaction: TransactionRequest) => Promise<Hex>
+  /** Signs a EIP-712 typed data */
+  signTypedData: (typedData: TypedData) => Promise<Hex>
+  /** Signs a TIP-20 channel voucher */
+  signVoucher: (parameters: {
+    chainId: number | bigint
+    channel: Channel.from.Value | Hex
+    cumulativeAmount: bigint
+  }) => Promise<Hex>
+}
+```
+
+## Parameters
+
+### privateKey
+
+- **Type:** `Hex`
+
+The 32-byte ML-DSA-65 private key seed as a hex string.
+
+### options (optional)
+
+#### options.access
+
+- **Type:** `Address | Account`
+
+Parent account to access. Access keys require Keychain V2.
+
+#### options.keyAuthorization
+
+- **Type:** `KeyAuthorization.Signed`
+
+Signed key authorization of the access key, which the account attaches to its transactions until the
+chain registers the access key.

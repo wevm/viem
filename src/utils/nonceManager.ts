@@ -64,18 +64,47 @@ export function createNonceManager(
   const promiseMap = new Map<string, Promise<number>>()
 
   const getKey = ({ address, chainId }: FunctionParameters) =>
-    `${address}.${chainId}`
+    `${address.toLowerCase()}.${chainId}`
   const resetCache = (key: string) => {
     deltaMap.delete(key)
     promiseMap.delete(key)
   }
 
-  return {
-    async consume({ address, chainId, client }) {
-      const key = getKey({ address, chainId })
-      const promise = this.get({ address, chainId, client })
+  const get = async (
+    key: string,
+    { address, chainId, client }: FunctionParameters & { client: Client },
+  ) => {
+    let promise = promiseMap.get(key)
+    if (!promise) {
+      promise = (async () => {
+        try {
+          const nonce = await source.get({ address, chainId, client })
+          const previousNonce = nonceMap.get(key)
+          if (previousNonce !== undefined && nonce <= previousNonce)
+            return previousNonce + 1
+          nonceMap.delete(key)
+          return nonce
+        } finally {
+          resetCache(key)
+        }
+      })()
+      promiseMap.set(key, promise)
+    }
 
-      this.increment({ address, chainId })
+    const delta = deltaMap.get(key) ?? 0
+    return delta + (await promise)
+  }
+  const increment = (key: string) => {
+    deltaMap.set(key, (deltaMap.get(key) ?? 0) + 1)
+  }
+
+  return {
+    async consume(parameters) {
+      const { address, chainId } = parameters
+      const key = getKey(parameters)
+      const promise = get(key, parameters)
+
+      increment(key)
       const nonce = await promise
 
       await source.set({ address, chainId }, nonce)
@@ -83,36 +112,14 @@ export function createNonceManager(
 
       return nonce
     },
-    async increment({ address, chainId }) {
-      const key = getKey({ address, chainId })
-      const delta = deltaMap.get(key) ?? 0
-      deltaMap.set(key, delta + 1)
+    async increment(parameters) {
+      increment(getKey(parameters))
     },
-    async get({ address, chainId, client }) {
-      const key = getKey({ address, chainId })
-
-      let promise = promiseMap.get(key)
-      if (!promise) {
-        promise = (async () => {
-          try {
-            const nonce = await source.get({ address, chainId, client })
-            const previousNonce = nonceMap.get(key)
-            if (previousNonce !== undefined && nonce <= previousNonce)
-              return previousNonce + 1
-            nonceMap.delete(key)
-            return nonce
-          } finally {
-            resetCache(key)
-          }
-        })()
-        promiseMap.set(key, promise)
-      }
-
-      const delta = deltaMap.get(key) ?? 0
-      return delta + (await promise)
+    async get(parameters) {
+      return get(getKey(parameters), parameters)
     },
-    reset({ address, chainId }) {
-      const key = getKey({ address, chainId })
+    reset(parameters) {
+      const key = getKey(parameters)
       nonceMap.delete(key)
       resetCache(key)
     },
