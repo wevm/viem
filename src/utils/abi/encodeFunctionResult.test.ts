@@ -403,5 +403,5 @@ test('returns empty string', () => {
       abi,
       data: encodeFunctionResult({ abi, result: '' }),
     }),
-  ).toBe('')
+  ).toMatchInlineSnapshot(`""`)
 })
