@@ -220,9 +220,11 @@ export async function getSocketRpcClient<socket extends {}>(
             const isSubscription = data.method === 'eth_subscription'
             const id = isSubscription ? data.params.subscription : data.id
             const cache = isSubscription ? subscriptions : requests
-            const callback = cache.get(id)
+            const callback = isSubscription
+              ? cache.get(id)
+              : getRequest(cache, id)
             if (callback) callback.onResponse(data)
-            if (!isSubscription) cache.delete(id)
+            if (!isSubscription) deleteRequest(requests, id)
           },
         })
 
@@ -309,7 +311,8 @@ export async function getSocketRpcClient<socket extends {}>(
           const id = body.id ?? idCache.take()
 
           const callback = (response: RpcResponse) => {
-            if (typeof response.id === 'number' && id !== response.id) return
+            if (response.id != null && String(id) !== String(response.id))
+              return
 
             // If we are subscribing to a topic, we want to set up a listener for incoming
             // messages.
@@ -382,4 +385,28 @@ export async function getSocketRpcClient<socket extends {}>(
 
   const [_, [socketClient_]] = await schedule()
   return socketClient_
+}
+
+function getRequest(requests: CallbackMap, id: Id | null | undefined) {
+  if (id == null) return
+  const request = requests.get(id)
+  if (request) return request
+  // Some servers echo a numeric id as a string, and the reverse.
+  if (typeof id === 'string') {
+    const numeric = Number(id)
+    if (String(numeric) === id) return requests.get(numeric)
+    return
+  }
+  return requests.get(String(id))
+}
+
+function deleteRequest(requests: CallbackMap, id: Id | null | undefined) {
+  if (id == null) return
+  if (requests.delete(id)) return
+  if (typeof id === 'string') {
+    const numeric = Number(id)
+    if (String(numeric) === id) requests.delete(numeric)
+    return
+  }
+  requests.delete(String(id))
 }
