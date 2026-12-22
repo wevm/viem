@@ -1800,6 +1800,88 @@ describe('prepareSwap', () => {
     ])
   })
 
+  test('behavior: buys the fee when it is paid in tokenOut', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const { amount: held } = await Actions.token.getBalance(client, {
+      token: base,
+    })
+
+    const calls = await Actions.dex.prepareSwap(client, {
+      amountOut: held + parseUnits('100', 6),
+      fee: { amount: parseUnits('1', 6), token: base },
+      tokenIn: [quote],
+      tokenOut: base,
+    })
+
+    // The buy covers the 100 shortfall and the 1 fee, capped at 101 plus 1%.
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: parseUnits('102.01', 6),
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('101', 6),
+        maxAmountIn: parseUnits('102.01', 6),
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
+  })
+
+  test('behavior: holds back the fee from tokenIn', async () => {
+    const { base, quote } = await setupTokenPair(client)
+    await Actions.dex.placeSync(client, {
+      amount: parseUnits('500', 6),
+      tick: Tick.fromPrice('1.001'),
+      token: base,
+      type: 'sell',
+    })
+    const account = accounts[8]!.address
+    await Actions.token.transferSync(client, {
+      amount: parseUnits('100.5', 6),
+      to: account,
+      token: quote,
+    })
+    const options = {
+      account,
+      amountOut: parseUnits('100', 6),
+      tokenIn: [quote],
+      tokenOut: base,
+    }
+
+    const unfunded = await Actions.dex.prepareSwap(client, {
+      ...options,
+      fee: { amount: parseUnits('0.5', 6), token: quote },
+    })
+    const calls = await Actions.dex.prepareSwap(client, {
+      ...options,
+      fee: { amount: parseUnits('0.3', 6), token: quote },
+    })
+
+    // The quote of about 100.1 exceeds the 100 left after a 0.5 fee, but fits the 100.2 left after a 0.3 fee.
+    expect(unfunded).toMatchInlineSnapshot(`undefined`)
+    expect(calls).toEqual([
+      Actions.token.approve.call({
+        amount: parseUnits('100.2', 6),
+        spender: Addresses.stablecoinDex,
+        token: quote,
+      }),
+      Actions.dex.buy.call({
+        amountOut: parseUnits('100', 6),
+        maxAmountIn: parseUnits('100.2', 6),
+        tokenIn: quote,
+        tokenOut: base,
+      }),
+    ])
+  })
+
   test('behavior: throws when a quote fails without revert data', async () => {
     const { base, quote } = await setupTokenPair(client)
     await Actions.dex.placeSync(client, {
@@ -1921,19 +2003,20 @@ describe('prepareSwap', () => {
       )
     })
 
-    const calls = await Actions.dex.prepareSwap(
-      getClient({
-        account: accounts[0],
-        transport: http(server.url, { retryCount: 0 }),
-      }),
-      {
-        account: accounts[7]!.address,
-        amountOut: parseUnits('100', 6),
-        tokenIn: [unfunded, quote],
-        tokenOut: base,
-      },
-    )
-    await server.close()
+    const calls = await Actions.dex
+      .prepareSwap(
+        getClient({
+          account: accounts[0],
+          transport: http(server.url, { retryCount: 0 }),
+        }),
+        {
+          account: accounts[7]!.address,
+          amountOut: parseUnits('100', 6),
+          tokenIn: [unfunded, quote],
+          tokenOut: base,
+        },
+      )
+      .finally(() => server.close())
 
     expect(calls).toEqual([
       Actions.token.approve.call({
@@ -1977,6 +2060,14 @@ describe('prepareSwap', () => {
       Actions.dex.prepareSwap(client, { ...options, maxAmountIn: 0n }),
     ).rejects.toThrowErrorMatchingInlineSnapshot(
       `[Error: maxAmountIn must be positive.]`,
+    )
+    await expect(
+      Actions.dex.prepareSwap(client, {
+        ...options,
+        fee: { amount: -1n, token: options.tokenOut },
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `[Error: fee.amount must not be negative.]`,
     )
   })
 })

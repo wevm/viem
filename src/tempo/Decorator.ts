@@ -1774,7 +1774,8 @@ type DecoratorBase<
      * Prepares an approval and exact-output buy for the missing token balance.
      * Tries input tokens in order. The approval and buy share a maximum input
      * bounded by the available balance, spending cap, and quote plus slippage.
-     * No transaction is submitted, and the transaction fee is not budgeted.
+     * No transaction is submitted. Pass `fee` to budget for a transaction fee
+     * paid in `tokenOut` or a `tokenIn`.
      *
      * @example
      * ```ts
@@ -1794,7 +1795,7 @@ type DecoratorBase<
      * if (calls.length) await client.sendTransaction({ calls })
      * ```
      *
-     * @param parameters - Account, target balance, input tokens, and spending limits.
+     * @param parameters - Account, target balance, fee, input tokens, and spending limits.
      * @returns An empty tuple if funded, two calls for a swap, or `undefined` if no route qualifies.
      */
     prepareSwap: (

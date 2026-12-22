@@ -50,7 +50,7 @@ const calls = await Actions.dex.prepareSwap(client, {
 
 ### Send the Prepared Calls
 
-Send the approval and buy in one transaction. An empty array means the account already holds `amountOut`, and `undefined` means no input token can cover the shortfall. The calls do not budget for the transaction fee, so pay it in a token other than `tokenIn` and `tokenOut`, or through a fee payer.
+Send the approval and buy in one transaction. An empty array means the account already holds `amountOut`, and `undefined` means no input token can cover the shortfall. When the transaction fee is paid in `tokenOut` or a `tokenIn`, pass [`fee`](#fee-optional) so the calls budget for it.
 
 ```ts twoslash
 import { parseUnits } from 'viem'
@@ -98,7 +98,7 @@ const calls = await client.dex.prepareSwap({
 
 - **Type:** `bigint`
 
-Balance of `tokenOut` the account should hold after the swap. Only the shortfall is bought. The transaction fee is not included, so a fee paid in `tokenOut` leaves the balance short by that fee.
+Balance of `tokenOut` the account should hold after the swap. Only the shortfall is bought. Pass [`fee`](#fee-optional) when the transaction fee is paid in `tokenOut`, or the balance ends short by that fee.
 
 ```ts twoslash
 import { parseUnits } from 'viem'
@@ -106,6 +106,27 @@ import { client } from './viem.config'
 // ---cut---
 const calls = await client.dex.prepareSwap({
   amountOut: parseUnits('100', 6), // [!code focus]
+  tokenIn: ['0x20c0000000000000000000000000000000000001'],
+  tokenOut: '0x20c0000000000000000000000000000000000003',
+})
+```
+
+### fee (optional)
+
+- **Type:** `{ amount: bigint; token: Address }`
+
+Transaction fee to budget for, in the token that pays it. A fee in `tokenOut` is added to the buy, and a fee in a `tokenIn` is held back from that token's balance. Other tokens are unaffected.
+
+```ts twoslash
+import { parseUnits } from 'viem'
+import { client } from './viem.config'
+// ---cut---
+const calls = await client.dex.prepareSwap({
+  amountOut: parseUnits('100', 6),
+  fee: { // [!code focus]
+    amount: parseUnits('0.01', 6), // [!code focus]
+    token: '0x20c0000000000000000000000000000000000003', // [!code focus]
+  }, // [!code focus]
   tokenIn: ['0x20c0000000000000000000000000000000000001'],
   tokenOut: '0x20c0000000000000000000000000000000000003',
 })

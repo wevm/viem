@@ -17,6 +17,7 @@ import {
 import { writeContractSync } from '../../actions/wallet/writeContractSync.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { maxUint128 } from '../../constants/number.js'
 import { BaseError, type BaseErrorType } from '../../errors/base.js'
 import { ContractFunctionRevertedError } from '../../errors/contract.js'
 import type { Account } from '../../types/account.js'
@@ -1708,7 +1709,8 @@ export namespace placeSync {
  * Reads the account's balance of `tokenOut` and, when it falls short of `amountOut`,
  * quotes an exact-output buy of the shortfall from each `tokenIn` in preference order.
  * Returns an approval and a buy for the first token whose quote fits `maxAmountIn` and
- * the account's balance. Does not submit a transaction or budget for its fee.
+ * the account's balance. Does not submit a transaction. Pass `fee` to budget for the
+ * transaction fee when it is paid in `tokenOut` or a `tokenIn`.
  *
  * @example
  * ```ts
@@ -1747,6 +1749,7 @@ export async function prepareSwap<
   const {
     account: acc = client.account,
     amountOut,
+    fee,
     maxAmountIn,
     slippage = 1,
     tokenIn,
@@ -1757,6 +1760,8 @@ export async function prepareSwap<
   if (!Number.isFinite(slippage) || slippage < 0 || slippage > 50)
     throw new Error('slippage must be between 0 and 50 percent.')
   if (amountOut < 0n) throw new Error('amountOut must not be negative.')
+  if (fee && fee.amount < 0n)
+    throw new Error('fee.amount must not be negative.')
   if (maxAmountIn !== undefined && maxAmountIn <= 0n)
     throw new Error('maxAmountIn must be positive.')
 
@@ -1781,13 +1786,17 @@ export async function prepareSwap<
   ])
   if (held >= amountOut) return []
 
-  const deficit = amountOut - held
+  // The fee leaves the account in its token, so that token needs it on top of the swap.
+  const feeIn = (token: Address) =>
+    fee && fee.token.toLowerCase() === token.toLowerCase() ? fee.amount : 0n
+  const deficit = amountOut + feeIn(tokenOut) - held
   const bps = BigInt(Math.round(slippage * 100))
   const withSlippage = (amount: bigint) => amount + (amount * bps) / 10_000n
   const cap = maxAmountIn ?? withSlippage(deficit)
-  for (const { balance, token } of balances) {
-    // A token the account does not hold cannot fund the buy, so it is not quoted.
-    if (balance === 0n) continue
+  for (const { balance: gross, token } of balances) {
+    const balance = gross - feeIn(token)
+    // A token the account does not hold beyond the fee cannot fund the buy, so it is not quoted.
+    if (balance <= 0n) continue
     const args = { amountOut: deficit, tokenIn: token, tokenOut }
     const quote = await getBuyQuote(client, args).catch((error) => {
       // A revert with data means the DEX has no route for this pair. Anything else,
@@ -1805,10 +1814,11 @@ export async function prepareSwap<
       throw error
     })
     if (quote === undefined || quote > cap || quote > balance) continue
-    // Never above the cap or the balance, and never below the quote.
+    // Never above the cap, the balance or the uint128 buy limit, and never below the quote.
     let amount = withSlippage(quote)
     if (cap < amount) amount = cap
     if (balance < amount) amount = balance
+    if (maxUint128 < amount) amount = maxUint128
     return [
       tokenActions.approve.call({
         amount,
@@ -1825,8 +1835,10 @@ export namespace prepareSwap {
   export type Parameters<
     account extends Account | undefined = Account | undefined,
   > = GetAccountParameter<account> & {
-    /** Balance of `tokenOut` the account should hold after the swap. Does not include the transaction fee. */
+    /** Balance of `tokenOut` the account should hold after the swap. */
     amountOut: bigint
+    /** Transaction fee to budget for, in the token that pays it. A fee in `tokenOut` is added to the buy, and a fee in a `tokenIn` is held back from that token's balance. */
+    fee?: { amount: bigint; token: Address } | undefined
     /** Most `tokenIn` the buy may spend. Defaults to the shortfall plus slippage, which assumes `tokenIn` and `tokenOut` trade near parity. */
     maxAmountIn?: bigint | undefined
     /** Percentage added to the quote for price movement, rounded to basis points. Defaults to 1. */
