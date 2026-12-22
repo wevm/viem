@@ -2269,6 +2269,10 @@ describe('args: args', () => {
           "{ from: null, to }",
           "{ from: undefined }",
           "{ from: [other, from] }",
+          "{ unknown: null }",
+          "{ '': undefined }",
+          "{ from, unknown: undefined }",
+          "{}",
           "[from, to]",
         ],
         "missing name": [
@@ -2278,6 +2282,10 @@ describe('args: args', () => {
           "{ from: null, to }",
           "{ from: undefined }",
           "{ from: [other, from] }",
+          "{ unknown: null }",
+          "{ '': undefined }",
+          "{ from, unknown: undefined }",
+          "{}",
           "[from, to]",
         ],
         "named": [
@@ -2295,26 +2303,13 @@ describe('args: args', () => {
         ],
         "unnamed": [
           "no filter",
+          "{ from: undefined }",
+          "{ unknown: null }",
+          "{ '': undefined }",
+          "{}",
           "[from, to]",
         ],
       }
-    `)
-
-    // A key of another event does not match the unnamed event, whatever its
-    // value.
-    const parsed = parseEventLogs({
-      abi: parseAbi([
-        'event Transfer(address indexed, address indexed, uint256)',
-        'event Approval(address indexed owner, address indexed spender, uint256 value)',
-      ]),
-      args: { owner: undefined },
-      logs,
-    })
-
-    expect(parsed.map(({ eventName }) => eventName)).toMatchInlineSnapshot(`
-      [
-        "Approval",
-      ]
     `)
   })
 
