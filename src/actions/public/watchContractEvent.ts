@@ -240,24 +240,20 @@ export function watchContractEvent<
                     : previousBlockNumber + 1n,
               })) as Filter<'event', abi, eventName>
               previousBlockNumber = blockNumber
-            } catch {
-              // Fall back to `getLogs` instead of polling an uninstalled filter.
-              filter = undefined
-            }
-            initialized = true
-            // Unwatch can run while `eth_newFilter` is still in flight, so the
-            // cleanup path never sees this filter. Drop it here instead.
-            if (!active) {
-              if (filter)
+              // Unwatch can run while `eth_newFilter` is still in flight, so the
+              // cleanup path never sees this filter. Drop it here instead.
+              if (!active)
                 await getAction(
                   client,
                   uninstallFilter,
                   'uninstallFilter',
                 )({ filter })
+            } catch {
+              // Fall back to `getLogs` instead of polling an uninstalled filter.
               filter = undefined
-              return
             }
-            if (filter) return
+            initialized = true
+            if (filter || !active) return
           }
 
           try {

@@ -1623,7 +1623,8 @@ describe('poll', () => {
     const url = await createRpcProxy(
       anvilMainnet.rpcUrl.http,
       async ({ method, params }) => {
-        if (method !== 'eth_newFilter') return undefined
+        if (method !== 'eth_newFilter' && method !== 'eth_uninstallFilter')
+          return undefined
         const response = await fetch(anvilMainnet.rpcUrl.http, {
           body: JSON.stringify({
             id: 0,
@@ -1635,6 +1636,10 @@ describe('poll', () => {
           method: 'POST',
         })
         const json = (await response.json()) as { result: Hex.Hex }
+        // The node uninstalls the filter, but the reply fails. The watcher must
+        // not turn that error into an unhandled rejection.
+        if (method === 'eth_uninstallFilter')
+          return { error: { code: -32603, message: 'Internal error' } }
         filterId = json.result
         started.resolve()
         await hold.promise
@@ -1643,7 +1648,7 @@ describe('poll', () => {
     )
     const client_ = createClient({
       ...anvilMainnet.clientConfig,
-      transport: http(url),
+      transport: http(url, { retryCount: 0 }),
     })
 
     const unwatch = watchEvent(client_, {
