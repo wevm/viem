@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
+import { createRpcProxy } from '~test/utils.js'
 import { type Client, createClient } from '../../clients/createClient.js'
+import { http } from '../../clients/transports/http.js'
 import { webSocket } from '../../clients/transports/webSocket.js'
 import { parseEther } from '../../utils/unit/parseEther.js'
 import { wait } from '../../utils/wait.js'
@@ -121,6 +123,64 @@ describe('poll', () => {
       expect(error).toMatchInlineSnapshot('[Error: bar]')
       unwatch()
     })
+  })
+
+  test('uninstalls a filter created after unwatch', async () => {
+    const started = Promise.withResolvers<void>()
+    const hold = Promise.withResolvers<void>()
+    let filterId: `0x${string}` | undefined
+
+    const url = await createRpcProxy(
+      anvilMainnet.rpcUrl.http,
+      async ({ method, params }) => {
+        if (method !== 'eth_newPendingTransactionFilter') return undefined
+        const response = await fetch(anvilMainnet.rpcUrl.http, {
+          body: JSON.stringify({
+            id: 0,
+            jsonrpc: '2.0',
+            method,
+            params,
+          }),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        })
+        const json = (await response.json()) as { result: `0x${string}` }
+        filterId = json.result
+        started.resolve()
+        await hold.promise
+        return { result: json.result }
+      },
+    )
+    const client_ = createClient({
+      ...anvilMainnet.clientConfig,
+      transport: http(url),
+    })
+
+    const unwatch = watchPendingTransactions(client_, {
+      onTransactions: () => {},
+      poll: true,
+      pollingInterval: 100,
+    })
+    await started.promise
+    unwatch()
+    hold.resolve()
+
+    const status = await (async () => {
+      const deadline = Date.now() + 2_000
+      while (Date.now() < deadline) {
+        try {
+          await client.request({
+            method: 'eth_getFilterChanges',
+            params: [filterId!],
+          })
+        } catch {
+          return 'uninstalled'
+        }
+        await wait(50)
+      }
+      return 'alive'
+    })()
+    expect(status).toMatchInlineSnapshot(`"uninstalled"`)
   })
 })
 

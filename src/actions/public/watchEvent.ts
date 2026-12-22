@@ -266,6 +266,18 @@ export function watchEvent<
               filter = undefined
             }
             initialized = true
+            // Unwatch can run while `eth_newFilter` is still in flight, so the
+            // cleanup path never sees this filter. Drop it here instead.
+            if (!active) {
+              if (filter)
+                await getAction(
+                  client,
+                  uninstallFilter,
+                  'uninstallFilter',
+                )({ filter })
+              filter = undefined
+              return
+            }
             if (filter) return
           }
 
