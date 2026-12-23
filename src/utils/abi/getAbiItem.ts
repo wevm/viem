@@ -118,14 +118,8 @@ export function getAbiItemInternal(
       )
     const index = getSelectorIndex(abi as Abi, itemsCache, toSelector)
     if (!index)
-      return (abi as Abi).filter(
-        (abiItem) =>
-          (!type || abiItem.type === type) && toSelector(abiItem) === selector,
-      )
-    const items = index.get(selector as Hex) ?? []
-    if (!type || items.length === 0) return items
-    if (items.length === 1) return items[0]?.type === type ? items : []
-    return items.filter((item) => item.type === type)
+      return (abi as Abi).filter((abiItem) => toSelector(abiItem) === selector)
+    return index.get(selector as Hex) ?? []
   })()
 
   if (abiItems.length === 0) return undefined
