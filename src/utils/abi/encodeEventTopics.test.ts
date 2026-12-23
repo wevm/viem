@@ -1,3 +1,4 @@
+import { parseAbi } from 'viem'
 import { expect, test } from 'vitest'
 
 import { encodeEventTopics } from './encodeEventTopics.js'
@@ -671,4 +672,54 @@ test('https://github.com/wevm/viem/issues/4461', () => {
     null,
     null,
   ])
+})
+
+test('mixed ABI item types', () => {
+  const abi = parseAbi([
+    'function foo(uint256 value) view returns (uint256)',
+    'event foo(uint256 indexed value)',
+    'error foo(uint256 value)',
+  ])
+
+  const abis = [
+    abi,
+    [abi[0], abi[2], abi[1]],
+    [abi[1], abi[0], abi[2]],
+    [abi[1], abi[2], abi[0]],
+    [abi[2], abi[0], abi[1]],
+    [abi[2], abi[1], abi[0]],
+  ] as const
+
+  const results = abis.map((abi) =>
+    encodeEventTopics({ abi, eventName: 'foo', args: { value: 42n } }),
+  )
+
+  expect(results).toMatchInlineSnapshot(`
+    [
+      [
+        "0x2fbebd3821c4e005fbe0a9002cc1bd25dc266d788dba1dbcb39cc66a07e7b38b",
+        "0x000000000000000000000000000000000000000000000000000000000000002a",
+      ],
+      [
+        "0x2fbebd3821c4e005fbe0a9002cc1bd25dc266d788dba1dbcb39cc66a07e7b38b",
+        "0x000000000000000000000000000000000000000000000000000000000000002a",
+      ],
+      [
+        "0x2fbebd3821c4e005fbe0a9002cc1bd25dc266d788dba1dbcb39cc66a07e7b38b",
+        "0x000000000000000000000000000000000000000000000000000000000000002a",
+      ],
+      [
+        "0x2fbebd3821c4e005fbe0a9002cc1bd25dc266d788dba1dbcb39cc66a07e7b38b",
+        "0x000000000000000000000000000000000000000000000000000000000000002a",
+      ],
+      [
+        "0x2fbebd3821c4e005fbe0a9002cc1bd25dc266d788dba1dbcb39cc66a07e7b38b",
+        "0x000000000000000000000000000000000000000000000000000000000000002a",
+      ],
+      [
+        "0x2fbebd3821c4e005fbe0a9002cc1bd25dc266d788dba1dbcb39cc66a07e7b38b",
+        "0x000000000000000000000000000000000000000000000000000000000000002a",
+      ],
+    ]
+  `)
 })

@@ -36,7 +36,7 @@ import {
   encodeAbiParameters,
 } from './encodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
-import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
+import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/encodeEventTopics'
 
@@ -105,7 +105,7 @@ export function encodeEventTopics<
 
   let abiItem = abi[0]
   if (eventName) {
-    const item = getAbiItem({ abi, name: eventName })
+    const item = getAbiItemInternal({ abi, name: eventName }, 'event')
     if (!item) throw new AbiEventNotFoundError(eventName, { docsPath })
     abiItem = item
   }
