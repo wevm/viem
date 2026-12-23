@@ -29,6 +29,7 @@ import { parseEther } from '../../utils/unit/parseEther.js'
 import { parseGwei } from '../../utils/unit/parseGwei.js'
 import { mine } from '../test/mine.js'
 import { signAuthorization } from '../wallet/signAuthorization.js'
+import { getBlock } from './getBlock.js'
 import { simulateContract } from './simulateContract.js'
 
 const client = anvilMainnet
@@ -288,6 +289,38 @@ test('args: dataSuffix (odd length)', async () => {
       "0x1249c58b0abc",
     ]
   `)
+})
+
+test('args: blockHash', async () => {
+  const address = '0x0000000000000000000000000000000000000420'
+  const block = await getBlock(client)
+  await mine(client, { blocks: 1 })
+
+  const { result } = await simulateContract(client, {
+    abi: [
+      {
+        name: 'blockNumber',
+        type: 'function',
+        stateMutability: 'nonpayable',
+        inputs: [],
+        outputs: [{ type: 'uint256' }],
+      },
+    ],
+    address,
+    account: accounts[0].address,
+    blockHash: block.hash!,
+    functionName: 'blockNumber',
+    requireCanonical: true,
+    stateOverride: [
+      {
+        address,
+        // Returns the block number for any calldata.
+        code: '0x4360005260206000f3',
+      },
+    ],
+  })
+
+  expect(result).toEqual(block.number)
 })
 
 describe('BAYC', () => {
