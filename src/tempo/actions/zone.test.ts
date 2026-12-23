@@ -1011,11 +1011,33 @@ describe('requestWithdrawal', () => {
     const [, call] = zoneActions.requestWithdrawal.calls({
       amount: 1n,
       callbackGas: 10_000_000n,
+      fallbackRecipient: account.address,
       to: account.address,
       token: '0x20c0000000000000000000000000000000000001',
     })
 
     expect(call.args[4]).toBe(10_000_000n)
+  })
+
+  test('behavior: falls back to `to` without a callback', () => {
+    const [, call] = zoneActions.requestWithdrawal.calls({
+      amount: 1n,
+      to: accounts[2].address,
+      token: '0x20c0000000000000000000000000000000000001',
+    })
+
+    expect(call.args[5]).toBe(accounts[2].address)
+  })
+
+  test('error: requires a fallback recipient for a callback withdrawal', () => {
+    expect(() =>
+      zoneActions.requestWithdrawal.calls({
+        amount: 1n,
+        callbackGas: 10_000_000n,
+        to: accounts[2].address,
+        token: '0x20c0000000000000000000000000000000000001',
+      }),
+    ).toThrowError('`fallbackRecipient` is required for a callback withdrawal.')
   })
 
   test('behavior: prepares a withdrawal transaction request and maximum fee', async () => {
@@ -1027,6 +1049,7 @@ describe('requestWithdrawal', () => {
     const prepared = await zoneActions.requestWithdrawal.prepare(zoneClient, {
       amount: 1n,
       callbackGas: 100_000n,
+      to: accounts[2].address,
       token: zoneToken,
     })
 
@@ -1036,7 +1059,7 @@ describe('requestWithdrawal', () => {
       data: '0x',
       fallbackRecipient: account.address,
       memo: zeroHash,
-      to: account.address,
+      to: accounts[2].address,
       token: zoneToken,
     })
     expect(prepared.request.calls).toHaveLength(2)
@@ -1060,6 +1083,7 @@ describe('requestWithdrawal', () => {
     if (decoded.functionName !== 'requestWithdrawal')
       throw new Error('Unexpected prepared withdrawal call.')
     expect(decoded.args[4]).toBe(100_000n)
+    expect(decoded.args[5]).toBe(account.address)
     expect(prepared).not.toHaveProperty('totalFee')
     expect(prepared).not.toHaveProperty('transactionFee')
     expect(prepared).not.toHaveProperty('withdrawalFee')

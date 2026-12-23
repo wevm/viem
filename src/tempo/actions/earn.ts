@@ -1036,7 +1036,7 @@ export namespace privateDeposit {
       assetAmount,
       callbackGas = zoneGatewayCallbackGas,
       tempoRefundRecipient,
-      fallbackRecipient = tempoRefundRecipient,
+      fallbackRecipient,
       gateway,
       portalAddress: portalAddress_,
       recipient,
@@ -2422,7 +2422,7 @@ export namespace privateRedeem {
       actionId = Hex.random(32),
       callbackGas = zoneGatewayCallbackGas,
       tempoRefundRecipient,
-      fallbackRecipient = tempoRefundRecipient,
+      fallbackRecipient,
       gateway,
       portalAddress: portalAddress_,
       recipient,
@@ -3048,7 +3048,11 @@ type PrivatePreparationParameters = {
   actionId?: Hex.Hex | undefined
   /** Gas reserved for the parent-chain callback. @default `10_000_000n` */
   callbackGas?: bigint | undefined
-  /** Public recipient if the parent-chain callback fails. @default `tempoRefundRecipient` */
+  /**
+   * Zone account credited if the parent-chain callback fails. From T16, it
+   * must be the withdrawing account.
+   * @default the withdrawing account, set when the withdrawal is requested
+   */
   fallbackRecipient?: Address | undefined
   /** Zone gateway address. */
   gateway: Address
@@ -3079,8 +3083,8 @@ type PreparedZoneRequest = {
   chainId: number
   /** Encoded gateway callback. */
   data: Hex.Hex
-  /** Public recipient if the parent-chain callback fails. */
-  fallbackRecipient: Address
+  /** Zone account credited if the parent-chain callback fails. @default the withdrawing account */
+  fallbackRecipient?: Address | undefined
   /** Parent-chain block before the withdrawal is submitted. */
   fromBlock: bigint
   /** Optional memo attached to the Zone withdrawal. */
