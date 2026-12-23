@@ -8,6 +8,7 @@
  *        - Custom nonce
  */
 import { createPublicClient, http, InsufficientFundsError } from 'viem'
+import { getBlock } from 'viem/actions'
 import { describe, expect, test, vi } from 'vitest'
 
 import { Delegation, ErrorsExample } from '~contracts/generated.js'
@@ -29,7 +30,6 @@ import { parseEther } from '../../utils/unit/parseEther.js'
 import { parseGwei } from '../../utils/unit/parseGwei.js'
 import { mine } from '../test/mine.js'
 import { signAuthorization } from '../wallet/signAuthorization.js'
-import { getBlock } from './getBlock.js'
 import { simulateContract } from './simulateContract.js'
 
 const client = anvilMainnet

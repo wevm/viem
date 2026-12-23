@@ -491,7 +491,18 @@ const { result } = await publicClient.simulateContract({
 
 The block hash to perform the read against. Implements [EIP-1898](https://eips.ethereum.org/EIPS/eip-1898).
 
-```ts
+```ts twoslash
+// [!include ~/snippets/publicClient.ts]
+const wagmiAbi = [
+  {
+    inputs: [],
+    name: 'mint',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+] as const
+// ---cut---
 const { result } = await publicClient.simulateContract({
   address: '0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2',
   abi: wagmiAbi,
@@ -641,7 +652,18 @@ const { result } = await publicClient.simulateContract({
 
 Whether or not to throw an error if the block is not in the canonical chain. Only allowed in conjunction with `blockHash`. Implements [EIP-1898](https://eips.ethereum.org/EIPS/eip-1898).
 
-```ts
+```ts twoslash
+// [!include ~/snippets/publicClient.ts]
+const wagmiAbi = [
+  {
+    inputs: [],
+    name: 'mint',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+] as const
+// ---cut---
 const { result } = await publicClient.simulateContract({
   address: '0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2',
   abi: wagmiAbi,
