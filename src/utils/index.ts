@@ -370,15 +370,51 @@ export { type Keccak256ErrorType, keccak256 } from './hash/keccak256.js'
 export { type Ripemd160ErrorType, ripemd160 } from './hash/ripemd160.js'
 export { type Sha256ErrorType, sha256 } from './hash/sha256.js'
 export {
+  /** Error type of `toErrorHash`. */
   type ToErrorHashErrorType,
+  /**
+   * Returns the hash (of the error signature) for a given error definition.
+   *
+   * - Docs: https://viem.sh/docs/utilities/toErrorHash
+   *
+   * @example
+   * import { toErrorHash } from 'viem'
+   *
+   * const hash = toErrorHash('error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)')
+   * // 0xe450d38cd8d9f7d95077d567d60ed49c7254716e6ad08fc9872816c97e0ffec6
+   */
   toErrorHash,
 } from './hash/toErrorHash.js'
 export {
+  /** Error type of `toErrorSelector`. */
   type ToErrorSelectorErrorType,
+  /**
+   * Returns the error selector (4 byte encoding) for a given error definition.
+   *
+   * - Docs: https://viem.sh/docs/utilities/toErrorSelector
+   *
+   * @example
+   * import { toErrorSelector } from 'viem'
+   *
+   * const selector = toErrorSelector('error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)')
+   * // 0xe450d38c
+   */
   toErrorSelector,
 } from './hash/toErrorSelector.js'
 export {
+  /** Error type of `toErrorSignature`. */
   type ToErrorSignatureErrorType,
+  /**
+   * Returns the signature for a given error definition.
+   *
+   * - Docs: https://viem.sh/docs/utilities/toErrorSignature
+   *
+   * @example
+   * import { toErrorSignature } from 'viem'
+   *
+   * const signature = toErrorSignature('error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)')
+   * // 'ERC20InsufficientBalance(address,uint256,uint256)'
+   */
   toErrorSignature,
 } from './hash/toErrorSignature.js'
 export {
