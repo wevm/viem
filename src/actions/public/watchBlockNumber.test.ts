@@ -1,9 +1,12 @@
+import { Instance, Pool } from 'prool'
 import { describe, expect, onTestFinished, test, vi } from 'vitest'
 
 import { anvilMainnet } from '~test/anvil.js'
-import { localhost } from '../../chains/index.js'
+import { createRpcProxy } from '~test/utils.js'
+import { foundry, localhost } from '../../chains/index.js'
 import { type Client, createClient } from '../../clients/createClient.js'
 import { createPublicClient } from '../../clients/createPublicClient.js'
+import { createTestClient } from '../../clients/createTestClient.js'
 import { fallback } from '../../clients/transports/fallback.js'
 import { http } from '../../clients/transports/http.js'
 import { webSocket } from '../../clients/transports/webSocket.js'
@@ -117,6 +120,67 @@ describe('poll', () => {
         .toBe(start + 5n)
 
       expect(blockNumbers.length).toBeLessThan(6)
+    })
+
+    test('caps default catch-up without limiting explicit emitMissed', async () => {
+      // Mining 102 blocks on the shared fork can exceed a minute, so mine
+      // them on a fresh local node.
+      const pool = Pool.define({ instance: Instance.anvil({ noMining: true }) })
+      onTestFinished(() => pool.destroyAll())
+      const node = await pool.start(1)
+      let mining = Promise.resolve()
+      const url = await createRpcProxy(node.url, async () => {
+        await mining
+        return undefined
+      })
+      const miningClient = createTestClient({
+        chain: foundry,
+        mode: 'anvil',
+        transport: http(node.url, { retryCount: 0 }),
+      })
+      const fastClient = createClient({
+        chain: { ...foundry, blockTime: 4_000 },
+        transport: http(url),
+      })
+      const defaultBlockNumbers: OnBlockNumberParameter[] = []
+      const blockNumbers: OnBlockNumberParameter[] = []
+      const unwatchDefault = watchBlockNumber(fastClient, {
+        emitOnBegin: true,
+        onBlockNumber: (blockNumber) => defaultBlockNumbers.push(blockNumber),
+        poll: true,
+        pollingInterval: 4_000,
+      })
+      onTestFinished(unwatchDefault)
+      const unwatch = watchBlockNumber(fastClient, {
+        emitMissed: true,
+        emitOnBegin: true,
+        onBlockNumber: (blockNumber) => blockNumbers.push(blockNumber),
+        poll: true,
+        pollingInterval: 4_000,
+      })
+      onTestFinished(unwatch)
+      await expect
+        .poll(() => [defaultBlockNumbers.length, blockNumbers.length])
+        .toEqual([1, 1])
+      const start = blockNumbers[0]!
+
+      // Hold RPC reads until the entire batch is mined, even if it spans a poll.
+      // Mining is not retried: a timed-out request may already have mined blocks.
+      mining = mine(miningClient, { blocks: 102 })
+      await mining
+      await expect
+        .poll(() => blockNumbers.length, { timeout: 10_000 })
+        .toBe(103)
+      await expect
+        .poll(() => defaultBlockNumbers.at(-1), { timeout: 10_000 })
+        .toBe(start + 102n)
+
+      expect(
+        defaultBlockNumbers.map((blockNumber) => Number(blockNumber - start)),
+      ).toEqual([0, 102])
+      expect(
+        blockNumbers.map((blockNumber) => Number(blockNumber - start)),
+      ).toEqual(Array.from({ length: 103 }, (_, i) => i))
     })
   })
 
