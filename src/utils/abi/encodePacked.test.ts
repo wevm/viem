@@ -276,6 +276,25 @@ test('error: invalid address', () => {
   `)
 })
 
+test('error: invalid string value', () => {
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['string'], [undefined]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Invalid string value (type: undefined). Expected: \`string\`.
+
+    Version: viem@x.y.z]
+  `)
+  expect(() =>
+    // @ts-expect-error
+    encodePacked(['string', 'uint8'], [123, 1]),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Invalid string value (type: number). Expected: \`string\`.
+
+    Version: viem@x.y.z]
+  `)
+})
+
 test('error: length mismatch', () => {
   expect(
     // @ts-expect-error

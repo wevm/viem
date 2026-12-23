@@ -23,6 +23,7 @@ import {
   InvalidAddressError,
   type InvalidAddressErrorType,
 } from '../../errors/address.js'
+import { BaseError } from '../../errors/base.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Hex } from '../../types/misc.js'
 import { type IsAddressErrorType, isAddress } from '../address/isAddress.js'
@@ -102,7 +103,13 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
       size: isArray ? 32 : null,
     }) as Address
   }
-  if (type === 'string') return stringToHex(value as string)
+  if (type === 'string') {
+    if (typeof value !== 'string')
+      throw new BaseError(
+        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
+      )
+    return stringToHex(value)
+  }
   if (type === 'bytes') {
     const hex = value as Hex
     // Odd-length hex is left-padded to whole bytes, matching `hexToBytes`.
