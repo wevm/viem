@@ -32,6 +32,7 @@ import { concatHex } from '../../utils/data/concat.js'
 import { hexToNumber } from '../../utils/encoding/fromHex.js'
 import { toHex } from '../../utils/encoding/toHex.js'
 import { toRlp } from '../../utils/encoding/toRlp.js'
+import { defineTransactionRequest } from '../../utils/formatters/transactionRequest.js'
 import {
   createNonceManager,
   decodeEventLog,
@@ -54,6 +55,7 @@ import { setBalance } from '../test/setBalance.js'
 import { setNextBlockBaseFeePerGas } from '../test/setNextBlockBaseFeePerGas.js'
 import {
   type SendTransactionSyncParameters,
+  type SendTransactionSyncRequest,
   sendTransactionSync as sendTransaction,
 } from './sendTransactionSync.js'
 import { signAuthorization } from './signAuthorization.js'
@@ -84,9 +86,16 @@ async function setup() {
 async function sendTransactionSync<
   chain extends Chain | undefined,
   account extends Account | undefined,
+  const request extends SendTransactionSyncRequest<chain, chainOverride>,
+  chainOverride extends Chain | undefined = undefined,
 >(
   client: Client<Transport, chain, account>,
-  parameters: SendTransactionSyncParameters<chain, account>,
+  parameters: SendTransactionSyncParameters<
+    chain,
+    account,
+    chainOverride,
+    request
+  >,
 ) {
   const [result] = await Promise.all([
     sendTransaction(client, parameters),
@@ -154,7 +163,12 @@ test('sends transaction (w/ formatter)', async () => {
     ...localhost,
     id: 1,
     formatters: {
-      transactionRequest: celo.formatters!.transactionRequest,
+      transactionRequest: defineTransactionRequest({
+        format: ({ memo }: { memo?: Hex | undefined }) => ({
+          data: memo,
+          memo,
+        }),
+      }),
     },
     serializers: undefined,
   })
@@ -169,9 +183,14 @@ test('sends transaction (w/ formatter)', async () => {
   const receipt = await sendTransactionSync(client, {
     chain,
     account: sourceAccount.address,
+    memo: '0xdeadbeef',
     to: targetAccount.address,
     value: parseEther('1'),
   })
+  const { input } = await getTransaction(client, {
+    hash: receipt.transactionHash,
+  })
+  expect(input).toMatchInlineSnapshot(`"0xdeadbeef"`)
   expect({
     ...receipt,
     blockHash: null,
@@ -184,10 +203,10 @@ test('sends transaction (w/ formatter)', async () => {
       "blockNumber": null,
       "blockTimestamp": null,
       "contractAddress": null,
-      "cumulativeGasUsed": 21000n,
+      "cumulativeGasUsed": 21160n,
       "effectiveGasPrice": 9750000000n,
       "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-      "gasUsed": 21000n,
+      "gasUsed": 21160n,
       "logs": [],
       "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
       "status": "success",
@@ -1993,9 +2012,9 @@ describe('errors', () => {
   test('error: unsupported account type', async () => {
     await expect(() =>
       sendTransactionSync(client, {
+        // @ts-expect-error
         account: {
           address: '0x0000000000000000000000000000000000000000',
-          // @ts-expect-error
           type: 'foo',
         },
         to: '0x0000000000000000000000000000000000000000',

@@ -7,7 +7,15 @@
  *        - Custom chain types
  *        - Custom nonce
  */
-import { createPublicClient, http, InsufficientFundsError } from 'viem'
+import {
+  type Address,
+  createPublicClient,
+  defineChain,
+  defineTransactionRequest,
+  http,
+  InsufficientFundsError,
+  parseAbi,
+} from 'viem'
 import { describe, expect, test, vi } from 'vitest'
 
 import { Delegation, ErrorsExample } from '~contracts/generated.js'
@@ -243,6 +251,32 @@ describe('wagmi', () => {
       Version: viem@x.y.z]
     `)
   })
+})
+
+test('args: chain', async () => {
+  const address = '0x0000000000000000000000000000000000c0ffee'
+  const { result } = await simulateContract(client, {
+    abi: parseAbi(['function caller() returns (address)']),
+    address,
+    chain: defineChain({
+      ...anvilMainnet.chain,
+      formatters: {
+        transactionRequest: defineTransactionRequest({
+          format: ({ caller }: { caller?: Address | undefined }) => ({
+            caller,
+            from: caller,
+          }),
+        }),
+      },
+    }),
+    caller: accounts[0].address,
+    functionName: 'caller',
+    // Returns `msg.sender`.
+    stateOverride: [{ address, code: '0x3360005260206000f3' }],
+  })
+  expect(result).toMatchInlineSnapshot(
+    `"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"`,
+  )
 })
 
 test('args: dataSuffix', async () => {
