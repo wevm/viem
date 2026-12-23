@@ -1782,6 +1782,18 @@ export {
   sha256,
 } from './utils/hash/sha256.js'
 export {
+  type ToErrorHashErrorType,
+  toErrorHash,
+} from './utils/hash/toErrorHash.js'
+export {
+  type ToErrorSelectorErrorType,
+  toErrorSelector,
+} from './utils/hash/toErrorSelector.js'
+export {
+  type ToErrorSignatureErrorType,
+  toErrorSignature,
+} from './utils/hash/toErrorSignature.js'
+export {
   type ToEventHashErrorType,
   toEventHash,
 } from './utils/hash/toEventHash.js'

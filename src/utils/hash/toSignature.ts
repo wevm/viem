@@ -1,4 +1,9 @@
-import { type AbiEvent, type AbiFunction, formatAbiItem } from 'abitype'
+import {
+  type AbiError,
+  type AbiEvent,
+  type AbiFunction,
+  formatAbiItem,
+} from 'abitype'
 
 import type { ErrorType } from '../../errors/utils.js'
 import {
@@ -25,7 +30,9 @@ export type ToSignatureErrorType = NormalizeSignatureErrorType | ErrorType
  * })
  * // 'ownerOf(uint256)'
  */
-export const toSignature = (def: string | AbiFunction | AbiEvent) => {
+export const toSignature = (
+  def: string | AbiFunction | AbiEvent | AbiError,
+) => {
   const def_ = (() => {
     if (typeof def === 'string') return def
     return formatAbiItem(def)
