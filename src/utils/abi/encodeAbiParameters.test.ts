@@ -2098,3 +2098,48 @@ describe('values outside the fast path', () => {
     `)
   })
 })
+
+test.each([
+  ['undefined', undefined],
+  ['null', null],
+  ['number', 42],
+  ['bigint', 42n],
+  ['boolean', false],
+  ['object', {}],
+  ['array', []],
+] as const)('errors: invalid string value (%s)', (_, value) => {
+  expect(() =>
+    encodeAbiParameters([{ type: 'string' }], [value] as never),
+  ).toThrow('Invalid string value')
+})
+
+test('errors: invalid string value in array', () => {
+  expect(() =>
+    encodeAbiParameters([{ type: 'string[]' }], [
+      ['hello', undefined],
+    ] as never),
+  ).toThrow('Invalid string value')
+})
+
+test('errors: invalid string value in named tuple', () => {
+  expect(() =>
+    encodeAbiParameters(
+      [
+        {
+          type: 'tuple',
+          components: [
+            { name: 'id', type: 'uint256' },
+            { name: 'label', type: 'string' },
+          ],
+        },
+      ],
+      [{ id: 42n }] as never,
+    ),
+  ).toThrow('Invalid string value')
+})
+
+test('string: explicit empty value', () => {
+  expect(encodeAbiParameters([{ type: 'string' }], [''])).toMatchInlineSnapshot(
+    '"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000"',
+  )
+})
