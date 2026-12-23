@@ -187,6 +187,21 @@ test('args: super game timestamp mismatch', async () => {
   )
 })
 
+test('args: super game unaligned timestamp', async () => {
+  const { blockNumbers, client, proofBlockNumbers } = superGameClient()
+  const request = await buildProveWithdrawal(client, {
+    account: accounts[0].address,
+    chain: null,
+    game: { ...game, l2BlockNumber: 181n },
+    withdrawal,
+  })
+
+  expect(blockNumbers).toEqual(['latest', '0x63', '0x5a'])
+  expect(proofBlockNumbers).toEqual(['0x5a'])
+  expect(request.l2OutputIndex).toBe(1n)
+  expect(request.outputRootProof.latestBlockhash).toBe(blockHash)
+})
+
 test.skip('default', async () => {
   await reset(optimismClient, {
     blockNumber: 132253445n,
