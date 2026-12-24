@@ -21,7 +21,7 @@ import {
   encodeAbiParameters,
 } from './encodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
-import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
+import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/encodeErrorResult'
 
@@ -79,7 +79,7 @@ export function encodeErrorResult<
 
   let abiItem = abi[0]
   if (errorName) {
-    const item = getAbiItem({ abi, args, name: errorName })
+    const item = getAbiItemInternal({ abi, args, name: errorName }, 'error')
     if (!item) throw new AbiErrorNotFoundError(errorName, { docsPath })
     abiItem = item
   }

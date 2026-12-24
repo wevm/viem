@@ -45,7 +45,8 @@ export type WatchBlockNumberParameters<
       /**
        * Whether or not to emit the missed block numbers to the callback.
        * Defaults to `true` when the polling interval is longer than half the
-       * chain's block time, otherwise `false`.
+       * chain's block time, otherwise `false`. The default skips gaps of more
+       * than 100 blocks.
        */
       emitMissed?: boolean | undefined
       /** Whether or not to emit the latest block number to the callback when the subscription opens. */
@@ -108,6 +109,9 @@ export function watchBlockNumber<
   const blockTime = client.chain?.blockTime
   const emitMissed =
     emitMissed_ ?? (blockTime !== undefined && pollingInterval > blockTime / 2)
+  // The default catches up at most 100 blocks, so a long gap, such as a
+  // device waking from sleep, skips to the latest block.
+  const maxMissed = emitMissed_ === undefined ? 100 : Number.POSITIVE_INFINITY
 
   let prevBlockNumber: GetBlockNumberReturnType | undefined
 
@@ -117,6 +121,7 @@ export function watchBlockNumber<
       client.uid,
       emitOnBegin,
       emitMissed,
+      maxMissed,
       pollingInterval,
     ])
 
@@ -137,7 +142,8 @@ export function watchBlockNumber<
 
               // If we have missed out on some previous blocks, and the
               // `emitMissed` flag is truthy, let's emit those blocks.
-              if (blockNumber - prevBlockNumber > 1 && emitMissed) {
+              const missed = Number(blockNumber - prevBlockNumber) - 1
+              if (missed > 0 && missed <= maxMissed && emitMissed) {
                 for (let i = prevBlockNumber + 1n; i < blockNumber; i++) {
                   emit.onBlockNumber(i, prevBlockNumber)
                   prevBlockNumber = i
