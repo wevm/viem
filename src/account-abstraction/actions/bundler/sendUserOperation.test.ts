@@ -28,6 +28,7 @@ import { toCoinbaseSmartAccount } from '../../accounts/implementations/toCoinbas
 import { createBundlerClient } from '../../clients/createBundlerClient.js'
 import { createPaymasterClient } from '../../clients/createPaymasterClient.js'
 import type { UserOperation } from '../../types/userOperation.js'
+import { getUserOperationHash } from '../../utils/userOperation/getUserOperationHash.js'
 import { prepareUserOperation } from './prepareUserOperation.js'
 import { sendUserOperation } from './sendUserOperation.js'
 
@@ -463,6 +464,33 @@ describe('entryPointVersion: 0.7', async () => {
     )
     expect(await getBalance(client, { address: bob })).toMatchInlineSnapshot(
       '10002000000000000000000n',
+    )
+  })
+
+  test('behavior: prepared user operation (dataSuffix)', async () => {
+    const bundlerClient = bundlerMainnet.getBundlerClient({
+      client,
+      dataSuffix: '0xdeadbeef',
+    })
+    const request = await prepareUserOperation(bundlerClient, {
+      account,
+      calls: [{ to: alice, value: parseEther('1') }],
+      ...fees,
+    })
+    const signature = await account.signUserOperation(request)
+
+    const hash = await sendUserOperation(bundlerClient, {
+      ...request,
+      signature,
+    })
+
+    expect(hash).toBe(
+      getUserOperationHash({
+        chainId: client.chain.id,
+        entryPointAddress: account.entryPoint.address,
+        entryPointVersion: account.entryPoint.version,
+        userOperation: { ...request, signature },
+      }),
     )
   })
 

@@ -259,6 +259,8 @@ const hash = await bundlerClient.sendUserOperation({
 
 Data to append to the end of User Operation calldata. Useful for adding [transaction attribution](https://oxlib.sh/ercs/erc8021/Attribution).
 
+The suffix is not appended again when `callData` already ends with it, such as on a prepared User Operation.
+
 If not provided, the `dataSuffix` configured on the Bundler Client (or inherited from the underlying client) will be used.
 
 ```ts twoslash
