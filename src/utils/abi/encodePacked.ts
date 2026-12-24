@@ -9,7 +9,6 @@ import type {
   SolidityInt,
   SolidityString,
 } from 'abitype'
-
 import {
   AbiEncodingArrayLengthMismatchError,
   type AbiEncodingArrayLengthMismatchErrorType,
@@ -37,6 +36,7 @@ import {
   stringToHex,
 } from '../encoding/toHex.js'
 import { arrayRegex, bytesRegex, integerRegex } from '../regex.js'
+import { assertAbiString } from './internal/assertAbiString.js'
 
 type PackedAbiType =
   | SolidityAddress
@@ -102,7 +102,10 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
       size: isArray ? 32 : null,
     }) as Address
   }
-  if (type === 'string') return stringToHex(value as string)
+  if (type === 'string') {
+    assertAbiString(value)
+    return stringToHex(value)
+  }
   if (type === 'bytes') {
     const hex = value as Hex
     // Odd-length hex is left-padded to whole bytes, matching `hexToBytes`.

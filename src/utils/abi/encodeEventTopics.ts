@@ -4,7 +4,6 @@ import type {
   AbiParameterToPrimitiveType,
   ExtractAbiEvents,
 } from 'abitype'
-
 import {
   AbiEventNotFoundError,
   type AbiEventNotFoundErrorType,
@@ -37,6 +36,7 @@ import {
 } from './encodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
 import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
+import { assertAbiString } from './internal/assertAbiString.js'
 
 const docsPath = '/docs/contract/encodeEventTopics'
 
@@ -161,7 +161,10 @@ function encodeArg({
   param: AbiParameter
   value: AbiParameterToPrimitiveType<AbiParameter>
 }) {
-  if (param.type === 'string') return keccak256(stringToBytes(value as string))
+  if (param.type === 'string') {
+    assertAbiString(value)
+    return keccak256(stringToBytes(value))
+  }
   if (param.type === 'bytes') return keccak256(toBytes(value as string))
   if (param.type === 'tuple' || param.type.match(/^(.*)\[(\d+)?\]$/))
     throw new FilterTypeNotSupportedError(param.type)

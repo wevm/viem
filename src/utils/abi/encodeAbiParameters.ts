@@ -3,7 +3,6 @@ import type {
   AbiParameterKind,
   AbiParametersToPrimitiveTypes,
 } from 'abitype'
-
 import {
   AbiEncodingArrayLengthMismatchError,
   type AbiEncodingArrayLengthMismatchErrorType,
@@ -38,6 +37,7 @@ import {
   stringToHex,
 } from '../encoding/toHex.js'
 import { bytesRegex, integerRegex } from '../regex.js'
+import { assertAbiString } from './internal/assertAbiString.js'
 
 export type EncodeAbiParametersReturnType = Hex
 
@@ -271,10 +271,7 @@ function encode(compiled: CompiledParam, value: unknown): string {
     return zeros.slice(hex.length) + hex
   }
   if (kind === 'string') {
-    if (typeof value !== 'string')
-      throw new BaseError(
-        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
-      )
+    assertAbiString(value)
     const data = stringToHex(value).slice(2)
     const remainder = data.length % 64
     return (

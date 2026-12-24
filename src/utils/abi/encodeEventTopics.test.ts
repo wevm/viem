@@ -723,3 +723,73 @@ test('mixed ABI item types', () => {
     ]
   `)
 })
+
+test('string validation: non-string indexed arguments', () => {
+  const abi = parseAbi(['event Message(string indexed value)'])
+  const values = [42, 42n, false, {}]
+
+  const messages = values.map((value) => {
+    try {
+      return encodeEventTopics({
+        abi,
+        eventName: 'Message',
+        args: { value: value as never },
+      })[1]
+    } catch (error) {
+      return (error as Error).message.split('\n')[0]
+    }
+  })
+
+  expect(messages).toMatchInlineSnapshot(`
+    [
+      "Invalid string value (type: number). Expected: \`string\`.",
+      "Invalid string value (type: bigint). Expected: \`string\`.",
+      "Invalid string value (type: boolean). Expected: \`string\`.",
+      "Invalid string value (type: object). Expected: \`string\`.",
+    ]
+  `)
+})
+
+test('string validation: non-string alternative', () => {
+  const abi = parseAbi(['event Message(string indexed value)'])
+
+  expect(() =>
+    encodeEventTopics({
+      abi,
+      eventName: 'Message',
+      args: { value: ['hello', false] as never },
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Invalid string value (type: boolean). Expected: \`string\`.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('string validation: valid alternatives and wildcards', () => {
+  const abi = parseAbi(['event Message(string indexed value)'])
+
+  expect(
+    encodeEventTopics({
+      abi,
+      eventName: 'Message',
+      args: { value: ['', 'hello', '0x1234'] },
+    }).slice(1),
+  ).toEqual([
+    [
+      '0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470',
+      '0x1c8aff950685c2ed4bc3174f3472287b56d9517b9c948127319a09a7a36deac8',
+      '0x1ac7d1b81b7ba1025b36ccb86723da6ee5a87259f1c2fd5abe69d3200b512ec8',
+    ],
+  ])
+
+  for (const value of [null, undefined]) {
+    expect(
+      encodeEventTopics({
+        abi,
+        eventName: 'Message',
+        args: { value },
+      }).slice(1),
+    ).toEqual([null])
+  }
+})
