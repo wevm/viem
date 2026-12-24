@@ -15,6 +15,15 @@ test('default', () => {
   })
 })
 
+test('result required when the function has outputs', () => {
+  const abi = parseAbi(['function foo() view returns (string)'])
+
+  // @ts-expect-error result required
+  encodeFunctionResult({ abi })
+  encodeFunctionResult({ abi, result: '' })
+  encodeFunctionResult({ abi: parseAbi(['function bar() view']) })
+})
+
 test('defined inline', () => {
   encodeFunctionResult({
     abi: [
@@ -79,6 +88,7 @@ test('overloads', () => {
     'function bar() view returns (int8)',
   ])
 
+  // @ts-expect-error result required
   encodeFunctionResult({
     abi,
     functionName: 'foo',
