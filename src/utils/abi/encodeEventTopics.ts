@@ -4,12 +4,10 @@ import type {
   AbiParameterToPrimitiveType,
   ExtractAbiEvents,
 } from 'abitype'
-
 import {
   AbiEventNotFoundError,
   type AbiEventNotFoundErrorType,
 } from '../../errors/abi.js'
-import { BaseError } from '../../errors/base.js'
 import {
   FilterTypeNotSupportedError,
   type FilterTypeNotSupportedErrorType,
@@ -38,6 +36,7 @@ import {
 } from './encodeAbiParameters.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
 import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
+import { assertAbiString } from './internal/assertAbiString.js'
 
 const docsPath = '/docs/contract/encodeEventTopics'
 
@@ -163,10 +162,7 @@ function encodeArg({
   value: AbiParameterToPrimitiveType<AbiParameter>
 }) {
   if (param.type === 'string') {
-    if (typeof value !== 'string')
-      throw new BaseError(
-        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
-      )
+    assertAbiString(value)
     return keccak256(stringToBytes(value))
   }
   if (param.type === 'bytes') return keccak256(toBytes(value as string))

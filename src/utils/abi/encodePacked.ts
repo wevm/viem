@@ -9,7 +9,6 @@ import type {
   SolidityInt,
   SolidityString,
 } from 'abitype'
-
 import {
   AbiEncodingArrayLengthMismatchError,
   type AbiEncodingArrayLengthMismatchErrorType,
@@ -23,7 +22,6 @@ import {
   InvalidAddressError,
   type InvalidAddressErrorType,
 } from '../../errors/address.js'
-import { BaseError } from '../../errors/base.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Hex } from '../../types/misc.js'
 import { type IsAddressErrorType, isAddress } from '../address/isAddress.js'
@@ -38,6 +36,7 @@ import {
   stringToHex,
 } from '../encoding/toHex.js'
 import { arrayRegex, bytesRegex, integerRegex } from '../regex.js'
+import { assertAbiString } from './internal/assertAbiString.js'
 
 type PackedAbiType =
   | SolidityAddress
@@ -104,10 +103,7 @@ function encode<const packedAbiType extends PackedAbiType | unknown>(
     }) as Address
   }
   if (type === 'string') {
-    if (typeof value !== 'string')
-      throw new BaseError(
-        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
-      )
+    assertAbiString(value)
     return stringToHex(value)
   }
   if (type === 'bytes') {
