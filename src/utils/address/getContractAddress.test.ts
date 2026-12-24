@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { toBytes } from '../encoding/toBytes.js'
 import { toHex } from '../encoding/toHex.js'
@@ -122,4 +122,99 @@ test('gets contract address (CREATE2)', () => {
       opcode: 'CREATE2',
     }),
   ).toMatchInlineSnapshot('"0x98F06eF857728F5a10e9968b881739bf9638300A"')
+})
+
+describe('CREATE2 bytecode hash size validation', () => {
+  const from = '0x0000000000000000000000000000000000000000'
+  const salt = '0x00'
+
+  test('empty hex hash', () => {
+    expect(() =>
+      getContractAddress({
+        opcode: 'CREATE2',
+        from,
+        salt,
+        bytecodeHash: '0x',
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BytesSizeMismatchError: Expected bytes32, got bytes0.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('short hex hash', () => {
+    expect(() =>
+      getContractAddress({
+        opcode: 'CREATE2',
+        from,
+        salt,
+        bytecodeHash: `0x${'ab'.repeat(31)}` as const,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BytesSizeMismatchError: Expected bytes32, got bytes31.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('long hex hash', () => {
+    expect(() =>
+      getContractAddress({
+        opcode: 'CREATE2',
+        from,
+        salt,
+        bytecodeHash: `0x${'ab'.repeat(33)}` as const,
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BytesSizeMismatchError: Expected bytes32, got bytes33.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('empty byte array hash', () => {
+    expect(() =>
+      getContractAddress({
+        opcode: 'CREATE2',
+        from,
+        salt,
+        bytecodeHash: new Uint8Array(0),
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BytesSizeMismatchError: Expected bytes32, got bytes0.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('short byte array hash', () => {
+    expect(() =>
+      getContractAddress({
+        opcode: 'CREATE2',
+        from,
+        salt,
+        bytecodeHash: new Uint8Array(31),
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BytesSizeMismatchError: Expected bytes32, got bytes31.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('long byte array hash', () => {
+    expect(() =>
+      getContractAddress({
+        opcode: 'CREATE2',
+        from,
+        salt,
+        bytecodeHash: new Uint8Array(33),
+      }),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BytesSizeMismatchError: Expected bytes32, got bytes33.
+
+      Version: viem@x.y.z]
+    `)
+  })
 })
