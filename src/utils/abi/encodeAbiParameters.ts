@@ -323,6 +323,11 @@ function encodeArrayValue(compiled: CompiledParam, value: unknown): string {
 function encodeTupleValue(compiled: CompiledParam, value: unknown): string {
   const components = compiled.components!
   const isArray = Array.isArray(value)
+  if (isArray && value.length !== components.length)
+    throw new AbiEncodingLengthMismatchError({
+      expectedLength: components.length,
+      givenLength: value.length,
+    })
   const parts: string[] = new Array(components.length)
   for (let i = 0; i < components.length; i++) {
     const component = components[i]!
