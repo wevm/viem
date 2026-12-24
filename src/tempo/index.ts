@@ -109,6 +109,11 @@ export * as P256 from './P256.js'
  * @experimental
  */
 export * as Relay from './Relay.js'
+/**
+ * Verification of Tempo Routes actions before signing.
+ * @experimental
+ */
+export * as Routes from './Routes.js'
 /** @experimental */
 export * as Scopes from './Scopes.js'
 /** @experimental */
