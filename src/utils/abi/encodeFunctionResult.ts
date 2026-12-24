@@ -16,7 +16,7 @@ import {
   type EncodeAbiParametersErrorType,
   encodeAbiParameters,
 } from './encodeAbiParameters.js'
-import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
+import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/encodeFunctionResult'
 
@@ -34,25 +34,28 @@ export type EncodeFunctionResultParameters<
         : true
     : true,
   allFunctionNames = ContractFunctionName<abi>,
+  allResults = ContractFunctionReturnType<
+    abi,
+    AbiStateMutability,
+    functionName extends ContractFunctionName<abi>
+      ? functionName
+      : ContractFunctionName<abi>,
+    never // allow all args. required for overloads to work.
+  >,
 > = {
   abi: abi
-  result?:
-    | ContractFunctionReturnType<
-        abi,
-        AbiStateMutability,
-        functionName extends ContractFunctionName<abi>
-          ? functionName
-          : ContractFunctionName<abi>,
-        never // allow all args. required for overloads to work.
-      >
-    | undefined
 } & UnionEvaluate<
-  IsNarrowable<abi, Abi> extends true
-    ? abi['length'] extends 1
-      ? { functionName?: functionName | allFunctionNames | undefined }
-      : { functionName: functionName | allFunctionNames }
-    : { functionName?: functionName | allFunctionNames | undefined }
+  undefined extends allResults
+    ? { result?: allResults | undefined }
+    : { result: allResults }
 > &
+  UnionEvaluate<
+    IsNarrowable<abi, Abi> extends true
+      ? abi['length'] extends 1
+        ? { functionName?: functionName | allFunctionNames | undefined }
+        : { functionName: functionName | allFunctionNames }
+      : { functionName?: functionName | allFunctionNames | undefined }
+  > &
   (hasFunctions extends true ? unknown : never)
 
 export type EncodeFunctionResultReturnType = Hex
@@ -75,7 +78,7 @@ export function encodeFunctionResult<
 
   let abiItem = abi[0]
   if (functionName) {
-    const item = getAbiItem({ abi, name: functionName })
+    const item = getAbiItemInternal({ abi, name: functionName }, 'function')
     if (!item) throw new AbiFunctionNotFoundError(functionName, { docsPath })
     abiItem = item
   }
@@ -88,7 +91,8 @@ export function encodeFunctionResult<
 
   const values = (() => {
     if (abiItem.outputs.length === 0) return []
-    if (abiItem.outputs.length === 1) return [result]
+    if (abiItem.outputs.length === 1)
+      return result === undefined ? [] : [result]
     if (Array.isArray(result)) return result
     throw new InvalidArrayError(result)
   })()

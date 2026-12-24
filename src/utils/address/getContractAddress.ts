@@ -1,4 +1,8 @@
 import type { Address } from 'abitype'
+import {
+  BytesSizeMismatchError,
+  type BytesSizeMismatchErrorType,
+} from '../../errors/abi.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { ByteArray, Hex } from '../../types/misc.js'
 import { type ConcatErrorType, concat } from '../data/concat.js'
@@ -57,6 +61,7 @@ export function getCreateAddress(opts: GetCreateAddressOptions) {
 }
 
 export type GetCreate2AddressErrorType =
+  | BytesSizeMismatchErrorType
   | ConcatErrorType
   | Keccak256ErrorType
   | GetAddressErrorType
@@ -75,8 +80,15 @@ export function getCreate2Address(opts: GetCreate2AddressOptions) {
 
   const bytecodeHash = (() => {
     if ('bytecodeHash' in opts) {
-      if (isBytes(opts.bytecodeHash)) return opts.bytecodeHash
-      return toBytes(opts.bytecodeHash)
+      const hash = isBytes(opts.bytecodeHash)
+        ? opts.bytecodeHash
+        : toBytes(opts.bytecodeHash)
+      if (hash.length !== 32)
+        throw new BytesSizeMismatchError({
+          expectedSize: 32,
+          givenSize: hash.length,
+        })
+      return hash
     }
     return keccak256(opts.bytecode, 'bytes')
   })()

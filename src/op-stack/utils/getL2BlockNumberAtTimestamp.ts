@@ -19,6 +19,7 @@ export type GetL2BlockNumberAtTimestampErrorType = GetBlockErrorType | ErrorType
 
 /**
  * Gets the L2 block number for a timestamp using the latest L2 block and its parent.
+ * Timestamps that fall between L2 blocks floor to the last L2 block at or before the target.
  *
  * @param client - Client to use.
  * @param parameters - {@link GetL2BlockNumberAtTimestampParameters}
@@ -46,10 +47,9 @@ export async function getL2BlockNumberAtTimestamp(
   const timeDiff = latest.timestamp - parameters.timestamp
   if (timeDiff < 0n)
     throw new Error('Timestamp is in the future relative to L2 head.')
-  if (timeDiff % blockTime !== 0n)
-    throw new Error('Timestamp does not align with the L2 block time.')
 
-  const blocksToLookBack = timeDiff / blockTime
+  // Ceiling-divide so an unaligned timestamp maps to the last L2 block at or before it.
+  const blocksToLookBack = (timeDiff + blockTime - 1n) / blockTime
   if (blocksToLookBack > latest.number)
     throw new Error('Timestamp predates L2 genesis.')
 

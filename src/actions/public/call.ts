@@ -253,7 +253,10 @@ export async function call<chain extends Chain | undefined>(
       : undefined
     const rpcStateOverride = serializeStateOverride(stateOverride)
 
-    const chainFormat = client.chain?.formatters?.transactionRequest?.format
+    // Actions with a `chain` override pass it through at runtime.
+    const { chain } = args as { chain?: Chain | null | undefined }
+    const formatters = chain?.formatters || client.chain?.formatters
+    const chainFormat = formatters?.transactionRequest?.format
     const format = chainFormat || formatTransactionRequest
 
     const request = format(

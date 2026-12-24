@@ -225,3 +225,19 @@ test('hashes `AbiEvent`', () => {
     '0x170cd84eddb1952bf41adcce9be0e44b66ff38f07cddda1cf64d32708742bd2d',
   )
 })
+
+test('hashes `AbiError`', () => {
+  expect(
+    toSignatureHash({
+      name: 'ERC20InsufficientBalance',
+      type: 'error',
+      inputs: [
+        { name: 'sender', type: 'address' },
+        { name: 'balance', type: 'uint256' },
+        { name: 'needed', type: 'uint256' },
+      ],
+    }),
+  ).toMatchInlineSnapshot(
+    `"0xe450d38cd8d9f7d95077d567d60ed49c7254716e6ad08fc9872816c97e0ffec6"`,
+  )
+})

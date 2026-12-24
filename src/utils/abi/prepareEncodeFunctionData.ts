@@ -23,7 +23,7 @@ import {
 } from '../hash/toFunctionSelector.js'
 import { LruMap } from '../lru.js'
 import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
-import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
+import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/encodeFunctionData'
 
@@ -96,11 +96,14 @@ export function prepareEncodeFunctionData<
 
   let abiItem = abi[0]
   if (functionName) {
-    const item = getAbiItem({
-      abi,
-      args,
-      name: functionName,
-    })
+    const item = getAbiItemInternal(
+      {
+        abi,
+        args,
+        name: functionName,
+      },
+      'function',
+    )
     if (!item) throw new AbiFunctionNotFoundError(functionName, { docsPath })
     abiItem = item
   }

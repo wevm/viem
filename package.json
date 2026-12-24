@@ -149,13 +149,13 @@
     {
       "name": "import * from 'viem' (esm)",
       "path": "./src/_esm/index.js",
-      "limit": "98.6 kB",
+      "limit": "98.7 kB",
       "import": "*"
     },
     {
       "name": "const viem = require('viem') (cjs)",
       "path": "./src/_cjs/index.js",
-      "limit": "127.6 kB"
+      "limit": "127.7 kB"
     },
     {
       "name": "import { createClient, http } from 'viem'",
