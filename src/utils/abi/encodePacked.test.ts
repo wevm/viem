@@ -399,3 +399,43 @@ test('fixed-size and dynamic arrays', () => {
     `"0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000005"`,
   )
 })
+
+test('string validation: non-string values', () => {
+  const values = [undefined, null, 42, 42n, false, {}, []]
+
+  const messages = values.map((value) => {
+    try {
+      return encodePacked(['string'], [value] as never)
+    } catch (error) {
+      return (error as Error).message.split('\n')[0]
+    }
+  })
+
+  expect(messages).toMatchInlineSnapshot(`
+    [
+      "Invalid string value (type: undefined). Expected: \`string\`.",
+      "Invalid string value (type: object). Expected: \`string\`.",
+      "Invalid string value (type: number). Expected: \`string\`.",
+      "Invalid string value (type: bigint). Expected: \`string\`.",
+      "Invalid string value (type: boolean). Expected: \`string\`.",
+      "Invalid string value (type: object). Expected: \`string\`.",
+      "Invalid string value (type: object). Expected: \`string\`.",
+    ]
+  `)
+})
+
+test('string validation: non-string array element', () => {
+  expect(() =>
+    encodePacked(['string[]'], [['hello', false]] as never),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [BaseError: Invalid string value (type: boolean). Expected: \`string\`.
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('string validation: valid values', () => {
+  expect(
+    encodePacked(['string', 'string', 'string'], ['', 'Привіт', '🚀']),
+  ).toMatchInlineSnapshot(`"0xd09fd180d0b8d0b2d196d182f09f9a80"`)
+})

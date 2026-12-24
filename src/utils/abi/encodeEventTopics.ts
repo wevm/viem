@@ -9,6 +9,7 @@ import {
   AbiEventNotFoundError,
   type AbiEventNotFoundErrorType,
 } from '../../errors/abi.js'
+import { BaseError } from '../../errors/base.js'
 import {
   FilterTypeNotSupportedError,
   type FilterTypeNotSupportedErrorType,
@@ -161,7 +162,13 @@ function encodeArg({
   param: AbiParameter
   value: AbiParameterToPrimitiveType<AbiParameter>
 }) {
-  if (param.type === 'string') return keccak256(stringToBytes(value as string))
+  if (param.type === 'string') {
+    if (typeof value !== 'string')
+      throw new BaseError(
+        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
+      )
+    return keccak256(stringToBytes(value))
+  }
   if (param.type === 'bytes') return keccak256(toBytes(value as string))
   if (param.type === 'tuple' || param.type.match(/^(.*)\[(\d+)?\]$/))
     throw new FilterTypeNotSupportedError(param.type)
