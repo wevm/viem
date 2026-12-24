@@ -7,7 +7,16 @@
  *        - Custom chain types
  *        - Custom nonce
  */
-import { createPublicClient, http, InsufficientFundsError } from 'viem'
+import {
+  type Address,
+  createPublicClient,
+  defineChain,
+  defineTransactionRequest,
+  http,
+  InsufficientFundsError,
+  parseAbi,
+} from 'viem'
+import { getBlock } from 'viem/actions'
 import { describe, expect, test, vi } from 'vitest'
 
 import { Delegation, ErrorsExample } from '~contracts/generated.js'
@@ -245,6 +254,32 @@ describe('wagmi', () => {
   })
 })
 
+test('args: chain', async () => {
+  const address = '0x0000000000000000000000000000000000c0ffee'
+  const { result } = await simulateContract(client, {
+    abi: parseAbi(['function caller() returns (address)']),
+    address,
+    chain: defineChain({
+      ...anvilMainnet.chain,
+      formatters: {
+        transactionRequest: defineTransactionRequest({
+          format: ({ caller }: { caller?: Address | undefined }) => ({
+            caller,
+            from: caller,
+          }),
+        }),
+      },
+    }),
+    caller: accounts[0].address,
+    functionName: 'caller',
+    // Returns `msg.sender`.
+    stateOverride: [{ address, code: '0x3360005260206000f3' }],
+  })
+  expect(result).toMatchInlineSnapshot(
+    `"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"`,
+  )
+})
+
 test('args: dataSuffix', async () => {
   const spy = vi.spyOn(client, 'call')
   const { request } = await simulateContract(client, {
@@ -288,6 +323,38 @@ test('args: dataSuffix (odd length)', async () => {
       "0x1249c58b0abc",
     ]
   `)
+})
+
+test('args: blockHash', async () => {
+  const address = '0x0000000000000000000000000000000000000420'
+  const block = await getBlock(client)
+  await mine(client, { blocks: 1 })
+
+  const { result } = await simulateContract(client, {
+    abi: [
+      {
+        name: 'blockNumber',
+        type: 'function',
+        stateMutability: 'nonpayable',
+        inputs: [],
+        outputs: [{ type: 'uint256' }],
+      },
+    ],
+    address,
+    account: accounts[0].address,
+    blockHash: block.hash!,
+    functionName: 'blockNumber',
+    requireCanonical: true,
+    stateOverride: [
+      {
+        address,
+        // Returns the block number for any calldata.
+        code: '0x4360005260206000f3',
+      },
+    ],
+  })
+
+  expect(result).toEqual(block.number)
 })
 
 describe('BAYC', () => {

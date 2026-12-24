@@ -143,7 +143,7 @@ export async function buildProveWithdrawal<
     }),
   ])
 
-  if (usesSuperRoots && block.timestamp !== l2BlockNumber)
+  if (usesSuperRoots && block.timestamp > l2BlockNumber)
     throw new Error(
       `L2 block timestamp ${block.timestamp} does not match dispute game timestamp ${l2BlockNumber}.`,
     )

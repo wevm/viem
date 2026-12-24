@@ -1,3 +1,10 @@
+import {
+  createClient,
+  defineChain,
+  defineTransactionRequest,
+  type Hex,
+  http,
+} from 'viem'
 import { expect, test } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
@@ -7,7 +14,10 @@ import { Delegation } from '../../../contracts/generated.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
 import { encodeFunctionData, nonceManager } from '../../utils/index.js'
 import { signAuthorization } from '../wallet/signAuthorization.js'
-import { fillTransaction } from './fillTransaction.js'
+import {
+  type FillTransactionParameters,
+  fillTransaction,
+} from './fillTransaction.js'
 
 const client = anvilMainnet.getClient({ account: true })
 
@@ -58,6 +68,33 @@ test.skip('args: authorizationList', async () => {
       authorizationList: [authorization],
     }),
   ).toBeDefined()
+})
+
+test('args: chain', async () => {
+  const client = createClient({
+    account: accounts[0].address,
+    chain: defineChain({
+      ...anvilMainnet.chain,
+      formatters: {
+        transactionRequest: defineTransactionRequest({
+          format: ({ memo }: { memo?: Hex | undefined }) => ({
+            data: memo,
+            memo,
+          }),
+        }),
+      },
+    }),
+    transport: http(anvilMainnet.rpcUrl.http),
+  })
+
+  // An override without formatters keeps the client chain's formatters.
+  const { transaction } = await fillTransaction(client, {
+    chain: { ...client.chain, formatters: undefined },
+    memo: '0xdeadbeef',
+    to: '0x0000000000000000000000000000000000000000',
+  } as FillTransactionParameters)
+
+  expect(transaction.input).toMatchInlineSnapshot(`"0xdeadbeef"`)
 })
 
 test('args: gas', async () => {

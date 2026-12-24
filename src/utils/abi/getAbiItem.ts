@@ -93,7 +93,17 @@ export function getAbiItem<
 >(
   parameters: GetAbiItemParameters<abi, name, args>,
 ): GetAbiItemReturnType<abi, name, args> {
-  const { abi, args = [], name } = parameters as unknown as GetAbiItemParameters
+  return getAbiItemInternal(
+    parameters as unknown as GetAbiItemParameters,
+  ) as GetAbiItemReturnType<abi, name, args>
+}
+
+/** @internal */
+export function getAbiItemInternal(
+  parameters: GetAbiItemParameters,
+  type?: Abi[number]['type'],
+): AbiItem | undefined {
+  const { abi, args = [], name } = parameters
 
   const isSelector = isHex(name, { strict: false })
   // Hex is case-insensitive, and selectors are lowercase.
@@ -101,7 +111,10 @@ export function getAbiItem<
   const abiItems = (() => {
     if (!selector)
       return (abi as Abi).filter(
-        (abiItem) => 'name' in abiItem && abiItem.name === name,
+        (abiItem) =>
+          'name' in abiItem &&
+          abiItem.name === name &&
+          (!type || abiItem.type === type),
       )
     const index = getSelectorIndex(abi as Abi, itemsCache, toSelector)
     if (!index)
@@ -109,17 +122,14 @@ export function getAbiItem<
     return index.get(selector as Hex) ?? []
   })()
 
-  if (abiItems.length === 0)
-    return undefined as GetAbiItemReturnType<abi, name, args>
-  if (abiItems.length === 1)
-    return abiItems[0] as GetAbiItemReturnType<abi, name, args>
+  if (abiItems.length === 0) return undefined
+  if (abiItems.length === 1) return abiItems[0]
 
   let matchedAbiItem: AbiItem | undefined
   for (const abiItem of abiItems) {
     if (!('inputs' in abiItem)) continue
     if (!args || args.length === 0) {
-      if (!abiItem.inputs || abiItem.inputs.length === 0)
-        return abiItem as GetAbiItemReturnType<abi, name, args>
+      if (!abiItem.inputs || abiItem.inputs.length === 0) return abiItem
       continue
     }
     if (!abiItem.inputs) continue
@@ -165,9 +175,8 @@ export function getAbiItem<
     }
   }
 
-  if (matchedAbiItem)
-    return matchedAbiItem as GetAbiItemReturnType<abi, name, args>
-  return abiItems[0] as GetAbiItemReturnType<abi, name, args>
+  if (matchedAbiItem) return matchedAbiItem
+  return abiItems[0]
 }
 
 function toSelector(abiItem: Abi[number]) {

@@ -20,6 +20,8 @@ import {
   TransactionExecutionError,
   toBlobs,
 } from '../../index.js'
+import type { Hex } from '../../types/misc.js'
+import { defineTransactionRequest } from '../../utils/formatters/transactionRequest.js'
 import { defineChain, nonceManager } from '../../utils/index.js'
 import { jsonRpc } from '../../utils/nonceManager.js'
 import { parseEther } from '../../utils/unit/parseEther.js'
@@ -231,6 +233,26 @@ describe('without `eth_fillTransaction`', () => {
         "value": 1000000000000000000n,
       }
     `)
+
+    // The gas estimate includes the calldata added by the chain's formatter.
+    const { gas } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      chain: defineChain({
+        ...anvilMainnet.chain,
+        formatters: {
+          transactionRequest: defineTransactionRequest({
+            format: ({ memo }: { memo?: Hex | undefined }) => ({
+              data: memo,
+              memo,
+            }),
+          }),
+        },
+      }),
+      memo: '0xdeadbeef',
+      to: targetAccount.address,
+      value: parseEther('1'),
+    })
+    expect(gas).toMatchInlineSnapshot(`21160n`)
   })
 
   test('args: chainId', async () => {
