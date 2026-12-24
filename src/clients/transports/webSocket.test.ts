@@ -320,6 +320,38 @@ describe('unsubscribe', () => {
   })
 })
 
+test('matches a reply whose numeric id is echoed as a string', async () => {
+  const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+  await once(server, 'listening')
+  server.on('connection', (peer) => {
+    peer.on('message', (message) => {
+      const { id, method } = JSON.parse(message.toString())
+      peer.send(
+        JSON.stringify({ id: String(id), jsonrpc: '2.0', result: method }),
+      )
+    })
+  })
+
+  const { port } = server.address() as AddressInfo
+  const transport = webSocket(`ws://127.0.0.1:${port}`, {
+    keepAlive: false,
+    reconnect: false,
+    retryCount: 0,
+    timeout: 200,
+  })({ retryCount: 0 })
+
+  try {
+    expect(
+      await transport.request({ method: 'eth_blockNumber' }),
+    ).toMatchInlineSnapshot(`"eth_blockNumber"`)
+  } finally {
+    const rpcClient = await transport.value?.getRpcClient()
+    rpcClient?.close()
+    for (const peer of server.clients) peer.terminate()
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
 test('throws on bogus subscription', async () => {
   const transport = webSocket(anvilMainnet.rpcUrl.ws, {
     key: 'jsonRpc',
