@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
-import { accounts } from '~test/constants.js'
+import { accounts, address } from '~test/constants.js'
 import { parseEther } from '../../utils/unit/parseEther.js'
 import { mine } from '../test/mine.js'
 import { setBalance } from '../test/setBalance.js'
@@ -106,6 +106,15 @@ test('batch: batches multiple getBalance calls', async () => {
   ])
   expect(balance1).toBeGreaterThan(0n)
   expect(balance2).toBeGreaterThan(0n)
+})
+
+test('batch: gets balance at a block before multicall3 was deployed', async () => {
+  const balance = await getBalance(batchClient, {
+    address: address.vitalik,
+    blockNumber: 14_353_600n,
+  })
+
+  expect(balance).toMatchInlineSnapshot('4135869671062368491795n')
 })
 
 test('gets balance at block hash (EIP-1898)', async () => {
