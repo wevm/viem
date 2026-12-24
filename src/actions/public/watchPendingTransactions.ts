@@ -88,6 +88,7 @@ export function watchPendingTransactions<
       pollingInterval,
     ])
     return observe(observerId, { onTransactions, onError }, (emit) => {
+      let active = true
       let filter: Filter<'transaction'>
 
       const unwatch = poll(
@@ -100,6 +101,14 @@ export function watchPendingTransactions<
                   createPendingTransactionFilter,
                   'createPendingTransactionFilter',
                 )({})
+                // Unwatch can run while the filter is still being created, so
+                // the cleanup path never sees this filter. Drop it here instead.
+                if (!active)
+                  await getAction(
+                    client,
+                    uninstallFilter,
+                    'uninstallFilter',
+                  )({ filter })
                 return
               } catch (err) {
                 unwatch()
@@ -126,6 +135,7 @@ export function watchPendingTransactions<
       )
 
       return async () => {
+        active = false
         if (filter)
           await getAction(
             client,

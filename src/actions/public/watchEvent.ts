@@ -261,12 +261,20 @@ export function watchEvent<
                 _eventName
               >
               previousBlockNumber = blockNumber
+              // Unwatch can run while `eth_newFilter` is still in flight, so the
+              // cleanup path never sees this filter. Drop it here instead.
+              if (!active)
+                await getAction(
+                  client,
+                  uninstallFilter,
+                  'uninstallFilter',
+                )({ filter })
             } catch {
               // Fall back to `getLogs` instead of polling an uninstalled filter.
               filter = undefined
             }
             initialized = true
-            if (filter) return
+            if (filter || !active) return
           }
 
           try {

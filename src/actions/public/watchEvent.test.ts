@@ -1614,6 +1614,71 @@ describe('poll', () => {
       `)
     })
   })
+
+  test('uninstalls a filter created after unwatch', async () => {
+    const started = Promise.withResolvers<void>()
+    const hold = Promise.withResolvers<void>()
+    let filterId: Hex.Hex | undefined
+
+    const url = await createRpcProxy(
+      anvilMainnet.rpcUrl.http,
+      async ({ method, params }) => {
+        if (method !== 'eth_newFilter' && method !== 'eth_uninstallFilter')
+          return undefined
+        const response = await fetch(anvilMainnet.rpcUrl.http, {
+          body: JSON.stringify({
+            id: 0,
+            jsonrpc: '2.0',
+            method,
+            params,
+          }),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        })
+        const json = (await response.json()) as { result: Hex.Hex }
+        // The node uninstalls the filter, but the reply fails. The watcher must
+        // not turn that error into an unhandled rejection.
+        if (method === 'eth_uninstallFilter')
+          return { error: { code: -32603, message: 'Internal error' } }
+        filterId = json.result
+        started.resolve()
+        await hold.promise
+        return { result: json.result }
+      },
+    )
+    const client_ = createClient({
+      ...anvilMainnet.clientConfig,
+      transport: http(url, { retryCount: 0 }),
+    })
+
+    const unwatch = watchEvent(client_, {
+      address: usdcContractConfig.address,
+      event: event.transfer,
+      onLogs: () => {},
+      poll: true,
+      pollingInterval: 100,
+    })
+    await started.promise
+    unwatch()
+    hold.resolve()
+
+    const status = await (async () => {
+      const deadline = Date.now() + 2_000
+      while (Date.now() < deadline) {
+        try {
+          await client.request({
+            method: 'eth_getFilterChanges',
+            params: [filterId!],
+          })
+        } catch {
+          return 'uninstalled'
+        }
+        await wait(50)
+      }
+      return 'alive'
+    })()
+    expect(status).toMatchInlineSnapshot(`"uninstalled"`)
+  })
 })
 
 describe('subscribe', () => {
