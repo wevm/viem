@@ -220,9 +220,11 @@ export async function getSocketRpcClient<socket extends {}>(
             const isSubscription = data.method === 'eth_subscription'
             const id = isSubscription ? data.params.subscription : data.id
             const cache = isSubscription ? subscriptions : requests
-            const callback = cache.get(id)
+            // Some servers echo a numeric id back as a string.
+            const key = cache.has(id) || String(+id) !== id ? id : +id
+            const callback = cache.get(key)
             if (callback) callback.onResponse(data)
-            if (!isSubscription) cache.delete(id)
+            if (!isSubscription) cache.delete(key)
           },
         })
 

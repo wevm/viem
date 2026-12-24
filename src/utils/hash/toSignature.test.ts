@@ -474,3 +474,17 @@ test('creates event signature for `AbiEvent`', () => {
     '"SmolRecipeAdded(uint256,((uint24,uint24,uint24,uint24,uint24,uint24,uint24,uint24,uint8,uint8),bool,uint8))"',
   )
 })
+
+test('creates error signature from `AbiError`', () => {
+  expect(
+    toSignature({
+      name: 'ERC20InsufficientBalance',
+      type: 'error',
+      inputs: [
+        { name: 'sender', type: 'address' },
+        { name: 'balance', type: 'uint256' },
+        { name: 'needed', type: 'uint256' },
+      ],
+    }),
+  ).toMatchInlineSnapshot(`"ERC20InsufficientBalance(address,uint256,uint256)"`)
+})

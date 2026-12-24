@@ -271,7 +271,11 @@ function encode(compiled: CompiledParam, value: unknown): string {
     return zeros.slice(hex.length) + hex
   }
   if (kind === 'string') {
-    const data = stringToHex(value as string).slice(2)
+    if (typeof value !== 'string')
+      throw new BaseError(
+        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
+      )
+    const data = stringToHex(value).slice(2)
     const remainder = data.length % 64
     return (
       word(data.length / 2) + data + (remainder ? zeros.slice(remainder) : '')
@@ -323,6 +327,11 @@ function encodeArrayValue(compiled: CompiledParam, value: unknown): string {
 function encodeTupleValue(compiled: CompiledParam, value: unknown): string {
   const components = compiled.components!
   const isArray = Array.isArray(value)
+  if (isArray && value.length !== components.length)
+    throw new AbiEncodingLengthMismatchError({
+      expectedLength: components.length,
+      givenLength: value.length,
+    })
   const parts: string[] = new Array(components.length)
   for (let i = 0; i < components.length; i++) {
     const component = components[i]!

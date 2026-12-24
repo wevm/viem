@@ -1,8 +1,7 @@
-import { parseAbi } from 'abitype'
+import { type Abi, parseAbi } from 'abitype'
+import { decodeFunctionResult, encodeFunctionResult } from 'viem'
 import { describe, expect, test } from 'vitest'
 import { multicall3Abi } from '../../constants/abis.js'
-import { decodeFunctionResult } from '../index.js'
-import { encodeFunctionResult } from './encodeFunctionResult.js'
 
 test('returns ()', () => {
   expect(
@@ -366,4 +365,75 @@ describe('https://github.com/wevm/viem/issues/3415', () => {
       }),
     ).toEqual(result)
   })
+})
+
+test('error: missing result', () => {
+  const abi: Abi = parseAbi(['function foo() view returns (string)'])
+
+  expect(() =>
+    encodeFunctionResult({ abi }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('error: undefined result', () => {
+  const abi: Abi = parseAbi(['function foo() view returns (string)'])
+
+  expect(() =>
+    encodeFunctionResult({ abi, result: undefined }),
+  ).toThrowErrorMatchingInlineSnapshot(`
+    [AbiEncodingLengthMismatchError: ABI encoding params/values length mismatch.
+    Expected length (params): 1
+    Given length (values): 0
+
+    Version: viem@x.y.z]
+  `)
+})
+
+test('returns empty string', () => {
+  const abi = parseAbi(['function foo() view returns (string)'])
+
+  expect(
+    decodeFunctionResult({
+      abi,
+      data: encodeFunctionResult({ abi, result: '' }),
+    }),
+  ).toMatchInlineSnapshot(`""`)
+})
+
+test('mixed ABI item types', () => {
+  const abi = parseAbi([
+    'function foo(uint256 value) view returns (uint256)',
+    'event foo(uint256 indexed value)',
+    'error foo(uint256 value)',
+  ])
+
+  const abis = [
+    abi,
+    [abi[0], abi[2], abi[1]],
+    [abi[1], abi[0], abi[2]],
+    [abi[1], abi[2], abi[0]],
+    [abi[2], abi[0], abi[1]],
+    [abi[2], abi[1], abi[0]],
+  ] as const
+
+  const results = abis.map((abi) =>
+    encodeFunctionResult({ abi, functionName: 'foo', result: 42n }),
+  )
+
+  expect(results).toMatchInlineSnapshot(`
+    [
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+    ]
+  `)
 })

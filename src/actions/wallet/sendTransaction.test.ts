@@ -23,6 +23,7 @@ import { concatHex } from '../../utils/data/concat.js'
 import { hexToNumber } from '../../utils/encoding/fromHex.js'
 import { stringToHex, toHex } from '../../utils/encoding/toHex.js'
 import { toRlp } from '../../utils/encoding/toRlp.js'
+import { defineTransactionRequest } from '../../utils/formatters/transactionRequest.js'
 import {
   decodeEventLog,
   encodeFunctionData,
@@ -41,7 +42,10 @@ import { reset } from '../test/reset.js'
 import { setBalance } from '../test/setBalance.js'
 import { setNextBlockBaseFeePerGas } from '../test/setNextBlockBaseFeePerGas.js'
 import { setNonce } from '../test/setNonce.js'
-import { sendTransaction } from './sendTransaction.js'
+import {
+  type SendTransactionParameters,
+  sendTransaction,
+} from './sendTransaction.js'
 import { signAuthorization } from './signAuthorization.js'
 
 const client = anvilMainnet.getClient()
@@ -102,7 +106,12 @@ test('sends transaction (w/ formatter)', async () => {
     ...localhost,
     id: 1,
     formatters: {
-      transactionRequest: celo.formatters!.transactionRequest,
+      transactionRequest: defineTransactionRequest({
+        format: ({ memo }: { memo?: Hex | undefined }) => ({
+          data: memo,
+          memo,
+        }),
+      }),
     },
     serializers: undefined,
   })
@@ -114,16 +123,37 @@ test('sends transaction (w/ formatter)', async () => {
     await getBalance(client, { address: sourceAccount.address }),
   ).toMatchInlineSnapshot('10000000000000000000000n')
 
-  expect(
-    await sendTransaction(client, {
+  const hash = await sendTransaction(client, {
+    chain,
+    account: sourceAccount.address,
+    memo: '0xdeadbeef',
+    to: targetAccount.address,
+    value: parseEther('1'),
+  })
+
+  // An override without formatters keeps the client chain's formatters.
+  const hash_fallback = await sendTransaction(
+    createWalletClient({
       chain,
-      account: sourceAccount.address,
-      to: targetAccount.address,
-      value: parseEther('1'),
+      transport: http(anvilMainnet.rpcUrl.http),
     }),
-  ).toBeDefined()
+    {
+      chain: { ...chain, formatters: undefined },
+      account: sourceAccount.address,
+      memo: '0xdeadbeef',
+      to: targetAccount.address,
+    } as SendTransactionParameters,
+  )
 
   await mine(client, { blocks: 1 })
+
+  const { input } = await getTransaction(client, { hash })
+  expect(input).toMatchInlineSnapshot(`"0xdeadbeef"`)
+
+  const { input: input_fallback } = await getTransaction(client, {
+    hash: hash_fallback,
+  })
+  expect(input_fallback).toMatchInlineSnapshot(`"0xdeadbeef"`)
 
   expect(
     await getBalance(client, { address: targetAccount.address }),
