@@ -1,3 +1,4 @@
+import { parseAbi } from 'viem'
 import { expect, test } from 'vitest'
 
 import { decodeFunctionResult } from './decodeFunctionResult.js'
@@ -366,4 +367,40 @@ test('error: no outputs', () => {
     Version: viem@x.y.z]
   `,
   )
+})
+
+test('mixed ABI item types', () => {
+  const abi = parseAbi([
+    'function foo(uint256 value) view returns (uint256)',
+    'event foo(uint256 indexed value)',
+    'error foo(uint256 value)',
+  ])
+
+  const abis = [
+    abi,
+    [abi[0], abi[2], abi[1]],
+    [abi[1], abi[0], abi[2]],
+    [abi[1], abi[2], abi[0]],
+    [abi[2], abi[0], abi[1]],
+    [abi[2], abi[1], abi[0]],
+  ] as const
+
+  const results = abis.map((abi) =>
+    decodeFunctionResult({
+      abi,
+      functionName: 'foo',
+      data: '0x000000000000000000000000000000000000000000000000000000000000002a',
+    }),
+  )
+
+  expect(results).toMatchInlineSnapshot(`
+    [
+      42n,
+      42n,
+      42n,
+      42n,
+      42n,
+      42n,
+    ]
+  `)
 })

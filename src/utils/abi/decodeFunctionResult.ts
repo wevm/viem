@@ -19,7 +19,7 @@ import {
   type DecodeAbiParametersErrorType,
   decodeAbiParameters,
 } from './decodeAbiParameters.js'
-import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
+import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/decodeFunctionResult'
 
@@ -147,7 +147,10 @@ export function decodeFunctionResult<
 
   let abiItem = abi[0]
   if (functionName) {
-    const item = getAbiItem({ abi, args, name: functionName })
+    const item = getAbiItemInternal(
+      { abi, args, name: functionName },
+      'function',
+    )
     if (!item) throw new AbiFunctionNotFoundError(functionName, { docsPath })
     abiItem = item
   }
