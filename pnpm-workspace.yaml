@@ -66,6 +66,9 @@ auditConfig:
     - GHSA-7pqw-9j4j-h8q3
     # zod 3 has no patched release and is only used by development tooling.
     - GHSA-mrhx-c7xc-m3w5
+    # cron-parser 4 has no patched release, bull needs its 4.x API, and it is
+    # only used by development tooling (prool > @pimlico/alto > bull).
+    - GHSA-r9w7-75q6-r884
     # glob and minimatch are patched only in majors archiver cannot use; only test containers depend on them.
     - GHSA-3g3m-2fjr-6pw4
     - GHSA-g3hv-75wg-m249
@@ -120,6 +123,7 @@ overrides:
   next@>=15.6.0-canary.0 <16.1.5: '>=16.1.5'
   next@>=16.0.0-beta.0 <16.1.5: '>=16.1.5'
   on-headers@<1.1.0: 1.1.0
+  parse5@>=7.0.0 <8.1.1: 8.1.1
   qs@>=6.7.0 <6.16.1: 6.16.1
   react-router@>=7.0.0 <=7.11.0: 7.12.0
   react-server-dom-webpack@>=19.2.0-canary-63779030-20250328 <19.2.4: 19.2.4
@@ -173,6 +177,8 @@ overrides:
   dompurify@<3.5.0: ^3.5.0
   body-parser@>=2.0.0 <2.4.0: 2.4.0
   zod@>=4.0.0 <4.6.6: 4.6.6
+  es-toolkit@>=1.26.0 <1.53.1: 1.54.0
+  hono@<4.13.26: 4.13.28
 
 allowBuilds:
   bun: true
