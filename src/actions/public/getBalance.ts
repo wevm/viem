@@ -14,6 +14,7 @@ import {
   formatBlockParameter,
 } from '../../utils/block/formatBlockParameter.js'
 import type { RequestErrorType } from '../../utils/buildRequest.js'
+import { getChainContractAddress } from '../../utils/chain/getChainContractAddress.js'
 import { getAction } from '../../utils/getAction.js'
 import { type CallParameters, call } from './call.js'
 
@@ -104,9 +105,21 @@ export async function getBalance<chain extends Chain | undefined>(
     requireCanonical,
   })
 
-  if (client.batch?.multicall && client.chain?.contracts?.multicall3) {
-    const multicall3Address = client.chain.contracts.multicall3.address
+  // Multicall3 may not be deployed at `blockNumber`.
+  const multicall3Address = (() => {
+    if (!client.batch?.multicall || !client.chain) return undefined
+    try {
+      return getChainContractAddress({
+        blockNumber,
+        chain: client.chain,
+        contract: 'multicall3',
+      })
+    } catch {
+      return undefined
+    }
+  })()
 
+  if (multicall3Address) {
     const calldata = encodeFunctionData({
       abi: multicall3Abi,
       functionName: 'getEthBalance',
