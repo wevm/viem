@@ -1395,6 +1395,18 @@ export default defineConfig({
                 link: '/docs/utilities/sha256',
               },
               {
+                text: 'toErrorHash',
+                link: '/docs/utilities/toErrorHash',
+              },
+              {
+                text: 'toErrorSelector',
+                link: '/docs/utilities/toErrorSelector',
+              },
+              {
+                text: 'toErrorSignature',
+                link: '/docs/utilities/toErrorSignature',
+              },
+              {
                 text: 'toEventHash',
                 link: '/docs/utilities/toEventHash',
               },

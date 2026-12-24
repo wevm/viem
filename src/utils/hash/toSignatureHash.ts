@@ -1,4 +1,9 @@
-import { type AbiEvent, type AbiFunction, formatAbiItem } from 'abitype'
+import {
+  type AbiError,
+  type AbiEvent,
+  type AbiFunction,
+  formatAbiItem,
+} from 'abitype'
 
 import type { ErrorType } from '../../errors/utils.js'
 import type { Hex } from '../../types/misc.js'
@@ -17,7 +22,9 @@ export type ToSignatureHashErrorType =
 /**
  * Returns the hash (of the function/event/error signature) for a given function, event, or error definition.
  */
-export function toSignatureHash(fn: string | AbiFunction | AbiEvent) {
+export function toSignatureHash(
+  fn: string | AbiFunction | AbiEvent | AbiError,
+) {
   const definition = typeof fn === 'string' ? fn : formatAbiItem(fn)
   const cached = signatureHashCache.get(definition)
   if (cached) return cached
