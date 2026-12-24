@@ -1,12 +1,11 @@
 import { Instance, Pool } from 'prool'
+import { createTestClient } from 'viem'
 import { describe, expect, onTestFinished, test, vi } from 'vitest'
-
 import { anvilMainnet } from '~test/anvil.js'
 import { createRpcProxy } from '~test/utils.js'
 import { foundry, localhost } from '../../chains/index.js'
 import { type Client, createClient } from '../../clients/createClient.js'
 import { createPublicClient } from '../../clients/createPublicClient.js'
-import { createTestClient } from '../../clients/createTestClient.js'
 import { fallback } from '../../clients/transports/fallback.js'
 import { http } from '../../clients/transports/http.js'
 import { webSocket } from '../../clients/transports/webSocket.js'
