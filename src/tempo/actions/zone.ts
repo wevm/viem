@@ -1726,7 +1726,14 @@ export async function requestWithdrawal<
   const to = parameters.to ?? account_?.address
   if (!to) throw new Error('`to` is required.')
 
-  const args = { ...parameters, to }
+  const args = {
+    ...parameters,
+    fallbackRecipient: resolveFallbackRecipient(
+      { ...parameters, to },
+      account_?.address,
+    ),
+    to,
+  }
   return withExecutionError(sendTransaction)(client, {
     ...pickWriteParameters(parameters as never),
     calls: requestWithdrawal.calls(args),
@@ -1751,7 +1758,10 @@ export namespace requestWithdrawal {
     callbackGas?: bigint | undefined
     /** Optional callback data for the recipient. @default `'0x'` */
     data?: Hex.Hex | undefined
-    /** Fallback address if callback fails. @default `to` */
+    /**
+     * Zone account credited if the withdrawal fails on the parent chain.
+     * @default the withdrawing account with a callback, otherwise `to`
+     */
     fallbackRecipient?: Address | undefined
     /** Optional withdrawal memo. @default `0x00...00` */
     memo?: Hex.Hex | undefined
@@ -1777,11 +1787,15 @@ export namespace requestWithdrawal {
       amount,
       callbackGas = 0n,
       data = '0x',
-      fallbackRecipient = args.to,
+      fallbackRecipient = callbackGas > 0n ? undefined : args.to,
       memo = zeroHash,
       to,
       token,
     } = args
+    if (!fallbackRecipient)
+      throw new Error(
+        '`fallbackRecipient` is required for a callback withdrawal.',
+      )
     return [
       defineCall({
         address: TokenId.toAddress(token),
@@ -1858,7 +1872,7 @@ export namespace requestWithdrawal {
       amount,
       callbackGas = 0n,
       data = '0x',
-      fallbackRecipient,
+      fallbackRecipient: fallbackRecipient_,
       memo = zeroHash,
       to: to_,
       token,
@@ -1868,6 +1882,10 @@ export namespace requestWithdrawal {
     const account_ = account ? parseAccount(account) : undefined
     const to = to_ ?? account_?.address
     if (!to) throw new Error('`to` is required.')
+    const fallbackRecipient = resolveFallbackRecipient(
+      { callbackGas, fallbackRecipient: fallbackRecipient_, to },
+      account_?.address,
+    )
 
     const request = await prepareTransactionRequest(client, {
       ...transactionRequest,
@@ -1892,7 +1910,7 @@ export namespace requestWithdrawal {
       amount,
       callbackGas,
       data,
-      fallbackRecipient: fallbackRecipient ?? to,
+      fallbackRecipient,
       maxFee,
       memo,
       request,
@@ -1967,6 +1985,23 @@ export namespace requestWithdrawal {
 type WithdrawalCalls = ReturnType<typeof requestWithdrawal.calls>
 
 /**
+ * A failed withdrawal is re-minted on the Zone to its fallback recipient. With
+ * a callback, `to` is the receiver contract, which controls no Zone account,
+ * so the fallback defaults to the withdrawing account.
+ */
+function resolveFallbackRecipient(
+  args: Pick<
+    requestWithdrawal.Args,
+    'callbackGas' | 'fallbackRecipient' | 'to'
+  >,
+  account: Address | undefined,
+): Address | undefined {
+  if (args.fallbackRecipient) return args.fallbackRecipient
+  if ((args.callbackGas ?? 0n) > 0n) return account
+  return args.to
+}
+
+/**
  * Requests a withdrawal from a zone to the parent Tempo chain and waits for
  * the transaction receipt.
  *
@@ -2023,7 +2058,14 @@ export async function requestWithdrawalSync<
   const to = parameters.to ?? account_.address
   if (!to) throw new Error('`to` is required.')
 
-  const args = { ...parameters, to }
+  const args = {
+    ...parameters,
+    fallbackRecipient: resolveFallbackRecipient(
+      { ...parameters, to },
+      account_?.address,
+    ),
+    to,
+  }
   const receipt = await withExecutionError(sendTransactionSync)(client, {
     ...pickWriteParameters(parameters as never),
     ...pickWriteSyncParameters(parameters as never),
@@ -2116,7 +2158,14 @@ export async function requestVerifiableWithdrawal<
   const to = parameters.to ?? account_?.address
   if (!to) throw new Error('`to` is required.')
 
-  const args = { ...parameters, to }
+  const args = {
+    ...parameters,
+    fallbackRecipient: resolveFallbackRecipient(
+      { ...parameters, to },
+      account_?.address,
+    ),
+    to,
+  }
   return withExecutionError(sendTransaction)(client, {
     ...pickWriteParameters(parameters as never),
     calls: requestVerifiableWithdrawal.calls(args),
@@ -2155,12 +2204,16 @@ export namespace requestVerifiableWithdrawal {
       amount,
       callbackGas = 0n,
       data = '0x',
-      fallbackRecipient = args.to,
+      fallbackRecipient = callbackGas > 0n ? undefined : args.to,
       memo = zeroHash,
       revealTo,
       to,
       token,
     } = args
+    if (!fallbackRecipient)
+      throw new Error(
+        '`fallbackRecipient` is required for a callback withdrawal.',
+      )
     return [
       defineCall({
         address: TokenId.toAddress(token),
@@ -2232,7 +2285,14 @@ export async function requestVerifiableWithdrawalSync<
   const to = parameters.to ?? account_?.address
   if (!to) throw new Error('`to` is required.')
 
-  const args = { ...parameters, to }
+  const args = {
+    ...parameters,
+    fallbackRecipient: resolveFallbackRecipient(
+      { ...parameters, to },
+      account_?.address,
+    ),
+    to,
+  }
   const receipt = await withExecutionError(sendTransactionSync)(client, {
     ...pickWriteParameters(parameters as never),
     ...pickWriteSyncParameters(parameters as never),
