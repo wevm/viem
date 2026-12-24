@@ -1759,8 +1759,7 @@ export namespace requestWithdrawal {
     /** Optional callback data for the recipient. @default `'0x'` */
     data?: Hex.Hex | undefined
     /**
-     * Zone account credited if the callback fails. From T16, a callback
-     * withdrawal must use the withdrawing account.
+     * Zone account credited if the withdrawal fails on the parent chain.
      * @default the withdrawing account with a callback, otherwise `to`
      */
     fallbackRecipient?: Address | undefined
@@ -1986,8 +1985,9 @@ export namespace requestWithdrawal {
 type WithdrawalCalls = ReturnType<typeof requestWithdrawal.calls>
 
 /**
- * From T16, a callback withdrawal must name the withdrawing account as its
- * fallback recipient, so returns from the callback credit that account.
+ * A failed withdrawal is re-minted on the Zone to its fallback recipient. With
+ * a callback, `to` is the receiver contract, which controls no Zone account,
+ * so the fallback defaults to the withdrawing account.
  */
 function resolveFallbackRecipient(
   args: Pick<

@@ -1037,7 +1037,9 @@ describe('requestWithdrawal', () => {
         to: accounts[2].address,
         token: '0x20c0000000000000000000000000000000000001',
       }),
-    ).toThrowError('`fallbackRecipient` is required for a callback withdrawal.')
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: \`fallbackRecipient\` is required for a callback withdrawal.]`,
+    )
   })
 
   test('behavior: prepares a withdrawal transaction request and maximum fee', async () => {
@@ -1461,6 +1463,12 @@ describe('earn', () => {
         minVaultAssets: 3n,
       })
 
+      // A request prepared without `fallbackRecipient` builds its calls with
+      // `tempoRefundRecipient` as the fallback.
+      const [, swappedDepositWithdrawal] =
+        Actions.earn.privateDeposit.calls(swappedDeposit)
+      expect(swappedDepositWithdrawal.args[5]).toBe(tempoRefundRecipient)
+
       const preparedDeposit = await Actions.earn.privateDeposit.prepare(
         mainnetClient,
         {
@@ -1560,6 +1568,10 @@ describe('earn', () => {
         minOutputAmount: 2n,
         minVaultAssets: 2n,
       })
+
+      const [, swappedRedeemWithdrawal] =
+        Actions.earn.privateRedeem.calls(swappedRedeem)
+      expect(swappedRedeemWithdrawal.args[5]).toBe(tempoRefundRecipient)
 
       const preparedRedeem = await Actions.earn.privateRedeem.prepare(
         mainnetClient,
