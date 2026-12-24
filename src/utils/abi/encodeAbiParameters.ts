@@ -271,7 +271,11 @@ function encode(compiled: CompiledParam, value: unknown): string {
     return zeros.slice(hex.length) + hex
   }
   if (kind === 'string') {
-    const data = stringToHex(value as string).slice(2)
+    if (typeof value !== 'string')
+      throw new BaseError(
+        `Invalid string value (type: ${typeof value}). Expected: \`string\`.`,
+      )
+    const data = stringToHex(value).slice(2)
     const remainder = data.length % 64
     return (
       word(data.length / 2) + data + (remainder ? zeros.slice(remainder) : '')

@@ -2146,3 +2146,70 @@ describe('tuple length validation', () => {
     `)
   })
 })
+
+describe('string validation', () => {
+  test('non-string values', () => {
+    const values = [undefined, null, 42, 42n, false, {}, []]
+
+    const messages = values.map((value) => {
+      try {
+        return encodeAbiParameters([{ type: 'string' }], [value] as never)
+      } catch (error) {
+        return (error as Error).message.split('\n')[0]
+      }
+    })
+
+    expect(messages).toMatchInlineSnapshot(`
+      [
+        "Invalid string value (type: undefined). Expected: \`string\`.",
+        "Invalid string value (type: object). Expected: \`string\`.",
+        "Invalid string value (type: number). Expected: \`string\`.",
+        "Invalid string value (type: bigint). Expected: \`string\`.",
+        "Invalid string value (type: boolean). Expected: \`string\`.",
+        "Invalid string value (type: object). Expected: \`string\`.",
+        "Invalid string value (type: object). Expected: \`string\`.",
+      ]
+    `)
+  })
+
+  test('non-string value in array', () => {
+    expect(() =>
+      encodeAbiParameters([{ type: 'string[]' }], [
+        ['hello', undefined],
+      ] as never),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BaseError: Invalid string value (type: undefined). Expected: \`string\`.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('missing string in named tuple', () => {
+    expect(() =>
+      encodeAbiParameters(
+        [
+          {
+            type: 'tuple',
+            components: [
+              { name: 'id', type: 'uint256' },
+              { name: 'label', type: 'string' },
+            ],
+          },
+        ],
+        [{ id: 42n }] as never,
+      ),
+    ).toThrowErrorMatchingInlineSnapshot(`
+      [BaseError: Invalid string value (type: undefined). Expected: \`string\`.
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('empty string', () => {
+    expect(
+      encodeAbiParameters([{ type: 'string' }], ['']),
+    ).toMatchInlineSnapshot(
+      `"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000"`,
+    )
+  })
+})
