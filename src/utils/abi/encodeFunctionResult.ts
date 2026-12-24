@@ -16,7 +16,7 @@ import {
   type EncodeAbiParametersErrorType,
   encodeAbiParameters,
 } from './encodeAbiParameters.js'
-import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
+import { type GetAbiItemErrorType, getAbiItemInternal } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/encodeFunctionResult'
 
@@ -78,7 +78,7 @@ export function encodeFunctionResult<
 
   let abiItem = abi[0]
   if (functionName) {
-    const item = getAbiItem({ abi, name: functionName })
+    const item = getAbiItemInternal({ abi, name: functionName }, 'function')
     if (!item) throw new AbiFunctionNotFoundError(functionName, { docsPath })
     abiItem = item
   }

@@ -405,3 +405,35 @@ test('returns empty string', () => {
     }),
   ).toMatchInlineSnapshot(`""`)
 })
+
+test('mixed ABI item types', () => {
+  const abi = parseAbi([
+    'function foo(uint256 value) view returns (uint256)',
+    'event foo(uint256 indexed value)',
+    'error foo(uint256 value)',
+  ])
+
+  const abis = [
+    abi,
+    [abi[0], abi[2], abi[1]],
+    [abi[1], abi[0], abi[2]],
+    [abi[1], abi[2], abi[0]],
+    [abi[2], abi[0], abi[1]],
+    [abi[2], abi[1], abi[0]],
+  ] as const
+
+  const results = abis.map((abi) =>
+    encodeFunctionResult({ abi, functionName: 'foo', result: 42n }),
+  )
+
+  expect(results).toMatchInlineSnapshot(`
+    [
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+      "0x000000000000000000000000000000000000000000000000000000000000002a",
+    ]
+  `)
+})
