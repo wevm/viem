@@ -146,6 +146,7 @@ export async function signEip712Transaction<
       chainId,
       ...transaction,
       customSignature,
+      from: account.address,
       type: 'eip712' as any,
     },
     { r: '0x0', s: '0x0', v: 0n },
