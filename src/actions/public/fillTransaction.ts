@@ -148,7 +148,8 @@ export async function fillTransaction<
 
   assertRequest(parameters)
 
-  const chainFormat = chain?.formatters?.transactionRequest?.format
+  const formatters = chain?.formatters || client.chain?.formatters
+  const chainFormat = formatters?.transactionRequest?.format
   const format = chainFormat || formatTransactionRequest
 
   const request = format(
@@ -179,7 +180,7 @@ export async function fillTransaction<
       method: 'eth_fillTransaction',
       params: [request],
     })
-    const format = chain?.formatters?.transaction?.format || formatTransaction
+    const format = formatters?.transaction?.format || formatTransaction
 
     const transaction = format(response.tx)
 

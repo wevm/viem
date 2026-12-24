@@ -61,3 +61,31 @@ test('behavior: account null', async () => {
     ]
   `)
 })
+
+test('args: chain', async () => {
+  const requests: unknown[] = []
+  const url = await createRpcProxy('http://127.0.0.1:1', ({ params }) => {
+    requests.push(params)
+    return { result: '0x75bcd15' }
+  })
+  const client = createClient({ transport: http(url) })
+
+  await estimateGasL1ToL2(client, {
+    account: '0x36615Cf349d7F6344891B1e7CA7C72883F5dc049',
+    chain: zksyncClientLocalNode.chain,
+    to: '0xa61464658AfeAf65CccaaFD3a512b69A83B77618',
+    value: 70n,
+  })
+
+  expect(requests).toMatchInlineSnapshot(`
+    [
+      [
+        {
+          "from": "0x36615Cf349d7F6344891B1e7CA7C72883F5dc049",
+          "to": "0xa61464658AfeAf65CccaaFD3a512b69A83B77618",
+          "value": "0x46",
+        },
+      ],
+    ]
+  `)
+})

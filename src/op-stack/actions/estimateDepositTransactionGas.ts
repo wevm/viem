@@ -137,8 +137,6 @@ export async function estimateDepositTransactionGas<
     maxPriorityFeePerGas,
     nonce,
     value: mint,
-    // TODO: Not sure `chain` is necessary since it's not used downstream
-    // in `estimateContractGas` or `estimateGas`
     // @ts-expect-error
     chain,
   } satisfies EstimateContractGasParameters<
