@@ -359,19 +359,24 @@ function includesArgs(parameters: {
     })
   }
 
-  if (
-    typeof args === 'object' &&
-    !Array.isArray(args) &&
-    typeof matchArgs === 'object' &&
-    !Array.isArray(matchArgs)
-  )
+  // An event with an unnamed input decodes to an array by ABI position, so a
+  // filter key reads the argument at its input's position. An empty key names
+  // no input.
+  if (typeof matchArgs === 'object' && !Array.isArray(matchArgs))
     return Object.entries(matchArgs).every(([key, value]) => {
       if (value === null || value === undefined) return true
-      const input = inputs.find((input) => input.name === key)
+      const index = key ? inputs.findIndex((input) => input.name === key) : -1
+      const input = inputs[index]
       if (!input) return false
       const value_ = toAlternatives(input, value)
       return value_.some((value) =>
-        isEqual(input, value, (args as Record<string, unknown>)[key]),
+        isEqual(
+          input,
+          value,
+          Array.isArray(args)
+            ? args[index]
+            : (args as Record<string, unknown>)[key],
+        ),
       )
     })
 

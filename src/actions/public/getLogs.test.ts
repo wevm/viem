@@ -1,4 +1,12 @@
-import { createClient, type Hex, hexToBigInt, http } from 'viem'
+import {
+  createClient,
+  encodeEventTopics,
+  type Hex,
+  hexToBigInt,
+  http,
+  numberToHex,
+  parseAbiItem,
+} from 'viem'
 import {
   assertType,
   beforeAll,
@@ -667,6 +675,134 @@ describe('events', () => {
       getAddress(accounts[1].address),
       1n,
     ])
+  })
+
+  test('args: event with an unnamed input', async () => {
+    const parameters = {
+      address: usdcContractConfig.address,
+      args: {
+        from: '0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16',
+        to: '0x51C72848c68a965f66FA7a88855F9f7784502a7F',
+      },
+      event: parseAbiItem(
+        'event Transfer(address indexed from, address indexed to, uint256)',
+      ),
+      fromBlock: anvilMainnet.forkBlockNumber - 5n,
+      toBlock: anvilMainnet.forkBlockNumber,
+    } as const
+
+    const rpcLogs = await client.request({
+      method: 'eth_getLogs',
+      params: [
+        {
+          address: parameters.address,
+          topics: encodeEventTopics({
+            abi: [parameters.event],
+            args: parameters.args,
+          }),
+          fromBlock: numberToHex(parameters.fromBlock),
+          toBlock: numberToHex(parameters.toBlock),
+        },
+      ],
+    })
+    const logs = await getLogs(client, parameters)
+    const strictLogs = await getLogs(client, { ...parameters, strict: true })
+
+    expect(strictLogs).toEqual(logs)
+    expect(logs.map(({ transactionHash }) => transactionHash)).toEqual(
+      rpcLogs.map(({ transactionHash }) => transactionHash),
+    )
+    // `blockTimestamp` depends on the fork's upstream node.
+    expect(
+      logs.map(({ blockTimestamp: _blockTimestamp, ...log }) => log),
+    ).toMatchInlineSnapshot(`
+      [
+        {
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "args": [
+            "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+            "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+            120434120394n,
+          ],
+          "blockHash": "0xcefce01338b9da7553647cf3912ae562abaa0139fc7360f1ca279a609473ef3f",
+          "blockNumber": 22263618n,
+          "data": "0x0000000000000000000000000000000000000000000000000000001c0a6ed6ca",
+          "eventName": "Transfer",
+          "logIndex": 0,
+          "removed": false,
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000009a772018fbd77fcd2d25657e5c547baff3fd7d16",
+            "0x00000000000000000000000051c72848c68a965f66fa7a88855f9f7784502a7f",
+          ],
+          "transactionHash": "0x5a85da72e82150fc8272f4baa637f0bb9e5b7159912650f2c11f45e7a2b6d1a5",
+          "transactionIndex": 0,
+        },
+        {
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "args": [
+            "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+            "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+            77156439589n,
+          ],
+          "blockHash": "0xbdcf8d6c1b3f3da147a760db3a13747580369054ab84d65fef01da26b992a678",
+          "blockNumber": 22263621n,
+          "data": "0x00000000000000000000000000000000000000000000000000000011f6e1d625",
+          "eventName": "Transfer",
+          "logIndex": 163,
+          "removed": false,
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000009a772018fbd77fcd2d25657e5c547baff3fd7d16",
+            "0x00000000000000000000000051c72848c68a965f66fa7a88855f9f7784502a7f",
+          ],
+          "transactionHash": "0xd00e67119adae06e9f6d14bc1d110f0c0b5e06736006fa3f59cf403d66c1130c",
+          "transactionIndex": 52,
+        },
+        {
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "args": [
+            "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+            "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+            23171780299n,
+          ],
+          "blockHash": "0x019d374731477005b8d3e3236aca44d11ef53fc9eb0ab0c9e11f942636b04b1b",
+          "blockNumber": 22263622n,
+          "data": "0x0000000000000000000000000000000000000000000000000000000565254ecb",
+          "eventName": "Transfer",
+          "logIndex": 48,
+          "removed": false,
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000009a772018fbd77fcd2d25657e5c547baff3fd7d16",
+            "0x00000000000000000000000051c72848c68a965f66fa7a88855f9f7784502a7f",
+          ],
+          "transactionHash": "0xb029e949184740b5e259c2119d60cf83f9d1b1aeb39ce0d185e305a7af38a5fd",
+          "transactionIndex": 7,
+        },
+        {
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "args": [
+            "0x9a772018FbD77fcD2d25657e5C547BAfF3Fd7D16",
+            "0x51C72848c68a965f66FA7a88855F9f7784502a7F",
+            73959530078n,
+          ],
+          "blockHash": "0xd028bdc00aff985bdf872d6b961110d41a6fe4df5e93aeb6dffe2f38ae0a4f7d",
+          "blockNumber": 22263623n,
+          "data": "0x000000000000000000000000000000000000000000000000000000113854de5e",
+          "eventName": "Transfer",
+          "logIndex": 37,
+          "removed": false,
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000009a772018fbd77fcd2d25657e5c547baff3fd7d16",
+            "0x00000000000000000000000051c72848c68a965f66fa7a88855f9f7784502a7f",
+          ],
+          "transactionHash": "0x7dd2137fdb2f69d3714bbd8cdc1be5ad0a4503ddfe19ffb8e752ee3537a6baab",
+          "transactionIndex": 28,
+        },
+      ]
+    `)
   })
 
   describe('args: strict', () => {
