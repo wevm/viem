@@ -1,3 +1,5 @@
+import * as Signature from 'ox/Signature'
+
 import type { ErrorType } from '../../../errors/utils.js'
 import type { SignedAuthorization } from '../../../types/authorization.js'
 import type { ExactPartial } from '../../../types/utils.js'
@@ -59,6 +61,12 @@ export function formatUserOperationRequest(
 }
 
 function formatAuthorization(authorization: SignedAuthorization) {
+  const yParity =
+    typeof authorization.yParity === 'undefined' &&
+    typeof authorization.v !== 'undefined'
+      ? Signature.vToYParity(Number(authorization.v))
+      : authorization.yParity
+
   return {
     address: authorization.address,
     chainId: numberToHex(authorization.chainId),
@@ -70,8 +78,8 @@ function formatAuthorization(authorization: SignedAuthorization) {
       ? numberToHex(BigInt(authorization.s), { size: 32 })
       : pad('0x', { size: 32 }),
     yParity:
-      typeof authorization.yParity !== 'undefined'
-        ? numberToHex(authorization.yParity, { size: 1 })
+      typeof yParity !== 'undefined'
+        ? numberToHex(yParity, { size: 1 })
         : pad('0x', { size: 32 }),
   }
 }
