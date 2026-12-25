@@ -152,7 +152,7 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'InvalidTransferPolicyId()': 'Invalid transfer policy.',
   'InvalidValidatorAddress()': 'Invalid validator address.',
   'InvalidVersionRetirement(uint8)':
-    'Cannot retire Zone deposit address versions below {0}.',
+    'Zone deposit address version {0} is not the next minimum version.',
   'InvalidVirtualDeposit()': 'The Zone deposit address or memo is invalid.',
   'InvalidWeight()': 'Invalid weight.',
   'InvalidWithdrawalLimit()': 'The withdrawal limit is invalid.',
