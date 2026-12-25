@@ -11,7 +11,7 @@ import {
 } from '../utils/abi/decodeErrorResult.js'
 import { formatAbiItem } from '../utils/abi/formatAbiItem.js'
 import { formatAbiItemWithArgs } from '../utils/abi/formatAbiItemWithArgs.js'
-import { getAbiItem } from '../utils/abi/getAbiItem.js'
+import { getAbiItemInternal } from '../utils/abi/getAbiItem.js'
 import { formatEther } from '../utils/unit/formatEther.js'
 import { formatGwei } from '../utils/unit/formatGwei.js'
 
@@ -116,7 +116,10 @@ export class ContractFunctionExecutionError extends BaseError {
       sender?: Address | undefined
     },
   ) {
-    const abiItem = getAbiItem({ abi, args, name: functionName })
+    const abiItem = getAbiItemInternal(
+      { abi, args, name: functionName },
+      'function',
+    )
     const formattedArgs = abiItem
       ? formatAbiItemWithArgs({
           abiItem,
