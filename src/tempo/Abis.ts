@@ -4568,6 +4568,312 @@ export const zonePortal = [
     ],
     outputs: [{ type: 'bytes32' }],
   },
+  {
+    name: 'callbackSenderOrg',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'isIdentityEnforced',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'bool' }],
+  },
+  {
+    name: 'setIdentityConfig',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'registrar' },
+      { type: 'bool', name: 'enforced' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'depositVirtual',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'originator' },
+      { type: 'uint128', name: 'grossAmount' },
+      { type: 'address', name: 'destination' },
+      { type: 'bool', name: 'hasMemo' },
+      { type: 'bytes32', name: 'memo' },
+    ],
+    outputs: [{ type: 'bytes32', name: 'newCurrentDepositQueueHash' }],
+  },
+  {
+    name: 'minimumAddressVersion',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint8' }],
+  },
+  {
+    name: 'retireAddressVersionsBelow',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [{ type: 'uint8', name: 'minimumVersion' }],
+    outputs: [],
+  },
+  {
+    name: 'deliverWithdrawal',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'address', name: 'target' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'bytes32', name: 'senderTag' },
+      { type: 'uint64', name: 'senderOrg' },
+      { type: 'uint64', name: 'gasLimit' },
+      { type: 'bytes', name: 'data' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'DEPOSITS_PER_BUCKET',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'DEPOSIT_BUCKETS_PRUNED_PER_CALL',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'DEPOSIT_GAS_FLOOR',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint256' }],
+  },
+  {
+    name: 'depositBucketBase',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'nextDepositBucketToPrune',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'uint64' }],
+  },
+  {
+    name: 'depositBuckets',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'uint256', name: 'index' }],
+    outputs: [{ type: 'bytes32', name: 'hash' }],
+  },
+  {
+    name: 'setWithdrawalLimit',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'maxAmount' },
+      { type: 'uint64', name: 'period' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'withdrawalLimit',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'address', name: 'token' }],
+    outputs: [
+      { type: 'uint128', name: 'maxAmount' },
+      { type: 'uint64', name: 'period' },
+      { type: 'uint128', name: 'available' },
+    ],
+  },
+  {
+    name: 'queuedWithdrawals',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [{ type: 'address', name: 'token' }],
+    outputs: [
+      { type: 'uint64', name: 'head' },
+      { type: 'uint64', name: 'tail' },
+    ],
+  },
+  {
+    name: 'queuedWithdrawalAt',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'uint256', name: 'index' },
+    ],
+    outputs: [
+      {
+        type: 'tuple',
+        components: [
+          { type: 'address', name: 'to' },
+          { type: 'uint64', name: 'fallbackNonce' },
+          { type: 'bool', name: 'partlyPaid' },
+          { type: 'bytes32', name: 'senderTag' },
+          { type: 'uint128', name: 'remaining' },
+          { type: 'bytes32', name: 'memo' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'processQueuedWithdrawals',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'uint256', name: 'maxEntries' },
+    ],
+    outputs: [{ type: 'uint256', name: 'completed' }],
+  },
+  {
+    name: 'processWithdrawals',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      {
+        type: 'tuple[]',
+        name: 'withdrawals',
+        components: [
+          { type: 'address', name: 'token' },
+          { type: 'bytes32', name: 'senderTag' },
+          { type: 'address', name: 'to' },
+          { type: 'uint128', name: 'amount' },
+          { type: 'bytes32', name: 'memo' },
+          { type: 'uint64', name: 'gasLimit' },
+          { type: 'uint64', name: 'fallbackNonce' },
+          { type: 'bytes', name: 'callbackData' },
+          { type: 'bytes', name: 'encryptedSender' },
+          { type: 'uint64', name: 'senderOrg' },
+        ],
+      },
+      { type: 'bytes32', name: 'remainingQueue' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'depositSymmetric',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+      {
+        type: 'tuple',
+        name: 'payload',
+        components: [
+          { type: 'bytes32', name: 'c0' },
+          { type: 'bytes32', name: 'c1' },
+          { type: 'bytes32', name: 'tag' },
+        ],
+      },
+      { type: 'address', name: 'tempoRefundRecipient' },
+    ],
+    outputs: [{ type: 'bytes32', name: 'newCurrentDepositQueueHash' }],
+  },
+  {
+    name: 'VirtualDepositMade',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'newCurrentDepositQueueHash', indexed: true },
+      { type: 'address', name: 'originator', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'address', name: 'destination' },
+      { type: 'uint128', name: 'netAmount' },
+      { type: 'uint128', name: 'fee' },
+      { type: 'uint64', name: 'depositNumber' },
+      { type: 'bool', name: 'hasMemo' },
+      { type: 'bytes32', name: 'memo' },
+    ],
+  },
+  {
+    name: 'AddressVersionsRetired',
+    type: 'event',
+    inputs: [{ type: 'uint8', name: 'minimumVersion' }],
+  },
+  {
+    name: 'SymmetricDepositMade',
+    type: 'event',
+    inputs: [
+      { type: 'bytes32', name: 'newCurrentDepositQueueHash', indexed: true },
+      { type: 'address', name: 'sender', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'netAmount' },
+      { type: 'uint128', name: 'fee' },
+      { type: 'bytes32', name: 'c0' },
+      { type: 'bytes32', name: 'c1' },
+      { type: 'bytes32', name: 'tag' },
+      { type: 'address', name: 'tempoRefundRecipient' },
+      { type: 'uint64', name: 'depositNumber' },
+    ],
+  },
+  {
+    name: 'IdentityConfigUpdated',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'registrar' },
+      { type: 'bool', name: 'enforced' },
+    ],
+  },
+  {
+    name: 'WithdrawalLimitSet',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'uint128', name: 'maxAmount' },
+      { type: 'uint64', name: 'period' },
+    ],
+  },
+  {
+    name: 'WithdrawalQueued',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'uint256', name: 'queueIndex', indexed: true },
+      { type: 'address', name: 'to' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'bytes32', name: 'senderTag' },
+      { type: 'uint64', name: 'fallbackNonce' },
+    ],
+  },
+  {
+    name: 'QueuedWithdrawalPaid',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'token', indexed: true },
+      { type: 'uint256', name: 'queueIndex', indexed: true },
+      { type: 'uint128', name: 'paid' },
+      { type: 'uint128', name: 'remaining' },
+    ],
+  },
+  { name: 'DepositGasFloorNotMet', type: 'error', inputs: [] },
+  {
+    name: 'AddressVersionRetired',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'version' }],
+  },
+  {
+    name: 'InvalidVersionRetirement',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'minimumVersion' }],
+  },
+  { name: 'InvalidVirtualDeposit', type: 'error', inputs: [] },
+  { name: 'WithdrawalLimitTightened', type: 'error', inputs: [] },
+  { name: 'InvalidWithdrawalLimit', type: 'error', inputs: [] },
 ] as const
 
 export const zoneVerifier = [
@@ -8736,7 +9042,7 @@ export const earnRouterCallbackData = [
   },
 ] as const
 
-// Source: tempoxyz/zones@d62366c520053a72eabe272bbc2826419335152b, tempoxyz/tempo@16e4740df51b6c2c588c482b86d2788c149e8fc7
+// Zone source: tempoxyz/tempo@df654377f1e3605d308e9c189f61ad103f08e89e
 
 export const zonePortalPreT13Retired = [
   {
@@ -9054,6 +9360,33 @@ export const zoneOutbox = [
   { name: 'InvalidCurrentTxHash', type: 'error', inputs: [] },
   { name: 'ZeroAmountWithdrawal', type: 'error', inputs: [] },
   { name: 'StaticCallNotAllowed', type: 'error', inputs: [] },
+  {
+    name: 'requestWithdrawal',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'address', name: 'token' },
+      { type: 'address', name: 'to' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'bytes32', name: 'memo' },
+      { type: 'uint64', name: 'gasLimit' },
+      { type: 'address', name: 'zoneFallbackRecipient' },
+      { type: 'bytes', name: 'data' },
+      { type: 'bytes', name: 'revealTo' },
+      { type: 'bool', name: 'revealOrg' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'WithdrawalSenderOrg',
+    type: 'event',
+    inputs: [
+      { type: 'uint64', name: 'withdrawalIndex', indexed: true },
+      { type: 'uint64', name: 'senderOrg' },
+    ],
+  },
+  { name: 'InvalidWithdrawalRecipient', type: 'error', inputs: [] },
+  { name: 'OrgRevealRequiresCallback', type: 'error', inputs: [] },
 ] as const
 
 export const zoneMessenger = [
@@ -9074,7 +9407,7 @@ export const zoneMessenger = [
   },
 ] as const
 
-// ZoneInbox ABI from tempoxyz/zones.
+// ZoneInbox ABI from tempoxyz/tempo.
 export const zoneInbox = [
   {
     name: 'processedDepositQueueHash',
@@ -9288,6 +9621,123 @@ export const zoneInbox = [
   { name: 'ExtraDecryptionData', type: 'error', inputs: [] },
   { name: 'InvalidSharedSecretProof', type: 'error', inputs: [] },
   { name: 'Unauthorized', type: 'error', inputs: [] },
+  {
+    name: 'advanceTempo',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'bytes', name: 'header' },
+      {
+        type: 'tuple[]',
+        name: 'deposits',
+        components: [
+          { type: 'uint8', name: 'depositType' },
+          { type: 'bytes', name: 'depositData' },
+          { type: 'bool', name: 'rejected' },
+        ],
+      },
+      {
+        type: 'tuple[]',
+        name: 'decryptions',
+        components: [
+          { type: 'bytes32', name: 'sharedSecret' },
+          { type: 'uint8', name: 'sharedSecretYParity' },
+          {
+            type: 'tuple',
+            name: 'cpProof',
+            components: [
+              { type: 'bytes32', name: 's' },
+              { type: 'bytes32', name: 'c' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'tuple[]',
+        name: 'symmetricOpenings',
+        components: [
+          { type: 'bool', name: 'opened' },
+          { type: 'uint32', name: 'keyVersion' },
+          { type: 'bytes32', name: 'blind' },
+          { type: 'address', name: 'recipient' },
+          { type: 'bytes32', name: 'memo' },
+        ],
+      },
+      {
+        type: 'tuple[]',
+        name: 'enabledTokens',
+        components: [
+          { type: 'address', name: 'token' },
+          { type: 'string', name: 'name' },
+          { type: 'string', name: 'symbol' },
+          { type: 'string', name: 'currency' },
+        ],
+      },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'initializeVirtualAddressKey',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { type: 'uint8', name: 'version' },
+      { type: 'bytes32', name: 'key' },
+    ],
+    outputs: [],
+  },
+  {
+    name: 'VirtualDepositProcessed',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'to', indexed: true },
+      { type: 'address', name: 'originator', indexed: true },
+      { type: 'bytes32', name: 'depositHash', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'uint8', name: 'version' },
+      { type: 'bytes4', name: 'masterId' },
+      { type: 'bytes2', name: 'userTag' },
+      { type: 'bytes32', name: 'memo' },
+    ],
+  },
+  {
+    name: 'VirtualDepositFailed',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'to', indexed: true },
+      { type: 'address', name: 'originator', indexed: true },
+      { type: 'bytes32', name: 'depositHash', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+      { type: 'bytes4', name: 'masterId' },
+      { type: 'bytes2', name: 'userTag' },
+    ],
+  },
+  {
+    name: 'VirtualAddressKeyInitialized',
+    type: 'event',
+    inputs: [{ type: 'uint8', name: 'version' }],
+  },
+  {
+    name: 'WithdrawalBounceBackProcessed',
+    type: 'event',
+    inputs: [
+      { type: 'address', name: 'zoneFallbackRecipient', indexed: true },
+      { type: 'uint64', name: 'fallbackNonce', indexed: true },
+      { type: 'address', name: 'token' },
+      { type: 'uint128', name: 'amount' },
+    ],
+  },
+  { name: 'MissingSymmetricOpening', type: 'error', inputs: [] },
+  { name: 'ExtraSymmetricOpening', type: 'error', inputs: [] },
+  { name: 'InvalidSymmetricOpening', type: 'error', inputs: [] },
+  { name: 'NoRefund', type: 'error', inputs: [] },
+  {
+    name: 'InvalidAddressKeyVersion',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'version' }],
+  },
 ] as const
 
 export const zoneInboxPreT13Retired = [
@@ -10575,6 +11025,11 @@ export const coreErrors = [
   { name: 'UpgradeMustBeDirectCall', type: 'error', inputs: [] },
   { name: 'AccountAlreadyConfigurable', type: 'error', inputs: [] },
   { name: 'AccountHasCode', type: 'error', inputs: [] },
+  {
+    name: 'UnknownFunctionSelector',
+    type: 'error',
+    inputs: [{ type: 'bytes4', name: 'selector' }],
+  },
   { name: 'Unauthorized', type: 'error', inputs: [] },
   { name: 'IdenticalAddresses', type: 'error', inputs: [] },
   { name: 'InvalidToken', type: 'error', inputs: [] },
@@ -10842,4 +11297,18 @@ export const coreErrors = [
       { type: 'uint64', name: 'actual' },
     ],
   },
+  { name: 'DepositGasFloorNotMet', type: 'error', inputs: [] },
+  {
+    name: 'AddressVersionRetired',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'version' }],
+  },
+  {
+    name: 'InvalidVersionRetirement',
+    type: 'error',
+    inputs: [{ type: 'uint8', name: 'minimumVersion' }],
+  },
+  { name: 'InvalidVirtualDeposit', type: 'error', inputs: [] },
+  { name: 'WithdrawalLimitTightened', type: 'error', inputs: [] },
+  { name: 'InvalidWithdrawalLimit', type: 'error', inputs: [] },
 ] as const
