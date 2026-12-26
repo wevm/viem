@@ -1,4 +1,4 @@
-import type { Abi, AbiEvent, AbiParameter } from 'abitype'
+import type { Abi, AbiEvent, AbiParameter, ExtractAbiEvent } from 'abitype'
 
 import {
   AbiDecodingDataSizeTooSmallError,
@@ -76,9 +76,14 @@ export type DecodeEventLogReturnType<
         } & UnionEvaluate<
           ContractEventArgsFromTopics<abi, name, strict> extends infer allArgs
             ? topics extends readonly []
-              ? data extends undefined
-                ? { args?: undefined }
-                : { args?: allArgs | undefined }
+              ? // Anonymous events use the first topic for an indexed argument.
+                ExtractAbiEvent<abi extends Abi ? abi : Abi, name> extends {
+                  anonymous: true
+                }
+                ? { args: allArgs }
+                : data extends undefined
+                  ? { args?: undefined }
+                  : { args?: allArgs | undefined }
               : { args: allArgs }
             : never
         >
