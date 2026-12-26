@@ -1,5 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
+/** @deprecated BounceBit Testnet is retired; its RPC now serves BounceBit mainnet (chain 6001). */
 export const bounceBitTestnet = /*#__PURE__*/ defineChain({
   id: 6000,
   name: 'BounceBit Testnet',
