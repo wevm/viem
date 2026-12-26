@@ -364,15 +364,15 @@ export async function call<chain extends Chain | undefined>(
           batch,
           blockHash,
           blockNumber,
-          blockOverrides,
           blockTag,
+          requireCanonical,
+          blockOverrides,
           data,
           factory,
           factoryData,
           requestOptions,
-          requireCanonical,
-          stateOverride,
           to,
+          stateOverride,
         }),
       }
 
