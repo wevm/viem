@@ -38,3 +38,16 @@ test('less than 0x80000000', () => {
     Version: viem@x.y.z]
   `)
 })
+
+test('only integer chainIds', () => {
+  expect(() => toCoinType(8453.5)).toThrowErrorMatchingInlineSnapshot(`
+    [EnsInvalidChainIdError: Invalid ENSIP-11 chainId: 8453.5. Must be between 0 and 0x7fffffff, or 1.
+
+    Version: viem@x.y.z]
+  `)
+  expect(() => toCoinType(Number.NaN)).toThrowErrorMatchingInlineSnapshot(`
+    [EnsInvalidChainIdError: Invalid ENSIP-11 chainId: NaN. Must be between 0 and 0x7fffffff, or 1.
+
+    Version: viem@x.y.z]
+  `)
+})
