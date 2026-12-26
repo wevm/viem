@@ -165,6 +165,45 @@ Issued At: 2023-02-01T00:00:00.000Z`)
   `)
 })
 
+test('behavior: domain rejected by URL parser', () => {
+  const domains = [
+    '[::::]',
+    'example.com:99999',
+    'https://evil.localhost://victim.localhost:3000/../..',
+  ]
+
+  const parsed = domains.map((domain) => {
+    const { address, domain: parsedDomain } =
+      parseSiweMessage(`${domain} wants you to sign in with your Ethereum account:
+0xA0Cf798816D4b9b9866b5330EEa46a18382f251e
+
+
+URI: https://example.com/path
+Version: 1
+Chain ID: 1
+Nonce: foobarbaz
+Issued At: 2023-02-01T00:00:00.000Z`)
+    return { address, domain: parsedDomain }
+  })
+
+  expect(parsed).toMatchInlineSnapshot(`
+    [
+      {
+        "address": undefined,
+        "domain": undefined,
+      },
+      {
+        "address": undefined,
+        "domain": undefined,
+      },
+      {
+        "address": undefined,
+        "domain": undefined,
+      },
+    ]
+  `)
+})
+
 test('behavior: with statement', () => {
   const message = `example.com wants you to sign in with your Ethereum account:
 0xA0Cf798816D4b9b9866b5330EEa46a18382f251e

@@ -2,6 +2,7 @@ import type { Address } from 'abitype'
 
 import type { ExactPartial, Prettify } from '../../types/utils.js'
 import type { SiweMessage } from './types.js'
+import { getSiweAuthority } from './utils.js'
 
 const siweDateTimeRegex =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
@@ -54,6 +55,7 @@ export function parseSiweMessage(
     scheme?: string
     statement?: string
   }
+  if (prefixMatch && !getSiweAuthority(prefix.domain, scheme)) return {}
   // The suffix starts where the prefix ends. Without a statement, the prefix
   // is followed by one more line feed (as `createSiweMessage` emits) or by none.
   const rest = (() => {
