@@ -4,7 +4,7 @@ import type { ExactPartial } from '../../types/utils.js'
 import { isAddress } from '../address/isAddress.js'
 import { isAddressEqual } from '../address/isAddressEqual.js'
 import type { SiweMessage } from './types.js'
-import { isUri } from './utils.js'
+import { getSiweAuthority, isUri } from './utils.js'
 
 export type ValidateSiweMessageParameters = {
   /**
@@ -62,7 +62,11 @@ export function validateSiweMessage(
   // `0` is a valid chain ID and `''` never matches a real field, so compare
   // against `undefined`: an empty expected value fails rather than skips the check.
   if (chainId !== undefined && message.chainId !== chainId) return false
-  if (domain !== undefined && message.domain !== domain) return false
+  if (message.domain !== undefined) {
+    const authority = getSiweAuthority(message.domain, message.scheme)
+    if (authority === undefined) return false
+    if (domain !== undefined && authority !== domain) return false
+  } else if (domain !== undefined) return false
   if (nonce !== undefined && message.nonce !== nonce) return false
   // EIP-4361: if `scheme` is not specified, HTTPS is assumed by default.
   if (scheme !== undefined && (message.scheme ?? 'https') !== scheme)

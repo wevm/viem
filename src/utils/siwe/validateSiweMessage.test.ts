@@ -91,6 +91,89 @@ test('behavior: domain mismatch', () => {
   ).toBeFalsy()
 })
 
+test('behavior: domain rejected by URL parser', () => {
+  for (const domain of [
+    '[::::]',
+    '[x]@[v1.fe]',
+    'example.com:99999',
+    'https://evil.localhost://victim.localhost:3000/../..',
+  ]) {
+    expect(
+      validateSiweMessage({
+        domain,
+        message: { ...message, domain },
+      }),
+    ).toBeFalsy()
+    expect(
+      validateSiweMessage({
+        message: { ...message, domain },
+      }),
+    ).toBeFalsy()
+  }
+})
+
+test('behavior: domain compared by URL authority', () => {
+  expect([
+    validateSiweMessage({
+      domain: 'example.xn--p1ai',
+      message: { ...message, domain: 'example.XN--P1AI' },
+    }),
+    validateSiweMessage({
+      domain: 'example.com',
+      message: { ...message, domain: 'example.com:443' },
+    }),
+    validateSiweMessage({
+      domain: 'example.com:443',
+      message: { ...message, domain: 'example.com' },
+    }),
+    validateSiweMessage({
+      domain: 'example.com',
+      message: { ...message, domain: 'example.com:80', scheme: 'http' },
+    }),
+    validateSiweMessage({
+      domain: 'user:p%40ss@example.com',
+      message: { ...message, domain: 'user:p%40ss@example.com' },
+    }),
+    validateSiweMessage({
+      domain: 'evil.localhost',
+      message: {
+        ...message,
+        domain: 'evil.localhost://victim.localhost:3000/../..',
+      },
+    }),
+    validateSiweMessage({
+      domain: 'victim.localhost:3000',
+      message: {
+        ...message,
+        domain: 'evil.localhost://victim.localhost:3000/../..',
+      },
+    }),
+    validateSiweMessage({
+      domain: 'evil.localhost://victim.localhost:3000/../..',
+      message: {
+        ...message,
+        domain: 'evil.localhost://victim.localhost:3000/../..',
+      },
+    }),
+    validateSiweMessage({
+      domain: 'a@b@example.com',
+      message: { ...message, domain: 'a@b@example.com' },
+    }),
+  ]).toMatchInlineSnapshot(`
+    [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]
+  `)
+})
+
 test('behavior: nonce mismatch', () => {
   expect(
     validateSiweMessage({

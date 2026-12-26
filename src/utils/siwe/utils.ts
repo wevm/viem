@@ -68,6 +68,21 @@ export function isIpLiteral(value: string) {
   return parts.length === 2 ? count <= 7 : count === 8
 }
 
+export function getSiweAuthority(domain: string, scheme?: string) {
+  try {
+    const url = new URL(`${scheme ?? 'https'}://${domain}`)
+    if (url.pathname && url.pathname !== '/') return
+    if (url.search || url.hash) return
+    const userinfo =
+      url.username || url.password
+        ? `${url.username}${url.password ? `:${url.password}` : ''}@`
+        : ''
+    return `${userinfo}${url.host}`
+  } catch {
+    return
+  }
+}
+
 const decOctet = '(?:25[0-5]|2[0-4][0-9]|[01]?[0-9]?[0-9])'
 const ipv4Regex = new RegExp(`^${decOctet}(?:\\.${decOctet}){3}$`)
 
