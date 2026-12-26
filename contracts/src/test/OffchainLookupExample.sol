@@ -39,6 +39,27 @@ contract OffchainLookupExample {
         return signer;
     }
 
+    function getContext(
+        uint256 lookups
+    ) public view returns (address sender, uint256 timestamp) {
+        revert OffchainLookup(
+            address(this),
+            urls,
+            abi.encode("context"),
+            OffchainLookupExample.getContextCallback.selector,
+            abi.encode(lookups)
+        );
+    }
+
+    function getContextCallback(
+        bytes calldata,
+        bytes calldata extraData
+    ) external view returns (address sender, uint256 timestamp) {
+        uint256 lookups = abi.decode(extraData, (uint256));
+        if (lookups > 1) getContext(lookups - 1);
+        return (msg.sender, block.timestamp);
+    }
+
     function recoverSigner(
         bytes32 _ethSignedMessageHash,
         bytes memory _signature
