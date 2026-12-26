@@ -13,9 +13,9 @@ export const auroraTestnet = /*#__PURE__*/ defineChain({
   },
   blockExplorers: {
     default: {
-      name: 'Aurorascan',
-      url: 'https://testnet.aurorascan.dev',
-      apiUrl: 'https://testnet.aurorascan.dev/api',
+      name: 'Aurora Testnet Explorer',
+      url: 'https://explorer.testnet.aurora.dev',
+      apiUrl: 'https://explorer.testnet.aurora.dev/api/',
     },
   },
   testnet: true,
