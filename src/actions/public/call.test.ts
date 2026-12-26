@@ -1,4 +1,5 @@
-import { mine, setCode } from 'viem/actions'
+import { concat, encodeDeployData, getCreate2Address } from 'viem'
+import { getCode, mine, setCode } from 'viem/actions'
 import { describe, expect, test, vi } from 'vitest'
 
 import {
@@ -136,6 +137,99 @@ describe('ccip', () => {
         "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
         "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
       ]
+    `)
+
+    await server.close()
+  })
+
+  test('call parameters', async () => {
+    const server = await createCcipServer()
+    const { contractAddress } = await deployOffchainLookupExample({
+      urls: [`${server.url}/{sender}/{data}`],
+    })
+
+    // The second lookup is requested by the callback of the first.
+    const results = await Promise.all(
+      [1n, 2n].map((lookups) =>
+        readContract(client, {
+          abi: OffchainLookupExample.abi,
+          account: accounts[1].address,
+          address: contractAddress!,
+          args: [lookups],
+          blockOverrides: { time: 4_102_444_800n },
+          functionName: 'getContext',
+        }),
+      ),
+    )
+
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          4102444800n,
+        ],
+        [
+          "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          4102444800n,
+        ],
+      ]
+    `)
+
+    await server.close()
+  })
+
+  test('state override', async () => {
+    const server = await createCcipServer()
+    const { contractAddress } = await deployOffchainLookupExample({
+      urls: [`${server.url}/{sender}/{data}`],
+    })
+    const code = await getCode(client, { address: contractAddress! })
+    await setCode(client, { address: contractAddress!, bytecode: '0x' })
+
+    const result = await call(client, {
+      data: encodeFunctionData({
+        abi: OffchainLookupExample.abi,
+        functionName: 'getAddress',
+        args: ['jxom.viem'],
+      }),
+      stateOverride: [{ address: contractAddress!, code: code! }],
+      to: contractAddress!,
+    })
+
+    expect(result).toMatchInlineSnapshot(`
+      {
+        "data": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+      }
+    `)
+
+    await server.close()
+  })
+
+  test('counterfactual contract', async () => {
+    const server = await createCcipServer()
+    const bytecode = encodeDeployData({
+      abi: OffchainLookupExample.abi,
+      args: [[`${server.url}/{sender}/{data}`]],
+      bytecode: OffchainLookupExample.bytecode.object,
+    })
+    // Deterministic deployment proxy.
+    const factory = '0x4e59b44847b379578588920cA78FbF26c0B4956C'
+
+    const result = await call(client, {
+      data: encodeFunctionData({
+        abi: OffchainLookupExample.abi,
+        functionName: 'getAddress',
+        args: ['jxom.viem'],
+      }),
+      factory,
+      factoryData: concat([pad('0x0'), bytecode]),
+      to: getCreate2Address({ bytecode, from: factory, salt: pad('0x0') }),
+    })
+
+    expect(result).toMatchInlineSnapshot(`
+      {
+        "data": "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+      }
     `)
 
     await server.close()
