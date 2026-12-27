@@ -41,6 +41,7 @@ import {
   multicall3Abi,
   pad,
   parseEther,
+  type SignedAuthorization,
   stringToHex,
   toBlobs,
   toHex,
@@ -250,23 +251,35 @@ test('args: authorizationList', async () => {
     contractAddress: contractAddress!,
   })
 
-  const { data } = await call(client, {
-    authorizationList: [authorization],
-    data: encodeFunctionData({
-      abi: Delegation.abi,
-      functionName: 'ping',
-      args: ['hello'],
-    }),
-    to: eoa.address,
-  })
+  const { yParity: _, ...authorizationWithV } = authorization
 
-  const result = decodeFunctionResult({
-    abi: Delegation.abi,
-    functionName: 'ping',
-    data: data!,
-  })
+  const results = await Promise.all(
+    [authorization, authorizationWithV as SignedAuthorization].map(
+      async (authorization) => {
+        const { data } = await call(client, {
+          authorizationList: [authorization],
+          data: encodeFunctionData({
+            abi: Delegation.abi,
+            functionName: 'ping',
+            args: ['hello'],
+          }),
+          to: eoa.address,
+        })
+        return decodeFunctionResult({
+          abi: Delegation.abi,
+          functionName: 'ping',
+          data: data!,
+        })
+      },
+    ),
+  )
 
-  expect(result).toMatchInlineSnapshot('"pong: hello"')
+  expect(results).toMatchInlineSnapshot(`
+    [
+      "pong: hello",
+      "pong: hello",
+    ]
+  `)
 })
 
 test.skip('args: blockNumber', async () => {

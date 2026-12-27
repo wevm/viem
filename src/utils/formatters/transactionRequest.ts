@@ -1,3 +1,5 @@
+import * as Signature from 'ox/Signature'
+
 import type { ErrorType } from '../../errors/utils.js'
 import type { Account } from '../../types/account.js'
 import type { AuthorizationList } from '../../types/authorization.js'
@@ -116,12 +118,14 @@ function formatAuthorizationList(
           : authorization.s,
         chainId: numberToHex(authorization.chainId),
         nonce: numberToHex(authorization.nonce),
-        ...(typeof authorization.yParity !== 'undefined'
-          ? { yParity: numberToHex(authorization.yParity) }
-          : {}),
-        ...(typeof authorization.v !== 'undefined' &&
-        typeof authorization.yParity === 'undefined'
-          ? { v: numberToHex(authorization.v) }
+        ...(typeof authorization.yParity !== 'undefined' ||
+        typeof authorization.v !== 'undefined'
+          ? {
+              yParity: numberToHex(
+                authorization.yParity ??
+                  Signature.vToYParity(Number(authorization.v)),
+              ),
+            }
           : {}),
       }) as any,
   ) as RpcAuthorizationList
