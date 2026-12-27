@@ -1,3 +1,5 @@
+import type { Address } from 'abitype'
+
 import type { Account } from '../../accounts/types.js'
 import { parseAccount } from '../../accounts/utils/parseAccount.js'
 import { getChainId } from '../../actions/public/getChainId.js'
@@ -21,6 +23,7 @@ import {
   getTransactionError,
 } from '../../utils/errors/getTransactionError.js'
 import { getAction } from '../../utils/getAction.js'
+import type { NonceManager } from '../../utils/nonceManager.js'
 import { gasPerPubdataDefault } from '../constants/number.js'
 import type { ChainEIP712 } from '../types/chain.js'
 import type { ZksyncTransactionRequestEIP712 } from '../types/transaction.js'
@@ -95,8 +98,11 @@ export async function sendEip712Transaction<
     request
   >,
 ): Promise<SendEip712TransactionReturnType> {
-  const { account: account_ = client.account, chain = client.chain } =
-    parameters
+  const {
+    account: account_ = client.account,
+    chain = client.chain,
+    nonce,
+  } = parameters
 
   if (typeof account_ === 'undefined')
     throw new AccountNotFoundError({
@@ -114,14 +120,45 @@ export async function sendEip712Transaction<
     } as any)
 
   const account = parseAccount(account_)
+  let nonceManagerParameters:
+    | { address: Address; chainId: number; nonce?: number | undefined }
+    | undefined
 
   try {
     assertEip712Request(parameters)
 
+    const nonceManager = ((): NonceManager | undefined => {
+      if (!account.nonceManager || typeof nonce !== 'undefined')
+        return account.nonceManager
+      const nonceManager = account.nonceManager
+      return {
+        async consume(parameters) {
+          nonceManagerParameters = {
+            address: parameters.address,
+            chainId: parameters.chainId,
+          }
+          const nonce = await nonceManager.consume(parameters)
+          // Pass the consumed nonce to `reset` so the manager can tell
+          // which `consume` a failed send follows.
+          nonceManagerParameters = { ...nonceManagerParameters, nonce }
+          return nonce
+        },
+        get(parameters) {
+          return nonceManager.get(parameters)
+        },
+        increment(parameters) {
+          return nonceManager.increment(parameters)
+        },
+        reset(parameters) {
+          return nonceManager.reset(parameters)
+        },
+      }
+    })()
+
     // Prepare the request for signing (assign appropriate fees, etc.)
     const request = await prepareTransactionRequest(client, {
       ...parameters,
-      nonceManager: account.nonceManager,
+      nonceManager,
       parameters: ['gas', 'nonce', 'fees'],
     } as any)
 
@@ -147,6 +184,8 @@ export async function sendEip712Transaction<
       serializedTransaction,
     })
   } catch (err) {
+    if (nonceManagerParameters)
+      account.nonceManager?.reset(nonceManagerParameters)
     throw getTransactionError(err as BaseError, {
       ...(parameters as GetTransactionErrorParameters),
       account,

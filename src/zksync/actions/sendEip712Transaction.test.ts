@@ -1,11 +1,13 @@
-import { createClient, http } from 'viem'
+import { createClient, createWalletClient, custom, http } from 'viem'
 import { getTransaction } from 'viem/actions'
+import { zksync } from 'viem/chains'
 import { expect, test } from 'vitest'
 import { anvilZksync } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
 import { createRpcProxy } from '~test/utils.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
 import type { EIP1193RequestFn } from '../../index.js'
+import type { NonceManager } from '../../utils/nonceManager.js'
 import type { ZksyncTransactionRequestEIP712 } from '../../zksync/index.js'
 import { sendEip712Transaction } from './sendEip712Transaction.js'
 
@@ -113,6 +115,104 @@ test('behavior: null account', async () => {
       "value": 1n,
     }
   `)
+})
+
+test('failed send resets consumed nonce', async () => {
+  type Reset = Parameters<NonceManager['reset']>[0]
+  const resets: Reset[] = []
+  const nonceManager: NonceManager = {
+    async consume() {
+      return 1
+    },
+    async get() {
+      return 1
+    },
+    increment() {},
+    reset(parameters) {
+      resets.push(parameters)
+    },
+  }
+  const account = privateKeyToAccount(sourceAccount.privateKey, {
+    nonceManager,
+  })
+  const client = createWalletClient({
+    chain: zksync,
+    transport: custom({
+      async request({ method }) {
+        if (method === 'eth_chainId') return '0x144'
+        if (method === 'eth_sendRawTransaction')
+          throw new Error('rate limit exceeded')
+        return '0x0'
+      },
+    }),
+  })
+
+  await expect(
+    sendEip712Transaction(client, {
+      account,
+      gas: 21_000n,
+      maxFeePerGas: 1n,
+      maxPriorityFeePerGas: 1n,
+      to: account.address,
+      type: 'eip712',
+      value: 1n,
+    }),
+  ).rejects.toThrow()
+
+  expect(resets.map(({ address: _, ...rest }) => rest)).toMatchInlineSnapshot(`
+    [
+      {
+        "chainId": 324,
+        "nonce": 1,
+      },
+    ]
+  `)
+})
+
+test('failed send with an explicit nonce does not reset', async () => {
+  type Reset = Parameters<NonceManager['reset']>[0]
+  const resets: Reset[] = []
+  const nonceManager: NonceManager = {
+    async consume() {
+      return 1
+    },
+    async get() {
+      return 1
+    },
+    increment() {},
+    reset(parameters) {
+      resets.push(parameters)
+    },
+  }
+  const account = privateKeyToAccount(sourceAccount.privateKey, {
+    nonceManager,
+  })
+  const client = createWalletClient({
+    chain: zksync,
+    transport: custom({
+      async request({ method }) {
+        if (method === 'eth_chainId') return '0x144'
+        if (method === 'eth_sendRawTransaction')
+          throw new Error('rate limit exceeded')
+        return '0x0'
+      },
+    }),
+  })
+
+  await expect(
+    sendEip712Transaction(client, {
+      account,
+      gas: 21_000n,
+      maxFeePerGas: 1n,
+      maxPriorityFeePerGas: 1n,
+      nonce: 7,
+      to: account.address,
+      type: 'eip712',
+      value: 1n,
+    }),
+  ).rejects.toThrow()
+
+  expect(resets).toMatchInlineSnapshot(`[]`)
 })
 
 test('errors: no account', async () => {
