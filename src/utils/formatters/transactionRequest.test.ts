@@ -275,7 +275,7 @@ test('eip7702 transaction', () => {
       type: 'eip7702',
     } as TransactionRequestEIP7702),
   ).toThrowErrorMatchingInlineSnapshot(
-    `[Signature.InvalidVError: Value \`2\` is an invalid v value. v must be 27, 28 or >=35.]`,
+    `[Error: Invalid \`v\` or \`yParity\` value]`,
   )
 })
 

@@ -1,5 +1,3 @@
-import * as Signature from 'ox/Signature'
-
 import type { ErrorType } from '../../errors/utils.js'
 import type { Account } from '../../types/account.js'
 import type { AuthorizationList } from '../../types/authorization.js'
@@ -122,11 +120,18 @@ function formatAuthorizationList(
         typeof authorization.v !== 'undefined'
           ? {
               yParity: numberToHex(
-                authorization.yParity ??
-                  Signature.vToYParity(Number(authorization.v)),
+                authorization.yParity ?? vToYParity(authorization.v!),
               ),
             }
           : {}),
       }) as any,
   ) as RpcAuthorizationList
+}
+
+function vToYParity(v: bigint) {
+  if (v === 0n || v === 1n) return v
+  if (v === 27n || v === 28n) return v - 27n
+  // EIP-155 `v` (`chainId * 2 + 35 + yParity`).
+  if (v >= 35n) return (v + 1n) % 2n
+  throw new Error('Invalid `v` or `yParity` value')
 }
