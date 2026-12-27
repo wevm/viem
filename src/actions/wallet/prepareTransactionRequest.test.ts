@@ -8,9 +8,11 @@ import { createRpcProxy } from '~test/utils.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
 import { eip1559NetworkCache } from '../../actions/public/estimateFeesPerGas.js'
 import * as getBlock from '../../actions/public/getBlock.js'
+import { getTransactionCount } from '../../actions/public/getTransactionCount.js'
 import { mine } from '../../actions/test/mine.js'
 import { setBalance } from '../../actions/test/setBalance.js'
 import { setNextBlockBaseFeePerGas } from '../../actions/test/setNextBlockBaseFeePerGas.js'
+import { setNonce } from '../../actions/test/setNonce.js'
 import {
   BaseError,
   createClient,
@@ -1454,6 +1456,91 @@ describe('without `eth_fillTransaction`', () => {
     }).catch((error) => error)
 
     expect(error.details).toMatchInlineSnapshot(`"nonce unavailable"`)
+  })
+
+  test('behavior: failed prepare releases the consumed nonce', async () => {
+    await setup()
+
+    const account = privateKeyToAccount(
+      '0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      {
+        nonceManager: createNonceManager({ source: jsonRpc() }),
+      },
+    )
+    await setBalance(client, {
+      address: account.address,
+      value: parseEther('1'),
+    })
+    await setNonce(client, {
+      address: account.address,
+      nonce: 0,
+    })
+    await mine(client, { blocks: 1 })
+
+    await expect(
+      prepareTransactionRequest(client, {
+        account,
+        nonceManager: account.nonceManager,
+        to: targetAccount.address,
+        value: parseEther('10'),
+      }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`
+      [EstimateGasExecutionError: The total cost (gas * gas fee + value) of executing this transaction exceeds the balance of the account.
+
+      This error could arise when the account does not have enough funds to:
+       - pay for the total gas fee,
+       - pay for the value to send.
+       
+      The cost of the transaction is calculated as \`gas * gas fee + value\`, where:
+       - \`gas\` is the amount of gas needed for transaction to execute,
+       - \`gas fee\` is the gas fee,
+       - \`value\` is the amount of ether to send to the recipient.
+       
+      Estimate Gas Arguments:
+        from:                  0xFCAd0B19bB29D4674531d6f115237E16AfCE377c
+        to:                    0x70997970c51812dc3a010c7d01b50e0d17dc79c8
+        value:                 10 ETH
+        maxFeePerGas:          11.5 gwei
+        maxPriorityFeePerGas:  1 gwei
+        nonce:                 0
+
+      Details: Insufficient funds for gas * price + value
+      Version: viem@x.y.z]
+    `)
+
+    const pendingNonce = await getTransactionCount(client, {
+      address: account.address,
+      blockTag: 'pending',
+    })
+    const { account: _, ...request } = await prepareTransactionRequest(client, {
+      account,
+      nonceManager: account.nonceManager,
+      to: targetAccount.address,
+      value: parseEther('0.1'),
+    })
+
+    expect({ pendingNonce, request }).toMatchInlineSnapshot(`
+      {
+        "pendingNonce": 0,
+        "request": {
+          "chainId": 1,
+          "from": "0xFCAd0B19bB29D4674531d6f115237E16AfCE377c",
+          "gas": 21000n,
+          "maxFeePerGas": 11500000000n,
+          "maxPriorityFeePerGas": 1000000000n,
+          "nonce": 0,
+          "nonceManager": {
+            "consume": [Function],
+            "get": [Function],
+            "increment": [Function],
+            "reset": [Function],
+          },
+          "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "type": "eip1559",
+          "value": 100000000000000000n,
+        },
+      }
+    `)
   })
 
   test('behavior: fetches nonce, block, and priority fee concurrently', async () => {

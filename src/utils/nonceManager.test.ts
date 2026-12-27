@@ -382,6 +382,52 @@ test('failed sendTransaction resets without a nonce when consume throws', async 
   `)
 })
 
+test('failed prepare in sendTransaction resets its consumed nonce once', async () => {
+  type Reset = Parameters<NonceManager['reset']>[0]
+  const resets: Reset[] = []
+  const nonceManager: NonceManager = {
+    async consume() {
+      return 5
+    },
+    async get() {
+      return 5
+    },
+    increment() {},
+    reset(parameters) {
+      resets.push(parameters)
+    },
+  }
+  const account = privateKeyToAccount(privateKey, { nonceManager })
+  const client = createWalletClient({
+    chain: mainnet,
+    transport: custom({
+      async request({ method }) {
+        if (method === 'eth_estimateGas') throw new Error('execution reverted')
+        return '0x0'
+      },
+    }),
+  })
+
+  await expect(
+    sendTransaction(client, {
+      account,
+      maxFeePerGas: 1n,
+      maxPriorityFeePerGas: 1n,
+      to: account.address,
+      value: 1n,
+    }),
+  ).rejects.toThrow()
+
+  expect(resets.map(({ address: _, ...rest }) => rest)).toMatchInlineSnapshot(`
+    [
+      {
+        "chainId": 1,
+        "nonce": 5,
+      },
+    ]
+  `)
+})
+
 test('failed sendTransaction releases only its consumed nonce', async () => {
   const free: number[] = []
   let next = 5

@@ -393,6 +393,8 @@ export async function sendTransactionSync<
             return nonceManager.increment(parameters)
           },
           reset(parameters) {
+            // Prepare may reset this consume; don't reset it again on the way out.
+            nonceManagerParameters = undefined
             return nonceManager.reset(parameters)
           },
         }
