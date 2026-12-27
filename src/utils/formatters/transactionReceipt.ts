@@ -69,6 +69,8 @@ export function formatTransactionReceipt(
     receipt.blobGasPrice = BigInt(transactionReceipt.blobGasPrice)
   if (transactionReceipt.blobGasUsed)
     receipt.blobGasUsed = BigInt(transactionReceipt.blobGasUsed)
+  if (transactionReceipt.blockTimestamp != null)
+    receipt.blockTimestamp = BigInt(transactionReceipt.blockTimestamp)
 
   return receipt
 }
