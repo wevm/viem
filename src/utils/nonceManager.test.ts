@@ -1,7 +1,6 @@
 import type { Address } from 'abitype'
 import { beforeAll, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
-import { accounts } from '~test/constants.js'
 import { generatePrivateKey } from '../accounts/generatePrivateKey.js'
 import { privateKeyToAccount } from '../accounts/privateKeyToAccount.js'
 import {
@@ -383,50 +382,64 @@ test('failed sendTransaction resets without a nonce when consume throws', async 
   `)
 })
 
-test('failed prepare in sendTransaction resets its consumed nonce once', async () => {
-  type Reset = Parameters<NonceManager['reset']>[0]
-  const resets: Reset[] = []
+test('failed prepare in sendTransaction releases its consumed nonce once', async () => {
+  const free: number[] = []
+  let next = 5
   const nonceManager: NonceManager = {
     async consume() {
-      return 5
+      return free.shift() ?? next++
     },
     async get() {
-      return 5
+      return free[0] ?? next
     },
     increment() {},
-    reset(parameters) {
-      resets.push(parameters)
+    reset({ nonce }) {
+      if (typeof nonce === 'number') free.push(nonce)
     },
   }
-  const account = privateKeyToAccount(accounts[0].privateKey, { nonceManager })
+  const account = privateKeyToAccount(privateKey, { nonceManager })
+  const broadcasts: number[] = []
+  let revert = true
   const client = createWalletClient({
     chain: mainnet,
     transport: custom({
-      async request({ method }) {
-        if (method === 'eth_estimateGas') throw new Error('execution reverted')
-        return '0x0'
+      async request({ method, params }) {
+        if (method === 'eth_estimateGas') {
+          if (revert) throw new Error('execution reverted')
+          return '0x5208'
+        }
+        if (method !== 'eth_sendRawTransaction') return '0x0'
+        const { nonce } = parseTransaction((params as [Hex])[0])
+        broadcasts.push(nonce!)
+        return `0x${'00'.repeat(32)}`
       },
     }),
   })
-
-  await expect(
+  const send = () =>
     sendTransaction(client, {
       account,
       maxFeePerGas: 1n,
       maxPriorityFeePerGas: 1n,
       to: account.address,
       value: 1n,
-    }),
-  ).rejects.toThrow()
+    })
 
-  expect(resets).toMatchInlineSnapshot(`
-    [
-      {
-        "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "chainId": 1,
-        "nonce": 5,
-      },
-    ]
+  const failed = await send().then(
+    () => 'fulfilled',
+    () => 'rejected',
+  )
+  revert = false
+  await send()
+  await send()
+
+  expect({ broadcasts, failed }).toMatchInlineSnapshot(`
+    {
+      "broadcasts": [
+        5,
+        6,
+      ],
+      "failed": "rejected",
+    }
   `)
 })
 

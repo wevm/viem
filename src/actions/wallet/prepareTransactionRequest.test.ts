@@ -1,5 +1,6 @@
 import { createNonceManager } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
+import { getTransactionCount, setNonce } from 'viem/actions'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
@@ -8,11 +9,9 @@ import { createRpcProxy } from '~test/utils.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
 import { eip1559NetworkCache } from '../../actions/public/estimateFeesPerGas.js'
 import * as getBlock from '../../actions/public/getBlock.js'
-import { getTransactionCount } from '../../actions/public/getTransactionCount.js'
 import { mine } from '../../actions/test/mine.js'
 import { setBalance } from '../../actions/test/setBalance.js'
 import { setNextBlockBaseFeePerGas } from '../../actions/test/setNextBlockBaseFeePerGas.js'
-import { setNonce } from '../../actions/test/setNonce.js'
 import {
   BaseError,
   createClient,
