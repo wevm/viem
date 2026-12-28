@@ -89,7 +89,7 @@ export function watchPendingTransactions<
     ])
     return observe(observerId, { onTransactions, onError }, (emit) => {
       let active = true
-      let filter: Filter<'transaction'>
+      let filter: Filter<'transaction'> | undefined
 
       const unwatch = poll(
         async () => {
@@ -125,6 +125,10 @@ export function watchPendingTransactions<
             if (batch) emit.onTransactions(hashes)
             else for (const hash of hashes) emit.onTransactions([hash])
           } catch (err) {
+            // If the filter gets uninstalled, providers will throw an InvalidInput error.
+            // Create a new filter on the next poll when this occurs.
+            if ((err as Error).name === 'InvalidInputRpcError')
+              filter = undefined
             emit.onError?.(err as Error)
           }
         },

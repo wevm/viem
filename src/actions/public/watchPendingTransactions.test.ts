@@ -125,6 +125,56 @@ describe('poll', () => {
     })
   })
 
+  test('re-creates the filter if the active filter uninstalls', async () => {
+    // The node uninstalls the filter (e.g. it expired) before the first poll.
+    const recreated = Promise.withResolvers<void>()
+    let uninstalled = false
+    const url = await createRpcProxy(
+      anvilMainnet.rpcUrl.http,
+      async ({ method, params }) => {
+        if (method === 'eth_getFilterChanges') {
+          if (uninstalled) recreated.resolve()
+          else
+            uninstalled = await client.request({
+              method: 'eth_uninstallFilter',
+              params: [params[0] as `0x${string}`],
+            })
+        }
+        return undefined
+      },
+    )
+    const client_ = createClient({
+      ...anvilMainnet.clientConfig,
+      transport: http(url),
+    })
+
+    const errors: string[] = []
+    const received = Promise.withResolvers<OnTransactionsParameter>()
+    const unwatch = watchPendingTransactions(client_, {
+      onError: (error) => errors.push(error.name),
+      onTransactions: received.resolve,
+      poll: true,
+      pollingInterval: 100,
+    })
+    await recreated.promise
+    const hash = await sendTransaction(client, {
+      account: accounts[0].address,
+      to: accounts[1].address,
+      value: parseEther('1'),
+    })
+    const transactions = await received.promise
+    unwatch()
+
+    expect(transactions).toEqual([hash])
+    expect(errors).toMatchInlineSnapshot(`
+      [
+        "InvalidInputRpcError",
+      ]
+    `)
+
+    await mine(client, { blocks: 1 })
+  })
+
   test('uninstalls a filter created after unwatch', async () => {
     const started = Promise.withResolvers<void>()
     const hold = Promise.withResolvers<void>()
