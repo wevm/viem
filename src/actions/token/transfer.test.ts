@@ -1,4 +1,8 @@
+import { createClient } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
+import { chainConfig } from 'viem/celo'
 import { beforeAll, describe, expect, test } from 'vitest'
+import { anvilMainnet } from '~test/anvil.js'
 import {
   accounts,
   client,
@@ -218,5 +222,51 @@ describe('transfer: from (allowance)', () => {
 
     const after = await getBalance(client, { token: usdc, account: to })
     expect(after.amount - before.amount).toMatchInlineSnapshot(`2000000000n`)
+  })
+
+  test('behavior: chain with a transaction request formatter', async () => {
+    const formatterClient = createClient({
+      ...anvilMainnet.clientConfig,
+      chain: { ...anvilMainnet.chain, formatters: chainConfig.formatters },
+    })
+
+    await approve(client, {
+      account: holder,
+      token: usdc,
+      spender,
+      amount: 2n,
+    })
+    await mine(client, { blocks: 1 })
+
+    const results = []
+    for (const account of [
+      spender,
+      privateKeyToAccount(accounts[4].privateKey),
+    ]) {
+      const hash = await transfer(formatterClient, {
+        account,
+        token: usdc,
+        from: holder,
+        to,
+        amount: 1n,
+      })
+      await mine(client, { blocks: 1 })
+      const { from, status } = await getTransactionReceipt(client, { hash })
+      results.push({ from, status })
+    }
+
+    // The spender sends the transaction, not the holder.
+    expect(results).toMatchInlineSnapshot(`
+      [
+        {
+          "from": "0x15d34aaf54267db7d7c367839aaf71a00a2c6a65",
+          "status": "success",
+        },
+        {
+          "from": "0x15d34aaf54267db7d7c367839aaf71a00a2c6a65",
+          "status": "success",
+        },
+      ]
+    `)
   })
 })

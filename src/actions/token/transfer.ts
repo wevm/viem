@@ -111,9 +111,11 @@ export namespace transfer {
     client: Client<Transport, chain, account, undefined, undefined, tokens>,
     parameters: transfer.Parameters<chain, account, tokens>,
   ): Promise<ReturnType<action>> {
+    const { amount, from, to, token, ...rest } = parameters
+    const call = transfer.call(client, { amount, from, to, token } as never)
     return (await action(client, {
-      ...parameters,
-      ...transfer.call(client, parameters as never),
+      ...rest,
+      ...call,
     } as never)) as never
   }
 

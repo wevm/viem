@@ -1,3 +1,4 @@
+import { chainConfig } from 'viem/celo'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import {
@@ -114,6 +115,40 @@ describe('transferSync: from (allowance)', () => {
         "from": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
         "to": "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955",
         "value": 750000000n,
+      }
+    `)
+  })
+
+  test('behavior: chain with a transaction request formatter', async () => {
+    await approve(client, {
+      account: holder,
+      token: usdc,
+      spender,
+      amount: 1n,
+    })
+    await mine(client, { blocks: 1 })
+
+    const { receipt } = await mined(
+      transferSync(
+        createClient({
+          ...anvilMainnet.clientConfig,
+          chain: { ...anvilMainnet.chain, formatters: chainConfig.formatters },
+        }),
+        {
+          account: spender,
+          token: usdc,
+          from: holder,
+          to,
+          amount: 1n,
+        },
+      ),
+    )
+
+    const { from, status } = receipt
+    expect({ from, status }).toMatchInlineSnapshot(`
+      {
+        "from": "0x976ea74026e726554db657fa54763abd0c3a0aa9",
+        "status": "success",
       }
     `)
   })
