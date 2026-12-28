@@ -341,8 +341,6 @@ function decodeMatchedEventLog({
   const args: any = isUnnamed ? [] : {}
 
   // Decode topics (indexed args).
-  const missingIndexes: number[] = []
-
   for (let i = 0; i < indexedInputs.length; i++) {
     const [param, argIndex, kind] = indexedInputs[i]!
     const topic = argTopics[i]
@@ -352,8 +350,6 @@ function decodeMatchedEventLog({
           abiItem,
           param: param as AbiParameter & { indexed: boolean },
         })
-      // Track missing indexed inputs to decode from data when strict is false
-      missingIndexes.push(argIndex)
       continue
     }
     args[isUnnamed ? argIndex : param.name || argIndex] = decodeTopic(
@@ -367,10 +363,11 @@ function decodeMatchedEventLog({
 
   // When strict is false, missing indexed inputs should be decoded from data,
   // which holds its arguments in ABI order.
-  const inputsToDecode =
-    missingIndexes.length > 0
-      ? inputs.filter((x, i) => !x.indexed || missingIndexes.includes(i))
-      : nonIndexedInputs
+  const inputsToDecode = strict
+    ? nonIndexedInputs
+    : inputs.filter(
+        (x, i) => !x.indexed || args[isUnnamed ? i : x.name!] === undefined,
+      )
 
   if (inputsToDecode.length > 0) {
     if (data && data !== '0x') {
