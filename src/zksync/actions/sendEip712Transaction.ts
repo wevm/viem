@@ -150,6 +150,8 @@ export async function sendEip712Transaction<
           return nonceManager.increment(parameters)
         },
         reset(parameters) {
+          // A reset inside prepare already released this nonce.
+          nonceManagerParameters = undefined
           return nonceManager.reset(parameters)
         },
       }

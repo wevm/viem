@@ -159,9 +159,10 @@ test('failed send resets consumed nonce', async () => {
     }),
   ).rejects.toThrow()
 
-  expect(resets.map(({ address: _, ...rest }) => rest)).toMatchInlineSnapshot(`
+  expect(resets).toMatchInlineSnapshot(`
     [
       {
+        "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "chainId": 324,
         "nonce": 1,
       },
