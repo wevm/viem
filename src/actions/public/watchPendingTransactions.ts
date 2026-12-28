@@ -1,5 +1,6 @@
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { InvalidInputRpcError } from '../../errors/rpc.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
 import type { Filter } from '../../types/filter.js'
@@ -127,8 +128,7 @@ export function watchPendingTransactions<
           } catch (err) {
             // If the filter gets uninstalled, providers will throw an InvalidInput error.
             // Create a new filter on the next poll when this occurs.
-            if ((err as Error).name === 'InvalidInputRpcError')
-              filter = undefined
+            if (err instanceof InvalidInputRpcError) filter = undefined
             emit.onError?.(err as Error)
           }
         },
