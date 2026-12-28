@@ -1259,18 +1259,13 @@ describe('requestVerifiableWithdrawal', () => {
   async function zoneAcceptsRevealTo() {
     // Zones reject a non-empty `revealTo` from T15 (TIP-1202). Query the zone's
     // active hardfork at runtime rather than reading `VITE_TEMPO_HARDFORK`,
-    // which may only describe the parent L1.
-    const schedule = (await unredactedZoneClient
-      .request({
-        method: 'tempo_forkSchedule',
-      } as never)
-      .catch((error) => {
-        if (nodeEnv === 'localnet' || unredactedRpcUrl !== zoneRpcUrl)
-          throw error
-        return mainnetClient.request({
-          method: 'tempo_forkSchedule',
-        } as never)
-      })) as { active: string }
+    // which may only describe the parent L1. Only the unredacted RPC serves
+    // `tempo_*`, and a zone can run a later hardfork than its parent, so
+    // without one assume the zone runs T15 or later.
+    if (unredactedRpcUrl === zoneRpcUrl) return false
+    const schedule = (await unredactedZoneClient.request({
+      method: 'tempo_forkSchedule',
+    } as never)) as { active: string }
     return Hardfork.lt(schedule.active.toLowerCase(), 't15')
   }
 
