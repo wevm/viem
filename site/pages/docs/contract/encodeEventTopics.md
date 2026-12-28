@@ -135,7 +135,7 @@ const topics = encodeEventTopics({
 
 ## Return Value
 
-- **Type:** `(Hex | Hex[] | null)[]`
+`(Hex | Hex[] | null)[]`
 
 Encoded filter topics. For non-anonymous events, the first topic is the event signature hash. An array at an indexed position matches any of its values, and `null` matches any value.
 
