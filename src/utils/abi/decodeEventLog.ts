@@ -366,7 +366,7 @@ function decodeMatchedEventLog({
   const inputsToDecode = strict
     ? nonIndexedInputs
     : inputs.filter(
-        (x, i) => !x.indexed || args[isUnnamed ? i : x.name!] === undefined,
+        (x, i) => !x.indexed || !Object.hasOwn(args, isUnnamed ? i : x.name!),
       )
 
   if (inputsToDecode.length > 0) {

@@ -1343,6 +1343,31 @@ describe('GitHub repros', () => {
       `)
     })
 
+    test('missing indexed parameter named like an object property', () => {
+      const abi = parseAbi([
+        'event E(uint256 indexed toString, uint256 amount)',
+      ])
+      expect(
+        decodeEventLog({
+          abi,
+          data: encodeAbiParameters(
+            [{ type: 'uint256' }, { type: 'uint256' }],
+            [1n, 2n],
+          ),
+          strict: false,
+          topics: [toEventSelector(abi[0])],
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "args": {
+            "amount": 2n,
+            "toString": 1n,
+          },
+          "eventName": "E",
+        }
+      `)
+    })
+
     test('all indexed parameters missing with non-indexed params', () => {
       const abi = [
         {
