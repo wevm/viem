@@ -52,7 +52,7 @@ beforeAll(async () => {
   })
 })
 
-/** Watches USDC with two ABIs and returns what each watcher received. */
+/** Watches USDC with two ABIs and returns the first log each watcher received. */
 async function watchUsdcAbis(watcher: Client, options: { poll?: true } = {}) {
   const abis = [
     usdcContractConfig.abi.filter(
@@ -77,24 +77,27 @@ async function watchUsdcAbis(watcher: Client, options: { poll?: true } = {}) {
     }),
   )
 
-  await wait(200)
-  await writeContract(client, {
-    ...usdcContractConfig,
-    account: address.vitalik,
-    functionName: 'transfer',
-    args: [address.usdcHolder, 1n],
-  })
-  await writeContract(client, {
-    ...usdcContractConfig,
-    account: address.vitalik,
-    functionName: 'approve',
-    args: [address.usdcHolder, 2n],
-  })
-  await mine(client, { blocks: 1 })
-  await wait(500)
+  // A watcher can start after the first block, so emit until both receive a
+  // log, then compare the first one each received.
+  for (let i = 0; i < 20 && received.some((logs) => logs.length === 0); i++) {
+    await writeContract(client, {
+      ...usdcContractConfig,
+      account: address.vitalik,
+      functionName: 'transfer',
+      args: [address.usdcHolder, 1n],
+    })
+    await writeContract(client, {
+      ...usdcContractConfig,
+      account: address.vitalik,
+      functionName: 'approve',
+      args: [address.usdcHolder, 2n],
+    })
+    await mine(client, { blocks: 1 })
+    await wait(250)
+  }
   for (const fn of unwatch) fn()
 
-  return received
+  return received.map((logs) => logs[0])
 }
 
 describe('poll', () => {
@@ -1748,26 +1751,22 @@ describe('poll', () => {
       await watchUsdcAbis(httpClient, { poll: true }),
     ).toMatchInlineSnapshot(`
       [
-        [
-          {
-            "args": {
-              "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
-              "to": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
-              "value": 1n,
-            },
-            "eventName": "Transfer",
+        {
+          "args": {
+            "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "to": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
+            "value": 1n,
           },
-        ],
-        [
-          {
-            "args": {
-              "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
-              "spender": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
-              "value": 2n,
-            },
-            "eventName": "Approval",
+          "eventName": "Transfer",
+        },
+        {
+          "args": {
+            "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "spender": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
+            "value": 2n,
           },
-        ],
+          "eventName": "Approval",
+        },
       ]
     `)
   })
@@ -2403,26 +2402,22 @@ describe('subscribe', () => {
   test('behavior: watchers with different ABIs decode their own events', async () => {
     expect(await watchUsdcAbis(webSocketClient)).toMatchInlineSnapshot(`
       [
-        [
-          {
-            "args": {
-              "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
-              "to": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
-              "value": 1n,
-            },
-            "eventName": "Transfer",
+        {
+          "args": {
+            "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "to": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
+            "value": 1n,
           },
-        ],
-        [
-          {
-            "args": {
-              "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
-              "spender": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
-              "value": 2n,
-            },
-            "eventName": "Approval",
+          "eventName": "Transfer",
+        },
+        {
+          "args": {
+            "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "spender": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
+            "value": 2n,
           },
-        ],
+          "eventName": "Approval",
+        },
       ]
     `)
   })
