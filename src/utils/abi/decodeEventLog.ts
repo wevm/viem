@@ -361,13 +361,13 @@ function decodeMatchedEventLog({
 
   // Decode data (non-indexed args + missing indexed args when strict is false).
 
-  // When strict is false, missing indexed inputs should be decoded from data,
-  // which holds its arguments in ABI order.
+  // When strict is false, missing indexed inputs are decoded from data, which
+  // holds its arguments in ABI order. Topics fill indexed inputs in order, so
+  // the missing ones are those past the last topic.
+  let indexed = 0
   const inputsToDecode = strict
     ? nonIndexedInputs
-    : inputs.filter(
-        (x, i) => !x.indexed || !Object.hasOwn(args, isUnnamed ? i : x.name!),
-      )
+    : inputs.filter((x) => !x.indexed || ++indexed > argTopics.length)
 
   if (inputsToDecode.length > 0) {
     if (data && data !== '0x') {

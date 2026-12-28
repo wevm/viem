@@ -1368,6 +1368,23 @@ describe('GitHub repros', () => {
       `)
     })
 
+    test('decoded indexed parameter named __proto__', () => {
+      const abi = parseAbi([
+        'event E(uint256 indexed __proto__, uint256 amount)',
+      ])
+      expect(
+        decodeEventLog({
+          abi,
+          data: encodeAbiParameters([{ type: 'uint256' }], [2n]),
+          strict: false,
+          topics: [
+            toEventSelector(abi[0]),
+            '0x0000000000000000000000000000000000000000000000000000000000000001',
+          ],
+        }).args.amount,
+      ).toMatchInlineSnapshot(`2n`)
+    })
+
     test('all indexed parameters missing with non-indexed params', () => {
       const abi = [
         {
