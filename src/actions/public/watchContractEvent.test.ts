@@ -1,5 +1,16 @@
+import { once } from 'node:events'
+import type { AddressInfo } from 'node:net'
 import { Hex } from 'ox'
-import { assertType, beforeAll, describe, expect, test, vi } from 'vitest'
+import {
+  assertType,
+  beforeAll,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from 'vitest'
+import { WebSocketServer } from 'ws'
 
 import { ERC20InvalidTransferEvent } from '~contracts/generated.js'
 import { usdcContractConfig } from '~test/abis.js'
@@ -10,8 +21,10 @@ import {
   type BaseError,
   type Client,
   createClient,
+  encodeEventTopics,
   fallback,
   http,
+  parseAbi,
   webSocket,
 } from '../../index.js'
 import { getAddress } from '../../utils/address/getAddress.js'
@@ -51,6 +64,68 @@ beforeAll(async () => {
     value: 10000000000000000000000n,
   })
 })
+
+const vaultAddress = '0x1111111111111111111111111111111111111111'
+const shareAbi = parseAbi([
+  'event Transfer(address indexed from, address indexed to, uint256 value)',
+])
+const vaultAbi = parseAbi([
+  'event Deposit(address indexed owner, uint256 assets)',
+])
+
+/** One log for each ABI, both from the same contract. */
+const vaultLogs = [
+  {
+    data: Hex.fromNumber(1, { size: 32 }),
+    topics: [
+      ...encodeEventTopics({
+        abi: shareAbi,
+        args: { from: address.vitalik, to: address.usdcHolder },
+      }),
+    ],
+  },
+  {
+    data: Hex.fromNumber(2, { size: 32 }),
+    topics: [
+      ...encodeEventTopics({
+        abi: vaultAbi,
+        args: { owner: address.vitalik },
+      }),
+    ],
+  },
+].map((log, index) => ({
+  ...log,
+  address: vaultAddress,
+  blockHash: Hex.fromNumber(1, { size: 32 }),
+  blockNumber: '0x1',
+  logIndex: Hex.fromNumber(index),
+  removed: false,
+  transactionHash: Hex.fromNumber(2, { size: 32 }),
+  transactionIndex: '0x0',
+}))
+
+/** Watches one contract with two ABIs and returns what each watcher received. */
+async function watchVaultAbis(
+  client: Client,
+  options: { poll?: true; pollingInterval?: number } = {},
+) {
+  const received: { args: unknown; eventName: string }[][] = [[], []]
+  const unwatch = [shareAbi, vaultAbi].map((abi, index) =>
+    watchContractEvent(client, {
+      ...options,
+      abi,
+      address: vaultAddress,
+      onLogs: (logs) => {
+        for (const { args, eventName } of logs)
+          received[index]!.push({ args, eventName })
+      },
+      strict: true,
+    }),
+  )
+  await wait(500)
+  for (const fn of unwatch) fn()
+  return received
+}
 
 describe('poll', () => {
   test('default', async () => {
@@ -1697,6 +1772,53 @@ describe('poll', () => {
     })()
     expect(status).toMatchInlineSnapshot(`"uninstalled"`)
   })
+
+  test('behavior: watchers with different ABIs decode their own events', async () => {
+    let filterId = 0
+    const polled = new Set<string>()
+    const url = await createRpcProxy(
+      anvilMainnet.rpcUrl.http,
+      ({ method, params }) => {
+        if (method === 'eth_newFilter') return { result: `0x${++filterId}` }
+        if (method === 'eth_getFilterChanges') {
+          const id = params[0] as string
+          if (polled.has(id)) return { result: [] }
+          polled.add(id)
+          return { result: vaultLogs }
+        }
+        return { result: '0x1' }
+      },
+    )
+
+    expect(
+      await watchVaultAbis(createClient({ transport: http(url) }), {
+        poll: true,
+        pollingInterval: 50,
+      }),
+    ).toMatchInlineSnapshot(`
+      [
+        [
+          {
+            "args": {
+              "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+              "to": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
+              "value": 1n,
+            },
+            "eventName": "Transfer",
+          },
+        ],
+        [
+          {
+            "args": {
+              "assets": 2n,
+              "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            },
+            "eventName": "Deposit",
+          },
+        ],
+      ]
+    `)
+  })
 })
 
 describe('subscribe', () => {
@@ -2324,6 +2446,62 @@ describe('subscribe', () => {
       expect(error).toMatchInlineSnapshot('[Error: error]')
       unwatch()
     })
+  })
+
+  test('behavior: watchers with different ABIs decode their own events', async () => {
+    const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+    onTestFinished(() => {
+      for (const peer of server.clients) peer.terminate()
+      server.close()
+    })
+    await once(server, 'listening')
+    let subscriptionId = 0
+    server.on('connection', (socket) =>
+      socket.on('message', (message) => {
+        const { id, method } = JSON.parse(message.toString())
+        const subscription = `0x${++subscriptionId}`
+        socket.send(
+          JSON.stringify({ id, jsonrpc: '2.0', result: subscription }),
+        )
+        if (method !== 'eth_subscribe') return
+        for (const result of vaultLogs)
+          socket.send(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              method: 'eth_subscription',
+              params: { result, subscription },
+            }),
+          )
+      }),
+    )
+    const { port } = server.address() as AddressInfo
+    const client_ = createClient({
+      transport: webSocket(`ws://127.0.0.1:${port}`),
+    })
+
+    expect(await watchVaultAbis(client_)).toMatchInlineSnapshot(`
+      [
+        [
+          {
+            "args": {
+              "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+              "to": "0x5414d89a8bF7E99d732BC52f3e6A3Ef461c0C078",
+              "value": 1n,
+            },
+            "eventName": "Transfer",
+          },
+        ],
+        [
+          {
+            "args": {
+              "assets": 2n,
+              "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            },
+            "eventName": "Deposit",
+          },
+        ],
+      ]
+    `)
   })
 
   test(
