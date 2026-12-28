@@ -26,12 +26,11 @@ const topics = encodeEventTopics({
   abi: wagmiAbi,
   eventName: 'Transfer'
 })
-// ["0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0"]
+// ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"]
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [
       {
@@ -49,8 +48,7 @@ export const wagmiAbi = [
     name: 'Transfer',
     type: 'event',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
@@ -67,21 +65,21 @@ For example, the `Transfer` event below accepts an **address** argument for the 
 
 ```ts [example.ts]
 import { encodeEventTopics } from 'viem'
+import { wagmiAbi } from './abi.ts'
 
 const topics = encodeEventTopics({
   abi: wagmiAbi,
-  eventName: 'Transfer'
+  eventName: 'Transfer',
   args: {
     from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
     to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8'
   }
 })
-// ["0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0", "0x00000000000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266", "0x0000000000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8"]
+// ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266", "0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8"]
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [
       {
@@ -99,8 +97,7 @@ export const wagmiAbi = [
     name: 'Transfer',
     type: 'event',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
@@ -128,18 +125,19 @@ const abiItem = {
   ],
   name: 'Transfer',
   type: 'event',
-}
+} as const
 
 const topics = encodeEventTopics({
   abi: [abiItem],
-  eventName: 'Transfer' // [!code --]
 })
-// ["0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0"]
+// ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"]
 ```
 
 ## Return Value
 
-Encoded topics.
+- **Type:** `(Hex | Hex[] | null)[]`
+
+Encoded filter topics. For non-anonymous events, the first topic is the event signature hash. An array at an indexed position matches any of its values, and `null` matches any value.
 
 ## Parameters
 
@@ -152,7 +150,7 @@ The contract's ABI.
 ```ts
 const data = encodeEventTopics({
   abi: wagmiAbi, // [!code focus]
-  functionName: 'Transfer',
+  eventName: 'Transfer',
 })
 ```
 
@@ -171,9 +169,9 @@ const data = encodeEventTopics({
 
 ### args (optional)
 
-- **Type:** `string`
+- **Type:** Inferred from the ABI and event name.
 
-A list of _indexed_ event arguments.
+Indexed event arguments as an object (for named inputs) or an array (for unnamed inputs). Use an array of values for alternative matches at an indexed position, or omit an argument (or pass `null`) to match any value at that position.
 
 ```ts
 const data = encodeEventTopics({
