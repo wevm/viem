@@ -24,7 +24,7 @@ import {
   writeContractSync,
 } from 'viem/actions'
 import { tempoModerato } from 'viem/chains'
-import { Abis, Actions, Addresses } from 'viem/tempo'
+import { Abis, Actions, Addresses, Hardfork } from 'viem/tempo'
 import { parseUnits } from 'viem/utils'
 import { describe, expect, test } from 'vitest'
 import { accounts } from '~test/constants.js'
@@ -38,6 +38,7 @@ import {
   unredactedRpcUrl,
   http as zoneHttp,
   zoneId,
+  rpcUrl as zoneRpcUrl,
 } from '~test/tempo/zones.js'
 import { createHttpServer } from '~test/utils.js'
 import * as WithdrawalSenderTag from '../internal/WithdrawalSenderTag.js'
@@ -1255,6 +1256,24 @@ describe('setReaderSync', () => {
 })
 
 describe('requestVerifiableWithdrawal', () => {
+  async function zoneAcceptsRevealTo() {
+    // Zones reject a non-empty `revealTo` from T15 (TIP-1202). Query the zone's
+    // active hardfork at runtime rather than reading `VITE_TEMPO_HARDFORK`,
+    // which may only describe the parent L1.
+    const schedule = (await unredactedZoneClient
+      .request({
+        method: 'tempo_forkSchedule',
+      } as never)
+      .catch((error) => {
+        if (nodeEnv === 'localnet' || unredactedRpcUrl !== zoneRpcUrl)
+          throw error
+        return mainnetClient.request({
+          method: 'tempo_forkSchedule',
+        } as never)
+      })) as { active: string }
+    return Hardfork.lt(schedule.active.toLowerCase(), 't15')
+  }
+
   test('behavior: encodes the same outbox requestWithdrawal call with revealTo', () => {
     const revealTo = '0x02abc'
     const [, call] = zoneActions.requestVerifiableWithdrawal.calls({
@@ -1269,12 +1288,13 @@ describe('requestVerifiableWithdrawal', () => {
     expect(call.args[7]).toBe(revealTo)
   })
 
-  test('behavior: zone rejects revealTo without waiting', async () => {
+  test('behavior: zone handles revealTo without waiting', async () => {
+    const acceptsRevealTo = await zoneAcceptsRevealTo()
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
     const info = await zoneActions.getZoneInfo(zoneClient)
     const zoneToken = info.zoneTokens[0]!
     const amount = parseUnits('0.01', 6)
-    await ensureZoneBalance(zoneToken, amount)
+    await ensureZoneBalance(zoneToken, amount * 2n)
     const { publicKey } = Secp256k1.createKeyPair()
     const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
     const parameters = {
@@ -1290,35 +1310,40 @@ describe('requestVerifiableWithdrawal', () => {
     const receipt = await waitForTransactionReceipt(zoneClient, {
       hash,
     })
+
+    if (acceptsRevealTo) {
+      expect(receipt.status).toBe('success')
+      return
+    }
+
     const [, call] = zoneActions.requestVerifiableWithdrawal.calls({
       ...parameters,
       to: account.address,
     })
-
-    // Zones reject a non-empty `revealTo` from T15 (TIP-1202).
     expect(receipt.status).toBe('reverted')
     await expect(
       simulateContract(zoneClient, { ...call, account } as never),
     ).rejects.toThrow('InvalidRevealTo')
   }, 20_000)
 
-  test('behavior: zone rejects revealTo', async () => {
+  test('behavior: zone handles revealTo', async () => {
+    const acceptsRevealTo = await zoneAcceptsRevealTo()
     await zoneActions.signAuthorizationToken(zoneClient, { zoneId })
     const info = await zoneActions.getZoneInfo(zoneClient)
     const zoneToken = info.zoneTokens[0]!
     const amount = parseUnits('0.01', 6)
-    await ensureZoneBalance(zoneToken, amount)
+    await ensureZoneBalance(zoneToken, amount * 2n)
     const { publicKey } = Secp256k1.createKeyPair()
     const revealTo = PublicKey.toHex(PublicKey.compress(publicKey))
 
-    // Zones reject a non-empty `revealTo` from T15 (TIP-1202).
-    await expect(
-      zoneActions.requestVerifiableWithdrawalSync(zoneClient, {
-        amount,
-        revealTo,
-        token: zoneToken,
-      }),
-    ).rejects.toThrow('reverted')
+    const withdrawal = zoneActions.requestVerifiableWithdrawalSync(zoneClient, {
+      amount,
+      revealTo,
+      token: zoneToken,
+    })
+    if (acceptsRevealTo)
+      expect((await withdrawal).receipt.status).toBe('success')
+    else await expect(withdrawal).rejects.toThrow('reverted')
   }, 20_000)
 
   test('error: no account', async () => {
