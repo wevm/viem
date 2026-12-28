@@ -1,6 +1,7 @@
 import type { Address } from 'abitype'
 import { beforeAll, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
+import { accounts } from '~test/constants.js'
 import { generatePrivateKey } from '../accounts/generatePrivateKey.js'
 import { privateKeyToAccount } from '../accounts/privateKeyToAccount.js'
 import {
@@ -397,7 +398,7 @@ test('failed prepare in sendTransaction resets its consumed nonce once', async (
       resets.push(parameters)
     },
   }
-  const account = privateKeyToAccount(privateKey, { nonceManager })
+  const account = privateKeyToAccount(accounts[0].privateKey, { nonceManager })
   const client = createWalletClient({
     chain: mainnet,
     transport: custom({
@@ -418,9 +419,10 @@ test('failed prepare in sendTransaction resets its consumed nonce once', async (
     }),
   ).rejects.toThrow()
 
-  expect(resets.map(({ address: _, ...rest }) => rest)).toMatchInlineSnapshot(`
+  expect(resets).toMatchInlineSnapshot(`
     [
       {
+        "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "chainId": 1,
         "nonce": 5,
       },
