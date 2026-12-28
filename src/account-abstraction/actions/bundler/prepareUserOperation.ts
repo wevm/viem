@@ -206,7 +206,10 @@ export type PrepareUserOperationRequest<
 > = Assign<
   UserOperationRequest<_derivedVersion>,
   OneOf<{ calls: Calls<Narrow<calls>> } | { callData: Hex }> & {
-    /** Data to append to the end of User Operation calldata. */
+    /**
+     * Data to append to the end of User Operation calldata. Not appended again when
+     * `callData` already ends with it.
+     */
     dataSuffix?: Hex | undefined
     parameters?: readonly PrepareUserOperationParameterType[] | undefined
     paymaster?:
@@ -561,12 +564,18 @@ export async function prepareUserOperation<
   ////////////////////////////////////////////////////////////////////////////////
 
   if (typeof callData !== 'undefined')
-    request.callData = dataSuffix
-      ? concat([
-          callData,
-          dataSuffix.length % 2 ? `0x0${dataSuffix.slice(2)}` : dataSuffix,
-        ])
-      : callData
+    request.callData = (() => {
+      if (!dataSuffix) return callData
+      const suffix: Hex =
+        dataSuffix.length % 2 ? `0x0${dataSuffix.slice(2)}` : dataSuffix
+      // Prepared `callData` already has the suffix, and its signature covers it.
+      if (
+        !parameters.calls &&
+        callData.toLowerCase().endsWith(suffix.slice(2).toLowerCase())
+      )
+        return callData
+      return concat([callData, suffix])
+    })()
   if (typeof factory !== 'undefined')
     request = { ...request, ...(factory as any) }
   if (typeof fees !== 'undefined') request = { ...request, ...(fees as any) }
