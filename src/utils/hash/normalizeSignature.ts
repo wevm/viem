@@ -21,7 +21,11 @@ export function normalizeSignature(
     if (char === '(' || char === ')' || char === ',') active = true
 
     // If the character is a "level" token, we want to increment/decrement.
-    if (char === '(') level++
+    if (char === '(') {
+      // Whitespace between the name and its parameters is not part of the name.
+      if (level === 0) result = result.trimEnd()
+      level++
+    }
     if (char === ')') level--
 
     // If we aren't active, we don't want to mutate the result.
