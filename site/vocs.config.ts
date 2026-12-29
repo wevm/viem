@@ -91,6 +91,10 @@ export default defineConfig({
     // Strip legacy `.html` suffix from old bookmarked URLs.
     { source: '/:path*.html', destination: '/:path', status: 308 },
 
+    // Vocs 2.8.1 links the homepage as `/index` in `llms.txt`, which 404s for
+    // HTML requests; markdown requests are handled by `mdRouter` before redirects.
+    { source: '/index', destination: '/', status: 308 },
+
     { source: '/tokens/tokens', destination: '/tokens/list', status: 308 },
 
     // Tempo Zones page moved into the Guides section.
