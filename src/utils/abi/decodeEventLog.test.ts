@@ -1974,6 +1974,17 @@ function anonymousTopics(
 }
 
 describe('anonymous', () => {
+  test('no arguments', () => {
+    const abi = [
+      { anonymous: true, inputs: [], name: 'Ping', type: 'event' },
+    ] as const
+
+    expect(decodeEventLog({ abi, topics: [] })).toStrictEqual({
+      args: undefined,
+      eventName: 'Ping',
+    })
+  })
+
   test('indexed address and non-indexed string', () => {
     const abi = [
       {
