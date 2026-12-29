@@ -472,7 +472,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -485,7 +485,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -498,7 +498,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -511,7 +511,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -524,7 +524,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -543,7 +543,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -571,7 +571,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -593,7 +593,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -606,7 +606,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -625,7 +625,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -647,7 +647,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -660,7 +660,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -673,7 +673,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -686,7 +686,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -749,7 +749,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -777,7 +777,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -799,7 +799,7 @@ importers:
     dependencies:
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -818,7 +818,7 @@ importers:
         version: 19.2.3(react@19.2.3)
       viem:
         specifier: latest
-        version: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+        version: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
     devDependencies:
       '@types/react':
         specifier: ^19
@@ -7369,8 +7369,8 @@ packages:
   tar-stream@3.1.7:
     resolution: {integrity: sha512-qJj60CXt7IU1Ffyc3NJMjh6EkuCFej46zUqJ4J7pqYlThyd9bO0XBTmcOIhSzZJVWfsLks0+nle/j538YAW9RQ==}
 
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   tdigest@0.1.2:
@@ -7733,8 +7733,8 @@ packages:
       typescript:
         optional: true
 
-  viem@2.58.15:
-    resolution: {integrity: sha512-BJdchHq35RnEjJ6dkjzPQonh55do+Xa3GST77ZZKNhzuu6UEKAvir95ApNc94WQzJ8+Rv5KT6CeYWMcSkSXE4g==}
+  viem@2.58.16:
+    resolution: {integrity: sha512-Fitjo4F1+8wCfT7N/Qd8tx9dPCXmaWJbGdN3vbdMnRgNhNZ4bhkypj5RtfsNfsAjByzr9ZvebOs24aXU+XqdAg==}
     peerDependencies:
       mppx: '>=0.17.0'
       typescript: ^5.9.3
@@ -14164,13 +14164,13 @@ snapshots:
 
   module-details-from-path@1.0.4: {}
 
-  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.28)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(typescript@5.9.3)(viem@2.58.15):
+  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.28)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(typescript@5.9.3)(viem@2.58.16):
     dependencies:
       '@stripe/stripe-js': 9.17.0
       eventsource-parser: 4.1.1
       ox: 0.16.9(typescript@5.9.3)(zod@4.6.7)
       structured-headers: 2.1.0
-      viem: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+      viem: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.0(supports-color@8.1.1)(zod@4.6.6)
@@ -14181,13 +14181,13 @@ snapshots:
       - fastslhdsa
       - typescript
 
-  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.28)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.15):
+  mppx@0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.28)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.16):
     dependencies:
       '@stripe/stripe-js': 9.17.0
       eventsource-parser: 4.1.1
       ox: 0.16.9(typescript@5.9.3)(zod@4.6.7)
       structured-headers: 2.1.0
-      viem: 2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
+      viem: 2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6)
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.0(supports-color@8.1.1)(zod@4.6.6)
@@ -14814,7 +14814,7 @@ snapshots:
       execa: 9.6.1
       get-port: 7.1.0
       http-proxy: 1.18.1(debug@4.4.3(supports-color@8.1.1))
-      tar: 8.0.5
+      tar: 8.2.3
     optionalDependencies:
       '@pimlico/alto': 0.0.18(supports-color@8.1.1)(typescript@5.9.3)
       testcontainers: 11.10.0(supports-color@8.1.1)
@@ -15858,7 +15858,7 @@ snapshots:
       fast-fifo: 1.3.2
       streamx: 2.23.0
 
-  tar@8.0.5: {}
+  tar@8.2.3: {}
 
   tdigest@0.1.2:
     dependencies:
@@ -16206,7 +16206,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  viem@2.58.15(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6):
+  viem@2.58.16(mppx@0.17.0)(typescript@5.9.3)(zod@4.6.6):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
@@ -16217,7 +16217,7 @@ snapshots:
       ox: 0.16.9(typescript@5.9.3)(zod@4.6.6)
       ws: 8.23.1
     optionalDependencies:
-      mppx: 0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.28)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.15)
+      mppx: 0.17.0(@modelcontextprotocol/sdk@1.32.0(supports-color@8.1.1)(zod@4.6.6))(express@5.2.1(supports-color@8.1.1))(hono@4.13.28)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.7.0)(@playwright/test@1.59.1)(@types/node@24.13.2)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(typescript@5.9.3)(viem@2.58.16)
       typescript: 5.9.3
     transitivePeerDependencies:
       - bufferutil
