@@ -1,5 +1,69 @@
 # viem
 
+## 2.58.16
+
+### Patch Changes
+
+- [#6036](https://github.com/wevm/viem/pull/6036) [`fc36dd4c3d8fa42edb3214f77a4f290d2e3232ec`](https://github.com/wevm/viem/commit/fc36dd4c3d8fa42edb3214f77a4f290d2e3232ec) Thanks [@jxom](https://github.com/jxom)! - Fixed `formatTransactionRequest`, and the actions that use it (`call`, `createAccessList`, `estimateGas`, `fillTransaction`, `sendTransaction`, `sendTransactionSync`, `signTransaction`, and `simulateBlocks`), sending `v` instead of `yParity` for an authorization that has only `v`.
+
+- [#5992](https://github.com/wevm/viem/pull/5992) [`7db132dcbf0cc12a3e36ecfc66df65ac7313a763`](https://github.com/wevm/viem/commit/7db132dcbf0cc12a3e36ecfc66df65ac7313a763) Thanks [@Slokh](https://github.com/Slokh)! - `viem/tempo`: Defaulted a callback withdrawal's `fallbackRecipient` to the withdrawing account instead of `to` in `Actions.zone.requestWithdrawal` and `Actions.zone.requestVerifiableWithdrawal`, and made their `.calls` builders require `fallbackRecipient` when `callbackGas` is set.
+
+- [#6005](https://github.com/wevm/viem/pull/6005) [`b2e03bd42aed2f5e04203235b96844155acef086`](https://github.com/wevm/viem/commit/b2e03bd42aed2f5e04203235b96844155acef086) Thanks [@jxom](https://github.com/jxom)! - Fixed `prepareUserOperation`, `sendUserOperation`, and `estimateUserOperationGas` appending `dataSuffix` again to `callData` that already ended with it, which invalidated the signature of prepared User Operations.
+
+- [#6024](https://github.com/wevm/viem/pull/6024) [`fb84dfde8cc3117346d60711fb2325116ef35db1`](https://github.com/wevm/viem/commit/fb84dfde8cc3117346d60711fb2325116ef35db1) Thanks [@jxom](https://github.com/jxom)! - Fixed `call`, `readContract`, and `simulateContract` dropping `account`, `authorizationList`, `batch`, `blockOverrides`, `factory`, `factoryData`, and `stateOverride` when running CCIP-Read callbacks.
+
+- [#5973](https://github.com/wevm/viem/pull/5973) [`78e2fb117beb5b59ec386521b5d8f02dbba4c8b6`](https://github.com/wevm/viem/commit/78e2fb117beb5b59ec386521b5d8f02dbba4c8b6) Thanks [@jxom](https://github.com/jxom)! - Fixed `encodeAbiParameters` to reject positional tuple values whose length does not match the ABI components.
+
+- [#5971](https://github.com/wevm/viem/pull/5971) [`b848f8ed03a77ad40f3cca3a35f10a27abffbcd7`](https://github.com/wevm/viem/commit/b848f8ed03a77ad40f3cca3a35f10a27abffbcd7) Thanks [@jxom](https://github.com/jxom)! - Fixed `encodeFunctionResult` to reject a missing result, at runtime and in its types, when the function has return values.
+
+- [#5988](https://github.com/wevm/viem/pull/5988) [`7e00bf5b62a90b7e07eed062672eca647974d240`](https://github.com/wevm/viem/commit/7e00bf5b62a90b7e07eed062672eca647974d240) Thanks [@jxom](https://github.com/jxom)! - Added `toErrorHash`, `toErrorSelector`, and `toErrorSignature`.
+
+- [#5995](https://github.com/wevm/viem/pull/5995) [`91604b6320431da80b4e5d0ee6b7ce666c419499`](https://github.com/wevm/viem/commit/91604b6320431da80b4e5d0ee6b7ce666c419499) Thanks [@jxom](https://github.com/jxom)! - Fixed `getL2BlockNumberAtTimestamp` rejecting timestamps that fall between L2 block times (such as shared OP Mainnet / Unichain DisputeGameFactory super root games).
+
+- [#6003](https://github.com/wevm/viem/pull/6003) [`77ffe62aa49c4504f2c053772a3f99ad4716b26e`](https://github.com/wevm/viem/commit/77ffe62aa49c4504f2c053772a3f99ad4716b26e) Thanks [@jxom](https://github.com/jxom)! - Fixed `getBalance` throwing `AbiDecodingZeroDataError` when multicall batching was on and `blockNumber` was before the deployment of Multicall3.
+
+- [#6020](https://github.com/wevm/viem/pull/6020) [`d1eebb28244ceb0f44dfc995e60fdbaedf928c48`](https://github.com/wevm/viem/commit/d1eebb28244ceb0f44dfc995e60fdbaedf928c48) Thanks [@jxom](https://github.com/jxom)! - Fixed `decodeEventLog` argument inference for anonymous events with a single indexed input.
+
+- [#6028](https://github.com/wevm/viem/pull/6028) [`6ad6e9e7f572e9ebf63b78415b0bf67dae3e17b9`](https://github.com/wevm/viem/commit/6ad6e9e7f572e9ebf63b78415b0bf67dae3e17b9) Thanks [@jxom](https://github.com/jxom)! - Fixed Multicall3 `blockCreated` for DOS Chain (`0`), DOS Chain Testnet (`0`), and BOB Sepolia (`0`).
+
+- [#6052](https://github.com/wevm/viem/pull/6052) [`bb19fc53375c478bfa50937cff2adecb68571ba4`](https://github.com/wevm/viem/commit/bb19fc53375c478bfa50937cff2adecb68571ba4) Thanks [@jxom](https://github.com/jxom)! - Fixed non-strict event log decoding assigning values to the wrong arguments when an indexed input without a topic follows a non-indexed input.
+
+- [#6046](https://github.com/wevm/viem/pull/6046) [`12e3196246647375895343c4761089dde29efead`](https://github.com/wevm/viem/commit/12e3196246647375895343c4761089dde29efead) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchPendingTransactions` polling a dead filter forever after the node uninstalled it.
+
+- [#6040](https://github.com/wevm/viem/pull/6040) [`d2882c71161fcc9f11d4cc85a0318227d7991b04`](https://github.com/wevm/viem/commit/d2882c71161fcc9f11d4cc85a0318227d7991b04) Thanks [@jxom](https://github.com/jxom)! - Fixed `prepareTransactionRequest` not resetting the nonce manager when it failed after consuming a nonce, and made `createNonceManager` release only the latest consumed nonce on `reset` so that nonces consumed before a failed prepare or send are kept.
+
+- [#5996](https://github.com/wevm/viem/pull/5996) [`4924d6b928e6f4857dea67169b29fd6b07b120d8`](https://github.com/wevm/viem/commit/4924d6b928e6f4857dea67169b29fd6b07b120d8) Thanks [@jxom](https://github.com/jxom)! - Fixed `sendTransaction`, `sendTransactionSync`, `writeContract`, `writeContractSync`, `deployContract`, `prepareTransactionRequest`, `simulateContract`, the OP Stack gas and fee estimation actions (`estimateDepositTransactionGas`, `estimateFinalizeWithdrawalGas`, `estimateInitiateWithdrawalGas`, `estimateOperatorFee`, `estimateProveWithdrawalGas`, `estimateTotalFee`, and `estimateTotalGas`), and the ZKsync `estimateFee` and `estimateGasL1ToL2` actions ignoring the `chain` parameter's transaction request formatter, and `fillTransaction` ignoring the client chain's formatters when the `chain` parameter has none.
+
+- [#6018](https://github.com/wevm/viem/pull/6018) [`e4fd63413bdb118e7bec9b7e10f04bf47f3d66d8`](https://github.com/wevm/viem/commit/e4fd63413bdb118e7bec9b7e10f04bf47f3d66d8) Thanks [@jxom](https://github.com/jxom)! - Deprecated `bounceBitTestnet`, whose default RPC now serves BounceBit mainnet.
+
+- [#6032](https://github.com/wevm/viem/pull/6032) [`8155ee96039a010a5f01a4394754a0fc99a0b816`](https://github.com/wevm/viem/commit/8155ee96039a010a5f01a4394754a0fc99a0b816) Thanks [@jxom](https://github.com/jxom)! - Fixed `formatTransactionReceipt` to convert `blockTimestamp` to a `bigint` when present.
+
+- [#5986](https://github.com/wevm/viem/pull/5986) [`376a550954afaf4420baf7fe3a33156b3abc88c9`](https://github.com/wevm/viem/commit/376a550954afaf4420baf7fe3a33156b3abc88c9) Thanks [@jxom](https://github.com/jxom)! - Fixed ABI encoders and function result decoding to resolve items by type when functions, events, and errors share names.
+
+- [#6013](https://github.com/wevm/viem/pull/6013) [`720f92ffdfc6d319944932fad74be1b1a65feb73`](https://github.com/wevm/viem/commit/720f92ffdfc6d319944932fad74be1b1a65feb73) Thanks [@jxom](https://github.com/jxom)! - Fixed `getContractEvents`, `watchContractEvent` polling, and `ContractFunctionExecutionError` to resolve ABI items by type when functions, events, and errors share names, and made `getContractEvents` throw `AbiEventNotFoundError` for an `eventName` that is not on the ABI instead of requesting every log.
+
+- [#6042](https://github.com/wevm/viem/pull/6042) [`f0a60c3032159bf1901c3c74d21efcc945127205`](https://github.com/wevm/viem/commit/f0a60c3032159bf1901c3c74d21efcc945127205) Thanks [@jxom](https://github.com/jxom)! - Fixed `toFunctionSelector`, `toEventSelector`, and related signature utilities returning a wrong result when the signature has whitespace before its parameter list.
+
+- [#5977](https://github.com/wevm/viem/pull/5977) [`efce6a5cc8d1fee3faaf7f5288daa43be2cf2b63`](https://github.com/wevm/viem/commit/efce6a5cc8d1fee3faaf7f5288daa43be2cf2b63) Thanks [@jxom](https://github.com/jxom)! - Fixed WebSocket and IPC requests hanging until timeout when the server echoed a numeric JSON-RPC id as a string.
+
+- [#6027](https://github.com/wevm/viem/pull/6027) [`40e13f043a7081c86a655a521d72700b10bca2f4`](https://github.com/wevm/viem/commit/40e13f043a7081c86a655a521d72700b10bca2f4) Thanks [@jxom](https://github.com/jxom)! - Updated the `auroraTestnet`, `atletaOlympia` and `wanchainTestnet` block explorer URLs, which pointed at their mainnet explorers.
+
+- [#5966](https://github.com/wevm/viem/pull/5966) [`a4acd633f00fe1985c4a362469029bb7feac20a9`](https://github.com/wevm/viem/commit/a4acd633f00fe1985c4a362469029bb7feac20a9) Thanks [@jxom](https://github.com/jxom)! - Fixed `getLogs` and `getContractEvents` dropping matching logs when an `args` object filtered on named inputs of an event that also had an unnamed input.
+
+- [#6007](https://github.com/wevm/viem/pull/6007) [`d1bfaf9e28201895de8c903ae1831bce58768b73`](https://github.com/wevm/viem/commit/d1bfaf9e28201895de8c903ae1831bce58768b73) Thanks [@jxom](https://github.com/jxom)! - Fixed `formatUserOperationRequest` to derive the `eip7702Auth` `yParity` from `v` when the authorization has no `yParity`.
+
+- [#5984](https://github.com/wevm/viem/pull/5984) [`561498790d14b88cc8cc497d4bf5313f29eb799f`](https://github.com/wevm/viem/commit/561498790d14b88cc8cc497d4bf5313f29eb799f) Thanks [@jxom](https://github.com/jxom)! - Fixed `encodeAbiParameters` to reject non-string values for ABI string parameters instead of silently coercing them.
+
+- [#5982](https://github.com/wevm/viem/pull/5982) [`ac671a60c8f6b8d320bf44d3c946627d03cbf398`](https://github.com/wevm/viem/commit/ac671a60c8f6b8d320bf44d3c946627d03cbf398) Thanks [@jxom](https://github.com/jxom)! - Fixed `getCreate2Address` to reject bytecode hashes that are not 32 bytes long.
+
+- [#5991](https://github.com/wevm/viem/pull/5991) [`7f4d72ec6f252101a0e2324991ea824ecb1dff3b`](https://github.com/wevm/viem/commit/7f4d72ec6f252101a0e2324991ea824ecb1dff3b) Thanks [@jxom](https://github.com/jxom)! - Limited the default catch-up of `watchBlockNumber` to 100 missed block numbers, so a longer gap emits only the latest block number.
+
+- [#6044](https://github.com/wevm/viem/pull/6044) [`2d512b5dedf4a41abfc486ccc9452820f2422a17`](https://github.com/wevm/viem/commit/2d512b5dedf4a41abfc486ccc9452820f2422a17) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchContractEvent` delivering the logs of another watcher when two watchers on one client differed only in their `abi`.
+
+- [#5970](https://github.com/wevm/viem/pull/5970) [`bf617283910f91e6cc99f98cadbb14c1711b8626`](https://github.com/wevm/viem/commit/bf617283910f91e6cc99f98cadbb14c1711b8626) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchContractEvent`, `watchEvent`, and `watchPendingTransactions` leaving an RPC filter installed when unwatch ran before filter creation finished.
+
+- [#6009](https://github.com/wevm/viem/pull/6009) [`8e4e479207559d9e47e43c83ed14a61beb065938`](https://github.com/wevm/viem/commit/8e4e479207559d9e47e43c83ed14a61beb065938) Thanks [@0xrusowsky](https://github.com/0xrusowsky)! - **Breaking(`viem/tempo`):** Updated the `zonePortal`, `zoneOutbox`, and `zoneInbox` ABIs for T15, which turned the `deliverWithdrawal`, `processWithdrawals`, `requestWithdrawal`, and `advanceTempo` entries in `Selectors` into maps keyed by function signature.
+
 ## 2.58.15
 
 ### Patch Changes
