@@ -42,6 +42,8 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'AddressAlreadyHasValidator()': 'This address already has a validator.',
   'AddressNotReserved()': 'Address is not reserved.',
   'AddressReserved()': 'Address is reserved.',
+  'AddressVersionRetired(uint8)':
+    'Zone deposit address version {0} is retired.',
   'AlreadyInitialized()': 'Already initialized.',
   'AmountExceedsDeposit()': 'Amount exceeds deposit.',
   'AmountNotIncreasing()': 'Amount is not increasing.',
@@ -59,6 +61,8 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'ContractPaused()': 'Contract is paused.',
   'DepositBlockCapacityExceeded(uint64)':
     'The deposit capacity per block exceeds the maximum ({0}).',
+  'DepositGasFloorNotMet()':
+    'Not enough gas is left to cover the deposit gas floor.',
   'DepositOverflow()': 'Deposit overflow.',
   'DepositTooSmall()': 'The deposit is too small.',
   'DepositsNotActive()': 'Deposits are not active.',
@@ -147,7 +151,11 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'InvalidTokenEnablementTransition()': 'Invalid token enablement transition.',
   'InvalidTransferPolicyId()': 'Invalid transfer policy.',
   'InvalidValidatorAddress()': 'Invalid validator address.',
+  'InvalidVersionRetirement(uint8)':
+    'Zone deposit address version {0} is not the next minimum version.',
+  'InvalidVirtualDeposit()': 'The Zone deposit address or memo is invalid.',
   'InvalidWeight()': 'Invalid weight.',
+  'InvalidWithdrawalLimit()': 'The withdrawal limit is invalid.',
   'KeyAlreadyExists()': 'Key already exists.',
   'KeyAlreadyRevoked()': 'Key has already been revoked.',
   'KeyAuthorizationWitnessAlreadyBurned()':
@@ -231,6 +239,7 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'UnauthorizedConfigurableAccountCaller()':
     'Unauthorized configurable account caller.',
   'Uninitialized()': 'Uninitialized.',
+  'UnknownFunctionSelector(bytes4)': 'Unknown function selector {0}.',
   'UpgradeMustBeDirectCall()':
     'The upgrade must be a top-level call from the account, in a transaction without an authorization list.',
   'ValidatorAlreadyDeactivated()': 'Validator is already deactivated.',
@@ -238,6 +247,7 @@ export const messages: Record<`${AbiErrorName}(${string})`, string> = {
   'ValidatorNotFound()': 'Validator not found.',
   'VirtualAddressNotAllowed()': 'Virtual address is not allowed.',
   'VirtualAddressUnregistered()': 'Virtual address is not registered.',
+  'WithdrawalLimitTightened()': 'The withdrawal limit can only be loosened.',
   'ZeroDeposit()': 'Deposit cannot be zero.',
   'ZeroPublicKey()': 'Public key cannot be zero.',
 }

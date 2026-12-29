@@ -62,7 +62,7 @@ function propAmmAdapter(): SourceAdapter {
         .slice(0, markerIndex === -1 ? groupIndex : markerIndex)
         .trimEnd()
       const earnIndex = base.indexOf('// Source: tempoxyz/earn@')
-      const zoneIndex = base.indexOf('// Source: tempoxyz/zones@')
+      const zoneIndex = base.indexOf('// Zone source: ')
       if (earnIndex === -1 || zoneIndex === -1)
         throw new Error('Could not find Earn and Zone ABI sections.')
       const groups = [
@@ -371,7 +371,7 @@ function earnAdapter(): SourceAdapter {
         markerIndex === -1 ? currentAbis : currentAbis.slice(0, markerIndex)
       ).trimEnd()
       // Keep the Zone and propAMM sections that follow when regenerating only Earn.
-      const zoneIndex = currentAbis.indexOf('// Source: tempoxyz/zones@')
+      const zoneIndex = currentAbis.indexOf('// Zone source: ')
       const rest =
         markerIndex !== -1 && zoneIndex > markerIndex
           ? `\n${currentAbis.slice(zoneIndex)}`
@@ -602,6 +602,7 @@ function zonesAdapter(): SourceAdapter {
     ]),
     ZonePortal: Abi.from([
       'function deposit(address _token, address to, uint128 amount, bytes32 memo, address tempoRefundRecipient) returns (bytes32)',
+      'function processWithdrawals((address token, bytes32 senderTag, address to, uint128 amount, bytes32 memo, uint64 gasLimit, uint64 fallbackNonce, bytes callbackData, bytes encryptedSender)[] withdrawals, bytes32 remainingQueue)',
       'function sequencerEncryptionKey() view returns (bytes32 x, uint8 yParity, address pubkey)',
     ]),
   }
@@ -609,19 +610,20 @@ function zonesAdapter(): SourceAdapter {
     abis: Path.resolve(import.meta.dirname, '../src/tempo/Abis.ts'),
     selectors: Path.resolve(import.meta.dirname, '../src/tempo/Selectors.ts'),
   }
-  const repository = 'https://raw.githubusercontent.com/tempoxyz/zones'
-  const repositoryApi = 'https://api.github.com/repos/tempoxyz/zones'
+  const repository = 'https://raw.githubusercontent.com/tempoxyz/tempo'
+  const repositoryApi = 'https://api.github.com/repos/tempoxyz/tempo'
   const sources = [
     'crates/contracts/src/precompiles/zone_factory.rs',
-    'crates/contracts/src/precompiles/zone_portal.rs',
-    'crates/contracts/src/precompiles/zone_inbox.rs',
-    'crates/contracts/src/precompiles/outbox.rs',
+    'crates/contracts/src/zones/zone_portal.rs',
+    'crates/contracts/src/zones/zone_inbox.rs',
+    'crates/contracts/src/zones/outbox.rs',
+    'crates/contracts/src/zones/zone_identity.rs',
   ] as const
-  const interfaceSource = 'crates/contracts/src/runtime/interfaces/IZone.sol'
-  // `tempoxyz/zones` is archived; Zone contracts added since live in the Tempo repository.
-  const tempoRepository = 'https://raw.githubusercontent.com/tempoxyz/tempo'
-  const tempoRepositoryApi = 'https://api.github.com/repos/tempoxyz/tempo'
-  const tempoSources = ['crates/contracts/src/zones/zone_identity.rs'] as const
+  const interfaceSource =
+    'crates/zones/contracts/src/runtime/interfaces/IZone.sol'
+  // `compatibility` adds the `LegacyZonePortal` functions to `zonePortal`, and `runtimeInterfaces`
+  // provides `zoneVerifier`.
+  const excludedInterfaces = ['IZoneVerifier', 'LegacyZonePortal'] as const
   const runtimeInterfaces = [
     { exportName: 'zoneMessenger', name: 'IZoneMessenger' },
     { exportName: 'zoneVerifier', name: 'IVerifier' },
@@ -629,27 +631,19 @@ function zonesAdapter(): SourceAdapter {
   return {
     name: 'zones',
     async generate(context) {
-      const commit = await getLatestCommit(repositoryApi)
       // `TEMPO_REF` pins a branch or commit ahead of Tempo main.
-      const tempoCommit = await getLatestCommit(
-        tempoRepositoryApi,
+      const commit = await getLatestCommit(
+        repositoryApi,
         process.env.TEMPO_REF ?? 'HEAD',
       )
-      const [sourceFiles, tempoSourceFiles, interfaceContent] =
-        await Promise.all([
-          Promise.all(
-            sources.map((file) => getText(`${repository}/${commit}/${file}`)),
-          ),
-          Promise.all(
-            tempoSources.map((file) =>
-              getText(`${tempoRepository}/${tempoCommit}/${file}`),
-            ),
-          ),
-          getText(`${repository}/${commit}/${interfaceSource}`),
-        ])
-      const definitions = parseSolInterfaces(
-        [...sourceFiles, ...tempoSourceFiles].join('\n\n'),
-      )
+      const [sourceFiles, interfaceContent] = await Promise.all([
+        Promise.all(
+          sources.map((file) => getText(`${repository}/${commit}/${file}`)),
+        ),
+        getText(`${repository}/${commit}/${interfaceSource}`),
+      ])
+      const definitions = parseSolInterfaces(sourceFiles.join('\n\n'))
+      for (const name of excludedInterfaces) definitions.delete(name)
       const solidityDefinitions = parseSolidityInterfaces(interfaceContent)
       for (const { exportName, name } of runtimeInterfaces) {
         const definition = solidityDefinitions.get(name)
@@ -703,8 +697,8 @@ function zonesAdapter(): SourceAdapter {
           selectorExport(abi, generatedAbi.exportName),
         )
       }
-      const sourceHeader = `// Source: tempoxyz/zones@${commit}, tempoxyz/tempo@${tempoCommit}`
-      const previousHeader = abis.indexOf('// Source: tempoxyz/zones@')
+      const sourceHeader = `// Zone source: tempoxyz/tempo@${commit}`
+      const previousHeader = abis.indexOf('// Zone source: ')
       const previousHeaderEnd = abis.indexOf('\n', previousHeader)
       const propAmmIndex = abis.indexOf('// Source: tempoxyz/propAMM@')
       if (
@@ -745,7 +739,7 @@ function zonesAdapter(): SourceAdapter {
           ),
         ],
       ] as const
-      abis += `\n${groups
+      abis += `\n\n${groups
         .map(
           ([group, names]) =>
             `export const ${group} = /* @__PURE__ */ (() =>\n  [\n${names.map((name) => `  ...${name},`).join('\n')}\n] as const)()`,
@@ -864,6 +858,8 @@ function parseSolidityInterfaces(content: string) {
     const [, name, body] = structMatch
     if (!name || !body) continue
     const fields = parseSolStructFields(body)
+    // Storage-only structs can't appear in an ABI.
+    if (fields.some((field) => field.startsWith('mapping('))) continue
     if (fields.length > 0)
       sharedStructs.push(
         replaceEnumTypes(`struct ${name} { ${fields.join('; ')}; }`),
