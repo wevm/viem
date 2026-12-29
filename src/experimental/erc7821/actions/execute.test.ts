@@ -1,8 +1,10 @@
+import { createClient, http } from 'viem'
+import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts'
 import { expect, test } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
-import { deploy, deployErrorExample } from '~test/utils.js'
+import { createRpcProxy, deploy, deployErrorExample } from '~test/utils.js'
 import {
   ERC7821Example,
   ErrorsExample,
@@ -14,6 +16,8 @@ import {
   getTransactionReceipt,
   mine,
   readContract,
+  sendTransaction,
+  setBalance,
   signAuthorization,
 } from '../../../actions/index.js'
 import { decodeEventLog, parseEther } from '../../../utils/index.js'
@@ -131,6 +135,107 @@ test('behavior: execution not supported', async () => {
 
     Version: viem@x.y.z]
   `)
+})
+
+test('behavior: supported after delegation', async () => {
+  const { contractAddress } = await deploy(client, {
+    abi: ERC7821Example.abi,
+    bytecode: ERC7821Example.bytecode.object,
+  })
+  const account = privateKeyToAccount(generatePrivateKey())
+  const recipient = privateKeyToAddress(generatePrivateKey())
+  await setBalance(client, {
+    address: account.address,
+    value: parseEther('10'),
+  })
+  const parameters = {
+    account,
+    address: account.address,
+    calls: [{ to: recipient, value: parseEther('1') }],
+  }
+
+  await expect(() =>
+    execute(client, parameters),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [ExecuteUnsupportedError: ERC-7821 execution is not supported.
+
+    Version: viem@x.y.z]
+  `)
+
+  const authorization = await signAuthorization(client, {
+    account,
+    contractAddress: contractAddress!,
+    executor: 'self',
+  })
+  await sendTransaction(client, {
+    account,
+    authorizationList: [authorization],
+    to: account.address,
+  })
+  await mine(client, { blocks: 1 })
+
+  await execute(client, parameters)
+  await mine(client, { blocks: 1 })
+
+  expect(
+    await getBalance(client, { address: recipient }),
+  ).toMatchInlineSnapshot(`1000000000000000000n`)
+})
+
+test('behavior: supported after RPC error', async () => {
+  const { contractAddress } = await deploy(client, {
+    abi: ERC7821Example.abi,
+    bytecode: ERC7821Example.bytecode.object,
+  })
+  const account = privateKeyToAccount(generatePrivateKey())
+  const recipient = privateKeyToAddress(generatePrivateKey())
+  await setBalance(client, {
+    address: account.address,
+    value: parseEther('10'),
+  })
+  const authorization = await signAuthorization(client, {
+    account,
+    contractAddress: contractAddress!,
+    executor: 'self',
+  })
+  await sendTransaction(client, {
+    account,
+    authorizationList: [authorization],
+    to: account.address,
+  })
+  await mine(client, { blocks: 1 })
+
+  let failing = true
+  const url = await createRpcProxy(anvilMainnet.rpcUrl.http, ({ method }) => {
+    if (method === 'eth_call' && failing)
+      return { error: { code: -32602, message: 'state unavailable' } }
+    return undefined
+  })
+  const client_ = createClient({
+    ...anvilMainnet.clientConfig,
+    account,
+    transport: http(url),
+  })
+  const parameters = {
+    address: account.address,
+    calls: [{ to: recipient, value: parseEther('1') }],
+  }
+
+  await expect(() =>
+    execute(client_, parameters),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [ExecuteUnsupportedError: ERC-7821 execution is not supported.
+
+    Version: viem@x.y.z]
+  `)
+
+  failing = false
+  await execute(client_, parameters)
+  await mine(client, { blocks: 1 })
+
+  expect(
+    await getBalance(client, { address: recipient }),
+  ).toMatchInlineSnapshot(`1000000000000000000n`)
 })
 
 test('behavior: insufficient funds', async () => {
