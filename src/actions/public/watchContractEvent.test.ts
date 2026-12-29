@@ -1,4 +1,5 @@
 import { Hex } from 'ox'
+import { type Log, parseAbi } from 'viem'
 import { assertType, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { ERC20InvalidTransferEvent } from '~contracts/generated.js'
@@ -1211,6 +1212,70 @@ describe('poll', () => {
             ],
           },
         }
+      `)
+    })
+
+    test('args: eventName shared with a function and an error', async () => {
+      const url = await createRpcProxy(
+        anvilMainnet.rpcUrl.http,
+        ({ method }) => {
+          if (method === 'eth_newFilter')
+            return { error: { code: -32601, message: 'Method not found' } }
+          if (method === 'eth_blockNumber')
+            return { result: Hex.fromNumber(22263268) }
+          return undefined
+        },
+      )
+      const client_ = createClient({
+        ...anvilMainnet.clientConfig,
+        pollingInterval: 50,
+        transport: http(url),
+      })
+
+      let unwatch = () => {}
+      const logs = await new Promise<Log[]>((resolve, reject) => {
+        unwatch = watchContractEvent(client_, {
+          abi: parseAbi([
+            'function PairCreated(address token0) view returns (address)',
+            'error PairCreated(address token0)',
+            'event PairCreated(address indexed token0, address indexed token1, address pair, uint256 length)',
+          ]),
+          address: '0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f',
+          eventName: 'PairCreated',
+          fromBlock: 22263268n,
+          onError: reject,
+          onLogs: resolve,
+        })
+      }).finally(() => unwatch())
+
+      // `blockTimestamp` depends on the fork's upstream node.
+      expect(
+        logs.map(({ blockTimestamp: _blockTimestamp, ...log }) => log),
+      ).toMatchInlineSnapshot(`
+        [
+          {
+            "address": "0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f",
+            "args": {
+              "length": 414120n,
+              "pair": "0x080829576b82B1De8De7F6c65b85345E696E0bE2",
+              "token0": "0x288a7A1dc88b6f993B574e0Dee12A412153e48A1",
+              "token1": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            },
+            "blockHash": "0x2b34cbe4011d5a1b60dc97095b6925e0ff896303c98adc4967b663565c8d4c47",
+            "blockNumber": 22263268n,
+            "data": "0x000000000000000000000000080829576b82b1de8de7f6c65b85345e696e0be200000000000000000000000000000000000000000000000000000000000651a8",
+            "eventName": "PairCreated",
+            "logIndex": 390,
+            "removed": false,
+            "topics": [
+              "0x0d3648bd0f6ba80134a33ba9275ac585d9d315f0ad8355cddefde31afa28d0e9",
+              "0x000000000000000000000000288a7a1dc88b6f993b574e0dee12a412153e48a1",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            ],
+            "transactionHash": "0x4a9f65b894edd201aa568eeed3316605a4f673b25ea544e587cc2357b58d4c20",
+            "transactionIndex": 49,
+          },
+        ]
       `)
     })
   })
