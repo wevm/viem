@@ -1,5 +1,15 @@
 import { createClient, http } from 'viem'
 import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts'
+import {
+  getBalance,
+  getTransaction,
+  getTransactionReceipt,
+  mine,
+  readContract,
+  sendTransaction,
+  setBalance,
+  signAuthorization,
+} from 'viem/actions'
 import { expect, test } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
@@ -10,16 +20,6 @@ import {
   ErrorsExample,
 } from '../../../../contracts/generated.js'
 import { privateKeyToAccount } from '../../../accounts/privateKeyToAccount.js'
-import {
-  getBalance,
-  getTransaction,
-  getTransactionReceipt,
-  mine,
-  readContract,
-  sendTransaction,
-  setBalance,
-  signAuthorization,
-} from '../../../actions/index.js'
 import { decodeEventLog, parseEther } from '../../../utils/index.js'
 import { execute } from './execute.js'
 
