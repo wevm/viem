@@ -179,6 +179,14 @@ test('eip7702 transaction', () => {
           s: '0x1',
           v: 27n,
         },
+        {
+          address: '0x0000000000000000000000000000000000000000',
+          chainId: 1,
+          nonce: 0,
+          r: '0x1',
+          s: '0x1',
+          v: 28n,
+        },
       ],
       from: '0x0000000000000000000000000000000000000000',
       type: 'eip7702',
@@ -192,7 +200,15 @@ test('eip7702 transaction', () => {
           "nonce": "0x0",
           "r": "0x1",
           "s": "0x1",
-          "v": "0x1b",
+          "yParity": "0x0",
+        },
+        {
+          "address": "0x0000000000000000000000000000000000000000",
+          "chainId": "0x1",
+          "nonce": "0x0",
+          "r": "0x1",
+          "s": "0x1",
+          "yParity": "0x1",
         },
       ],
       "data": "0x1",
@@ -242,6 +258,25 @@ test('eip7702 transaction', () => {
       "value": "0x1",
     }
   `)
+
+  expect(() =>
+    formatTransactionRequest({
+      ...base,
+      authorizationList: [
+        {
+          address: '0x0000000000000000000000000000000000000000',
+          chainId: 1,
+          nonce: 0,
+          r: '0x1',
+          s: '0x1',
+          v: 2n,
+        },
+      ],
+      type: 'eip7702',
+    } as TransactionRequestEIP7702),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: Invalid \`v\` or \`yParity\` value]`,
+  )
 })
 
 test('nullish gas', () => {

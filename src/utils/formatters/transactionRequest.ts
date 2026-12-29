@@ -116,13 +116,22 @@ function formatAuthorizationList(
           : authorization.s,
         chainId: numberToHex(authorization.chainId),
         nonce: numberToHex(authorization.nonce),
-        ...(typeof authorization.yParity !== 'undefined'
-          ? { yParity: numberToHex(authorization.yParity) }
-          : {}),
-        ...(typeof authorization.v !== 'undefined' &&
-        typeof authorization.yParity === 'undefined'
-          ? { v: numberToHex(authorization.v) }
+        ...(typeof authorization.yParity !== 'undefined' ||
+        typeof authorization.v !== 'undefined'
+          ? {
+              yParity: numberToHex(
+                authorization.yParity ?? vToYParity(authorization.v!),
+              ),
+            }
           : {}),
       }) as any,
   ) as RpcAuthorizationList
+}
+
+function vToYParity(v: bigint) {
+  if (v === 0n || v === 1n) return v
+  if (v === 27n || v === 28n) return v - 27n
+  // EIP-155 `v` (`chainId * 2 + 35 + yParity`).
+  if (v >= 35n) return (v + 1n) % 2n
+  throw new Error('Invalid `v` or `yParity` value')
 }
