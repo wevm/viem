@@ -81,6 +81,7 @@ export function wrapTypedDataSignature(
     data: domain ?? {},
     types: {
       EIP712Domain: getTypesForEIP712Domain({ domain }),
+      ...(types as any),
     },
     primaryType: 'EIP712Domain',
   })

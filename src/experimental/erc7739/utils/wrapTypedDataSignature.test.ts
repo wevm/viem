@@ -61,3 +61,34 @@ test('behavior: nested type sorts before the contents type', () => {
     `"0x17f7e62a3921a11100b1f9631ed17c176767719fcc6e6178bf05e44fe0def85274e45a4f27940e9bc53f55d8c6934524d461f031059ba41bc0991e52093e53a71c866a5aba21966af95d6c7ab78eb2b2fc913915c28be3b9aa07cc04ff903e3f28d25efdef9943e7da38888b87ed3565f00a83c4e3ad15a2009f23e53d095a44285065726d697444657461696c73286164647265737320746f6b656e2c75696e7431363020616d6f756e742c75696e7434382065787069726174696f6e2c75696e743438206e6f6e6365295065726d697453696e676c65285065726d697444657461696c732064657461696c732c61646472657373207370656e6465722c75696e7432353620736967446561646c696e65295065726d697453696e676c65009d"`,
   )
 })
+
+test('behavior: types.EIP712Domain', () => {
+  const wrapped = wrapTypedDataSignature({
+    domain: {
+      name: 'Token',
+      chainId: 1,
+      verifyingContract: '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC',
+    } as const,
+    types: {
+      EIP712Domain: [
+        { name: 'name', type: 'string' },
+        { name: 'verifyingContract', type: 'address' },
+      ],
+      Permit: [
+        { name: 'spender', type: 'address' },
+        { name: 'value', type: 'uint256' },
+      ],
+    },
+    primaryType: 'Permit',
+    message: {
+      spender: '0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD',
+      value: 1000000n,
+    },
+    signature:
+      '0x17f7e62a3921a11100b1f9631ed17c176767719fcc6e6178bf05e44fe0def85274e45a4f27940e9bc53f55d8c6934524d461f031059ba41bc0991e52093e53a71c',
+  })
+
+  expect(wrapped).toMatchInlineSnapshot(
+    `"0x17f7e62a3921a11100b1f9631ed17c176767719fcc6e6178bf05e44fe0def85274e45a4f27940e9bc53f55d8c6934524d461f031059ba41bc0991e52093e53a71cde1a1799b3a1353caaab54d05b09e5bd7f89a0a28b6aaac9f877c954a20336525541dfa82bce04f393ca1f0fb9b18403e9ab7a160c7ccaa9de7a33d0bde850465065726d69742861646472657373207370656e6465722c75696e743235362076616c7565290025"`,
+  )
+})
