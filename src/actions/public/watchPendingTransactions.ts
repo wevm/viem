@@ -1,5 +1,6 @@
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { InvalidInputRpcError } from '../../errors/rpc.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
 import type { Filter } from '../../types/filter.js'
@@ -89,7 +90,7 @@ export function watchPendingTransactions<
     ])
     return observe(observerId, { onTransactions, onError }, (emit) => {
       let active = true
-      let filter: Filter<'transaction'>
+      let filter: Filter<'transaction'> | undefined
 
       const unwatch = poll(
         async () => {
@@ -125,6 +126,9 @@ export function watchPendingTransactions<
             if (batch) emit.onTransactions(hashes)
             else for (const hash of hashes) emit.onTransactions([hash])
           } catch (err) {
+            // If the filter gets uninstalled, providers will throw an InvalidInput error.
+            // Create a new filter on the next poll when this occurs.
+            if (err instanceof InvalidInputRpcError) filter = undefined
             emit.onError?.(err as Error)
           }
         },
