@@ -267,3 +267,13 @@ test('drops the `tuple` keyword', () => {
     toEventSelector('event E(tuple(address a, uint256 b) indexed x)'),
   ).toBe(toEventSelector('event E((address a, uint256 b) indexed x)'))
 })
+
+test('ignores whitespace before the parameter list', () => {
+  expect(
+    toEventSelector(
+      'event Transfer (address indexed from, address indexed to, uint256 value)',
+    ),
+  ).toMatchInlineSnapshot(
+    `"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"`,
+  )
+})
