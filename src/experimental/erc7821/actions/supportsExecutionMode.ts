@@ -64,7 +64,6 @@ export async function supportsExecutionMode<
           args: [mode],
         }),
       {
-        // Distinct from the key `execute` uses, since `execute` wraps this action in its own cache.
         cacheKey: `supportsExecutionMode.${address}.${mode}.${client.uid}`,
       },
     )

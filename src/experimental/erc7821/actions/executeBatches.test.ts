@@ -1,3 +1,13 @@
+import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts'
+import {
+  getBalance,
+  getTransactionReceipt,
+  mine,
+  readContract,
+  sendTransaction,
+  setBalance,
+  signAuthorization,
+} from 'viem/actions'
 import { expect, test } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
@@ -8,13 +18,6 @@ import {
   ErrorsExample,
 } from '../../../../contracts/generated.js'
 import { privateKeyToAccount } from '../../../accounts/privateKeyToAccount.js'
-import {
-  getBalance,
-  getTransactionReceipt,
-  mine,
-  readContract,
-  signAuthorization,
-} from '../../../actions/index.js'
 import { decodeEventLog, parseEther } from '../../../utils/index.js'
 import { executeBatches } from './executeBatches.js'
 
@@ -152,6 +155,51 @@ test('behavior: execution not supported', async () => {
 
     Version: viem@x.y.z]
   `)
+})
+
+test('behavior: supported after delegation', async () => {
+  const { contractAddress } = await deploy(client, {
+    abi: ERC7821Example.abi,
+    bytecode: ERC7821Example.bytecode.object,
+  })
+  const account = privateKeyToAccount(generatePrivateKey())
+  const recipient = privateKeyToAddress(generatePrivateKey())
+  await setBalance(client, {
+    address: account.address,
+    value: parseEther('10'),
+  })
+  const parameters = {
+    account,
+    address: account.address,
+    batches: [{ calls: [{ to: recipient, value: parseEther('1') }] }],
+  }
+
+  await expect(() =>
+    executeBatches(client, parameters),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [ExecuteUnsupportedError: ERC-7821 execution is not supported.
+
+    Version: viem@x.y.z]
+  `)
+
+  const authorization = await signAuthorization(client, {
+    account,
+    contractAddress: contractAddress!,
+    executor: 'self',
+  })
+  await sendTransaction(client, {
+    account,
+    authorizationList: [authorization],
+    to: account.address,
+  })
+  await mine(client, { blocks: 1 })
+
+  await executeBatches(client, parameters)
+  await mine(client, { blocks: 1 })
+
+  expect(
+    await getBalance(client, { address: recipient }),
+  ).toMatchInlineSnapshot(`1000000000000000000n`)
 })
 
 test('behavior: insufficient funds', async () => {
