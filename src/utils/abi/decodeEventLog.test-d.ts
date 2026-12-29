@@ -2,6 +2,7 @@ import type { Abi, Address } from 'abitype'
 import { expectTypeOf, test } from 'vitest'
 import type { NormalizeType } from '~test/typeUtils.js'
 
+import type { Hex } from '../../types/misc.js'
 import { decodeEventLog } from './decodeEventLog.js'
 
 test('named', async () => {
@@ -494,4 +495,51 @@ test('non-anonymous event with only a signature topic', () => {
     ],
   })
   expectTypeOf(event.args).toEqualTypeOf<undefined>()
+})
+
+test('anonymous event without arguments', () => {
+  const abi = [
+    { anonymous: true, inputs: [], name: 'Ping', type: 'event' },
+  ] as const
+
+  const event = decodeEventLog({ abi, topics: [] })
+  const withData = decodeEventLog({ abi, data: '0x', topics: [] })
+  const loose = decodeEventLog({ abi, strict: false, topics: [] })
+
+  expectTypeOf(event.args).toEqualTypeOf<undefined>()
+  expectTypeOf(withData.args).toEqualTypeOf<undefined>()
+  expectTypeOf(loose.args).toEqualTypeOf<undefined>()
+})
+
+test('non-anonymous event without arguments with data', () => {
+  const abi = [{ inputs: [], name: 'Transfer', type: 'event' }] as const
+  const topics: [Hex, ...Hex[]] = [
+    '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0',
+  ]
+
+  const event = decodeEventLog({ abi, data: '0x', topics })
+  const loose = decodeEventLog({ abi, strict: false, topics })
+
+  expectTypeOf(event.args).toEqualTypeOf<undefined>()
+  expectTypeOf(loose.args).toEqualTypeOf<undefined>()
+})
+
+test('events with and without arguments', () => {
+  const abi = [
+    { anonymous: true, inputs: [], name: 'Ping', type: 'event' },
+    {
+      anonymous: true,
+      inputs: [{ indexed: true, name: 'id', type: 'uint256' }],
+      name: 'Pong',
+      type: 'event',
+    },
+  ] as const
+
+  const event = decodeEventLog({ abi, eventName: 'Ping', topics: [] })
+  const result = decodeEventLog({ abi, topics: [] })
+
+  expectTypeOf(event.args).toEqualTypeOf<undefined>()
+  if (result.eventName === 'Ping')
+    expectTypeOf(result.args).toEqualTypeOf<undefined>()
+  else expectTypeOf(result.args).toEqualTypeOf<{ id: bigint }>()
 })
