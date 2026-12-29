@@ -536,12 +536,9 @@ test('events with and without arguments', () => {
   ] as const
 
   const event = decodeEventLog({ abi, eventName: 'Ping', topics: [] })
-  expectTypeOf(event.args).toEqualTypeOf<undefined>()
+  const result = decodeEventLog({ abi, topics: [] })
 
-  const result = decodeEventLog({
-    abi,
-    topics: [],
-  })
+  expectTypeOf(event.args).toEqualTypeOf<undefined>()
   if (result.eventName === 'Ping')
     expectTypeOf(result.args).toEqualTypeOf<undefined>()
   else expectTypeOf(result.args).toEqualTypeOf<{ id: bigint }>()

@@ -1979,10 +1979,12 @@ describe('anonymous', () => {
       { anonymous: true, inputs: [], name: 'Ping', type: 'event' },
     ] as const
 
-    expect(decodeEventLog({ abi, topics: [] })).toStrictEqual({
-      args: undefined,
-      eventName: 'Ping',
-    })
+    expect(decodeEventLog({ abi, topics: [] })).toMatchInlineSnapshot(`
+      {
+        "args": undefined,
+        "eventName": "Ping",
+      }
+    `)
   })
 
   test('indexed address and non-indexed string', () => {
