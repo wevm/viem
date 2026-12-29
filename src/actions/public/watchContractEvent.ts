@@ -173,6 +173,7 @@ export function watchContractEvent<
     const strict = strict_ ?? false
     const observerId = stringify([
       'watchContractEvent',
+      abi,
       address,
       args,
       batch,
@@ -336,6 +337,7 @@ export function watchContractEvent<
     const strict = strict_ ?? false
     const observerId = stringify([
       'watchContractEvent',
+      abi,
       address,
       args,
       batch,
