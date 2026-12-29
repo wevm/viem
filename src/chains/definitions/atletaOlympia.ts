@@ -16,8 +16,8 @@ export const atletaOlympia = /*#__PURE__*/ defineChain({
   blockExplorers: {
     default: {
       name: 'Atleta Olympia Explorer',
-      url: 'https://blockscout.atleta.network',
-      apiUrl: 'https://blockscout.atleta.network/api',
+      url: 'https://blockscout.testnet-v2.atleta.network',
+      apiUrl: 'https://blockscout.testnet-v2.atleta.network/api',
     },
   },
   contracts: {

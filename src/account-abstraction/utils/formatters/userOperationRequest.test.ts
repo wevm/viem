@@ -1,4 +1,8 @@
+import { privateKeyToAccount } from 'viem/accounts'
+import { recoverAuthorizationAddress } from 'viem/utils'
 import { expect, test } from 'vitest'
+
+import { accounts } from '~test/constants.js'
 import { formatUserOperationRequest } from './userOperationRequest.js'
 
 test('default', () => {
@@ -128,4 +132,69 @@ test('behavior: eip7702 authorization (yParity: 1)', () => {
   })
 
   expect(request.eip7702Auth?.yParity).toBe('0x01')
+})
+
+test('behavior: eip7702 authorization (`v` without `yParity`)', () => {
+  const authorization = {
+    address: '0x0000000000000000000000000000000000000000',
+    chainId: 1,
+    nonce: 0,
+    r: '0x0000000000000000000000000000000000000000000000000000000000000001',
+    s: '0x0000000000000000000000000000000000000000000000000000000000000002',
+  } as const
+
+  expect(
+    [0n, 1n, 27n, 28n].map((v) => [
+      v,
+      formatUserOperationRequest({ authorization: { ...authorization, v } })
+        .eip7702Auth?.yParity,
+    ]),
+  ).toMatchInlineSnapshot(`
+    [
+      [
+        0n,
+        "0x00",
+      ],
+      [
+        1n,
+        "0x01",
+      ],
+      [
+        27n,
+        "0x00",
+      ],
+      [
+        28n,
+        "0x01",
+      ],
+    ]
+  `)
+})
+
+test('behavior: eip7702 authorization (`v` without `yParity`) recovers the signer', async () => {
+  const account = privateKeyToAccount(accounts[0].privateKey)
+  const { address, chainId, nonce, r, s, v } = await account.signAuthorization({
+    address: '0x0000000000000000000000000000000000000001',
+    chainId: 1,
+    nonce: 0,
+  })
+  // A signature with a `yParity` of 1, so a dropped `v` recovers another address.
+  expect(v).toBe(28n)
+
+  const { eip7702Auth } = formatUserOperationRequest({
+    authorization: { address, chainId, nonce, r, s, v: v! },
+  })
+
+  expect(
+    await recoverAuthorizationAddress({
+      authorization: {
+        address: eip7702Auth!.address,
+        chainId: Number(eip7702Auth!.chainId),
+        nonce: Number(eip7702Auth!.nonce),
+        r: eip7702Auth!.r,
+        s: eip7702Auth!.s,
+        yParity: Number(eip7702Auth!.yParity),
+      },
+    }),
+  ).toBe(account.address)
 })
