@@ -446,38 +446,25 @@ test('failed prepare in sendTransaction releases its consumed nonce once', async
 
 test('failed prepare keeps the nonces prepared before it', async () => {
   const nonceManager = createNonceManager({ source: jsonRpc() })
-  const account = privateKeyToAccount(privateKey, { nonceManager })
-  let revert = false
-  const client = createWalletClient({
-    chain: mainnet,
-    transport: custom({
-      async request({ method }) {
-        if (method === 'eth_estimateGas') {
-          if (revert) throw new Error('execution reverted')
-          return '0x5208'
-        }
-        return '0x0'
-      },
-    }),
+  const account = privateKeyToAccount(generatePrivateKey(), { nonceManager })
+  await setBalance(mainnetClient, {
+    address: account.address,
+    value: parseEther('1'),
   })
-  const prepare = () =>
-    prepareTransactionRequest(client, {
+  const prepare = (value: bigint) =>
+    prepareTransactionRequest(mainnetClient, {
       account,
-      maxFeePerGas: 1n,
-      maxPriorityFeePerGas: 1n,
       nonceManager,
       to: account.address,
-      value: 1n,
+      value,
     }).then(({ nonce }) => nonce)
 
-  const first = await prepare()
-  revert = true
-  const failed = await prepare().then(
+  const first = await prepare(0n)
+  const failed = await prepare(parseEther('10')).then(
     () => 'fulfilled',
     () => 'rejected',
   )
-  revert = false
-  const next = await prepare()
+  const next = await prepare(0n)
 
   expect({ failed, first, next }).toMatchInlineSnapshot(`
     {
