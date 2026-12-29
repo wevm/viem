@@ -5,7 +5,7 @@ import {
   usdcContractConfig,
   wagmiContractConfig,
 } from '~test/abis.js'
-import { anvilMainnet } from '~test/anvil.js'
+import { anvilMainnet, anvilSepolia } from '~test/anvil.js'
 import { accounts, address, typedData } from '~test/constants.js'
 import { deploySoladyAccount_07 } from '~test/utils.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
@@ -345,6 +345,8 @@ describe('smoke test', () => {
   })
 
   test('getProof', async () => {
+    // The default mainnet RPC only serves proofs for the most recent blocks.
+    const client = anvilSepolia.getClient().extend(publicActions)
     expect(
       await client.getProof({
         address: wagmiContractConfig.address,
