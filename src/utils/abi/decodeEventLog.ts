@@ -346,8 +346,6 @@ function decodeMatchedEventLog({
   const args: any = isUnnamed ? [] : {}
 
   // Decode topics (indexed args).
-  const missingIndexedInputs: [AbiParameter, number][] = []
-
   for (let i = 0; i < indexedInputs.length; i++) {
     const [param, argIndex, kind] = indexedInputs[i]!
     const topic = argTopics[i]
@@ -357,8 +355,6 @@ function decodeMatchedEventLog({
           abiItem,
           param: param as AbiParameter & { indexed: boolean },
         })
-      // Track missing indexed inputs to decode from data when strict is false
-      missingIndexedInputs.push([param, argIndex])
       continue
     }
     args[isUnnamed ? argIndex : param.name || argIndex] = decodeTopic(
@@ -370,10 +366,13 @@ function decodeMatchedEventLog({
 
   // Decode data (non-indexed args + missing indexed args when strict is false).
 
-  // When strict is false, missing indexed inputs should be decoded from data
+  // When strict is false, missing indexed inputs are decoded from data, which
+  // holds its arguments in ABI order. Topics fill indexed inputs in order, so
+  // the missing ones are those past the last topic.
+  let indexed = 0
   const inputsToDecode = strict
     ? nonIndexedInputs
-    : [...missingIndexedInputs.map(([param]) => param), ...nonIndexedInputs]
+    : inputs.filter((x) => !x.indexed || ++indexed > argTopics.length)
 
   if (inputsToDecode.length > 0) {
     if (data && data !== '0x') {
@@ -384,21 +383,13 @@ function decodeMatchedEventLog({
         ) as unknown[]
         if (decodedData) {
           let dataIndex = 0
-          // First, assign missing indexed parameters (when strict is false)
-          if (!strict) {
-            for (const [param, argIndex] of missingIndexedInputs) {
-              args[isUnnamed ? argIndex : param.name || argIndex] =
-                decodedData[dataIndex++]
-            }
-          }
-          // Then, assign non-indexed parameters
           if (isUnnamed) {
             for (let i = 0; i < inputs.length; i++)
               if (args[i] === undefined && dataIndex < decodedData.length)
                 args[i] = decodedData[dataIndex++]
           } else
-            for (let i = 0; i < nonIndexedInputs.length; i++)
-              args[nonIndexedInputs[i]!.name!] = decodedData[dataIndex++]
+            for (const { name } of inputsToDecode)
+              args[name!] = decodedData[dataIndex++]
         }
       } catch (err) {
         if (strict) {

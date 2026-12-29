@@ -1,5 +1,5 @@
 import type { Abi } from 'abitype'
-import { encodeAbiParameters, encodeEventTopics } from 'viem'
+import { encodeAbiParameters, encodeEventTopics, parseAbi } from 'viem'
 import { assertType, describe, expect, test } from 'vitest'
 
 import { waitForTransactionReceipt } from '../../actions/public/waitForTransactionReceipt.js'
@@ -1282,6 +1282,112 @@ describe('GitHub repros', () => {
             100n,
           ],
           "eventName": "Transfer",
+        }
+      `)
+    })
+
+    test('missing indexed parameter after non-indexed parameters', () => {
+      const data = encodeAbiParameters(
+        [{ type: 'uint256' }, { type: 'string' }, { type: 'address' }],
+        [1000n, 'hello', '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC'],
+      )
+
+      const named = parseAbi([
+        'event Withdraw(address indexed sender, uint256 amount, string memo, address indexed recipient)',
+      ])
+      expect(
+        decodeEventLog({
+          abi: named,
+          data,
+          strict: false,
+          topics: [
+            toEventSelector(named[0]),
+            '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+          ],
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "args": {
+            "amount": 1000n,
+            "memo": "hello",
+            "recipient": "0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC",
+            "sender": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          },
+          "eventName": "Withdraw",
+        }
+      `)
+
+      const unnamed = parseAbi([
+        'event Withdraw(address indexed, uint256, string, address indexed)',
+      ])
+      expect(
+        decodeEventLog({
+          abi: unnamed,
+          data,
+          strict: false,
+          topics: [
+            toEventSelector(unnamed[0]),
+            '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+          ],
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "args": [
+            "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            1000n,
+            "hello",
+            "0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC",
+          ],
+          "eventName": "Withdraw",
+        }
+      `)
+    })
+
+    test('missing indexed parameter named like an object property', () => {
+      const abi = parseAbi([
+        'event E(uint256 indexed toString, uint256 amount)',
+      ])
+      expect(
+        decodeEventLog({
+          abi,
+          data: encodeAbiParameters(
+            [{ type: 'uint256' }, { type: 'uint256' }],
+            [1n, 2n],
+          ),
+          strict: false,
+          topics: [toEventSelector(abi[0])],
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "args": {
+            "amount": 2n,
+            "toString": 1n,
+          },
+          "eventName": "E",
+        }
+      `)
+    })
+
+    test('decoded indexed parameter named __proto__', () => {
+      const abi = parseAbi([
+        'event E(uint256 indexed __proto__, uint256 amount)',
+      ])
+      expect(
+        decodeEventLog({
+          abi,
+          data: encodeAbiParameters([{ type: 'uint256' }], [2n]),
+          strict: false,
+          topics: [
+            toEventSelector(abi[0]),
+            '0x0000000000000000000000000000000000000000000000000000000000000001',
+          ],
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "args": {
+            "amount": 2n,
+          },
+          "eventName": "E",
         }
       `)
     })
