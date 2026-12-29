@@ -18,8 +18,8 @@ export const gnosisChiado = /*#__PURE__*/ defineChain({
   blockExplorers: {
     default: {
       name: 'Blockscout',
-      url: 'https://blockscout.chiadochain.net',
-      apiUrl: 'https://blockscout.chiadochain.net/api',
+      url: 'https://gnosis-chiado.blockscout.com',
+      apiUrl: 'https://gnosis-chiado.blockscout.com/api',
     },
   },
   contracts: {
