@@ -366,6 +366,45 @@ describe('args: domain verifyingContract', () => {
   })
 })
 
+// Anvil ignores `types.EIP712Domain`, so only a local account can sign this.
+test('args: types.EIP712Domain', async () => {
+  const permit = {
+    domain: {
+      name: 'Token',
+      chainId: 1,
+      verifyingContract: '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC',
+    },
+    types: {
+      EIP712Domain: [
+        { name: 'name', type: 'string' },
+        { name: 'verifyingContract', type: 'address' },
+      ],
+      Permit: [
+        { name: 'spender', type: 'address' },
+        { name: 'value', type: 'uint256' },
+      ],
+    },
+    primaryType: 'Permit',
+    message: {
+      spender: '0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD',
+      value: 1000000n,
+    },
+  } as const
+
+  const signature = await signTypedData(client, {
+    ...permit,
+    account: privateKeyToAccount(accounts[0].privateKey),
+    verifier,
+  })
+
+  const result = await verifyTypedData(client, {
+    ...permit,
+    address: verifier,
+    signature,
+  })
+  expect(result).toMatchInlineSnapshot(`true`)
+})
+
 test('counterfactual smart account', async () => {
   const { factoryAddress } = await deploySoladyAccount_07()
 
