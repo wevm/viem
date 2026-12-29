@@ -6,6 +6,7 @@ import { privateKeyToAccount } from '../accounts/privateKeyToAccount.js'
 import {
   dropTransaction,
   getTransaction,
+  prepareTransactionRequest,
   sendTransaction,
   sendTransactionSync,
   setBalance,
@@ -439,6 +440,50 @@ test('failed prepare in sendTransaction releases its consumed nonce once', async
         6,
       ],
       "failed": "rejected",
+    }
+  `)
+})
+
+test('failed prepare keeps the nonces prepared before it', async () => {
+  const nonceManager = createNonceManager({ source: jsonRpc() })
+  const account = privateKeyToAccount(privateKey, { nonceManager })
+  let revert = false
+  const client = createWalletClient({
+    chain: mainnet,
+    transport: custom({
+      async request({ method }) {
+        if (method === 'eth_estimateGas') {
+          if (revert) throw new Error('execution reverted')
+          return '0x5208'
+        }
+        return '0x0'
+      },
+    }),
+  })
+  const prepare = () =>
+    prepareTransactionRequest(client, {
+      account,
+      maxFeePerGas: 1n,
+      maxPriorityFeePerGas: 1n,
+      nonceManager,
+      to: account.address,
+      value: 1n,
+    }).then(({ nonce }) => nonce)
+
+  const first = await prepare()
+  revert = true
+  const failed = await prepare().then(
+    () => 'fulfilled',
+    () => 'rejected',
+  )
+  revert = false
+  const next = await prepare()
+
+  expect({ failed, first, next }).toMatchInlineSnapshot(`
+    {
+      "failed": "rejected",
+      "first": 0,
+      "next": 1,
     }
   `)
 })
