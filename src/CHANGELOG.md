@@ -1,5 +1,17 @@
 # viem
 
+## 2.58.17
+
+### Patch Changes
+
+- [#6074](https://github.com/wevm/viem/pull/6074) [`2a9bc7e5b451f28e06034ae7f314706408f26ace`](https://github.com/wevm/viem/commit/2a9bc7e5b451f28e06034ae7f314706408f26ace) Thanks [@jxom](https://github.com/jxom)! - Fixed `wrapTypedDataSignature`, the ERC-7739 `signTypedData` action, and `toSoladySmartAccount` ignoring `types.EIP712Domain` when hashing the domain, which produced signatures that ERC-7739 accounts rejected.
+
+- [#6062](https://github.com/wevm/viem/pull/6062) [`c481c9b03a7713610481df13b98c77edd78d8c6a`](https://github.com/wevm/viem/commit/c481c9b03a7713610481df13b98c77edd78d8c6a) Thanks [@jxom](https://github.com/jxom)! - Fixed `decodeEventLog` argument inference for events with no inputs to match the runtime value of `undefined`.
+
+- [#6060](https://github.com/wevm/viem/pull/6060) [`9ed53a5d1cdaaaf351ad88bf43c8eb9cf0ff26f2`](https://github.com/wevm/viem/commit/9ed53a5d1cdaaaf351ad88bf43c8eb9cf0ff26f2) Thanks [@jxom](https://github.com/jxom)! - `viem/experimental/erc7821`: Fixed `execute` and `executeBatches` throwing `ExecuteUnsupportedError` for the lifetime of the client after one failed support check, such as before an EIP-7702 delegation or during an RPC error.
+
+- [#6072](https://github.com/wevm/viem/pull/6072) [`a34eae351877e19a7742f18357f5f9133abd3017`](https://github.com/wevm/viem/commit/a34eae351877e19a7742f18357f5f9133abd3017) Thanks [@jxom](https://github.com/jxom)! - Updated the `gnosisChiado` block explorer URLs, which pointed at a domain that no longer resolves.
+
 ## 2.58.16
 
 ### Patch Changes
