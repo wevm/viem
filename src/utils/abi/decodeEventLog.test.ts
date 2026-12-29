@@ -1381,8 +1381,15 @@ describe('GitHub repros', () => {
             toEventSelector(abi[0]),
             '0x0000000000000000000000000000000000000000000000000000000000000001',
           ],
-        }).args.amount,
-      ).toMatchInlineSnapshot(`2n`)
+        }),
+      ).toMatchInlineSnapshot(`
+        {
+          "args": {
+            "amount": 2n,
+          },
+          "eventName": "E",
+        }
+      `)
     })
 
     test('all indexed parameters missing with non-indexed params', () => {
