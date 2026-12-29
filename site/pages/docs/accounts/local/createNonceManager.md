@@ -87,7 +87,9 @@ export const client = createWalletClient({
 
 The Nonce Manager.
 
-When a send fails after the Nonce Manager consumed a nonce, [`sendTransaction`](/docs/actions/wallet/sendTransaction) and [`sendTransactionSync`](/docs/actions/wallet/sendTransactionSync) call `reset` with that nonce as `nonce`. They omit `nonce` when `consume` threw. A custom Nonce Manager that tracks a nonce per send can use it to release that nonce only; `createNonceManager` ignores it.
+When a send fails after the Nonce Manager consumed a nonce, [`prepareTransactionRequest`](/docs/actions/wallet/prepareTransactionRequest), [`sendTransaction`](/docs/actions/wallet/sendTransaction), and [`sendTransactionSync`](/docs/actions/wallet/sendTransactionSync) call `reset` with that nonce as `nonce`. They omit `nonce` when `consume` threw. A custom Nonce Manager that tracks a nonce per send can use it to release that nonce only.
+
+`createNonceManager` hands a released nonce out again when it is the latest one it consumed, and keeps the nonces consumed before it. Otherwise, it clears its cache and reads the next nonce from `source`.
 
 A failed send does not prove the nonce is unused. The node may have accepted the transaction before the request failed, for example on a timeout. Check the account's pending nonce before reusing a released nonce.
 

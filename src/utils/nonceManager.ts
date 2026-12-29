@@ -18,9 +18,10 @@ type ResetParameters = FunctionParameters & {
   /**
    * The nonce that `consume` returned for the send being reset.
    *
-   * Set when a send fails after `consume` returned a nonce, and omitted
-   * when `consume` threw or `reset` is called outside of a send. Managers
-   * that track a nonce per send can use it to release that nonce only.
+   * Set when a prepare or send fails after `consume` returned a nonce, and
+   * omitted when `consume` threw or `reset` is called outside of a send.
+   * Managers that track a nonce per send can use it to release that nonce
+   * only.
    *
    * A failed send does not prove the nonce is unused: the node may have
    * accepted the transaction before the request failed (e.g. a timeout).
@@ -120,6 +121,16 @@ export function createNonceManager(
     },
     reset(parameters) {
       const key = getKey(parameters)
+      // Releasing the latest consumed nonce hands it out again, and keeps
+      // the nonces that were consumed before it.
+      if (
+        parameters.nonce !== undefined &&
+        parameters.nonce === nonceMap.get(key) &&
+        !promiseMap.has(key)
+      ) {
+        nonceMap.set(key, parameters.nonce - 1)
+        return
+      }
       nonceMap.delete(key)
       resetCache(key)
     },

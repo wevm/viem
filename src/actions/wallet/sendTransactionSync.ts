@@ -392,9 +392,9 @@ export async function sendTransactionSync<
           increment(parameters) {
             return nonceManager.increment(parameters)
           },
-          reset(parameters) {
-            return nonceManager.reset(parameters)
-          },
+          // `sendTransactionSync` resets the consumed nonce itself when it fails, so
+          // a reset from `prepareTransactionRequest` would release it twice.
+          reset() {},
         }
       })()
 
