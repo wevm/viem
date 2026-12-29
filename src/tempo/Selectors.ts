@@ -316,6 +316,9 @@ export const zoneVerifier = {
 } as const satisfies FunctionSelectors<typeof Abis.zoneVerifier>
 
 export const zonePortal = {
+  DEPOSITS_PER_BUCKET: '0xe57acf9e',
+  DEPOSIT_BUCKETS_PRUNED_PER_CALL: '0xc228a95d',
+  DEPOSIT_GAS_FLOOR: '0x713a6cb1',
   FIXED_DEPOSIT_GAS: '0xf706cfbf',
   MAX_DEPOSITS_PER_TEMPO_BLOCK: '0x1bf00ca8',
   MAX_GAS_FEE_RATE: '0xf490ca96',
@@ -333,16 +336,26 @@ export const zonePortal = {
   bouncebackGas: '0xfb2f1206',
   calculateBouncebackFee: '0x83a146b3',
   calculateDepositFee: '0x8976248d',
+  callbackSenderOrg: '0x100c40f8',
   claimRefund: '0xbffa55d5',
   currentDepositQueueHash: '0x45c5d2fb',
-  deliverWithdrawal: '0x005d97ef',
+  deliverWithdrawal: {
+    'deliverWithdrawal(address,address,uint128,bytes32,uint64,bytes)':
+      '0x005d97ef',
+    'deliverWithdrawal(address,address,uint128,bytes32,uint64,uint64,bytes)':
+      '0x5695130a',
+  },
   deposit: {
     'deposit(address,address,uint128,bytes32,address)': '0x09a0a234',
     'deposit(address,uint128,uint256,(bytes32,uint8,bytes,bytes12,bytes16),address)':
       '0x03dd6f34',
   },
+  depositBucketBase: '0x59579a75',
+  depositBuckets: '0x0cdae1e7',
   depositCount: '0x2dfdf0b5',
   depositEncrypted: '0xb01f22e4',
+  depositSymmetric: '0x25307a5e',
+  depositVirtual: '0x617020be',
   enableToken: '0xc690908a',
   enabledTokenAt: '0xb02690f2',
   enabledTokenCount: '0xe4717849',
@@ -354,6 +367,7 @@ export const zonePortal = {
   isAccessEnforced: '0x71649b6e',
   isEncryptionKeyValid: '0x9ecd4cc0',
   isGatewayOpen: '0x1b32199b',
+  isIdentityEnforced: '0x8f4b6e13',
   isSequencer: '0x6d46e987',
   isTokenEnabled: '0x748538d9',
   lastProcessedDepositNumber: '0xe84abe69',
@@ -364,15 +378,26 @@ export const zonePortal = {
   leaderEpoch: '0x3a6b889b',
   maxTempoGasRate: '0x8d8bd5fb',
   messenger: '0x3cb747bf',
+  minimumAddressVersion: '0x43d14321',
+  nextDepositBucketToPrune: '0x9e9d815e',
   pause: '0x8456cb59',
   pauseDeposits: '0x27c71b50',
   pauseExpiry: '0xf125af6b',
   paused: '0x5c975abb',
   pendingAdmin: '0x26782247',
-  processWithdrawals: '0x91aa3f04',
+  processQueuedWithdrawals: '0xe042b751',
+  processWithdrawals: {
+    'processWithdrawals((address,bytes32,address,uint128,bytes32,uint64,uint64,bytes,bytes)[],bytes32)':
+      '0x91aa3f04',
+    'processWithdrawals((address,bytes32,address,uint128,bytes32,uint64,uint64,bytes,bytes,uint64)[],bytes32)':
+      '0xaf3e2f45',
+  },
+  queuedWithdrawalAt: '0x8860abe6',
+  queuedWithdrawals: '0x7b562444',
   refunds: '0x857e85f8',
   resume: '0x046f7da2',
   resumeDeposits: '0x00ebfdb4',
+  retireAddressVersionsBelow: '0xa0ff0694',
   rpcUrl: '0x959f47c3',
   sequencerAt: '0x129c8240',
   sequencerCount: '0x84b71123',
@@ -384,12 +409,14 @@ export const zonePortal = {
   setBouncebackGas: '0xe09eae10',
   setGateway: '0x10cea857',
   setGatewayMode: '0x0f3804b8',
+  setIdentityConfig: '0xd4b042f7',
   setLeader: '0x4fdf2ec2',
   setMaxTempoGasRate: '0x78d8599e',
   setPauseGuardian: '0x35577962',
   setRpcUrl: '0x652ef10b',
   setSequencerEncryptionKey: '0xef10b187',
   setSequencerSet: '0x86012b45',
+  setWithdrawalLimit: '0x98199ebb',
   setZoneGasRate: '0x0e86bbdc',
   submitBatch: {
     'submitBatch(uint64,uint64,(bytes32,bytes32),(bytes32,bytes32,uint64,uint64),(uint64,uint64),bytes32,bytes,bytes,uint256,bytes[])':
@@ -403,6 +430,7 @@ export const zonePortal = {
   transferAdmin: '0x75829def',
   verifier: '0x2b7ac3f3',
   withdrawalBatchIndex: '0x2c37826e',
+  withdrawalLimit: '0x37bb25bc',
   withdrawalQueueHead: '0x94ce88b0',
   withdrawalQueueSlot: '0xcfaabb4d',
   withdrawalQueueTail: '0x8081a8b2',
@@ -411,9 +439,11 @@ export const zonePortal = {
   zoneId: '0xd179978a',
 } as const satisfies FunctionSelectors<
   typeof Abis.zonePortal,
-  'deposit' | 'submitBatch'
+  'deliverWithdrawal' | 'deposit' | 'processWithdrawals' | 'submitBatch'
 > &
-  OverloadedFunctionSelectors<'deposit' | 'submitBatch'>
+  OverloadedFunctionSelectors<
+    'deliverWithdrawal' | 'deposit' | 'processWithdrawals' | 'submitBatch'
+  >
 
 export const zonePortalPreT13Retired = {
   MAX_DEPOSITS_PER_TEMPO_BLOCK: '0x1bf00ca8',
@@ -438,20 +468,35 @@ export const zoneOutbox = {
   maxWithdrawalsPerBlock: '0x545525f1',
   nextWithdrawalIndex: '0xbba9282e',
   pendingWithdrawalsCount: '0xd93af1d2',
-  requestWithdrawal: '0xb3b200aa',
+  requestWithdrawal: {
+    'requestWithdrawal(address,address,uint128,bytes32,uint64,address,bytes,bytes)':
+      '0xb3b200aa',
+    'requestWithdrawal(address,address,uint128,bytes32,uint64,address,bytes,bytes,bool)':
+      '0xaf89d017',
+  },
   setMaxWithdrawalsPerBlock: '0xb9d1fd68',
   setTempoGasRate: '0x79fa3289',
   tempoGasRate: '0x34065272',
-} as const satisfies FunctionSelectors<typeof Abis.zoneOutbox>
+} as const satisfies FunctionSelectors<
+  typeof Abis.zoneOutbox,
+  'requestWithdrawal'
+> &
+  OverloadedFunctionSelectors<'requestWithdrawal'>
 
 export const zoneMessenger = {
   relayMessage: '0x11da5261',
 } as const satisfies FunctionSelectors<typeof Abis.zoneMessenger>
 
 export const zoneInbox = {
-  advanceTempo: '0x86516ec0',
+  advanceTempo: {
+    'advanceTempo(bytes,(uint8,bytes,bool)[],(bytes32,uint8,(bytes32,bytes32))[],(address,string,string,string)[])':
+      '0x86516ec0',
+    'advanceTempo(bytes,(uint8,bytes,bool)[],(bytes32,uint8,(bytes32,bytes32))[],(bool,uint32,bytes32,address,bytes32)[],(address,string,string,string)[])':
+      '0x5faac8d6',
+  },
   advanceTempoHeaders: '0xae58328d',
   claimRefund: '0xbffa55d5',
+  initializeVirtualAddressKey: '0x770978fb',
   processedDepositNumber: '0x2d488482',
   processedDepositQueueHash: '0x82648c3b',
   processedEnabledTokenCount: '0x1b366d74',
@@ -459,7 +504,8 @@ export const zoneInbox = {
   refunds: '0x857e85f8',
   tempoPortal: '0xa21de6d9',
   tempoState: '0x1fbb25ad',
-} as const satisfies FunctionSelectors<typeof Abis.zoneInbox>
+} as const satisfies FunctionSelectors<typeof Abis.zoneInbox, 'advanceTempo'> &
+  OverloadedFunctionSelectors<'advanceTempo'>
 
 export const zoneIdentity = {
   addMembers: '0xbe8ea0b0',
