@@ -61,6 +61,12 @@ test('drops the `tuple` keyword', () => {
   )
 })
 
+test('ignores whitespace before the parameter list', () => {
+  expect(
+    toFunctionSelector('function transfer (address to, uint256 amount)'),
+  ).toMatchInlineSnapshot(`"0xa9059cbb"`)
+})
+
 test('creates function signature from `AbiFunction`', () => {
   expect(
     toFunctionSelector({

@@ -12,7 +12,7 @@ export const wanchainTestnet = /*#__PURE__*/ defineChain({
   blockExplorers: {
     default: {
       name: 'WanScanTest',
-      url: 'https://wanscan.org',
+      url: 'https://testnet.wanscan.org',
     },
   },
   contracts: {

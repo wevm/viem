@@ -1,3 +1,4 @@
+import { parseAbi } from 'viem'
 import { describe, expect, test } from 'vitest'
 
 import { ErrorsExample } from '~contracts/generated.js'
@@ -309,6 +310,43 @@ describe('ContractFunctionExecutionError', () => {
     ).toMatchInlineSnapshot(`
       [ContractFunctionExecutionError: Internal error.
 
+
+      Version: viem@x.y.z]
+    `)
+  })
+
+  test('mixed ABI item types', () => {
+    expect(
+      new ContractFunctionExecutionError(new BaseError('Internal error.'), {
+        abi: parseAbi([
+          'function foo(uint256 a)',
+          'event foo(uint256 indexed b)',
+          'error foo(uint256 c)',
+        ]),
+        functionName: 'foo',
+        args: [1n],
+      }),
+    ).toMatchInlineSnapshot(`
+      [ContractFunctionExecutionError: Internal error.
+
+      Contract Call:
+        function:  foo(uint256 a)
+        args:         (1)
+
+      Version: viem@x.y.z]
+    `)
+    expect(
+      new ContractFunctionExecutionError(new BaseError('Internal error.'), {
+        abi: parseAbi(['function foo(address a)', 'error foo(bytes20 b)']),
+        functionName: 'foo',
+        args: ['0x0000000000000000000000000000000000000000'],
+      }),
+    ).toMatchInlineSnapshot(`
+      [ContractFunctionExecutionError: Internal error.
+
+      Contract Call:
+        function:  foo(address a)
+        args:         (0x0000000000000000000000000000000000000000)
 
       Version: viem@x.y.z]
     `)
