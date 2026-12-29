@@ -17,7 +17,7 @@ import { encodeErrorResult } from 'viem'
 :::code-group
 
 ```ts [example.ts]
-import { decodeErrorResult } from 'viem'
+import { encodeErrorResult } from 'viem'
 import { wagmiAbi } from './abi.ts'
 
 const value = encodeErrorResult({
@@ -25,24 +25,17 @@ const value = encodeErrorResult({
   errorName: 'InvalidTokenError',
   args: ['sold out']
 })
-// 0xb758934b000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000b68656c6c6f20776f726c64000000000000000000000000000000000000000000
+// 0xb758934b00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000008736f6c64206f7574000000000000000000000000000000000000000000000000
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
-		inputs: [
-			{
-				name: "reason",
-				type: "string"
-			}
-		],
-		name: "InvalidTokenError",
-		type: "error"
-	},
-  ...
-] as const;
+    inputs: [{ name: 'reason', type: 'string' }],
+    name: 'InvalidTokenError',
+    type: 'error',
+  },
+] as const
 ```
 
 :::
@@ -52,20 +45,19 @@ export const wagmiAbi = [
 If your `abi` contains only one ABI item, you can omit the `errorName` (it becomes optional):
 
 ```ts
-import { decodeErrorResult } from 'viem'
+import { encodeErrorResult } from 'viem'
 
 const abiItem = {
   inputs: [{ name: 'reason', type: 'string' }],
   name: 'InvalidTokenError',
   type: 'error'
-}
+} as const
 
 const value = encodeErrorResult({
   abi: [abiItem],
-  errorName: 'InvalidTokenError', // [!code --]
   args: ['sold out']
 })
-// 0xb758934b000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000b68656c6c6f20776f726c64000000000000000000000000000000000000000000
+// 0xb758934b00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000008736f6c64206f7574000000000000000000000000000000000000000000000000
 ```
 
 ## Return Value
@@ -83,37 +75,37 @@ The encoded error.
 The contract's ABI.
 
 ```ts
-const value = decodeErrorResult({
+const value = encodeErrorResult({
   abi: wagmiAbi, // [!code focus]
   errorName: 'InvalidTokenError',
   args: ['sold out']
 })
 ```
 
-### errorName
-
-- **Type:** `string`
-
-The error name on the ABI.
-
-```ts
-const value = encodeErrorResult({
-  abi: wagmiAbi,
-  errorName: 'InvalidTokenError', // [!code focus]
-  args: ['sold out']
-})
-```
-
 ### args (optional)
 
-- **Type:** Inferred.
+- **Type:** Inferred from the ABI and error name.
 
-Arguments (if required) to pass to the error.
+Arguments to pass to the error. Required if the error has inputs.
 
 ```ts
 const value = encodeErrorResult({
   abi: wagmiAbi,
   errorName: 'InvalidTokenError',
   args: ['sold out'] // [!code focus]
+})
+```
+
+### errorName (optional)
+
+- **Type:** `string`
+
+The name of the error to encode. Can be omitted if the ABI contains a single error item.
+
+```ts
+const value = encodeErrorResult({
+  abi: wagmiAbi,
+  errorName: 'InvalidTokenError', // [!code focus]
+  args: ['sold out']
 })
 ```
