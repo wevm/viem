@@ -52,6 +52,15 @@ export const publicClient = createPublicClient({
 
 An estimate (in wei) for the fees per gas.
 
+Under [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559), `maxFeePerGas` caps the total fee per gas and `maxPriorityFeePerGas` caps the tip paid to the validator. Using the example above (`maxFeePerGas: 15_000_000_000n`, `maxPriorityFeePerGas: 1_000_000_000n`) for an Ethereum L1 transaction with a gas limit of `50,000`:
+
+- **Maximum execution fee:** `50,000 × 15 gwei = 0.00075 ETH`
+- **Base fee `12 gwei`:** effective gas price is `13 gwei` (`1 gwei` tip), or `0.00065 ETH` at the full gas limit
+- **Base fee `14.5 gwei`:** effective gas price hits the `15 gwei` cap and the paid tip drops to `0.5 gwei` (`0.00075 ETH` at the full gas limit)
+- **Base fee above `15 gwei`:** the transaction cannot be included in that block
+
+Actual execution cost is charged on gas consumed rather than the gas limit, and this calculation excludes transferred value as well as any rollup or blob fees.
+
 ## Parameters
 
 ### chain (optional)
