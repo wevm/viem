@@ -95,6 +95,7 @@ export { boolBetaMainnet } from './definitions/boolBetaMainnet.js'
 export { botanix } from './definitions/botanix.js'
 export { botanixTestnet } from './definitions/botanixTestnet.js'
 export { bounceBit } from './definitions/bounceBit.js'
+/** @deprecated BounceBit Testnet is retired; its RPC now serves BounceBit mainnet (chain 6001). */
 export { bounceBitTestnet } from './definitions/bounceBitTestnet.js'
 export { bronos } from './definitions/bronos.js'
 export { bronosTestnet } from './definitions/bronosTestnet.js'

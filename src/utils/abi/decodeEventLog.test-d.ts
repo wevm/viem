@@ -464,3 +464,34 @@ test('no const assertion', () => {
     eventName: 'Transfer'
   }>()
 })
+
+test('anonymous event with one indexed argument', () => {
+  const abi = [
+    {
+      anonymous: true,
+      inputs: [{ indexed: true, name: 'id', type: 'uint256' }],
+      name: 'Ping',
+      type: 'event',
+    },
+  ] as const
+  const topic =
+    '0x000000000000000000000000000000000000000000000000000000000000002a'
+
+  const event = decodeEventLog({ abi, topics: [topic] })
+  const withData = decodeEventLog({ abi, data: '0x', topics: [topic] })
+  const loose = decodeEventLog({ abi, strict: false, topics: [topic] })
+
+  expectTypeOf(event.args).toEqualTypeOf<{ id: bigint }>()
+  expectTypeOf(withData.args).toEqualTypeOf<{ id: bigint }>()
+  expectTypeOf(loose.args).toEqualTypeOf<{ id?: bigint | undefined }>()
+})
+
+test('non-anonymous event with only a signature topic', () => {
+  const event = decodeEventLog({
+    abi: [{ inputs: [], name: 'Transfer', type: 'event' }],
+    topics: [
+      '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0',
+    ],
+  })
+  expectTypeOf(event.args).toEqualTypeOf<undefined>()
+})
