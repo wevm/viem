@@ -14,7 +14,7 @@ import { encodeFunctionResult } from 'viem';
 
 ## Usage
 
-Given an ABI (`abi`) and a function (`functionName`), pass through the values (`values`) to encode:
+Given an ABI (`abi`) and a function (`functionName`), pass the function return value (`result`) to encode:
 
 :::code-group
 
@@ -32,7 +32,6 @@ const data = encodeFunctionResult({
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [{ name: 'tokenId', type: 'uint256' }],
     name: 'ownerOf',
@@ -40,20 +39,20 @@ export const wagmiAbi = [
     stateMutability: 'view',
     type: 'function',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
-### A more complex example
+### A More Complex Example
 
 :::code-group
 
 ```ts [example.ts]
-import { decodeFunctionResult } from 'viem'
+import { encodeFunctionResult } from 'viem'
+import { wagmiAbi } from './abi.ts'
 
-const data = decodeFunctionResult({
+const data = encodeFunctionResult({
   abi: wagmiAbi,
   functionName: 'getInfo',
   result: {
@@ -71,7 +70,6 @@ const data = decodeFunctionResult({
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [],
     name: 'getInfo',
@@ -112,15 +110,14 @@ export const wagmiAbi = [
     stateMutability: 'pure',
     type: 'function',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ### Without `functionName`
 
-If your `abi` contains only one ABI item, you can omit the `functionName` (it becomes optional):
+If your `abi` consists of a single function item, you can omit `functionName`:
 
 ```ts
 import { encodeFunctionResult } from 'viem';
@@ -131,19 +128,20 @@ const abiItem = {
   outputs: [{ name: '', type: 'uint256' }],
   stateMutability: 'view',
   type: 'function',
-}
+} as const
 
 const data = encodeFunctionResult({
-  abi: wagmiAbi,
-  functionName: 'ownerOf', // [!code --]
-  result: '0xa5cc3c03994db5b0d9a5eedd10cabab0813678ac',
+  abi: [abiItem],
+  result: 69420n,
 });
-// '0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
+// '0x0000000000000000000000000000000000000000000000000000000000010f2c'
 ```
 
 ## Return Value
 
-The decoded data. Type is inferred from the ABI.
+`Hex`
+
+The ABI-encoded function return data.
 
 ## Parameters
 
@@ -161,11 +159,11 @@ const data = encodeFunctionResult({
 });
 ```
 
-### functionName
+### functionName (optional)
 
 - **Type:** `string`
 
-The function to encode from the ABI.
+The name of the function whose return value to encode. Can be omitted when the ABI consists of a single function item.
 
 ```ts
 const data = encodeFunctionResult({
@@ -175,11 +173,11 @@ const data = encodeFunctionResult({
 });
 ```
 
-### values
+### result
 
-- **Type**: [`Hex`](/docs/glossary/types#hex)
+- **Type:** Inferred from the ABI and function name.
 
-Return values to encode.
+The return value to encode. Pass a single output as its value, or multiple outputs as an array in ABI order. For a function with no outputs, omit `result`.
 
 ```ts
 const data = encodeFunctionResult({

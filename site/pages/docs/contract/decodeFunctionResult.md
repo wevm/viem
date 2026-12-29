@@ -14,7 +14,7 @@ import { decodeFunctionResult } from 'viem'
 
 ## Usage
 
-Given an ABI (`abi`) and a function (`functionName`), pass through the encoded calldata (`data`) to retrieve the decoded value:
+Given an ABI (`abi`) and a function (`functionName`), pass through the ABI-encoded return data (`data`) to retrieve the decoded value:
 
 :::code-group
 
@@ -27,12 +27,11 @@ const value = decodeFunctionResult({
   functionName: 'ownerOf',
   data: '0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
 })
-// '0xa5cc3c03994db5b0d9a5eedd10cabab0813678ac'
+// '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC'
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [{ name: 'tokenId', type: 'uint256' }],
     name: 'ownerOf',
@@ -40,15 +39,14 @@ export const wagmiAbi = [
     stateMutability: 'view',
     type: 'function',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ### Without `functionName`
 
-If your `abi` contains only one ABI item, you can omit the `functionName` (it becomes optional):
+If your `abi` consists of a single function item, you can omit `functionName`:
 
 :::code-group
 
@@ -58,30 +56,29 @@ import { abiItem } from './abi.ts'
 
 const value = decodeFunctionResult({
   abi: [abiItem],
-  functionName: 'ownerOf', // [!code --]
   data: '0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
 })
-// '0xa5cc3c03994db5b0d9a5eedd10cabab0813678ac'
+// '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC'
 ```
 ```ts [abi.ts]
-const abiItem = {
+export const abiItem = {
   inputs: [{ name: 'tokenId', type: 'uint256' }],
   name: 'ownerOf',
   outputs: [{ name: '', type: 'address' }],
   stateMutability: 'view',
   type: 'function',
-}
-
+} as const
 ```
 :::
 
 
-### A more complex example
+### A More Complex Example
 
 :::code-group
 
 ```ts [example.ts]
 import { decodeFunctionResult } from 'viem'
+import { wagmiAbi } from './abi.ts'
 
 const value = decodeFunctionResult({
   abi: wagmiAbi,
@@ -103,7 +100,6 @@ const value = decodeFunctionResult({
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [],
     name: 'getInfo',
@@ -144,15 +140,16 @@ export const wagmiAbi = [
     stateMutability: 'pure',
     type: 'function',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ## Return Value
 
-The decoded data. Type is inferred from the ABI.
+`DecodeFunctionResultReturnType<abi, functionName, args>`
+
+The decoded function result, inferred from the ABI. A function with one output returns its value, one with multiple outputs returns a tuple, and one with no outputs returns `undefined`.
 
 ## Parameters
 
@@ -170,16 +167,17 @@ const value = decodeFunctionResult({
 })
 ```
 
-### functionName
+### args (optional)
 
-- **Type:** `string`
+- **Type:** Inferred from the ABI and function name.
 
-The function to encode from the ABI.
+The arguments originally passed to the function. Useful for selecting the correct function overload when decoding the result.
 
 ```ts
 const value = decodeFunctionResult({
   abi: wagmiAbi,
-  functionName: 'ownerOf', // [!code focus]
+  functionName: 'ownerOf',
+  args: [1n], // [!code focus]
   data: '0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
 })
 ```
@@ -188,12 +186,26 @@ const value = decodeFunctionResult({
 
 - **Type:** [`Hex`](/docs/glossary/types#hex)
 
-The calldata.
+The ABI-encoded function return data.
 
 ```ts
 const value = decodeFunctionResult({
   abi: wagmiAbi,
   functionName: 'ownerOf',
   data: '0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac' // [!code focus]
+})
+```
+
+### functionName (optional)
+
+- **Type:** `string`
+
+The name of the function whose return data to decode. Can be omitted when the ABI consists of a single function item.
+
+```ts
+const value = decodeFunctionResult({
+  abi: wagmiAbi,
+  functionName: 'ownerOf', // [!code focus]
+  data: '0x000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
 })
 ```
