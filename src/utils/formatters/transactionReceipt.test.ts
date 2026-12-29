@@ -10,6 +10,7 @@ test('formats', () => {
       blockHash:
         '0x89644bbd5c8d682a2e9611170e6c1f02573d866d286f006cbf517eec7254ec2d',
       blockNumber: '0xe6e55f',
+      blockTimestamp: '0x2a',
       contractAddress: '0x0000000000000000000000000000000000000000',
       cumulativeGasUsed: '0x58b887',
       effectiveGasPrice: '0x2beb40be9',
@@ -66,6 +67,7 @@ test('formats', () => {
       "blobGasUsed": 37976n,
       "blockHash": "0x89644bbd5c8d682a2e9611170e6c1f02573d866d286f006cbf517eec7254ec2d",
       "blockNumber": 15131999n,
+      "blockTimestamp": 42n,
       "contractAddress": "0x0000000000000000000000000000000000000000",
       "cumulativeGasUsed": 5814407n,
       "effectiveGasPrice": 11789405161n,
@@ -144,6 +146,7 @@ test('nullish values', () => {
       blockHash:
         '0x89644bbd5c8d682a2e9611170e6c1f02573d866d286f006cbf517eec7254ec2d',
       blockNumber: undefined,
+      blockTimestamp: undefined,
       contractAddress: undefined,
       cumulativeGasUsed: undefined,
       effectiveGasPrice: undefined,
@@ -165,6 +168,7 @@ test('nullish values', () => {
       "blobGasUsed": undefined,
       "blockHash": "0x89644bbd5c8d682a2e9611170e6c1f02573d866d286f006cbf517eec7254ec2d",
       "blockNumber": null,
+      "blockTimestamp": undefined,
       "contractAddress": null,
       "cumulativeGasUsed": null,
       "effectiveGasPrice": null,

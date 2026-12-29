@@ -359,13 +359,20 @@ export async function call<chain extends Chain | undefined>(
     )
       return {
         data: await offchainLookup(client, {
+          account: account_,
+          authorizationList,
+          batch,
           blockHash,
           blockNumber,
           blockTag,
-          data,
-          requestOptions,
           requireCanonical,
+          blockOverrides,
+          data,
+          factory,
+          factoryData,
+          requestOptions,
           to,
+          stateOverride,
         }),
       }
 

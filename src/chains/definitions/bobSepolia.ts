@@ -28,7 +28,7 @@ export const bobSepolia = /*#__PURE__*/ defineChain({
     ...chainConfig.contracts,
     multicall3: {
       address: '0xcA11bde05977b3631167028862bE2a173976CA11',
-      blockCreated: 35677,
+      blockCreated: 0,
     },
     l2OutputOracle: {
       [sourceId]: {

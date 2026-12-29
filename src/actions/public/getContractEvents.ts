@@ -2,6 +2,10 @@ import type { Abi, AbiEvent, Address } from 'abitype'
 
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import {
+  AbiEventNotFoundError,
+  type AbiEventNotFoundErrorType,
+} from '../../errors/abi.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { BlockNumber, BlockTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
@@ -13,8 +17,7 @@ import type { Log } from '../../types/log.js'
 import type { Hash } from '../../types/misc.js'
 import {
   type GetAbiItemErrorType,
-  type GetAbiItemParameters,
-  getAbiItem,
+  getAbiItemInternal,
 } from '../../utils/abi/getAbiItem.js'
 import { getAction } from '../../utils/getAction.js'
 import {
@@ -82,6 +85,7 @@ export type GetContractEventsReturnType<
 > = Log<bigint, number, isPending, undefined, strict, abi, eventName>[]
 
 export type GetContractEventsErrorType =
+  | AbiEventNotFoundErrorType
   | GetAbiItemErrorType
   | GetLogsErrorType
   | ErrorType
@@ -146,8 +150,12 @@ export async function getContractEvents<
     strict,
   } = parameters
   const event = eventName
-    ? getAbiItem({ abi, name: eventName } as GetAbiItemParameters)
+    ? getAbiItemInternal({ abi: abi as Abi, name: eventName }, 'event')
     : undefined
+  if (eventName && !event)
+    throw new AbiEventNotFoundError(eventName, {
+      docsPath: '/docs/contract/getContractEvents',
+    })
   // With `eventName`, topics come from `event`, so every log has its selector.
   // Other events with that name are decode candidates, and the ones with
   // another selector never match. An anonymous event has no selector topic,
