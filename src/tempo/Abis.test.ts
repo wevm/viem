@@ -1,4 +1,11 @@
 import { expect, test } from 'vitest'
+import { zeroAddress } from '../constants/address.js'
+import { zeroHash } from '../constants/bytes.js'
+import { decodeFunctionData } from '../utils/abi/decodeFunctionData.js'
+import { encodeAbiParameters } from '../utils/abi/encodeAbiParameters.js'
+import { encodeEventTopics } from '../utils/abi/encodeEventTopics.js'
+import { encodeFunctionData } from '../utils/abi/encodeFunctionData.js'
+import { parseEventLogs } from '../utils/abi/parseEventLogs.js'
 import * as Abis from './Abis.js'
 
 test('groups Tempo, Earn, Zone, and PropAMM ABIs', () => {
@@ -33,6 +40,10 @@ test('exposes current ZoneInbox deposit outcomes', () => {
     'WithdrawalBounceBackPending',
     'RefundClaimed',
     'TokenEnabled',
+    'VirtualDepositProcessed',
+    'VirtualDepositFailed',
+    'VirtualAddressKeyInitialized',
+    'WithdrawalBounceBackProcessed',
   ])
   expect(Abis.zoneInbox).toContainEqual({
     name: 'DepositFailed',
@@ -95,4 +106,70 @@ test('includes the sequencer encryption key address', () => {
       { type: 'address', name: 'pubkey' },
     ],
   })
+})
+
+test('encodes and decodes withdrawals with and without `senderOrg`', () => {
+  const withdrawal = {
+    token: zeroAddress,
+    senderTag: zeroHash,
+    to: zeroAddress,
+    amount: 1n,
+    memo: zeroHash,
+    gasLimit: 0n,
+    fallbackNonce: 1n,
+    callbackData: '0x',
+    encryptedSender: '0x',
+  } as const
+
+  for (const [args, selector] of [
+    [[[withdrawal], zeroHash], '0x91aa3f04'],
+    [[[{ ...withdrawal, senderOrg: 7n }], zeroHash], '0xaf3e2f45'],
+  ] as const) {
+    const data = encodeFunctionData({
+      abi: Abis.zonePortal,
+      functionName: 'processWithdrawals',
+      args,
+    })
+    expect(data.slice(0, 10)).toBe(selector)
+    expect(decodeFunctionData({ abi: Abis.zonePortal, data })).toEqual({
+      functionName: 'processWithdrawals',
+      args,
+    })
+  }
+})
+
+test('parses processed bounce-backs with and without `fallbackNonce`', () => {
+  const events = Abis.zoneInbox.filter(
+    (item) =>
+      item.type === 'event' && item.name === 'WithdrawalBounceBackProcessed',
+  )
+  const logs = events.map((event) => ({
+    address: zeroAddress,
+    blockHash: zeroHash,
+    blockNumber: 1n,
+    data: encodeAbiParameters(
+      [{ type: 'address' }, { type: 'uint128' }],
+      [zeroAddress, 5n],
+    ),
+    logIndex: 0,
+    removed: false,
+    topics: encodeEventTopics({
+      abi: [event],
+      args: { fallbackNonce: 9n, zoneFallbackRecipient: zeroAddress },
+    } as never) as never,
+    transactionHash: zeroHash,
+    transactionIndex: 0,
+  }))
+  const args = {
+    amount: 5n,
+    token: zeroAddress,
+    zoneFallbackRecipient: zeroAddress,
+  }
+  expect(
+    parseEventLogs({
+      abi: Abis.zoneInbox,
+      eventName: 'WithdrawalBounceBackProcessed',
+      logs,
+    }).map((log) => log.args),
+  ).toEqual([args, { ...args, fallbackNonce: 9n }])
 })
