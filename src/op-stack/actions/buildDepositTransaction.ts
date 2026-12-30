@@ -4,12 +4,17 @@ import {
   parseAccount,
 } from '../../accounts/utils/parseAccount.js'
 import {
+  type GetBalanceErrorType,
+  getBalance,
+} from '../../actions/public/getBalance.js'
+import {
   type PrepareTransactionRequestErrorType,
   type PrepareTransactionRequestParameters,
   prepareTransactionRequest,
 } from '../../actions/wallet/prepareTransactionRequest.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { zeroAddress } from '../../constants/address.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type {
   Account,
@@ -74,6 +79,7 @@ export type BuildDepositTransactionReturnType<
 >
 
 export type BuildDepositTransactionErrorType =
+  | GetBalanceErrorType
   | ParseAccountErrorType
   | PrepareTransactionRequestErrorType
   | ErrorType
@@ -131,14 +137,27 @@ export async function buildDepositTransaction<
 
   const account = account_ ? parseAccount(account_) : undefined
 
+  const sender = (account ?? client.account)?.address ?? zeroAddress
+
+  // The L2 credits `mint` to the sender before it executes the deposit. The rest
+  // of a larger `value` has to come from the balance the sender already has.
+  const balance = await (async () => {
+    if (!mint) return undefined
+    if (gas !== undefined || !value || value <= mint) return mint
+    return mint + (await getBalance(client, { address: sender }))
+  })()
+
   const request = await prepareTransactionRequest(client, {
-    account: mint ? undefined : account,
+    account,
     chain,
     gas,
     data,
     parameters: ['gas'],
+    stateOverride:
+      balance !== undefined ? [{ address: sender, balance }] : undefined,
     to,
-    value,
+    // `depositTransaction` sends `mint` when there is no `value`.
+    value: value ?? mint,
   } as PrepareTransactionRequestParameters)
 
   return {
@@ -149,7 +168,7 @@ export async function buildDepositTransaction<
       mint,
       isCreation,
       to: request.to,
-      value: request.value,
+      value,
     },
     targetChain: chain,
   } as unknown as BuildDepositTransactionReturnType<account, accountOverride>
