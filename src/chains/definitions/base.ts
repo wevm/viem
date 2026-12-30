@@ -53,6 +53,7 @@ export const base = /*#__PURE__*/ defineChain({
   sourceId,
 })
 
+/** @deprecated Base retired Flashblocks. Use `base` instead. */
 export const basePreconf = /*#__PURE__*/ defineChain({
   ...base,
   experimental_preconfirmationTime: 200,
