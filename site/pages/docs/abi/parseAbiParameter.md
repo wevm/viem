@@ -18,29 +18,28 @@ import { parseAbiParameter } from 'viem'
 import { parseAbiParameter } from 'viem'
 
 const abiParameter = parseAbiParameter('address from')
-//    ^? const abiParameter: { type: "address"; name: "from"; }
+// { type: 'address', name: 'from' }
 ```
 
-## Returns
+## Return Value
 
-[`Abi`](/docs/glossary/types#abi)
+`ParseAbiParameter<param>`
 
-Parsed ABI parameter.
+The parsed ABI parameter, with its type inferred from the input.
 
 ## Parameters
 
-### signature
+### param
 
-- **Type:** `string | string[]`
+- **Type:** `string | readonly string[]`
 
-Human-Readable ABI parameter.
+A human-readable ABI parameter, or an array containing the parameter and any required struct declarations.
 
-```ts
+```ts twoslash
 import { parseAbiParameter } from 'viem'
-
+// ---cut---
 const abiParameter = parseAbiParameter([
-  //  ^? const abiParameter: { type: "tuple"; components: [{ type: "string"; name:...
   'Baz bar',
-  'struct Baz { string name; }',
-])
+  'struct Baz { string name; }', // [!code focus]
+] as const)
 ```

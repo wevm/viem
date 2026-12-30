@@ -18,31 +18,36 @@ import { parseAbiItem } from 'viem'
 import { parseAbiItem } from 'viem'
 
 const abiItem = parseAbiItem(
-  //  ^? const abiItem: { name: "balanceOf"; type: "function"; stateMutability: "view";...
   'function balanceOf(address owner) view returns (uint256)',
 )
+// {
+//   name: 'balanceOf',
+//   type: 'function',
+//   stateMutability: 'view',
+//   inputs: [{ type: 'address', name: 'owner' }],
+//   outputs: [{ type: 'uint256' }],
+// }
 ```
 
-## Returns
+## Return Value
 
-[`Abi`](/docs/glossary/types#abi)
+`ParseAbiItem<signature>`
 
-Parsed ABI item.
+The parsed ABI item, with its type inferred from the signature.
 
 ## Parameters
 
-### signatures
+### signature
 
-- **Type:** `string[]`
+- **Type:** `string | readonly string[]`
 
-Human-Readable ABI item.
+A human-readable ABI item signature, or an array containing the signature and any required struct declarations.
 
-```ts
+```ts twoslash
 import { parseAbiItem } from 'viem'
-
+// ---cut---
 const abiItem = parseAbiItem([
-  //  ^? const abiItem: { name: "foo"; type: "function"; stateMutability: "view"; inputs:...
   'function foo(Baz bar) view returns (string)',
-  'struct Baz { string name; }',
-])
+  'struct Baz { string name; }', // [!code focus]
+] as const)
 ```
