@@ -159,3 +159,66 @@ test('behavior: account on client', async () => {
     }
   `)
 })
+
+test('behavior: capabilities supported on all chains', async () => {
+  const client_2 = createClient({
+    transport: custom({
+      async request() {
+        return {
+          '0x0': { paymasterService: { supported: true } },
+          '0x2105': { atomic: { status: 'supported' } },
+          '0x14A34': { paymasterService: { supported: false } },
+        }
+      },
+    }),
+  })
+
+  const capabilities = {
+    all: await getCapabilities(client_2),
+    base: await getCapabilities(client_2, { chainId: 8453 }),
+    baseSepolia: await getCapabilities(client_2, { chainId: 84532 }),
+    mainnet: await getCapabilities(client_2, { chainId: 1 }),
+    withoutAllChains: await getCapabilities(client, { chainId: 1 }),
+  }
+
+  expect(capabilities).toMatchInlineSnapshot(`
+    {
+      "all": {
+        "0": {
+          "paymasterService": {
+            "supported": true,
+          },
+        },
+        "8453": {
+          "atomic": {
+            "status": "supported",
+          },
+        },
+        "84532": {
+          "paymasterService": {
+            "supported": false,
+          },
+        },
+      },
+      "base": {
+        "atomic": {
+          "status": "supported",
+        },
+        "paymasterService": {
+          "supported": true,
+        },
+      },
+      "baseSepolia": {
+        "paymasterService": {
+          "supported": false,
+        },
+      },
+      "mainnet": {
+        "paymasterService": {
+          "supported": true,
+        },
+      },
+      "withoutAllChains": undefined,
+    }
+  `)
+})

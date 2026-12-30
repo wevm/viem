@@ -55,6 +55,7 @@ export const baseSepolia = /*#__PURE__*/ defineChain({
   sourceId,
 })
 
+/** @deprecated Base retired Flashblocks. Use `baseSepolia` instead. */
 export const baseSepoliaPreconf = /*#__PURE__*/ defineChain({
   ...baseSepolia,
   experimental_preconfirmationTime: 200,

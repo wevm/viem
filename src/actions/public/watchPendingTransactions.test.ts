@@ -1,10 +1,9 @@
-import { http } from 'viem'
+import { fallback, http, webSocket } from 'viem'
 import { describe, expect, test, vi } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
 import { createRpcProxy } from '~test/utils.js'
 import { type Client, createClient } from '../../clients/createClient.js'
-import { webSocket } from '../../clients/transports/webSocket.js'
 import { parseEther } from '../../utils/unit/parseEther.js'
 import { wait } from '../../utils/wait.js'
 import { mine } from '../test/mine.js'
@@ -235,6 +234,39 @@ describe('poll', () => {
 })
 
 describe('subscribe', () => {
+  test.each(['http', 'webSocket'])(
+    'subscribes through a fallback transport with %s first',
+    async (first) => {
+      const client_ = createClient({
+        chain: anvilMainnet.chain,
+        transport: fallback(
+          first === 'http' ? [http(), webSocket()] : [webSocket(), http()],
+        ),
+      })
+      const rpc = await webSocketClient.transport.getRpcClient()
+      const transactions: OnTransactionsParameter = []
+      const unwatch = watchPendingTransactions(client_, {
+        onTransactions: (hashes) => transactions.push(...hashes),
+        poll: false,
+      })
+
+      try {
+        await expect.poll(() => rpc.subscriptions.size).toBe(1)
+        const hash = await sendTransaction(client, {
+          account: accounts[0].address,
+          to: accounts[1].address,
+          value: parseEther('1'),
+        })
+
+        await expect.poll(() => transactions).toEqual([hash])
+      } finally {
+        unwatch()
+        await mine(client, { blocks: 1 })
+      }
+      expect(rpc.subscriptions.size).toBe(0)
+    },
+  )
+
   test('watches for pending transactions', { timeout: 10_000 }, async () => {
     await wait(1000)
 
