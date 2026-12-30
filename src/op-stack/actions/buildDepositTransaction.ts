@@ -10,6 +10,7 @@ import {
 } from '../../actions/wallet/prepareTransactionRequest.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import { zeroAddress } from '../../constants/address.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type {
   Account,
@@ -23,6 +24,11 @@ import type {
 } from '../../types/chain.js'
 import type { Hex } from '../../types/misc.js'
 import type { Prettify, UnionOmit } from '../../types/utils.js'
+import type { RequestErrorType } from '../../utils/buildRequest.js'
+import {
+  type HexToBigIntErrorType,
+  hexToBigInt,
+} from '../../utils/encoding/fromHex.js'
 import type { DepositTransactionParameters } from './depositTransaction.js'
 
 export type BuildDepositTransactionParameters<
@@ -74,8 +80,10 @@ export type BuildDepositTransactionReturnType<
 >
 
 export type BuildDepositTransactionErrorType =
+  | HexToBigIntErrorType
   | ParseAccountErrorType
   | PrepareTransactionRequestErrorType
+  | RequestErrorType
   | ErrorType
 
 /**
@@ -131,14 +139,29 @@ export async function buildDepositTransaction<
 
   const account = account_ ? parseAccount(account_) : undefined
 
+  const sender = (account ?? client.account)?.address ?? zeroAddress
+
+  // The L2 credits `mint` to the sender before it executes the deposit.
+  const balance = await (async () => {
+    if (!mint || gas !== undefined) return undefined
+    const balance = await client.request({
+      method: 'eth_getBalance',
+      params: [sender, 'latest'],
+    })
+    return mint + hexToBigInt(balance)
+  })()
+
   const request = await prepareTransactionRequest(client, {
-    account: mint ? undefined : account,
+    account,
     chain,
     gas,
     data,
     parameters: ['gas'],
+    stateOverride:
+      balance !== undefined ? [{ address: sender, balance }] : undefined,
     to,
-    value,
+    // `depositTransaction` sends `mint` when there is no `value`.
+    value: value ?? mint,
   } as PrepareTransactionRequestParameters)
 
   return {
@@ -149,7 +172,7 @@ export async function buildDepositTransaction<
       mint,
       isCreation,
       to: request.to,
-      value: request.value,
+      value,
     },
     targetChain: chain,
   } as unknown as BuildDepositTransactionReturnType<account, accountOverride>
