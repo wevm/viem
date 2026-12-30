@@ -1,3 +1,4 @@
+import { getTransactionReceipt, mine, sendTransaction } from 'viem/actions'
 import { expect, test } from 'vitest'
 import { baycContractConfig } from '~test/abis.js'
 import { anvilMainnet, anvilOptimism } from '~test/anvil.js'
@@ -11,6 +12,8 @@ const client = anvilMainnet.getClient()
 const clientWithAccount = anvilMainnet.getClient({
   account: accounts[0].address,
 })
+
+const wethAddress = '0x4200000000000000000000000000000000000006'
 
 const optimismClient = anvilOptimism.getClient()
 const optimismClientWithoutChain = anvilOptimism.getClient({
@@ -172,7 +175,7 @@ test('args: mint', async () => {
       },
       "request": {
         "data": undefined,
-        "gas": 23660n,
+        "gas": 32646n,
         "isCreation": undefined,
         "mint": 1000000000000000000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
@@ -212,4 +215,108 @@ test('args: value', async () => {
 
   const hash = await depositTransaction(client, request)
   expect(hash).toBeDefined()
+})
+
+test('behavior: estimates gas with the minted value', async () => {
+  const request = await buildDepositTransaction(optimismClient, {
+    account: accounts[0].address,
+    mint: parseEther('1'),
+    to: wethAddress,
+  })
+  const { targetChain: _, ...rest } = request
+  expect(rest).toMatchInlineSnapshot(`
+    {
+      "account": {
+        "address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "type": "json-rpc",
+      },
+      "request": {
+        "data": undefined,
+        "gas": 44702n,
+        "isCreation": undefined,
+        "mint": 1000000000000000000n,
+        "to": "0x4200000000000000000000000000000000000006",
+        "value": undefined,
+      },
+    }
+  `)
+
+  // Execute what the deposit executes on the L2, with the same gas limit.
+  const hash = await sendTransaction(optimismClient, {
+    account: accounts[0].address,
+    gas: request.request.gas,
+    to: wethAddress,
+    value: parseEther('1'),
+  })
+  await mine(optimismClient, { blocks: 1 })
+
+  const { status } = await getTransactionReceipt(optimismClient, { hash })
+  expect(status).toMatchInlineSnapshot(`"success"`)
+})
+
+test('behavior: mint exceeds L2 balance of client account', async () => {
+  const client = anvilOptimism.getClient({
+    account: '0x00000000000000000000000000000000000abcde',
+  })
+
+  const { targetChain: _, ...rest } = await buildDepositTransaction(client, {
+    mint: parseEther('1'),
+    to: wethAddress,
+    value: parseEther('1'),
+  })
+  expect(rest).toMatchInlineSnapshot(`
+    {
+      "account": undefined,
+      "request": {
+        "data": undefined,
+        "gas": 44702n,
+        "isCreation": undefined,
+        "mint": 1000000000000000000n,
+        "to": "0x4200000000000000000000000000000000000006",
+        "value": 1000000000000000000n,
+      },
+    }
+  `)
+})
+
+test('behavior: value exceeds mint', async () => {
+  const args = {
+    mint: parseEther('1'),
+    to: wethAddress,
+    value: parseEther('5'),
+  } as const
+
+  // Covered by the existing L2 balance.
+  const { request } = await buildDepositTransaction(optimismClient, {
+    ...args,
+    account: accounts[1].address,
+  })
+  expect(request.gas).toMatchInlineSnapshot('44702n')
+
+  // Not covered: the deposit would fail on the L2.
+  await expect(() =>
+    buildDepositTransaction(optimismClient, {
+      ...args,
+      account: '0x00000000000000000000000000000000000abcde',
+    }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [EstimateGasExecutionError: The total cost (gas * gas fee + value) of executing this transaction exceeds the balance of the account.
+
+    This error could arise when the account does not have enough funds to:
+     - pay for the total gas fee,
+     - pay for the value to send.
+     
+    The cost of the transaction is calculated as \`gas * gas fee + value\`, where:
+     - \`gas\` is the amount of gas needed for transaction to execute,
+     - \`gas fee\` is the gas fee,
+     - \`value\` is the amount of ether to send to the recipient.
+     
+    Estimate Gas Arguments:
+      from:   0x00000000000000000000000000000000000abcde
+      to:     0x4200000000000000000000000000000000000006
+      value:  5 ETH
+
+    Details: Insufficient funds for gas * price + value
+    Version: viem@x.y.z]
+  `)
 })
