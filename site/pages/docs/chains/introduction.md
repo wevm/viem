@@ -20,6 +20,8 @@ const client = createPublicClient({
 
 > Want to add a chain that's not listed in viem? Read the [Contributing Guide](https://github.com/wagmi-dev/viem/blob/main/.github/CONTRIBUTING.md#chains), and then open a Pull Request with your chain.
 
+For Base Mainnet, use `base` instead of `basePreconf`. [Base retired Flashblocks](https://docs.base.org/upgrades/denim/migrate-from-flashblocks) when it switched to 200 ms canonical blocks. The `pending` block tag no longer exposes preconfirmation state.
+
 ## Custom Chains
 
 You can also extend viem to support other EVM-compatible chains by building your own chain object that inherits the `Chain` type.

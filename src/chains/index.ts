@@ -59,7 +59,11 @@ export { avalancheFuji } from './definitions/avalancheFuji.js'
 export { b3 } from './definitions/b3.js'
 export { b3Sepolia } from './definitions/b3Sepolia.js'
 export { bahamut } from './definitions/bahamut.js'
-export { base, basePreconf } from './definitions/base.js'
+export {
+  base,
+  /** @deprecated Base retired Flashblocks. Use `base` instead. */
+  basePreconf,
+} from './definitions/base.js'
 export { basecampTestnet } from './definitions/basecampTestnet.js'
 export { baseGoerli } from './definitions/baseGoerli.js'
 export { baseSepolia, baseSepoliaPreconf } from './definitions/baseSepolia.js'
