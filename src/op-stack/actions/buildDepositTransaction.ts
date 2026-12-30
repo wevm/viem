@@ -4,10 +4,6 @@ import {
   parseAccount,
 } from '../../accounts/utils/parseAccount.js'
 import {
-  type GetBalanceErrorType,
-  getBalance,
-} from '../../actions/public/getBalance.js'
-import {
   type PrepareTransactionRequestErrorType,
   type PrepareTransactionRequestParameters,
   prepareTransactionRequest,
@@ -28,6 +24,11 @@ import type {
 } from '../../types/chain.js'
 import type { Hex } from '../../types/misc.js'
 import type { Prettify, UnionOmit } from '../../types/utils.js'
+import type { RequestErrorType } from '../../utils/buildRequest.js'
+import {
+  type HexToBigIntErrorType,
+  hexToBigInt,
+} from '../../utils/encoding/fromHex.js'
 import type { DepositTransactionParameters } from './depositTransaction.js'
 
 export type BuildDepositTransactionParameters<
@@ -79,9 +80,10 @@ export type BuildDepositTransactionReturnType<
 >
 
 export type BuildDepositTransactionErrorType =
-  | GetBalanceErrorType
+  | HexToBigIntErrorType
   | ParseAccountErrorType
   | PrepareTransactionRequestErrorType
+  | RequestErrorType
   | ErrorType
 
 /**
@@ -144,7 +146,11 @@ export async function buildDepositTransaction<
   const balance = await (async () => {
     if (!mint) return undefined
     if (gas !== undefined || !value || value <= mint) return mint
-    return mint + (await getBalance(client, { address: sender }))
+    const balance = await client.request({
+      method: 'eth_getBalance',
+      params: [sender, 'latest'],
+    })
+    return mint + hexToBigInt(balance)
   })()
 
   const request = await prepareTransactionRequest(client, {

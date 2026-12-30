@@ -303,7 +303,24 @@ test('behavior: value exceeds mint', async () => {
       ...args,
       account: '0x00000000000000000000000000000000000abcde',
     }),
-  ).rejects.toThrowError(
-    'The total cost (gas * gas fee + value) of executing this transaction exceeds the balance of the account.',
-  )
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`
+    [EstimateGasExecutionError: The total cost (gas * gas fee + value) of executing this transaction exceeds the balance of the account.
+
+    This error could arise when the account does not have enough funds to:
+     - pay for the total gas fee,
+     - pay for the value to send.
+     
+    The cost of the transaction is calculated as \`gas * gas fee + value\`, where:
+     - \`gas\` is the amount of gas needed for transaction to execute,
+     - \`gas fee\` is the gas fee,
+     - \`value\` is the amount of ether to send to the recipient.
+     
+    Estimate Gas Arguments:
+      from:   0x00000000000000000000000000000000000abcde
+      to:     0x4200000000000000000000000000000000000006
+      value:  5 ETH
+
+    Details: Insufficient funds for gas * price + value
+    Version: viem@x.y.z]
+  `)
 })
