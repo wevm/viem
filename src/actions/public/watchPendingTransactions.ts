@@ -13,6 +13,7 @@ import { type StringifyErrorType, stringify } from '../../utils/stringify.js'
 
 import { createPendingTransactionFilter } from './createPendingTransactionFilter.js'
 import { getFilterChanges } from './getFilterChanges.js'
+import { getSubscriptionTransport } from './internal/watchTransport.js'
 import { uninstallFilter } from './uninstallFilter.js'
 
 export type OnTransactionsParameter = Hash[]
@@ -156,7 +157,9 @@ export function watchPendingTransactions<
     let unsubscribe = () => (active = false)
     ;(async () => {
       try {
-        const { unsubscribe: unsubscribe_ } = await client.transport.subscribe({
+        const transport = getSubscriptionTransport(client)
+
+        const { unsubscribe: unsubscribe_ } = await transport.subscribe({
           params: ['newPendingTransactions'],
           onData(data: any) {
             if (!active) return
