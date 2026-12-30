@@ -6,7 +6,7 @@ description: Generates ABI encoded data.
 
 Generates ABI encoded data using the [ABI specification](https://docs.soliditylang.org/en/latest/abi-spec.html), given a set of ABI parameters (`inputs`/`outputs`) and their corresponding values.
 
-The `encodeAbiParameters` function is used by the other contract encoding utilities (ie. `encodeFunctionData`, `encodeEventTopics`, etc).
+The `encodeAbiParameters` function is used by the other contract encoding utilities (e.g. [`encodeFunctionData`](/docs/contract/encodeFunctionData) and [`encodeEventTopics`](/docs/contract/encodeEventTopics)).
 
 ## Import
 
@@ -18,9 +18,8 @@ import { encodeAbiParameters } from 'viem'
 
 The `encodeAbiParameters` function takes in two parameters:
 
-- a set of ABI Parameters (`params`), that can be in the shape of the `inputs` or `outputs` attribute of an ABI Item.
+- a set of ABI parameters (`params`), that can be in the shape of the `inputs` or `outputs` property of an ABI item.
 - a set of values (`values`) that correspond to the given `params`.
-
 
 ```ts
 import { encodeAbiParameters } from 'viem'
@@ -28,10 +27,10 @@ import { encodeAbiParameters } from 'viem'
 const encodedData = encodeAbiParameters(
   [
     { name: 'x', type: 'string' },
-    { name: 'y', type: 'uint' },
-    { name: 'z', type: 'bool' }
+    { name: 'y', type: 'uint256' },
+    { name: 'z', type: 'bool' },
   ],
-  ['wagmi', 420n, true]
+  ['wagmi', 420n, true],
 )
 // 0x000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000001a4000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000057761676d69000000000000000000000000000000000000000000000000000000
 ```
@@ -45,55 +44,60 @@ import { encodeAbiParameters, parseAbiParameters } from 'viem'
 
 const encodedData = encodeAbiParameters(
   parseAbiParameters('string x, uint y, bool z'),
-  ['wagmi', 420n, true]
+  ['wagmi', 420n, true],
 )
 // 0x000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000001a4000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000057761676d69000000000000000000000000000000000000000000000000000000
 ```
 
-## Returns
+## Return Value
 
-[`Hex`](/docs/glossary/types#hex)
+`Hex`
 
-The ABI encoded data.
+The ABI-encoded data as a [hex string](/docs/glossary/types#hex).
 
 ## Parameters
 
 ### params
 
-- **Type**: [`AbiParameter[]`](/docs/glossary/types#abiparameter)
+- **Type:** [`readonly AbiParameter[]`](/docs/glossary/types#abiparameter)
 
-The set of ABI parameters to encode, in the shape of the `inputs` or `outputs` attribute of an ABI event/function.
+The set of ABI parameters to encode, in the shape of the `inputs` or `outputs` property of an ABI event or function.
 
-These parameters must include valid [ABI types](https://docs.soliditylang.org/en/develop/abi-spec#types).
+These parameters must include valid [ABI types](https://docs.soliditylang.org/en/latest/abi-spec.html#types).
 
-```ts
+```ts twoslash
+import { encodeAbiParameters } from 'viem'
+// ---cut---
 encodeAbiParameters(
   [{ name: 'x', type: 'uint32' }], // [!code focus]
-  [69420]
+  [69420],
 )
 ```
 
 ### values
 
-- **Type**: [`AbiParametersToPrimitiveTypes<AbiParameter[]>`](/docs/glossary/types#abiparameterstoprimitivetypes)
+- **Type:** [`AbiParametersToPrimitiveTypes<params, AbiParameterKind, true>`](/docs/glossary/types#abiparameterstoprimitivetypes)
 
 The set of primitive values that correspond to the ABI types defined in `params`.
 
-```ts
+```ts twoslash
+import { encodeAbiParameters } from 'viem'
+// ---cut---
 encodeAbiParameters(
   [{ name: 'x', type: 'uint32' }],
-  [69420] // [!code focus]
+  [69420], // [!code focus]
 )
 ```
 
 ## More Examples
 
-### Simple struct
+### Simple Struct
 
 :::code-group
 
 ```ts [example.ts]
-import { abi } from './abi'
+import { encodeAbiParameters } from 'viem'
+import { abi } from './abi.ts'
 
 const encodedData = encodeAbiParameters(
   abi[0].inputs,
@@ -107,9 +111,14 @@ const encodedData = encodeAbiParameters(
 ```
 
 ```ts [abi.ts]
+import type { Abi } from 'viem'
+
 export const abi = [
   {
     name: 'staticStruct',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    outputs: [],
     inputs: [
       {
         components: [
@@ -130,8 +139,8 @@ export const abi = [
         type: 'tuple',
       },
     ],
-  }
-] as const
+  },
+] as const satisfies Abi
 ```
 
 ```solidity [Example.sol]
@@ -142,7 +151,9 @@ contract Example {
     address z;
   }
 
-  function staticStruct(Foo calldata foo) { ... }
+  function staticStruct(Foo calldata foo) external {
+    // Use foo.
+  }
 }
 ```
 
