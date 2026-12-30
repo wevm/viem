@@ -1,5 +1,19 @@
 # viem
 
+## 2.58.18
+
+### Patch Changes
+
+- [#6082](https://github.com/wevm/viem/pull/6082) [`4b84c798ea9d4e39497dffe637449453e66abed1`](https://github.com/wevm/viem/commit/4b84c798ea9d4e39497dffe637449453e66abed1) Thanks [@jxom](https://github.com/jxom)! - Fixed `buildDepositTransaction` gas estimation on `viem/op-stack` to account for `mint`.
+
+- [#6097](https://github.com/wevm/viem/pull/6097) [`bde222185c549c80855ca7334a2ab35d26ec337b`](https://github.com/wevm/viem/commit/bde222185c549c80855ca7334a2ab35d26ec337b) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `getCapabilities` with `chainId` dropping the capabilities that a wallet reports for all chains under `0x0`.
+
+- [#6100](https://github.com/wevm/viem/pull/6100) [`87d6d8ad9c409834e63bf98fffb7f18be1de61d5`](https://github.com/wevm/viem/commit/87d6d8ad9c409834e63bf98fffb7f18be1de61d5) Thanks [@jxom](https://github.com/jxom)! - Made `waitForTransactionReceipt` poll once per `chain.blockTime` when blocks are faster than the Client's default 500 ms polling interval.
+
+- [#6099](https://github.com/wevm/viem/pull/6099) [`d6c2252bb27a0bacdb4a2b368599d59102295067`](https://github.com/wevm/viem/commit/d6c2252bb27a0bacdb4a2b368599d59102295067) Thanks [@jxom](https://github.com/jxom)! - Deprecated `basePreconf` and `baseSepoliaPreconf` in favor of `base` and `baseSepolia`, because Base retired Flashblocks.
+
+- [#6095](https://github.com/wevm/viem/pull/6095) [`c62ed5e1d41e4150fce4b2faaf8a5ba876550e89`](https://github.com/wevm/viem/commit/c62ed5e1d41e4150fce4b2faaf8a5ba876550e89) Thanks [@jxom](https://github.com/jxom)! - Fixed `watchPendingTransactions` to subscribe through a WebSocket or IPC transport inside `fallback` when `poll: false` is set.
+
 ## 2.58.17
 
 ### Patch Changes
