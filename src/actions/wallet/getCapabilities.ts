@@ -77,13 +77,19 @@ export async function getCapabilities<
     number
   >
   for (const [chainId, capabilities_] of Object.entries(capabilities_raw)) {
-    capabilities[Number(chainId)] = {}
+    const formatted: Capabilities = {}
     for (let [key, value] of Object.entries(capabilities_)) {
       if (key === 'addSubAccount') key = 'unstable_addSubAccount'
-      capabilities[Number(chainId)][key] = value
+      formatted[key] = value
     }
+    capabilities[Number(chainId)] = formatted
   }
+  // Wallets report capabilities supported on all chains under chain ID `0x0`.
   return (
-    typeof chainId === 'number' ? capabilities[chainId] : capabilities
+    typeof chainId === 'number'
+      ? capabilities[0]
+        ? { ...capabilities[0], ...capabilities[chainId] }
+        : capabilities[chainId]
+      : capabilities
   ) as never
 }
