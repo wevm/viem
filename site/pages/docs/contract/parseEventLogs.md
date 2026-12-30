@@ -322,7 +322,7 @@ An array of logs to parse. The function accepts both Viem-formatted logs and log
 
 The following example uses a synthetic ERC-20 Transfer log:
 
-```ts
+```ts twoslash
 import { type Log, erc20Abi, parseEventLogs } from 'viem'
 
 const rawLogs: Log[] = [
@@ -342,7 +342,7 @@ const rawLogs: Log[] = [
     transactionIndex: 0,
   },
 ]
-
+// ---cut---
 const logs = parseEventLogs({
   abi: erc20Abi,
   eventName: 'Transfer',
