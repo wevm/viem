@@ -25,68 +25,23 @@ import { parseEventLogs } from 'viem'
 :::code-group
 
 ```ts [example.ts]
-import { parseEventLogs } from 'viem'
-import { erc20Abi } from './abi'
-import { client } from './client'
+import { erc20Abi, parseEventLogs } from 'viem'
+import { client } from './client.ts'
 
-const receipt = await getTransactionReceipt(client, {
+const receipt = await client.getTransactionReceipt({
   hash: '0xec23b2ba4bc59ba61554507c1b1bc91649e6586eb2dd00c728e8ed0db8bb37ea',
 })
 
-const logs = parseEventLogs({ 
-  abi: erc20Abi, 
+const logs = parseEventLogs({
+  abi: erc20Abi,
   logs: receipt.logs,
 })
+// Example result shape:
 // [
-//   { args: { ... }, eventName: 'Transfer', logIndex: 3 ... },  
-//   { args: { ... }, eventName: 'Approval', logIndex: 5 ... },
+//   { args: { ... }, eventName: 'Transfer', ... },
+//   { args: { ... }, eventName: 'Approval', ... },
 //   ...
 // ]
-```
-
-```ts [abi.ts]
-export const erc20Abi = [
-  ...
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'from',
-        type: 'address',
-      },
-      { indexed: true, name: 'to', type: 'address' },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Transfer',
-    type: 'event',
-  },
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'owner',
-        type: 'address',
-      },
-      {
-        indexed: true,
-        name: 'spender',
-        type: 'address',
-      },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Approval',
-    type: 'event',
-  }
-  ...
-] as const;
 ```
 
 ```ts [client.ts]
@@ -95,7 +50,7 @@ import { mainnet } from 'viem/chains'
 
 export const client = createPublicClient({
   chain: mainnet,
-  transport: http()
+  transport: http(),
 })
 ```
 
@@ -108,69 +63,24 @@ You can scope the logs to a specific event name by providing the `eventName` arg
 :::code-group
 
 ```ts [example.ts]
-import { parseEventLogs } from 'viem'
-import { erc20Abi } from './abi'
-import { client } from './client'
+import { erc20Abi, parseEventLogs } from 'viem'
+import { client } from './client.ts'
 
-const receipt = await getTransactionReceipt(client, {
+const receipt = await client.getTransactionReceipt({
   hash: '0xec23b2ba4bc59ba61554507c1b1bc91649e6586eb2dd00c728e8ed0db8bb37ea',
 })
 
-const logs = parseEventLogs({ 
-  abi: erc20Abi, 
+const logs = parseEventLogs({
+  abi: erc20Abi,
   eventName: 'Transfer', // [!code hl]
   logs: receipt.logs,
 })
+// Example result shape:
 // [
-//   { args: { ... }, eventName: 'Transfer', logIndex: 3, ... },  
-//   { args: { ... }, eventName: 'Transfer', logIndex: 7, ... },
+//   { args: { ... }, eventName: 'Transfer', ... },
+//   { args: { ... }, eventName: 'Transfer', ... },
 //   ...
 // ]
-```
-
-```ts [abi.ts]
-export const erc20Abi = [
-  ...
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'from',
-        type: 'address',
-      },
-      { indexed: true, name: 'to', type: 'address' },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Transfer',
-    type: 'event',
-  },
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'owner',
-        type: 'address',
-      },
-      {
-        indexed: true,
-        name: 'spender',
-        type: 'address',
-      },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Approval',
-    type: 'event',
-  }
-  ...
-] as const;
 ```
 
 ```ts [client.ts]
@@ -179,7 +89,7 @@ import { mainnet } from 'viem/chains'
 
 export const client = createPublicClient({
   chain: mainnet,
-  transport: http()
+  transport: http(),
 })
 ```
 
@@ -190,70 +100,25 @@ You can also pass an array to scope multiple event names:
 :::code-group
 
 ```ts [example.ts]
-import { parseEventLogs } from 'viem'
-import { erc20Abi } from './abi'
-import { client } from './client'
+import { erc20Abi, parseEventLogs } from 'viem'
+import { client } from './client.ts'
 
-const receipt = await getTransactionReceipt(client, {
+const receipt = await client.getTransactionReceipt({
   hash: '0xec23b2ba4bc59ba61554507c1b1bc91649e6586eb2dd00c728e8ed0db8bb37ea',
 })
 
-const logs = parseEventLogs({ 
-  abi: erc20Abi, 
+const logs = parseEventLogs({
+  abi: erc20Abi,
   eventName: ['Transfer', 'Approval'], // [!code hl]
   logs: receipt.logs,
 })
+// Example result shape:
 // [
-//   { args: { ... }, eventName: 'Transfer', logIndex: 3, ... },  
-//   { args: { ... }, eventName: 'Approval', logIndex: 5, ... },  
-//   { args: { ... }, eventName: 'Transfer', logIndex: 7, ... },
+//   { args: { ... }, eventName: 'Transfer', ... },
+//   { args: { ... }, eventName: 'Approval', ... },
+//   { args: { ... }, eventName: 'Transfer', ... },
 //   ...
 // ]
-```
-
-```ts [abi.ts]
-export const erc20Abi = [
-  ...
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'from',
-        type: 'address',
-      },
-      { indexed: true, name: 'to', type: 'address' },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Transfer',
-    type: 'event',
-  },
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'owner',
-        type: 'address',
-      },
-      {
-        indexed: true,
-        name: 'spender',
-        type: 'address',
-      },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Approval',
-    type: 'event',
-  }
-  ...
-] as const;
 ```
 
 ```ts [client.ts]
@@ -262,7 +127,7 @@ import { mainnet } from 'viem/chains'
 
 export const client = createPublicClient({
   chain: mainnet,
-  transport: http()
+  transport: http(),
 })
 ```
 
@@ -270,76 +135,31 @@ export const client = createPublicClient({
 
 ### Scoping to Arguments
 
-You can scope the logs to arguments by providing the `args` argument:
+You can scope the logs to decoded arguments by providing `args`. The following example filters Transfer events by their `from` address:
 
 :::code-group
 
 ```ts [example.ts]
-import { parseEventLogs } from 'viem'
-import { erc20Abi } from './abi'
-import { client } from './client'
+import { erc20Abi, parseEventLogs } from 'viem'
+import { client } from './client.ts'
 
-const receipt = await getTransactionReceipt(client, {
+const receipt = await client.getTransactionReceipt({
   hash: '0xec23b2ba4bc59ba61554507c1b1bc91649e6586eb2dd00c728e8ed0db8bb37ea',
 })
 
-const logs = parseEventLogs({ 
-  abi: erc20Abi, 
+const logs = parseEventLogs({
+  abi: erc20Abi,
+  eventName: 'Transfer',
   args: { // [!code focus]
     from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266', // [!code focus]
   }, // [!code focus]
   logs: receipt.logs,
 })
+// Example result shape:
 // [
-//   { args: { from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266', ... }, eventName: '...', logIndex: 3, ... },  
-//   { args: { from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266', ... }, eventName: '...', logIndex: 7, ... },
+//   { args: { from: '0x...', ... }, eventName: 'Transfer', ... },
 //   ...
 // ]
-```
-
-```ts [abi.ts]
-export const erc20Abi = [
-  ...
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'from',
-        type: 'address',
-      },
-      { indexed: true, name: 'to', type: 'address' },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Transfer',
-    type: 'event',
-  },
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'owner',
-        type: 'address',
-      },
-      {
-        indexed: true,
-        name: 'spender',
-        type: 'address',
-      },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Approval',
-    type: 'event',
-  }
-  ...
-] as const;
 ```
 
 ```ts [client.ts]
@@ -348,7 +168,7 @@ import { mainnet } from 'viem/chains'
 
 export const client = createPublicClient({
   chain: mainnet,
-  transport: http()
+  transport: http(),
 })
 ```
 
@@ -359,16 +179,16 @@ You can also pass an array to scope multiple values of an argument:
 :::code-group
 
 ```ts [example.ts]
-import { parseEventLogs } from 'viem'
-import { erc20Abi } from './abi'
-import { client } from './client'
+import { erc20Abi, parseEventLogs } from 'viem'
+import { client } from './client.ts'
 
-const receipt = await getTransactionReceipt(client, {
+const receipt = await client.getTransactionReceipt({
   hash: '0xec23b2ba4bc59ba61554507c1b1bc91649e6586eb2dd00c728e8ed0db8bb37ea',
 })
 
-const logs = parseEventLogs({ 
-  abi: erc20Abi, 
+const logs = parseEventLogs({
+  abi: erc20Abi,
+  eventName: 'Transfer',
   args: { // [!code focus]
     from: [ // [!code focus]
       '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266', // [!code focus]
@@ -377,56 +197,11 @@ const logs = parseEventLogs({
   }, // [!code focus]
   logs: receipt.logs,
 })
+// Example result shape:
 // [
-//   { args: { from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266', ... }, eventName: '...', logIndex: 3, ... },  
-//   { args: { from: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045', ... }, eventName: '...', logIndex: 7, ... },
+//   { args: { from: '0x...', ... }, eventName: 'Transfer', ... },
 //   ...
 // ]
-```
-
-```ts [abi.ts]
-export const erc20Abi = [
-  ...
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'from',
-        type: 'address',
-      },
-      { indexed: true, name: 'to', type: 'address' },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Transfer',
-    type: 'event',
-  },
-  {
-    inputs: [
-      {
-        indexed: true,
-        name: 'owner',
-        type: 'address',
-      },
-      {
-        indexed: true,
-        name: 'spender',
-        type: 'address',
-      },
-      {
-        indexed: false,
-        name: 'value',
-        type: 'uint256',
-      },
-    ],
-    name: 'Approval',
-    type: 'event',
-  }
-  ...
-] as const;
 ```
 
 ```ts [client.ts]
@@ -435,7 +210,7 @@ import { mainnet } from 'viem/chains'
 
 export const client = createPublicClient({
   chain: mainnet,
-  transport: http()
+  transport: http(),
 })
 ```
 
@@ -443,61 +218,57 @@ export const client = createPublicClient({
 
 ### Partial Decode
 
-By default, if the `topics` and `data` does not conform to the ABI (a mismatch between the number of indexed/non-indexed arguments), `parseEventLogs` will not return the decoded log.
+By default, `parseEventLogs` excludes logs that do not conform to the ABI (for example, if the number of indexed or non-indexed arguments does not match the topics or data).
 
-For example, the following will not return the nonconforming log as there is a mismatch in non-`indexed` arguments & `data` length.
+The following synthetic log has only 32 bytes of data where the event ABI requires 64 bytes.
 
 ```ts
-parseEventLogs({
-  abi: parseAbi(['event Transfer(address indexed, address, uint256)']),
-  logs: [{
-    // `data` should be 64 bytes, but is only 32 bytes. // [!code hl]
+import { type Log, parseAbi, parseEventLogs } from 'viem'
+
+const abi = parseAbi(['event Transfer(address indexed, address, uint256)'])
+const logs: Log[] = [
+  {
+    address: '0x0000000000000000000000000000000000000001',
+    blockHash: '0x0000000000000000000000000000000000000000000000000000000000000001',
+    blockNumber: 42069420n,
     data: '0x0000000000000000000000000000000000000000000000000000000000000001', // [!code hl]
+    logIndex: 69,
+    removed: false,
     topics: [
       '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
       '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
-    ]
-    // ...
-  }]
-})
+    ],
+    transactionHash: '0x0000000000000000000000000000000000000000000000000000000000000002',
+    transactionIndex: 0,
+  },
+]
+
+const parsedLogs = parseEventLogs({ abi, logs })
 // []
 ```
 
-It is possible for `parseEventLogs` to try and partially decode the Log, this can be done by setting the `strict` argument to `false`:
+To attempt to partially decode a nonconforming log, pass `strict: false`. Only successfully decoded arguments are available.
 
 ```ts
-parseEventLogs({
-  abi: parseAbi(['event Transfer(address indexed, address, uint256)']),
-  logs: [{
-    data: '0x0000000000000000000000000000000000000000000000000000000000000001',
-    topics: [
-      '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
-      '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
-    ]
-    // ...
-  }]
-  strict: false // [!code ++]
+const partialLogs = parseEventLogs({
+  abi,
+  logs,
+  strict: false, // [!code ++]
 })
-/**
- * [
- *  {
- *    eventName: 'Transfer',
- *    args: ['0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266'],
- *    blockNumber: 42069420n,
- *    logIndex: 69,
- *    ...
- *  }
- * ]
- */
+
+const args = partialLogs.map(({ args }) => args)
+// [['0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266']]
 ```
 
 ## Return Value
 
-`Log[]`
+`ParseEventLogsReturnType<abi, eventName, strict>`
 
-Decoded logs.
+Decoded logs, including their event names and arguments inferred from the ABI.
 
 ## Parameters
+
+Unless otherwise noted, the examples below use the ABI and receipt from [Usage](#usage).
 
 ### abi
 
@@ -506,92 +277,76 @@ Decoded logs.
 The contract's ABI.
 
 ```ts
-const topics = parseEventLogs({
-  abi: wagmiAbi, // [!code focus]
-  logs: [{
-    blockNumber: 69420n,
-    data: '0x0000000000000000000000000000000000000000000000000000000000000001',
-    logIndex: 1,
-    topics: [
-      '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0', 
-      '0x00000000000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266', 
-      '0x0000000000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8'
-    ]
-    // ...
-  }]
-})
-```
-
-### logs
-
-- **Type:** `Log[]`
-
-An array of logs to parse.
-
-```ts
-const topics = parseEventLogs({
-  abi: wagmiAbi,
-  logs: [{ // [!code focus]
-    blockNumber: 69420n, // [!code focus]
-    data: '0x0000000000000000000000000000000000000000000000000000000000000001', // [!code focus]
-    logIndex: 1, // [!code focus]
-    topics: [ // [!code focus]
-      '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0',  // [!code focus]
-      '0x00000000000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266', // [!code focus]
-      '0x0000000000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8' // [!code focus]
-    ] // [!code focus]
-    // ... // [!code focus]
-  }] // [!code focus]
+const logs = parseEventLogs({
+  abi: erc20Abi, // [!code focus]
+  logs: receipt.logs,
 })
 ```
 
 ### args (optional)
 
-- **Type:** `{ [property: string]: string | string[] | null }`
+- **Type:** Inferred from the ABI and event name.
 
-Arguments to scope the logs to.
+Arguments to filter decoded logs by. Use an object for named inputs or an array for positional inputs. An omitted argument or `null` matches any value. You can also pass an array of alternatives at an argument position to match any of those values.
 
 ```ts
-const topics = parseEventLogs({
-  abi: wagmiAbi,
+const logs = parseEventLogs({
+  abi: erc20Abi,
+  eventName: 'Transfer',
   args: { // [!code focus]
     from: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266', // [!code focus]
   }, // [!code focus]
-  logs: [{
-    blockNumber: 69420n,
-    data: '0x0000000000000000000000000000000000000000000000000000000000000001',
-    logIndex: 1,
-    topics: [
-      '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0', 
-      '0x00000000000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266', 
-      '0x0000000000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8'
-    ]
-    // ...
-  }]
+  logs: receipt.logs,
 })
 ```
 
 ### eventName (optional)
 
-- **Type:** `string`
+- **Type:** Inferred event name or array of event names from the ABI.
 
-An event name from the ABI.
+One or more event names to filter by.
 
 ```ts
-const topics = parseEventLogs({
-  abi: wagmiAbi,
+const logs = parseEventLogs({
+  abi: erc20Abi,
   eventName: 'Transfer', // [!code focus]
-  logs: [{
-    blockNumber: 69420n,
+  logs: receipt.logs,
+})
+```
+
+### logs
+
+- **Type:** `(Log | RpcLog)[]`
+
+An array of logs to parse. The function accepts both Viem-formatted logs and logs from raw RPC responses.
+
+The following example uses a synthetic ERC-20 Transfer log:
+
+```ts
+import { type Log, erc20Abi, parseEventLogs } from 'viem'
+
+const rawLogs: Log[] = [
+  {
+    address: '0x0000000000000000000000000000000000000001',
+    blockHash: '0x0000000000000000000000000000000000000000000000000000000000000001',
+    blockNumber: 42069420n,
     data: '0x0000000000000000000000000000000000000000000000000000000000000001',
-    logIndex: 1,
+    logIndex: 0,
+    removed: false,
     topics: [
-      '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0', 
-      '0x00000000000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266', 
-      '0x0000000000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8'
-    ]
-    // ...
-  }]
+      '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+      '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+      '0x000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045',
+    ],
+    transactionHash: '0x0000000000000000000000000000000000000000000000000000000000000002',
+    transactionIndex: 0,
+  },
+]
+
+const logs = parseEventLogs({
+  abi: erc20Abi,
+  eventName: 'Transfer',
+  logs: rawLogs, // [!code focus]
 })
 ```
 
@@ -600,24 +355,13 @@ const topics = parseEventLogs({
 - **Type:** `boolean`
 - **Default:** `true`
 
-If `true`, `parseEventLogs` will not return [nonconforming logs](#partial-decode). 
-If `false`, `parseEventLogs` will try and [partially decode](#partial-decode) nonconforming logs.
+If `true`, `parseEventLogs` excludes nonconforming logs. If `false`, it can return [partially decoded logs](#partial-decode).
 
 ```ts
-const topics = parseEventLogs({
-  abi: wagmiAbi,
+const logs = parseEventLogs({
+  abi: erc20Abi,
   eventName: 'Transfer',
-  logs: [{
-    blockNumber: 69420n,
-    data: '0x0000000000000000000000000000000000000000000000000000000000000001',
-    logIndex: 1,
-    topics: [
-      '0x406dade31f7ae4b5dbc276258c28dde5ae6d5c2773c5745802c493a2360e55e0', 
-      '0x00000000000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266', 
-      '0x0000000000000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8'
-    ]
-    // ...
-  }],
-  strict: false // [!code focus]
+  logs: receipt.logs,
+  strict: false, // [!code focus]
 })
 ```
