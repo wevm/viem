@@ -26,11 +26,11 @@ const data = encodeFunctionData({
   abi: wagmiAbi,
   functionName: 'totalSupply'
 })
+// '0x18160ddd'
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [],
     name: "totalSupply",
@@ -38,8 +38,7 @@ export const wagmiAbi = [
     stateMutability: "view",
     type: "function",
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
@@ -56,18 +55,18 @@ For example, the `balanceOf` function name below requires an **address** argumen
 
 ```ts [example.ts]
 import { encodeFunctionData } from 'viem'
-import { wagmiAbi } from './abi'
+import { wagmiAbi } from './abi.ts'
 
 const data = encodeFunctionData({
   abi: wagmiAbi,
   functionName: 'balanceOf',
   args: ['0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC']
 })
+// '0x70a08231000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [{ name: "owner", type: "address" }],
     name: "balanceOf",
@@ -75,15 +74,14 @@ export const wagmiAbi = [
     stateMutability: "view",
     type: "function",
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ### Without `functionName`
 
-If your `abi` contains only one ABI item, you can omit the `functionName` (it becomes optional):
+If your `abi` consists of a single function item, you can omit `functionName`:
 
 ```ts
 import { encodeFunctionData } from 'viem'
@@ -94,13 +92,13 @@ const abiItem = {
   outputs: [{ name: '', type: 'uint256' }],
   stateMutability: 'view',
   type: 'function',
-}
+} as const
 
 const data = encodeFunctionData({
   abi: [abiItem],
-  functionName: 'balanceOf', // [!code --]
   args: ['0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC']
 })
+// '0x70a08231000000000000000000000000a5cc3c03994db5b0d9a5eedd10cabab0813678ac'
 ```
 
 ### Preparation (Performance Optimization)
@@ -108,7 +106,12 @@ const data = encodeFunctionData({
 If you are calling the same function multiple times, you can prepare the function selector once and reuse it.
 
 ```ts
-import { prepareEncodeFunctionData, encodeFunctionData } from 'viem'
+import { encodeFunctionData, erc20Abi, prepareEncodeFunctionData } from 'viem'
+
+const addresses = [
+  '0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC',
+  '0xFBA3912Ca04dd458c843e2EE08967fC04f3579c2',
+] as const
 
 const transfer = prepareEncodeFunctionData({
   abi: erc20Abi,
@@ -127,7 +130,7 @@ for (const address of addresses) {
 
 [`Hex`](/docs/glossary/types#hex)
 
-ABI encoded data (4byte function selector & arguments).
+ABI-encoded calldata (4-byte function selector followed by encoded arguments).
 
 ## Parameters
 
@@ -144,29 +147,29 @@ const data = encodeFunctionData({
 })
 ```
 
-### functionName
-
-- **Type:** `string`
-
-The function to encode from the ABI.
-
-```ts
-const data = encodeFunctionData({
-  abi: wagmiAbi,
-  functionName: 'totalSupply', // [!code focus]
-})
-```
-
 ### args (optional)
 
-- **Type:** Inferred from ABI.
+- **Type:** Inferred from the ABI and function name.
 
-Arguments to pass to function call.
+The arguments to pass to the function, in ABI order. Required when the selected function has inputs.
 
 ```ts
 const data = encodeFunctionData({
   abi: wagmiAbi,
   functionName: 'balanceOf',
   args: ['0xa5cc3c03994DB5b0d9A5eEdD10CabaB0813678AC'] // [!code focus]
+})
+```
+
+### functionName (optional)
+
+- **Type:** `string`
+
+The name of the function to encode. Can be omitted if the ABI consists of a single function item.
+
+```ts
+const data = encodeFunctionData({
+  abi: wagmiAbi,
+  functionName: 'totalSupply', // [!code focus]
 })
 ```
