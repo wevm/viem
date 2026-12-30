@@ -22,17 +22,16 @@ import { decodeDeployData } from 'viem'
 import { decodeDeployData } from 'viem'
 import { wagmiAbi } from './abi.ts'
 
-const { args } = decodeDeployData({
+const result = decodeDeployData({
   abi: wagmiAbi,
   bytecode: '0x6080604052348015600f57600080fd5b50603f80601d6000396000f3fe6080604052600080fdfea2646970667358221220116554d4ba29ee08da9e97dc54ff9a2a65d67a648140d616fc225a25ff08c86364736f6c63430008070033',
   data: '0x6080604052348015600f57600080fd5b50603f80601d6000396000f3fe6080604052600080fdfea2646970667358221220116554d4ba29ee08da9e97dc54ff9a2a65d67a648140d616fc225a25ff08c86364736f6c634300080700330000000000000000000000000000000000000000000000000000000000010f2c'
 })
-// { args: [69420n], bytecode: '0x6080604...' }
+// { args: [69420n], bytecode: '0x6080604052348015600f57600080fd5b50603f80601d6000396000f3fe6080604052600080fdfea2646970667358221220116554d4ba29ee08da9e97dc54ff9a2a65d67a648140d616fc225a25ff08c86364736f6c63430008070033' }
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [
       {
@@ -43,22 +42,16 @@ export const wagmiAbi = [
     stateMutability: 'nonpayable',
     type: 'constructor',
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ## Return Value
 
-```ts
-{
-  args: unknown[] | undefined;
-  bytecode: Hex;
-}
-```
+`DecodeDeployDataReturnType<abi>`
 
-Decoded deploy data.
+Decoded constructor arguments and deployment bytecode. The argument tuple is inferred from the ABI. When the data consists only of bytecode, the returned object contains only `bytecode`.
 
 ## Parameters
 
@@ -94,7 +87,7 @@ const { args } = decodeDeployData({
 
 - **Type:** [`Hex`](/docs/glossary/types#hex)
 
-The encoded calldata.
+Deployment data consisting of the bytecode followed by ABI-encoded constructor arguments.
 
 ```ts
 const { args } = decodeDeployData({

@@ -16,7 +16,7 @@ import { decodeFunctionData } from 'viem'
 
 ## Usage
 
-Below is a very basic example of how to decode a function to calldata.
+Below is an example of how to decode function calldata.
 
 :::code-group
 
@@ -24,16 +24,15 @@ Below is a very basic example of how to decode a function to calldata.
 import { decodeFunctionData } from 'viem'
 import { wagmiAbi } from './abi.ts'
 
-const { functionName } = decodeFunctionData({
+const result = decodeFunctionData({
   abi: wagmiAbi,
   data: '0x18160ddd'
 })
-// { functionName: 'totalSupply' }
+// { functionName: 'totalSupply', args: undefined }
 ```
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [],
     name: "totalSupply",
@@ -41,24 +40,22 @@ export const wagmiAbi = [
     stateMutability: "view",
     type: "function",
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ### Extracting Arguments
 
-If your calldata includes argument(s) after the 4byte function signature, you can extract them with the `args` return value.
+If your calldata includes argument(s) after the 4-byte function selector, you can extract them with the `args` return value.
 
 :::code-group
 
 ```ts [example.ts]
 import { decodeFunctionData } from 'viem'
-import { wagmiAbi } from './abi'
+import { wagmiAbi } from './abi.ts'
 
-// [!code word:args:1]
-const { functionName, args } = decodeFunctionData({
+const result = decodeFunctionData({
   abi: wagmiAbi,
   data: '0x70a08231000000000000000000000000fba3912ca04dd458c843e2ee08967fc04f3579c2'
 })
@@ -67,7 +64,6 @@ const { functionName, args } = decodeFunctionData({
 
 ```ts [abi.ts]
 export const wagmiAbi = [
-  ...
   {
     inputs: [{ name: "owner", type: "address" }],
     name: "balanceOf",
@@ -75,34 +71,28 @@ export const wagmiAbi = [
     stateMutability: "view",
     type: "function",
   },
-  ...
-] as const;
+] as const
 ```
 
 :::
 
 ## Return Value
 
-```ts
-{
-  functionName: string;
-  args: unknown[] | undefined;
-}
-```
+`DecodeFunctionDataReturnType<abi>`
 
-Decoded ABI function data.
+Decoded function name and arguments inferred from the ABI.
 
 ### functionName
 
-- **Type**: `string`
+- **Type:** Inferred from the ABI.
 
 The decoded function name.
 
 ### args
 
-- **Type**: `unknown[] | undefined`
+- **Type:** Inferred from the ABI.
 
-The decoded function arguments.
+The decoded function arguments. At runtime, `args` is `undefined` when the function has no inputs.
 
 ## Parameters
 
