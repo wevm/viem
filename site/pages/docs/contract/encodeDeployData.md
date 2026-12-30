@@ -33,7 +33,7 @@ const data = encodeDeployData({
 export const wagmiAbi = [
   {
     inputs: [],
-    stateMutability: 'nonpayable', 
+    stateMutability: 'nonpayable',
     type: 'constructor',
   },
 ] as const
