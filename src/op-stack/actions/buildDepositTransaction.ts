@@ -141,11 +141,9 @@ export async function buildDepositTransaction<
 
   const sender = (account ?? client.account)?.address ?? zeroAddress
 
-  // The L2 credits `mint` to the sender before it executes the deposit. The rest
-  // of a larger `value` has to come from the balance the sender already has.
+  // The L2 credits `mint` to the sender before it executes the deposit.
   const balance = await (async () => {
-    if (!mint) return undefined
-    if (gas !== undefined || !value || value <= mint) return mint
+    if (!mint || gas !== undefined) return undefined
     const balance = await client.request({
       method: 'eth_getBalance',
       params: [sender, 'latest'],

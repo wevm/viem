@@ -1,12 +1,8 @@
+import { getTransactionReceipt, mine, sendTransaction } from 'viem/actions'
 import { expect, test } from 'vitest'
 import { baycContractConfig } from '~test/abis.js'
 import { anvilMainnet, anvilOptimism } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
-import {
-  getTransactionReceipt,
-  mine,
-  sendTransaction,
-} from '../../actions/index.js'
 import { parseEther } from '../../index.js'
 import { base } from '../chains.js'
 import { buildDepositTransaction } from './buildDepositTransaction.js'
