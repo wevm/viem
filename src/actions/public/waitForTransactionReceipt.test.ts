@@ -1507,6 +1507,56 @@ test('args: timeout', async () => {
   ).rejects.toThrowError(WaitForTransactionReceiptTimeoutError)
 })
 
+test('args: pollingInterval (defaults to a block time faster than the client default)', async () => {
+  const chain = { ...anvilMainnet.chain, blockTime: 100 }
+  const hash =
+    '0x0000000000000000000000000000000000000000000000000000000000000001'
+
+  // Counts the block number polls a wait makes before it times out.
+  const countPolls = async ({
+    chain,
+    clientPollingInterval,
+    pollingInterval,
+  }: {
+    chain: Chain
+    clientPollingInterval?: number | undefined
+    pollingInterval?: number | undefined
+  }) => {
+    const bodies: Promise<{ method: string }>[] = []
+    const client = createPublicClient({
+      chain,
+      pollingInterval: clientPollingInterval,
+      transport: http(anvilMainnet.rpcUrl.http, {
+        onFetchRequest(request) {
+          bodies.push(request.clone().json())
+        },
+      }),
+    })
+    await expect(() =>
+      waitForTransactionReceipt(client, {
+        hash,
+        pollingInterval,
+        timeout: 1_000,
+      }),
+    ).rejects.toThrowError(WaitForTransactionReceiptTimeoutError)
+    return (await Promise.all(bodies)).filter(
+      (body) => body.method === 'eth_blockNumber',
+    ).length
+  }
+
+  const [blockTime, clientInterval, parameterInterval] = await Promise.all([
+    countPolls({ chain }),
+    countPolls({ chain, clientPollingInterval: 1_000 }),
+    countPolls({ chain, pollingInterval: 1_000 }),
+  ])
+
+  // About ten polls at 100 ms, against the five a 500 ms default allows.
+  expect(blockTime).toBeGreaterThanOrEqual(6)
+  // Explicit intervals still win, polling about once a second.
+  expect(clientInterval).toBeLessThanOrEqual(2)
+  expect(parameterInterval).toBeLessThanOrEqual(2)
+})
+
 test('args: timeout (fires during the first receipt lookup)', async () => {
   let looked = false
   // Requests sent after the first lookup returned.

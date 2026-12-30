@@ -91,7 +91,9 @@ export type WaitForTransactionReceiptParameters<
   /** Optional callback to emit if the transaction has been replaced. */
   onReplaced?: ((response: ReplacementReturnType<chain>) => void) | undefined
   /**
-   * Polling frequency (in ms). Defaults to the client's pollingInterval config.
+   * Polling frequency (in ms). Defaults to the client's pollingInterval config,
+   * or to `chain.blockTime` when blocks are faster than the client's default
+   * 500 ms interval.
    * @default client.pollingInterval
    */
   pollingInterval?: number | undefined
@@ -230,6 +232,12 @@ export async function waitForTransactionReceipt<
     if (parameters.pollingInterval) return parameters.pollingInterval
     if (client.chain?.experimental_preconfirmationTime)
       return client.chain.experimental_preconfirmationTime
+    // The client's default interval is at least 500 ms, so poll once per
+    // block on chains with faster blocks. A client interval set to exactly
+    // 500 ms looks the same as the default and also follows the block time.
+    const blockTime = client.chain?.blockTime
+    if (client.pollingInterval === 500 && blockTime && blockTime < 500)
+      return blockTime
     return client.pollingInterval
   })()
 
