@@ -708,32 +708,85 @@ describe('args: args', () => {
 
   test('named: odd-length hex filters for indexed bytesN', () => {
     const abi = parseAbi(['event Keyed(bytes2 indexed key)'])
-    const topics = encodeEventTopics({ abi, args: { key: '0x0abc' } })
-    const logs = [{ ...baseLog, data: '0x', topics } as Log]
-    const parse = (key: Hex | readonly Hex[]) =>
-      parseEventLogs({ abi, logs, args: { key } })
+    const topics = encodeEventTopics({ abi, args: { key: '0xabc' } })
+    const log = { ...baseLog, data: '0x', topics } as Log
 
-    expect(parse('0xABC')).toHaveLength(1)
-    expect(parse(['0xdef', '0xabc'])).toHaveLength(1)
-    expect(parse('0xabc0')).toMatchInlineSnapshot(`[]`)
-    expect(parse('0xabc')).toEqual(parse('0x0abc'))
+    const matched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { key: ['0xdef', '0xABC'] },
+    })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { key: '0xabc0' },
+    })
+
+    expect(mismatched).toMatchInlineSnapshot(`[]`)
+    expect(matched).toMatchInlineSnapshot(`
+      [
+        {
+          "address": "0x00000000000000000000000000000000000000aa",
+          "args": {
+            "key": "0x0abc",
+          },
+          "blockHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "blockNumber": 1n,
+          "data": "0x",
+          "eventName": "Keyed",
+          "logIndex": 0,
+          "removed": false,
+          "topics": [
+            "0xdff2050733d846898db4679e693f60197c05d6bd648ebc473d7485efb0dfc31b",
+            "0x0abc000000000000000000000000000000000000000000000000000000000000",
+          ],
+          "transactionHash": "0x0000000000000000000000000000000000000000000000000000000000000002",
+          "transactionIndex": 0,
+        },
+      ]
+    `)
   })
 
   test('named: odd-length hex filters for non-indexed bytes and bytesN', () => {
     const abi = parseAbi(['event Payload(bytes data, bytes2 tag)'])
     const topics = encodeEventTopics({ abi })
-    const data = encodeAbiParameters(abi[0].inputs, ['0x0a', '0x0bcd'])
-    const logs = [{ ...baseLog, data, topics } as Log]
+    const data = encodeAbiParameters(abi[0].inputs, ['0xa', '0xbcd'])
+    const log = { ...baseLog, data, topics } as Log
 
     const matched = parseEventLogs({
       abi,
-      logs,
+      logs: [log],
       args: { data: '0xa', tag: '0xbcd' },
     })
-    const mismatched = parseEventLogs({ abi, logs, args: { data: '0x000a' } })
+    const mismatched = parseEventLogs({
+      abi,
+      logs: [log],
+      args: { data: '0x000a' },
+    })
 
-    expect(matched).toHaveLength(1)
     expect(mismatched).toMatchInlineSnapshot(`[]`)
+    expect(matched).toMatchInlineSnapshot(`
+      [
+        {
+          "address": "0x00000000000000000000000000000000000000aa",
+          "args": {
+            "data": "0x0a",
+            "tag": "0x0bcd",
+          },
+          "blockHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "blockNumber": 1n,
+          "data": "0x00000000000000000000000000000000000000000000000000000000000000400bcd00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010a00000000000000000000000000000000000000000000000000000000000000",
+          "eventName": "Payload",
+          "logIndex": 0,
+          "removed": false,
+          "topics": [
+            "0xd86733e27643a2323a629bba5a87342e1d25738be0366a91f48a32151a5bfe1f",
+          ],
+          "transactionHash": "0x0000000000000000000000000000000000000000000000000000000000000002",
+          "transactionIndex": 0,
+        },
+      ]
+    `)
   })
 
   test('named: non-indexed bytes (mixed case)', () => {
