@@ -328,14 +328,16 @@ function includesArgs(parameters: {
           encodeAbiParameters([input], [value]).toLowerCase() ===
           encodeAbiParameters([input], [arg]).toLowerCase()
         )
-      // Decoded `bytes` and `bytesN` are lowercase hex. Match either case,
-      // same as the indexed `bytes` hash path.
       if (
         typeof value === 'string' &&
         typeof arg === 'string' &&
         bytesRegex.test(input.type)
-      )
-        return value.toLowerCase() === arg.toLowerCase()
+      ) {
+        // Match the whole-byte padding used by `encodeAbiParameters`.
+        // biome-ignore lint/style/useTemplate: concatenation bundles smaller.
+        const hex = value.length % 2 ? '0x0' + value.slice(2) : value
+        return hex.toLowerCase() === arg.toLowerCase()
+      }
       // Normalize number and bigint filters for ABI integer comparison.
       if (
         integerRegex.test(input.type) &&
