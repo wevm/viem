@@ -699,19 +699,38 @@ describe('events', () => {
       strict: true,
     })
 
-    expect(logs.map((log) => log.args)).toMatchInlineSnapshot(`
+    expect(strictLogs).toEqual(logs)
+    // `blockTimestamp` depends on the fork's upstream node.
+    expect(
+      logs.map(({ blockTimestamp: _blockTimestamp, ...log }) => log),
+    ).toMatchInlineSnapshot(`
       [
-        [
-          "0x3328F7f4A1D1C57c35df56bBf0c9dCAFCA309C49",
-          12080000000000000n,
-          0n,
-          0n,
-          910147784892n,
-          "0xA22628041f003E0c38A1995fFF36DacEeA5902aa",
-        ],
+        {
+          "address": "0x3a7552d8519e53d459485488b7d6804e6acc205e",
+          "args": [
+            "0x3328F7f4A1D1C57c35df56bBf0c9dCAFCA309C49",
+            12080000000000000n,
+            0n,
+            0n,
+            910147784892n,
+            "0xA22628041f003E0c38A1995fFF36DacEeA5902aa",
+          ],
+          "blockHash": "0xd028bdc00aff985bdf872d6b961110d41a6fe4df5e93aeb6dffe2f38ae0a4f7d",
+          "blockNumber": 22263623n,
+          "data": "0x000000000000000000000000000000000000000000000000002aeab22ce3000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d3e90910bc",
+          "eventName": "Swap",
+          "logIndex": 50,
+          "removed": false,
+          "topics": [
+            "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+            "0x0000000000000000000000003328f7f4a1d1c57c35df56bbf0c9dcafca309c49",
+            "0x000000000000000000000000a22628041f003e0c38a1995fff36daceea5902aa",
+          ],
+          "transactionHash": "0x03037c03f30232ed8b486ee3e43212f40d7e48317c733fad92034850420a29c6",
+          "transactionIndex": 30,
+        },
       ]
     `)
-    expect(strictLogs).toEqual(logs)
   })
 
   test('args: event with an unnamed input', async () => {
