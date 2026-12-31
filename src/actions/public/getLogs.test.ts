@@ -677,6 +677,43 @@ describe('events', () => {
     ])
   })
 
+  test('args: positional filters with non-indexed inputs between topics', async () => {
+    const sender = '0x3328F7f4A1D1C57c35df56bBf0c9dCAFCA309C49'
+    const recipient = '0xA22628041f003E0c38A1995fFF36DacEeA5902aa'
+    const parameters = {
+      address: '0x3a7552d8519e53d459485488b7d6804e6acc205e',
+      event: parseAbiItem(
+        'event Swap(address indexed, uint256, uint256, uint256, uint256, address indexed)',
+      ),
+      fromBlock: 22263623n,
+      toBlock: 22263623n,
+    } as const
+
+    const logs = await getLogs(client, {
+      ...parameters,
+      args: [null, recipient],
+    })
+    const strictLogs = await getLogs(client, {
+      ...parameters,
+      args: [sender, [accounts[0].address, recipient]],
+      strict: true,
+    })
+
+    expect(logs.map((log) => log.args)).toMatchInlineSnapshot(`
+      [
+        [
+          "0x3328F7f4A1D1C57c35df56bBf0c9dCAFCA309C49",
+          12080000000000000n,
+          0n,
+          0n,
+          910147784892n,
+          "0xA22628041f003E0c38A1995fFF36DacEeA5902aa",
+        ],
+      ]
+    `)
+    expect(strictLogs).toEqual(logs)
+  })
+
   test('args: event with an unnamed input', async () => {
     const parameters = {
       address: usdcContractConfig.address,
