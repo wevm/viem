@@ -818,6 +818,57 @@ describe('subscribe', () => {
     expect(typeof blocks[0].number).toBe('bigint')
   })
 
+  test.each(['pending', 'safe', 'finalized'] as const)(
+    'args: blockTag (%s)',
+    async (blockTag) => {
+      const defaultClient = createClient({
+        ...anvilMainnet.clientConfig,
+        experimental_blockTag: blockTag,
+        transport: webSocket(),
+      })
+      const blocks: OnBlockParameter<Chain, false, typeof blockTag>[] = []
+      const defaultBlocks: OnBlockParameter[] = []
+      const options = { emitOnBegin: true, pollingInterval: 100 }
+      const unwatch = watchBlocks(webSocketClient, {
+        ...options,
+        blockTag,
+        onBlock: (block) => blocks.push(block),
+      })
+      onTestFinished(unwatch)
+      const unwatchDefault = watchBlocks(defaultClient, {
+        ...options,
+        onBlock: (block) => defaultBlocks.push(block),
+      })
+      onTestFinished(unwatchDefault)
+
+      // The first read on a fresh socket can take over a second.
+      await expect.poll(() => blocks.length, { timeout: 10_000 }).toBe(1)
+      await expect.poll(() => defaultBlocks.length, { timeout: 10_000 }).toBe(1)
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => blocks.length).toBe(2)
+      await expect.poll(() => defaultBlocks.length).toBe(2)
+
+      const { number } = await getBlock.getBlock(client, { blockTag })
+      const toOffset = (block: { number: bigint | null }) =>
+        Number(block.number! - number!)
+      expect({
+        blockTag: blocks.map(toOffset),
+        experimental_blockTag: defaultBlocks.map(toOffset),
+      }).toMatchInlineSnapshot(`
+        {
+          "blockTag": [
+            -1,
+            0,
+          ],
+          "experimental_blockTag": [
+            -1,
+            0,
+          ],
+        }
+      `)
+    },
+  )
+
   describe('emitOnBegin', () => {
     test('watches for new blocks', async () => {
       const blocks: OnBlockParameter[] = []
