@@ -57,6 +57,58 @@ const scopes = [
 ]
 ```
 
+### Check Calls
+
+Use `Scopes.assertCalls` to check calls against call scopes before signing them. Calls are matched
+the same way the AccountKeychain matches them: by target, then selector, then recipient.
+
+```ts twoslash
+import { encodeFunctionData } from 'viem'
+import { Abis, Scopes } from 'viem/tempo'
+
+const token = '0x20c0000000000000000000000000000000000000'
+const recipient = '0xcafebabecafebabecafebabecafebabecafebabe'
+
+const data = encodeFunctionData({
+  abi: Abis.tip20,
+  args: [recipient, 1n],
+  functionName: 'transfer',
+})
+
+Scopes.assertCalls([{ data, to: token }], {
+  scopes: [Scopes.tip20(token).transfer({ recipients: [recipient] })],
+})
+```
+
+:::info
+Contract creations and calls that send native value are always rejected, as the chain rejects them
+for scoped access keys.
+:::
+
+### Check a Transaction
+
+Use `Scopes.assertTransaction` to check a transaction request before signing it. It reads the calls
+the same way the transaction is serialized, then checks them like `Scopes.assertCalls`.
+
+```ts twoslash
+import { encodeFunctionData } from 'viem'
+import { Abis, Scopes } from 'viem/tempo'
+
+const token = '0x20c0000000000000000000000000000000000000'
+const recipient = '0xcafebabecafebabecafebabecafebabecafebabe'
+
+const data = encodeFunctionData({
+  abi: Abis.tip20,
+  args: [recipient, 1n],
+  functionName: 'transfer',
+})
+
+Scopes.assertTransaction(
+  { calls: [{ data, to: token }] },
+  { scopes: [Scopes.tip20(token).transfer({ recipients: [recipient] })] },
+)
+```
+
 ## Return Type
 
 Each builder returns a scope object.
@@ -90,6 +142,20 @@ Creates a typed scope builder from any selector map.
 Creates a scope builder for an arbitrary target. Use `target.any()` to allow any selector on the
 target, or `target.selector(selector, options)` to allow a specific selector.
 
+### `Scopes.assertCalls`
+
+- **Type:** `(calls: readonly Scopes.Call[], options: Scopes.assertCalls.Options) => void`
+
+Asserts that every call is allowed by the given call scopes. Throws a
+`Scopes.CallNotAllowedError` for the first call that is not allowed.
+
+### `Scopes.assertTransaction`
+
+- **Type:** `(transaction: Scopes.Transaction, options: Scopes.assertTransaction.Options) => void`
+
+Asserts that every call of a transaction is allowed by the given call scopes. Throws a
+`Scopes.CallNotAllowedError` for the first call that is not allowed.
+
 ## Parameters
 
 ### address
@@ -98,6 +164,26 @@ target, or `target.selector(selector, options)` to allow a specific selector.
 
 Contract address the access key can call.
 
+### calls
+
+- **Type:** `readonly Scopes.Call[]`
+
+Calls checked by [`Scopes.assertCalls`](#scopesassertcalls). Each call has an optional `to`, `data`,
+and `value`.
+
+### recipients
+
+- **Type:** `readonly Address[] | undefined`
+
+Optional recipient allowlist for selectors that support recipient restrictions.
+
+### scopes
+
+- **Type:** `readonly Scope[]`
+
+Call scopes the calls passed to [`Scopes.assertCalls`](#scopesassertcalls) or
+[`Scopes.assertTransaction`](#scopesasserttransaction) must match.
+
 ### selectors
 
 - **Type:** `Scopes.SelectorMap`
@@ -105,8 +191,16 @@ Contract address the access key can call.
 Selector map used by [`Scopes.contract`](#scopescontract). Generated selector maps are exported from
 [`Selectors`](/tempo/utilities/Selectors).
 
-### recipients
+### transaction
 
-- **Type:** `readonly Address[] | undefined`
+- **Type:** `Scopes.Transaction`
 
-Optional recipient allowlist for selectors that support recipient restrictions.
+Transaction checked by [`Scopes.assertTransaction`](#scopesasserttransaction). Its calls are read
+from `calls`, or from `to`, `data`, and `value` when `calls` is empty. A transaction without `to` or
+`data` is a call to the zero address.
+
+## Errors
+
+| Error | Description |
+| --- | --- |
+| `Scopes.CallNotAllowedError` | A call is not allowed by the call scopes. Its `reason` is one of `create`, `recipient`, `selector`, `target`, or `value`. |

@@ -3696,6 +3696,11 @@ export default defineConfig({
             },
             {
               badge: { text: 'EXP', variant: 'warning' },
+              text: 'Routes',
+              link: '/tempo/utilities/Routes',
+            },
+            {
+              badge: { text: 'EXP', variant: 'warning' },
               text: 'Scopes',
               link: '/tempo/utilities/Scopes',
             },

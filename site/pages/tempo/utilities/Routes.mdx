@@ -1,0 +1,191 @@
+# `Routes`
+
+Verifies Tempo Routes actions before the sender signs them.
+
+:::warning
+This API is experimental and may change in future releases.
+:::
+
+## Usage
+
+A Routes transfer returns an `action` for the sender to sign. Check it before signing, with values
+your application holds and not with other fields of the same response.
+
+### Verify an Order
+
+An `evm:typedData` action authorizes an order: the sender signs typed data and sends no
+transaction. `Routes.verify` rebuilds the typed data from the order and requires an exact match.
+
+```ts twoslash
+import { Routes } from 'viem/tempo'
+
+declare const action: Routes.TypedDataAction
+// ---cut---
+const order = Routes.verify(action, {
+  amount: 100_000_000n,
+  chainId: 8453,
+  destinationChainId: 4217,
+  destinationToken: '0x20c0000000000000000000006a37DA5C996874BE',
+  escrow: '0x1234567890123456789012345678901234567890',
+  filler: '0xF111111111111111111111111111111111111111',
+  minimumReceived: 99_500_000n,
+  recipient: '0xcafebabecafebabecafebabecafebabecafebabe',
+  sender: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+  sourceToken: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+})
+```
+
+:::info
+The typed data of an `eip3009` action names only the ID of its order. `Routes.verify` reads the
+order from the action's `order` field and checks that the ID is its hash.
+:::
+
+### Allow Calls
+
+An `evm:calls` action is a list of calls the sender submits. `Routes.assertCalls` checks the calls
+against [call scopes](/tempo/utilities/Scopes) for the contracts you expect the route to call.
+
+```ts twoslash
+import { Routes, Scopes } from 'viem/tempo'
+
+declare const action: Routes.CallsAction
+// ---cut---
+const token = '0x20c0000000000000000000000000000000000000'
+const bridge = '0xcafebabecafebabecafebabecafebabecafebabe'
+
+Routes.assertCalls(action, {
+  scopes: [
+    Scopes.tip20(token).approve({ recipients: [bridge] }),
+    Scopes.target(bridge).selector('depositWithId(address,uint256,uint256)'),
+  ],
+  sender: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+})
+```
+
+:::warning
+`Routes.assertCalls` is a call allowlist, not a verification of the transfer. It checks the target
+and selector of each call and the recipient of a TIP-20 call. It does not check amounts or other
+arguments, such as the destination recipient of a bridge deposit.
+:::
+
+Calls to the sender itself are always rejected, as are calls that send more native value than
+`maxValue`. Calls to the AccountKeychain and ConfigurableAccount precompiles are rejected too; they
+exist on Tempo only.
+
+## Functions
+
+### `Routes.verify`
+
+- **Type:** `(action: Routes.TypedDataAction, options: Routes.verify.Options) => Routes.Order`
+
+Verifies that an `evm:typedData` action authorizes the transfer the caller asked for. Returns the
+verified order.
+
+### `Routes.assertCalls`
+
+- **Type:** `(action: Routes.CallsAction, options: Routes.assertCalls.Options) => void`
+
+Asserts that the calls of an `evm:calls` action are allowed by the given call scopes.
+
+### `Routes.getOrderId`
+
+- **Type:** `(order: Routes.Order) => Hex`
+
+Computes the ID of an order: its EIP-712 struct hash, which is the nonce of the authorization the
+payer signs.
+
+### `Routes.getTypedData`
+
+- **Type:** `(order: Routes.Order, options: Routes.getTypedData.Options) => Routes.TypedData`
+
+Builds the typed data the payer of an order signs.
+
+## Parameters
+
+### amount
+
+- **Type:** `bigint`
+
+Amount the sender pays, in source token base units.
+
+### chainId
+
+- **Type:** `number`
+
+Chain ID of the source chain.
+
+### destinationChainId
+
+- **Type:** `number`
+
+Chain ID of the Tempo chain the recipient is paid on.
+
+### destinationToken
+
+- **Type:** `Address`
+
+Token the recipient is paid.
+
+### escrow
+
+- **Type:** `Address`
+
+Escrow the sender authorizes on the source chain. Pass it from your own configuration.
+
+### filler
+
+- **Type:** `Address`
+
+Account that pays the recipient. Pass it from your own configuration.
+
+### maxValue
+
+- **Type:** `bigint | undefined`
+- **Default:** `0n`
+
+Most native value the calls of an `evm:calls` action may send in total.
+
+### minimumReceived
+
+- **Type:** `bigint`
+
+Lowest amount the recipient may be paid, in destination token base units.
+
+### proofBudget
+
+- **Type:** `number | undefined`
+- **Default:** `0`
+
+Seconds the authorization must outlive the fill deadline by: the proof budget of the escrow,
+without which the order cannot settle.
+
+### recipient
+
+- **Type:** `Address`
+
+Account that is paid on Tempo.
+
+### scopes
+
+- **Type:** `readonly Scope[]`
+
+[Call scopes](/tempo/utilities/Scopes) every call of an `evm:calls` action must match.
+
+### sender
+
+- **Type:** `Address`
+
+Account that signs the action.
+
+### sourceToken
+
+- **Type:** `Address`
+
+Source token.
+
+## Errors
+
+| Error | Description |
+| --- | --- |
+| `Routes.VerifyError` | The action is rejected. Its `reason` names the check that failed, such as `recipient`, `minimumReceived`, `typedData`, or `value`. |
+| `Scopes.CallNotAllowedError` | A call of an `evm:calls` action is not allowed by the call scopes. |
