@@ -200,6 +200,14 @@ export async function getLogs<
   const strict = strict_ ?? false
   const events = events_ ?? (event ? [event] : undefined)
 
+  // Positional filters only include indexed inputs. `parseEventLogs` matches
+  // them against the full ABI input list, including non-indexed inputs.
+  let index = 0
+  const matchArgs =
+    event && Array.isArray(args)
+      ? event.inputs.map((input) => (input.indexed ? args[index++] : null))
+      : args
+
   // A selected `event` still encodes RPC topics, including `args`. Extra
   // `events` widen decoding only.
   const topics = encodeEventFilterTopics({
@@ -240,7 +248,7 @@ export async function getLogs<
     >
   return parseEventLogs({
     abi: events,
-    args: args as any,
+    args: matchArgs as any,
     logs: formattedLogs,
     strict,
   }) as unknown as GetLogsReturnType<

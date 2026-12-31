@@ -67,6 +67,7 @@ export {
   basePreconf,
 } from './definitions/base.js'
 export { basecampTestnet } from './definitions/basecampTestnet.js'
+/** @deprecated Base Goerli is retired. Use `baseSepolia` instead. */
 export { baseGoerli } from './definitions/baseGoerli.js'
 export {
   baseSepolia,
@@ -493,6 +494,7 @@ export { opBNB } from './definitions/opBNB.js'
 export { opBNBTestnet } from './definitions/opBNBTestnet.js'
 export { openledger } from './definitions/openledger.js'
 export { optimism } from './definitions/optimism.js'
+/** @deprecated OP Goerli is retired. Use `optimismSepolia` instead. */
 export { optimismGoerli } from './definitions/optimismGoerli.js'
 export { optimismSepolia } from './definitions/optimismSepolia.js'
 export { optopia } from './definitions/optopia.js'
