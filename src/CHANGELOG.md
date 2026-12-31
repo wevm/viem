@@ -1,5 +1,21 @@
 # viem
 
+## 2.58.19
+
+### Patch Changes
+
+- [#6122](https://github.com/wevm/viem/pull/6122) [`1e8708914e7f82b4c87036f6217cac3f2fcd4952`](https://github.com/wevm/viem/commit/1e8708914e7f82b4c87036f6217cac3f2fcd4952) Thanks [@jxom](https://github.com/jxom)! - Added Aere Network (Chain ID: 2800) and Aere Network Testnet (Chain ID: 28001).
+
+- [#6113](https://github.com/wevm/viem/pull/6113) [`5faf04588b330eb425a81bd9974fc80ca55f37ab`](https://github.com/wevm/viem/commit/5faf04588b330eb425a81bd9974fc80ca55f37ab) Thanks [@jxom](https://github.com/jxom)! - Fixed `getLogs` and `getContractEvents` dropping matching logs when non-indexed inputs preceded a positional filter.
+
+- [#6105](https://github.com/wevm/viem/pull/6105) [`3c21ebb51ee5c82bf83a6d71fd48c6445a81e717`](https://github.com/wevm/viem/commit/3c21ebb51ee5c82bf83a6d71fd48c6445a81e717) Thanks [@jxom](https://github.com/jxom)! - Fixed `parseEventLogs` to match odd-length hex filters for `bytes` and `bytesN` event arguments.
+
+- [#6120](https://github.com/wevm/viem/pull/6120) [`ebb1b3530dc33b04be789f55c90b5d2eb56786eb`](https://github.com/wevm/viem/commit/ebb1b3530dc33b04be789f55c90b5d2eb56786eb) Thanks [@mortezashojaei](https://github.com/mortezashojaei)! - Fixed `watchBlocks` emitting the latest block instead of the `blockTag` block on WebSocket and IPC transports.
+
+- [#6117](https://github.com/wevm/viem/pull/6117) [`31ce797c34bac4789c7e2f0e64f9db61cfcd4486`](https://github.com/wevm/viem/commit/31ce797c34bac4789c7e2f0e64f9db61cfcd4486) Thanks [@jxom](https://github.com/jxom)! - Deprecated `baseGoerli` and `optimismGoerli` in favor of `baseSepolia` and `optimismSepolia`, because both Goerli networks are retired.
+
+- [#6106](https://github.com/wevm/viem/pull/6106) [`1ab27c1a329ddd7d02f468ee8cc1b98d0801d14c`](https://github.com/wevm/viem/commit/1ab27c1a329ddd7d02f468ee8cc1b98d0801d14c) Thanks [@jxom](https://github.com/jxom)! - Updated `ws` to `8.23.4`.
+
 ## 2.58.18
 
 ### Patch Changes
