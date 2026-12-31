@@ -235,7 +235,7 @@
     "abitype": "1.2.3",
     "isows": "1.0.7",
     "ox": "0.16.9",
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   },
   "license": "MIT",
   "homepage": "https://viem.sh",
