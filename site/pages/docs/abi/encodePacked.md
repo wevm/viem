@@ -66,9 +66,9 @@ const encodedData = encodePacked(
 
 ### values
 
-- **Type:** `EncodePackedValues<packedAbiTypes>`
+- **Type:** Inferred from `types`.
 
-The primitive values corresponding to the ABI types in `types`. Viem infers the value types from the supplied ABI types when they are known statically. The `types` and `values` arrays must have the same length.
+The primitive values corresponding to the ABI types in `types`. The `types` and `values` arrays must have the same length.
 
 ```ts twoslash
 import { encodePacked } from 'viem'
