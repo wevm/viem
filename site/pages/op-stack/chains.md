@@ -5,7 +5,6 @@ The following Viem chains are implemented on the OP Stack:
 ```ts
 import {
   base, // [!code hl]
-  baseGoerli, // [!code hl]
   baseSepolia, // [!code hl]
   fraxtal, // [!code hl]
   fraxtalTestnet, // [!code hl]
