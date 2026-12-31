@@ -1771,6 +1771,37 @@ type DecoratorBase<
       parameters: dexActions.placeFlipSync.Parameters<chain, account>,
     ) => Promise<dexActions.placeFlipSync.ReturnValue>
     /**
+     * Prepares an approval and exact-output buy for the missing token balance.
+     * Tries input tokens in order. The approval and buy share a maximum input
+     * bounded by the available balance, spending cap, and quote plus slippage.
+     * No transaction is submitted. Pass `fee` to budget for a transaction fee
+     * paid in `tokenOut` or a `tokenIn`.
+     *
+     * @example
+     * ```ts
+     * import { createWalletClient, http } from 'viem'
+     * import { tempoModerato } from 'viem/chains'
+     * import { tempoActions } from 'viem/tempo'
+     *
+     * const account = '0x0000000000000000000000000000000000000001'
+     * const client = createWalletClient({ account, chain: tempoModerato, transport: http() }).extend(tempoActions())
+     * const calls = await client.dex.prepareSwap({
+     *   account,
+     *   amountOut: 1_000_000n,
+     *   tokenIn: ['0x20c0000000000000000000000000000000000000'],
+     *   tokenOut: '0x20c0000000000000000000006a37DA5C996874BE',
+     * })
+     * if (!calls) throw new Error('No route')
+     * if (calls.length) await client.sendTransaction({ calls })
+     * ```
+     *
+     * @param parameters - Account, target balance, fee, input tokens, and spending limits.
+     * @returns An empty tuple if funded, two calls for a swap, or `undefined` if no route qualifies.
+     */
+    prepareSwap: (
+      parameters: dexActions.prepareSwap.Parameters<account>,
+    ) => Promise<dexActions.prepareSwap.ReturnValue>
+    /**
      * Sells a specific amount of tokens.
      *
      * @example
@@ -6525,6 +6556,7 @@ export function decorator() {
         'placeSync',
         'placeFlip',
         'placeFlipSync',
+        'prepareSwap',
         'sell',
         'sellSync',
         'withdraw',
