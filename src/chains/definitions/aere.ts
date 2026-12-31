@@ -1,6 +1,6 @@
 import { defineChain } from '../../utils/chain/defineChain.js'
 
-/** Aere Network mainnet, an EVM Layer 1 whose validators sign with Falcon-512. */
+/** Aere Network mainnet. */
 export const aere = /*#__PURE__*/ defineChain({
   id: 2800,
   name: 'Aere Network',
