@@ -11,7 +11,6 @@ import {
   ink, // [!code hl]
   inkSepolia, // [!code hl]
   optimism, // [!code hl]
-  optimismGoerli, // [!code hl]
   optimismSepolia, // [!code hl]
   soneium, // [!code hl]
   soneiumMinato, // [!code hl]
