@@ -3,6 +3,7 @@ import { defineChain } from '../../utils/chain/defineChain.js'
 
 const sourceId = 5 // goerli
 
+/** @deprecated OP Goerli is retired. Use `optimismSepolia` instead. */
 export const optimismGoerli = /*#__PURE__*/ defineChain({
   ...chainConfig,
   id: 420,

@@ -3,6 +3,7 @@ import { defineChain } from '../../utils/chain/defineChain.js'
 
 const sourceId = 5 // goerli
 
+/** @deprecated Base Goerli is retired. Use `baseSepolia` instead. */
 export const baseGoerli = /*#__PURE__*/ defineChain({
   ...chainConfig,
   id: 84531,
