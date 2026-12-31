@@ -59,7 +59,7 @@ decodeEventLog({
     '0x000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266',
   ],
 })
-// Throws because the data is too short.
+// [DecodeLogDataMismatch]: Data size of 32 bytes is too small for non-indexed event parameters.
 ```
 
 Set `strict` to `false` to attempt a partial decode of the log:
