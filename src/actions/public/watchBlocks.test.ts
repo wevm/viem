@@ -828,7 +828,8 @@ describe('subscribe', () => {
       })
       const blocks: OnBlockParameter<Chain, false, typeof blockTag>[] = []
       const defaultBlocks: OnBlockParameter[] = []
-      const options = { emitOnBegin: true, pollingInterval: 100 }
+      // A long polling interval shows that new heads still drive the emissions.
+      const options = { emitOnBegin: true, pollingInterval: 60_000 }
       const unwatch = watchBlocks(webSocketClient, {
         ...options,
         blockTag,

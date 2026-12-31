@@ -53,7 +53,7 @@ export type WatchBlocksParameters<
         }
       : never)
   | {
-      /** The block tag. Defaults to "latest". Other tags are polled, as `eth_subscribe` only covers "latest". */
+      /** The block tag. Defaults to "latest". */
       blockTag?: blockTag | BlockTag | undefined
       /**
        * Whether or not to emit the missed blocks to the callback.
@@ -85,7 +85,7 @@ export type WatchBlocksErrorType =
  * - Docs: https://viem.sh/docs/actions/public/watchBlocks
  * - Examples: https://stackblitz.com/github/wevm/viem/tree/main/examples/blocks_watching-blocks
  * - JSON-RPC Methods:
- *   - When `poll: true` or `blockTag` is not `"latest"`, calls [`eth_getBlockByNumber`](https://ethereum.org/en/developers/docs/apis/json-rpc/#eth_getBlockByNumber) on a polling interval.
+ *   - When `poll: true`, calls [`eth_getBlockByNumber`](https://ethereum.org/en/developers/docs/apis/json-rpc/#eth_getBlockByNumber) on a polling interval.
  *   - When `poll: false` & WebSocket Transport, uses a WebSocket subscription via [`eth_subscribe`](https://docs.alchemy.com/reference/eth-subscribe-polygon) and the `"newHeads"` event.
  *
  * @param client - Client to use
@@ -124,8 +124,6 @@ export function watchBlocks<
 ): WatchBlocksReturnType {
   const enablePolling = (() => {
     if (typeof poll_ !== 'undefined') return poll_
-    // `newHeads` only announces the latest block.
-    if (blockTag !== 'latest') return true
     return shouldPoll(client)
   })()
   const includeTransactions = includeTransactions_ ?? false
@@ -267,12 +265,21 @@ export function watchBlocks<
               getBlock,
               'getBlock',
             )({
-              blockNumber: data.result?.number,
+              // `newHeads` only announces the latest block, so other tags
+              // are fetched by tag and skipped until they move.
+              blockNumber:
+                blockTag === 'latest' ? data.result?.number : undefined,
+              blockTag,
               includeTransactions,
-            }).catch((error) => {
+            } as never).catch((error) => {
               if (active) onError?.(error)
             })) as GetBlockReturnType<chain> | undefined
-            if (!active || !block) return
+            if (
+              !active ||
+              !block ||
+              (blockTag !== 'latest' && block.number === prevBlock?.number)
+            )
+              return
             onBlock(block as any, prevBlock as any)
             emitFetched = false
             prevBlock = block
