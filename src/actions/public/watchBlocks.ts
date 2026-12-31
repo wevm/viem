@@ -260,17 +260,28 @@ export function watchBlocks<
           params: ['newHeads'],
           async onData(data: any) {
             if (!active) return
+            const latest = blockTag === 'latest'
             const block = (await getAction(
               client,
               getBlock,
               'getBlock',
             )({
-              blockNumber: data.result?.number,
+              // `newHeads` only announces the latest block, so other tags
+              // are fetched by tag and skipped until they move.
+              blockNumber: latest ? data.result?.number : undefined,
+              blockTag,
               includeTransactions,
-            }).catch((error) => {
+            } as never).catch((error) => {
               if (active) onError?.(error)
             })) as GetBlockReturnType<chain> | undefined
-            if (!active || !block) return
+            if (
+              !active ||
+              !block ||
+              (!latest &&
+                block.number != null &&
+                block.number === prevBlock?.number)
+            )
+              return
             onBlock(block as any, prevBlock as any)
             emitFetched = false
             prevBlock = block
