@@ -334,7 +334,8 @@ function includesArgs(parameters: {
         bytesRegex.test(input.type)
       ) {
         // Match the whole-byte padding used by `encodeAbiParameters`.
-        const hex = value.length % 2 ? `0x0${value.slice(2)}` : value
+        // biome-ignore lint/style/useTemplate: concatenation bundles smaller.
+        const hex = value.length % 2 ? '0x0' + value.slice(2) : value
         return hex.toLowerCase() === arg.toLowerCase()
       }
       // Normalize number and bigint filters for ABI integer comparison.
