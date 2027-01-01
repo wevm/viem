@@ -61,10 +61,7 @@ export async function getBalance<
       ...rest,
       ...getBalance.call(client, { account, token } as never),
     }),
-    resolveTokenWithDecimals(client, {
-      decimals,
-      token,
-    }),
+    resolveTokenWithDecimals(client, { decimals, token }, rest),
   ])
   return toAmount(amount, resolved)
 }

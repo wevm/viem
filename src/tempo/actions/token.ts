@@ -1269,10 +1269,7 @@ export async function getAllowance<chain extends Chain | undefined>(
       ...rest,
       ...getAllowance.call(client, { account, spender, token } as never),
     }),
-    resolveTokenWithDecimals(client, {
-      decimals,
-      token,
-    }),
+    resolveTokenWithDecimals(client, { decimals, token }, rest),
   ])
   return internal_Token.toAmount(amount, resolved)
 }
@@ -1358,10 +1355,7 @@ export async function getBalance<
       ...rest,
       ...getBalance.call(client, { account, token } as never),
     }),
-    resolveTokenWithDecimals(client, {
-      decimals,
-      token,
-    }),
+    resolveTokenWithDecimals(client, { decimals, token }, rest),
   ])
   return internal_Token.toAmount(amount, resolved)
 }
@@ -1740,10 +1734,7 @@ export async function getTotalSupply<chain extends Chain | undefined>(
       ...rest,
       ...getTotalSupply.call(client, { token } as never),
     }),
-    resolveTokenWithDecimals(client, {
-      decimals,
-      token,
-    }),
+    resolveTokenWithDecimals(client, { decimals, token }, rest),
   ])
   return internal_Token.toAmount(amount, resolved)
 }

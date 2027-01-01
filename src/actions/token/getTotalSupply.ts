@@ -49,10 +49,7 @@ export async function getTotalSupply<
       ...rest,
       ...getTotalSupply.call(client, { token } as never),
     }),
-    resolveTokenWithDecimals(client, {
-      decimals,
-      token,
-    }),
+    resolveTokenWithDecimals(client, { decimals, token }, rest),
   ])
   return toAmount(amount as bigint, resolved)
 }
