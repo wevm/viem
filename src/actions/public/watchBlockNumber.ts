@@ -182,6 +182,7 @@ export function watchBlockNumber<
 
     return observe(observerId, { onBlockNumber, onError }, (emit) => {
       let active = true
+      let initialBlockNumber: GetBlockNumberReturnType | undefined
       let unsubscribe = () => (active = false)
       ;(async () => {
         try {
@@ -192,6 +193,11 @@ export function watchBlockNumber<
             onData(data: any) {
               if (!active) return
               const blockNumber = hexToBigInt(data.result?.number)
+              // The initial block number can be ahead of the first heads.
+              if (initialBlockNumber !== undefined) {
+                if (blockNumber <= initialBlockNumber) return
+                initialBlockNumber = undefined
+              }
               emit.onBlockNumber(blockNumber, prevBlockNumber)
               prevBlockNumber = blockNumber
             },
@@ -201,6 +207,20 @@ export function watchBlockNumber<
           })
           unsubscribe = unsubscribe_
           if (!active) unsubscribe()
+          else if (emitOnBegin)
+            getAction(
+              client,
+              getBlockNumber,
+              'getBlockNumber',
+            )({ cacheTime: 0 })
+              .then((blockNumber) => {
+                // A new head can arrive first.
+                if (prevBlockNumber !== undefined) return
+                emit.onBlockNumber(blockNumber, prevBlockNumber)
+                prevBlockNumber = blockNumber
+                initialBlockNumber = blockNumber
+              })
+              .catch(emit.onError)
         } catch (err) {
           onError?.(err as Error)
         }
