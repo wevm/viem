@@ -194,10 +194,9 @@ export function watchBlockNumber<
               if (!active) return
               const blockNumber = hexToBigInt(data.result?.number)
               // The initial block number can be ahead of the first heads.
-              if (initialBlockNumber !== undefined) {
-                if (blockNumber <= initialBlockNumber) return
-                initialBlockNumber = undefined
-              }
+              // Once cleared, `undefined` compares false and skips nothing.
+              if (blockNumber <= initialBlockNumber!) return
+              initialBlockNumber = undefined
               emit.onBlockNumber(blockNumber, prevBlockNumber)
               prevBlockNumber = blockNumber
             },
