@@ -1,7 +1,4 @@
-import {
-  getCode as getTokenCode,
-  token as tokenReadActions,
-} from 'viem/actions'
+import { getCode, token as tokenActions } from 'viem/actions'
 import { Actions as TempoActions } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import { anvilMainnet } from '~test/anvil.js'
@@ -93,7 +90,7 @@ describe('getBalance', () => {
 test.each(['ERC-20', 'Tempo SDK'] as const)(
   'stateOverride: resolves decimals for %s',
   async (family) => {
-    const code = await getTokenCode(client, {
+    const code = await getCode(client, {
       address: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
     })
     if (!code) throw new Error('DAI runtime code not found')
@@ -107,13 +104,15 @@ test.each(['ERC-20', 'Tempo SDK'] as const)(
 
     const result =
       family === 'ERC-20'
-        ? await tokenReadActions.getBalance(client, parameters)
+        ? await tokenActions.getBalance(client, parameters)
         : await TempoActions.token.getBalance(client, parameters)
 
-    expect(result).toEqual({
-      amount: 0n,
-      decimals: 18,
-      formatted: '0',
-    })
+    expect(result).toMatchInlineSnapshot(`
+      {
+        "amount": 0n,
+        "decimals": 18,
+        "formatted": "0",
+      }
+    `)
   },
 )
