@@ -15,6 +15,7 @@ import type { Hex } from '../../types/misc.js'
 import { isAddressEqual } from '../../utils/address/isAddressEqual.js'
 import { encodeFunctionData } from '../../utils/index.js'
 import * as Abis from '../Abis.js'
+import type { ReadParameters } from './types.js'
 
 /**
  * Resolves the token contract `address` and `decimals` from a `token`, which is
@@ -158,12 +159,14 @@ function inferDecimals(
 export async function resolveTokenWithDecimals(
   client: Client<Transport, Chain | undefined>,
   parameters: resolveToken.Parameters,
+  readParameters: ReadParameters = {},
 ): Promise<{ address: Address; decimals: number }> {
   const { address, decimals } = resolveToken(client, parameters)
   if (decimals !== undefined) return { address, decimals }
   return {
     address,
     decimals: await readContract(client, {
+      ...readParameters,
       abi: Abis.tip20,
       address,
       functionName: 'decimals',

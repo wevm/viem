@@ -52,10 +52,7 @@ export async function getAllowance<
       ...rest,
       ...getAllowance.call(client, { account, spender, token } as never),
     }),
-    resolveTokenWithDecimals(client, {
-      decimals,
-      token,
-    }),
+    resolveTokenWithDecimals(client, { decimals, token }, rest),
   ])
   return toAmount(amount as bigint, resolved)
 }

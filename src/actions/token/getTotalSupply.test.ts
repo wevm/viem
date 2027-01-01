@@ -1,3 +1,5 @@
+import { getCode, token as tokenActions } from 'viem/actions'
+import { Actions as TempoActions } from 'viem/tempo'
 import { describe, expect, test } from 'vitest'
 import { client, usdc } from '~test/token.js'
 import { formatUnits } from '../../utils/unit/formatUnits.js'
@@ -50,3 +52,32 @@ describe('getTotalSupply', () => {
     `)
   })
 })
+
+test.each(['ERC-20', 'Tempo SDK'] as const)(
+  'stateOverride: resolves decimals for %s',
+  async (family) => {
+    const code = await getCode(client, {
+      address: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
+    })
+    if (!code) throw new Error('DAI runtime code not found')
+
+    const token = '0x20c000000000000000000000000000000000f00d' as const
+    const parameters = {
+      token,
+      stateOverride: [{ address: token, code }],
+    }
+
+    const result =
+      family === 'ERC-20'
+        ? await tokenActions.getTotalSupply(client, parameters)
+        : await TempoActions.token.getTotalSupply(client, parameters)
+
+    expect(result).toMatchInlineSnapshot(`
+      {
+        "amount": 0n,
+        "decimals": 18,
+        "formatted": "0",
+      }
+    `)
+  },
+)
