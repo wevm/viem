@@ -1,6 +1,9 @@
+import { once } from 'node:events'
+import type { AddressInfo } from 'node:net'
 import { Instance, Pool } from 'prool'
 import { createTestClient } from 'viem'
 import { describe, expect, onTestFinished, test, vi } from 'vitest'
+import { WebSocketServer } from 'ws'
 import { anvilMainnet } from '~test/anvil.js'
 import { createRpcProxy } from '~test/utils.js'
 import { foundry, localhost } from '../../chains/index.js'
@@ -13,6 +16,7 @@ import { wait } from '../../utils/wait.js'
 import { mine } from '../test/mine.js'
 import * as getBlockNumber from './getBlockNumber.js'
 import {
+  type OnBlockNumberFn,
   type OnBlockNumberParameter,
   watchBlockNumber,
 } from './watchBlockNumber.js'
@@ -574,6 +578,95 @@ describe('subscribe', () => {
     await wait(200)
     unwatch()
     expect(blockNumbers.length).toBe(5)
+  })
+
+  test('args: emitOnBegin', async () => {
+    const blockNumber = await getBlockNumber.getBlockNumber(client, {
+      cacheTime: 0,
+    })
+    const emitted: Parameters<OnBlockNumberFn>[] = []
+    const unwatch = watchBlockNumber(webSocketClient, {
+      emitOnBegin: true,
+      onBlockNumber: (...args) => emitted.push(args),
+    })
+    onTestFinished(unwatch)
+
+    // The first read on a fresh socket can take over a second.
+    await expect.poll(() => emitted.length, { timeout: 10_000 }).toBe(1)
+    await mine(client, { blocks: 1 })
+    await expect.poll(() => emitted.length).toBe(2)
+
+    expect(
+      emitted.map((args) => args.map((x) => x && Number(x - blockNumber))),
+    ).toMatchInlineSnapshot(`
+      [
+        [
+          0,
+          undefined,
+        ],
+        [
+          1,
+          0,
+        ],
+      ]
+    `)
+  })
+
+  test('args: emitOnBegin (heads behind the initial block)', async () => {
+    const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+    onTestFinished(() => {
+      for (const peer of server.clients) peer.terminate()
+      server.close()
+    })
+    await once(server, 'listening')
+    server.on('connection', (peer) =>
+      peer.on('message', (message) => {
+        const { id, method } = JSON.parse(message.toString())
+        const result = method === 'eth_blockNumber' ? '0x2' : '0x1'
+        peer.send(JSON.stringify({ id, jsonrpc: '2.0', result }))
+      }),
+    )
+
+    const { port } = server.address() as AddressInfo
+    const emitted: Parameters<OnBlockNumberFn>[] = []
+    const unwatch = watchBlockNumber(
+      createClient({ transport: webSocket(`ws://127.0.0.1:${port}`) }),
+      {
+        emitOnBegin: true,
+        onBlockNumber: (...args) => emitted.push(args),
+      },
+    )
+    onTestFinished(unwatch)
+
+    await expect.poll(() => emitted.length).toBe(1)
+    // The last head re-orgs block 3.
+    for (const number of ['0x1', '0x2', '0x3', '0x3'])
+      for (const peer of server.clients)
+        peer.send(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            method: 'eth_subscription',
+            params: { result: { number }, subscription: '0x1' },
+          }),
+        )
+    await expect.poll(() => emitted.at(-1)).toEqual([3n, 3n])
+
+    expect(emitted).toMatchInlineSnapshot(`
+      [
+        [
+          2n,
+          undefined,
+        ],
+        [
+          3n,
+          2n,
+        ],
+        [
+          3n,
+          3n,
+        ],
+      ]
+    `)
   })
 
   test('fallback transport', async () => {
