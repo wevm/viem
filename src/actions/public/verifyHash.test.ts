@@ -3,6 +3,7 @@ import {
   erc6492SignatureValidatorAbi,
   erc6492SignatureValidatorByteCode,
   getContractAddress,
+  isAddress,
   publicActions,
   zeroAddress,
 } from 'viem'
@@ -215,6 +216,50 @@ describe('erc6492', async () => {
       verifyHash(client, {
         address: verifier,
         factory: factoryAddress,
+        factoryData,
+        hash: hashMessage('hello world'),
+        signature,
+      }),
+    ).resolves.toBe(true)
+  })
+
+  test('undeployed: factory with an invalid checksum', async () => {
+    const { factoryAddress } = await deploySoladyAccount_07()
+
+    const { result: verifier } = await simulateContract(client, {
+      account: localAccount,
+      abi: SoladyAccountFactory07.abi,
+      address: factoryAddress,
+      functionName: 'createAccount',
+      args: [localAccount.address, pad('0x2')],
+    })
+
+    const factoryData = encodeFunctionData({
+      abi: SoladyAccountFactory07.abi,
+      functionName: 'createAccount',
+      args: [localAccount.address, pad('0x2')],
+    })
+
+    const signature = await signMessageErc1271(client, {
+      account: localAccount,
+      factory: factoryAddress,
+      factoryData,
+      message: 'hello world',
+      verifier,
+    })
+
+    // Swaps the case of every letter, which breaks the checksum.
+    const factory = `0x${factoryAddress
+      .slice(2)
+      .replace(/[a-f]/gi, (char) =>
+        char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase(),
+      )}` as const
+    expect(isAddress(factory)).toBe(false)
+
+    await expect(
+      verifyHash(client, {
+        address: verifier,
+        factory,
         factoryData,
         hash: hashMessage('hello world'),
         signature,

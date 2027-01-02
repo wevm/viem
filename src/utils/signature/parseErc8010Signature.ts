@@ -12,20 +12,24 @@ import {
   isErc8010Signature,
 } from './isErc8010Signature.js'
 
-/** ABI of the suffix an ERC-8010 wrapped signature carries before its length and magic bytes. */
+/**
+ * ABI of the suffix an ERC-8010 wrapped signature carries before its length and magic bytes.
+ *
+ * Addresses and `yParity` are read as whole words, because `decodeAbiParameters` ignores non-zero padding.
+ */
 const suffixParameters = [
   {
     type: 'tuple',
     components: [
       { name: 'chainId', type: 'uint256' },
-      { name: 'delegation', type: 'address' },
+      { name: 'delegation', type: 'uint256' },
       { name: 'nonce', type: 'uint256' },
-      { name: 'yParity', type: 'uint8' },
+      { name: 'yParity', type: 'uint256' },
       { name: 'r', type: 'uint256' },
       { name: 's', type: 'uint256' },
     ],
   },
-  { name: 'to', type: 'address' },
+  { name: 'to', type: 'uint256' },
   { name: 'data', type: 'bytes' },
 ] as const
 
@@ -71,17 +75,21 @@ export function parseErc8010Signature(
     suffixParameters,
     sliceHex(signature, -suffixLength - 64, -64),
   )
-  // Addresses stay lowercase, as the wrapped signature encodes them.
+
+  // `numberToHex` throws when a word does not fit its size, and `hexToNumber`
+  // when a `chainId` would round to another chain.
+  const address = numberToHex(to, { size: 20 })
+
   return {
     authorization: {
-      address: auth.delegation.toLowerCase() as Address,
-      chainId: Number(auth.chainId),
+      address: numberToHex(auth.delegation, { size: 20 }),
+      chainId: hexToNumber(numberToHex(auth.chainId)),
       nonce: Number(auth.nonce),
       r: numberToHex(auth.r, { size: 32 }),
       s: numberToHex(auth.s, { size: 32 }),
-      yParity: auth.yParity,
+      yParity: hexToNumber(numberToHex(auth.yParity, { size: 1 })),
     },
-    ...(data !== '0x' ? { address: to.toLowerCase() as Address } : {}),
+    ...(data !== '0x' ? { address } : {}),
     signature: sliceHex(signature, 0, -suffixLength - 64),
     ...(data !== '0x' ? { data } : {}),
   }

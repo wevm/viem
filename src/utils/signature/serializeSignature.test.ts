@@ -160,3 +160,36 @@ test('args: to (bytes)', () => {
   `,
   )
 })
+
+test('behavior: scalars at the edges of the valid range', () => {
+  expect(
+    serializeSignature({
+      r: '0x0000000000000000000000000000000000000000000000000000000000000001',
+      s: '0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140',
+      yParity: 0,
+    }),
+  ).toMatchInlineSnapshot(
+    `"0x0000000000000000000000000000000000000000000000000000000000000001fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd03641401b"`,
+  )
+})
+
+test('error: scalar out of range', () => {
+  expect(() =>
+    serializeSignature({
+      r: '0x0000000000000000000000000000000000000000000000000000000000000000',
+      s: '0x0000000000000000000000000000000000000000000000000000000000000001',
+      yParity: 0,
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: expected valid r: 1 <= n < 115792089237316195423570985008687907852837564279074904382605163141518161494337, got 0]`,
+  )
+  expect(() =>
+    serializeSignature({
+      r: '0x0000000000000000000000000000000000000000000000000000000000000001',
+      s: '0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141',
+      yParity: 0,
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: expected valid s: 1 <= n < 115792089237316195423570985008687907852837564279074904382605163141518161494337, got 115792089237316195423570985008687907852837564279074904382605163141518161494337]`,
+  )
+})

@@ -344,7 +344,8 @@ async function verifyErc6492(
     // If the Smart Account is not deployed, wrap the signature with a 6492 wrapper
     // to perform counterfactual validation.
     return serializeErc6492Signature({
-      address: factory!,
+      // Lowercased so a factory with an invalid checksum is still accepted.
+      address: factory!.toLowerCase() as Address,
       data: factoryData!,
       signature,
     })

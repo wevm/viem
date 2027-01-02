@@ -244,13 +244,13 @@
     {
       "name": "import { verifySiweMessage } from 'viem/siwe'",
       "path": "./src/_esm/siwe/index.js",
-      "limit": "48 kB",
+      "limit": "28.5 kB",
       "import": "{ verifySiweMessage }"
     },
     {
       "name": "import { verifyHash } from 'viem/actions'",
       "path": "./src/_esm/actions/index.js",
-      "limit": "47 kB",
+      "limit": "27 kB",
       "import": "{ verifyHash }"
     }
   ]

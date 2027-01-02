@@ -84,3 +84,47 @@ test('invalid yParityOrV value', async () => {
     ),
   ).toThrowErrorMatchingInlineSnapshot('[Error: Invalid yParityOrV value]')
 })
+
+test('behavior: scalars at the edges of the valid range', () => {
+  expect(
+    parseSignature(
+      '0x0000000000000000000000000000000000000000000000000000000000000001fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd03641401b',
+    ),
+  ).toMatchInlineSnapshot(`
+    {
+      "r": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "s": "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "v": 27n,
+      "yParity": 0,
+    }
+  `)
+})
+
+test('error: scalar out of range', () => {
+  expect(() =>
+    parseSignature(
+      '0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011b',
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: expected valid r: 1 <= n < 115792089237316195423570985008687907852837564279074904382605163141518161494337, got 0]`,
+  )
+  expect(() =>
+    parseSignature(
+      '0x0000000000000000000000000000000000000000000000000000000000000001fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd03641411b',
+    ),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: expected valid s: 1 <= n < 115792089237316195423570985008687907852837564279074904382605163141518161494337, got 115792089237316195423570985008687907852837564279074904382605163141518161494337]`,
+  )
+})
+
+test('error: malformed signature', () => {
+  expect(() => parseSignature('0x1234')).toThrowErrorMatchingInlineSnapshot(
+    `[Error: compactSignature of length 64 expected, got 2]`,
+  )
+  expect(() => parseSignature('0x123')).toThrowErrorMatchingInlineSnapshot(
+    `[Error: compactSignature must be hex string or Uint8Array, got "123"]`,
+  )
+  expect(() => parseSignature('0xzz')).toThrowErrorMatchingInlineSnapshot(
+    `[Error: compactSignature must be hex string or Uint8Array, got "zz"]`,
+  )
+})

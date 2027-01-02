@@ -23,3 +23,36 @@ test('default', () => {
     '"0x9328da16089fcba9bececa81663203989f2df5fe1faa6291a45381c81bd17f76939c6d6b623b42da56557e5e734a43dc83345ddfadec52cbe24d0cc64f550793"',
   )
 })
+
+test('behavior: scalars at the edges of the valid range', () => {
+  expect(
+    serializeCompactSignature({
+      r: '0x0000000000000000000000000000000000000000000000000000000000000001',
+      yParityAndS:
+        '0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140',
+    }),
+  ).toMatchInlineSnapshot(
+    `"0x0000000000000000000000000000000000000000000000000000000000000001fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140"`,
+  )
+})
+
+test('error: scalar out of range', () => {
+  expect(() =>
+    serializeCompactSignature({
+      r: '0x0000000000000000000000000000000000000000000000000000000000000000',
+      yParityAndS:
+        '0x0000000000000000000000000000000000000000000000000000000000000001',
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: expected valid r: 1 <= n < 115792089237316195423570985008687907852837564279074904382605163141518161494337, got 0]`,
+  )
+  expect(() =>
+    serializeCompactSignature({
+      r: '0x0000000000000000000000000000000000000000000000000000000000000001',
+      yParityAndS:
+        '0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141',
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: expected valid s: 1 <= n < 115792089237316195423570985008687907852837564279074904382605163141518161494337, got 115792089237316195423570985008687907852837564279074904382605163141518161494337]`,
+  )
+})
