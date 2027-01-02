@@ -198,6 +198,12 @@ export async function fillTransaction<
     // Rewrite fields.
     transaction.data = transaction.input
 
+    // Only Tempo transactions commit to a fee payer. On any other type, the
+    // sender pays, so the signature must not exempt the node from the requested
+    // fees. Only Tempo's formatter returns this type.
+    if ((transaction.type as string) !== 'tempo')
+      delete transaction.feePayerSignature
+
     const hasFeePayerSignature =
       typeof transaction.feePayerSignature !== 'undefined' &&
       transaction.feePayerSignature !== null
@@ -226,10 +232,15 @@ export async function fillTransaction<
           parameters.maxFeePerBlobGas ?? transaction.maxFeePerBlobGas
       if (transaction.maxFeePerGas)
         transaction.maxFeePerGas =
-          parameters.maxFeePerGas ?? transaction.maxFeePerGas
+          parameters.maxFeePerGas ??
+          // A node can fill a `gasPrice` request as an EIP-1559 transaction.
+          parameters.gasPrice ??
+          transaction.maxFeePerGas
       if (transaction.maxPriorityFeePerGas)
         transaction.maxPriorityFeePerGas =
-          parameters.maxPriorityFeePerGas ?? transaction.maxPriorityFeePerGas
+          parameters.maxPriorityFeePerGas ??
+          parameters.gasPrice ??
+          transaction.maxPriorityFeePerGas
       if (
         typeof transaction.nonce !== 'undefined' &&
         typeof parameters.nonce !== 'undefined'
@@ -262,7 +273,11 @@ export async function fillTransaction<
         BigInt(denominator)
 
       // Apply fee multiplier.
-      if (transaction.maxFeePerGas && !parameters.maxFeePerGas)
+      if (
+        transaction.maxFeePerGas &&
+        !parameters.maxFeePerGas &&
+        !parameters.gasPrice
+      )
         transaction.maxFeePerGas = multiplyFee(transaction.maxFeePerGas)
       if (transaction.gasPrice && !parameters.gasPrice)
         transaction.gasPrice = multiplyFee(transaction.gasPrice)

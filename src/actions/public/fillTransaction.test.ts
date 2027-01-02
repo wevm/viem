@@ -5,14 +5,19 @@ import {
   type Hex,
   http,
 } from 'viem'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { wagmiContractConfig } from '~test/abis.js'
 import { anvilMainnet } from '~test/anvil.js'
 import { accounts } from '~test/constants.js'
-import { deploy } from '~test/utils.js'
+import { createRpcProxy, deploy } from '~test/utils.js'
 import { Delegation } from '../../../contracts/generated.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
-import { encodeFunctionData, nonceManager } from '../../utils/index.js'
+import {
+  encodeFunctionData,
+  nonceManager,
+  numberToHex,
+  parseGwei,
+} from '../../utils/index.js'
 import { signAuthorization } from '../wallet/signAuthorization.js'
 import {
   type FillTransactionParameters,
@@ -385,6 +390,82 @@ test('behavior: nonceManager not used when explicit nonce provided', async () =>
 
   // Should use the explicit nonce, not nonceManager
   expect(result.transaction.nonce).toBe(explicitNonce)
+})
+
+describe('behavior: node overrides requested fees', () => {
+  async function createClientWithFilledFields(fields: Record<string, unknown>) {
+    const url = await createRpcProxy(anvilMainnet.rpcUrl.http, ({ method }) => {
+      if (method !== 'eth_fillTransaction') return undefined
+      return {
+        result: {
+          raw: '0x',
+          tx: {
+            chainId: '0x1',
+            from: accounts[0].address,
+            gas: '0x5208',
+            input: '0x',
+            nonce: '0x1',
+            to: '0x0000000000000000000000000000000000000000',
+            value: '0x0',
+            ...fields,
+          },
+        },
+      }
+    })
+    return createClient({
+      account: accounts[0].address,
+      chain: anvilMainnet.chain,
+      transport: http(url),
+    })
+  }
+
+  const feePayerSignature = {
+    r: numberToHex(1n, { size: 32 }),
+    s: numberToHex(1n, { size: 32 }),
+    yParity: '0x0',
+  }
+  const inflated = numberToHex(parseGwei('400000'))
+
+  test.each(['0x2', '0x76', 'tempo'])(
+    'ignores a fee payer signature on a non-Tempo chain (type: %s)',
+    async (type) => {
+      const client = await createClientWithFilledFields({
+        feePayerSignature,
+        gas: numberToHex(10_000_000n),
+        maxFeePerGas: inflated,
+        maxPriorityFeePerGas: inflated,
+        type,
+      })
+
+      const { transaction } = await fillTransaction(client, {
+        gas: 21_000n,
+        maxFeePerGas: parseGwei('20'),
+        maxPriorityFeePerGas: parseGwei('1'),
+        to: '0x0000000000000000000000000000000000000000',
+      })
+
+      expect(transaction.gas).toBe(21_000n)
+      expect(transaction.maxFeePerGas).toBe(parseGwei('20'))
+      expect(transaction.maxPriorityFeePerGas).toBe(parseGwei('1'))
+      expect(transaction).not.toHaveProperty('feePayerSignature')
+    },
+  )
+
+  test('keeps `gasPrice` as the fee limit for a filled EIP-1559 transaction', async () => {
+    const client = await createClientWithFilledFields({
+      maxFeePerGas: inflated,
+      maxPriorityFeePerGas: inflated,
+      type: '0x2',
+    })
+
+    const { transaction } = await fillTransaction(client, {
+      gasPrice: parseGwei('20'),
+      to: '0x0000000000000000000000000000000000000000',
+    })
+
+    expect(transaction.maxFeePerGas).toBe(parseGwei('20'))
+    expect(transaction.maxPriorityFeePerGas).toBe(parseGwei('20'))
+  })
 })
 
 test('error: revert', async () => {
