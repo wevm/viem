@@ -25,3 +25,8 @@ test('default', async () => {
   })
   expect(isErc8010Signature(erc8010Signature)).toBe(true)
 })
+
+test('behavior: shorter than the magic bytes', () => {
+  expect(isErc8010Signature('0x')).toBe(false)
+  expect(isErc8010Signature('0x8010')).toBe(false)
+})
