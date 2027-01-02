@@ -204,9 +204,7 @@ export async function fillTransaction<
     if ((transaction.type as string) !== 'tempo')
       delete transaction.feePayerSignature
 
-    const hasFeePayerSignature =
-      typeof transaction.feePayerSignature !== 'undefined' &&
-      transaction.feePayerSignature !== null
+    const hasFeePayerSignature = transaction.feePayerSignature != null
 
     if (
       hasFeePayerSignature &&
@@ -230,12 +228,10 @@ export async function fillTransaction<
       if (transaction.maxFeePerBlobGas)
         transaction.maxFeePerBlobGas =
           parameters.maxFeePerBlobGas ?? transaction.maxFeePerBlobGas
+      // A node can fill a `gasPrice` request as an EIP-1559 transaction.
+      const maxFeePerGas = parameters.maxFeePerGas ?? parameters.gasPrice
       if (transaction.maxFeePerGas)
-        transaction.maxFeePerGas =
-          parameters.maxFeePerGas ??
-          // A node can fill a `gasPrice` request as an EIP-1559 transaction.
-          parameters.gasPrice ??
-          transaction.maxFeePerGas
+        transaction.maxFeePerGas = maxFeePerGas ?? transaction.maxFeePerGas
       if (transaction.maxPriorityFeePerGas)
         transaction.maxPriorityFeePerGas =
           parameters.maxPriorityFeePerGas ??
@@ -273,11 +269,7 @@ export async function fillTransaction<
         BigInt(denominator)
 
       // Apply fee multiplier.
-      if (
-        transaction.maxFeePerGas &&
-        !parameters.maxFeePerGas &&
-        !parameters.gasPrice
-      )
+      if (transaction.maxFeePerGas && !maxFeePerGas)
         transaction.maxFeePerGas = multiplyFee(transaction.maxFeePerGas)
       if (transaction.gasPrice && !parameters.gasPrice)
         transaction.gasPrice = multiplyFee(transaction.gasPrice)
