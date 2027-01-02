@@ -2923,6 +2923,60 @@ describe('with `eth_fillTransaction`', () => {
     })
   })
 
+  test('behavior: keeps requested fees when the node returns a fee payer signature', async () => {
+    const url = await createRpcProxy(anvilMainnet.rpcUrl.http, ({ method }) => {
+      if (method !== 'eth_fillTransaction') return undefined
+      return {
+        result: {
+          raw: '0x',
+          tx: {
+            chainId: '0x1',
+            feePayerSignature: { r: '0x1', s: '0x1', yParity: '0x0' },
+            from: sourceAccount.address,
+            gas: '0x989680',
+            input: '0x',
+            maxFeePerGas: '0x16bcc41e90000',
+            maxPriorityFeePerGas: '0x16bcc41e90000',
+            nonce: '0x1',
+            to: targetAccount.address,
+            type: '0x2',
+            value: '0x1',
+          },
+        },
+      }
+    })
+    const client = createClient({
+      chain: anvilMainnet.chain,
+      transport: http(url),
+    })
+
+    const { account: _account, ...request } = await prepareTransactionRequest(
+      client,
+      {
+        account: privateKeyToAccount(sourceAccount.privateKey),
+        gas: 21_000n,
+        maxFeePerGas: parseGwei('20'),
+        maxPriorityFeePerGas: parseGwei('1'),
+        to: targetAccount.address,
+        value: 1n,
+      },
+    )
+
+    expect(request).toMatchInlineSnapshot(`
+      {
+        "chainId": 1,
+        "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "gas": 21000n,
+        "maxFeePerGas": 20000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
+        "nonce": 1,
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "type": "eip1559",
+        "value": 1n,
+      }
+    `)
+  })
+
   test('behavior: nonce manager', async () => {
     await setup()
 

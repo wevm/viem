@@ -198,9 +198,13 @@ export async function fillTransaction<
     // Rewrite fields.
     transaction.data = transaction.input
 
-    const hasFeePayerSignature =
-      typeof transaction.feePayerSignature !== 'undefined' &&
-      transaction.feePayerSignature !== null
+    // Only Tempo transactions commit to a fee payer. On any other type, the
+    // sender pays, so the signature must not exempt the node from the requested
+    // fees. Only Tempo's formatter returns this type.
+    if ((transaction.type as string) !== 'tempo')
+      delete transaction.feePayerSignature
+
+    const hasFeePayerSignature = transaction.feePayerSignature != null
 
     if (
       hasFeePayerSignature &&
@@ -224,12 +228,15 @@ export async function fillTransaction<
       if (transaction.maxFeePerBlobGas)
         transaction.maxFeePerBlobGas =
           parameters.maxFeePerBlobGas ?? transaction.maxFeePerBlobGas
+      // A node can fill a `gasPrice` request as an EIP-1559 transaction.
+      const maxFeePerGas = parameters.maxFeePerGas ?? parameters.gasPrice
       if (transaction.maxFeePerGas)
-        transaction.maxFeePerGas =
-          parameters.maxFeePerGas ?? transaction.maxFeePerGas
+        transaction.maxFeePerGas = maxFeePerGas ?? transaction.maxFeePerGas
       if (transaction.maxPriorityFeePerGas)
         transaction.maxPriorityFeePerGas =
-          parameters.maxPriorityFeePerGas ?? transaction.maxPriorityFeePerGas
+          parameters.maxPriorityFeePerGas ??
+          parameters.gasPrice ??
+          transaction.maxPriorityFeePerGas
       if (
         typeof transaction.nonce !== 'undefined' &&
         typeof parameters.nonce !== 'undefined'
@@ -262,7 +269,7 @@ export async function fillTransaction<
         BigInt(denominator)
 
       // Apply fee multiplier.
-      if (transaction.maxFeePerGas && !parameters.maxFeePerGas)
+      if (transaction.maxFeePerGas && !maxFeePerGas)
         transaction.maxFeePerGas = multiplyFee(transaction.maxFeePerGas)
       if (transaction.gasPrice && !parameters.gasPrice)
         transaction.gasPrice = multiplyFee(transaction.gasPrice)
